@@ -2,11 +2,11 @@
 
 **Audit date:** 2026-12-03  
 **Scope:** Repository review and one read-only `HEAD` request to the supplied site. No third-party infrastructure was probed.  
-**Mode:** Application code remains read-only; this report is the only requested project change.
+**Mode:** The initial audit was read-only. User-approved remediation is now proceeding on `security/hardening`.
 
 ## Executive summary
 
-- **High:** `/api/admin/tutor-requests` does not await its asynchronous role check, exposing student contact details and messages to any signed-in user.
+- **Verified:** `/api/admin/tutor-requests` already awaits its role check and applies institution scope in the checked revision; regression tests were added and it is not an open finding (F-01).
 - **High:** Institution boundaries are inconsistent: admin scope helpers treat `ADMIN` as global, several tutor/assignment admin operations lack tenant checks, and assignment updates pass the whole request body to Prisma.
 - **High:** Tutor verification documents include NRC images/numbers and academic records. The uploader leaves Cloudinary delivery at its public default and returns public URLs.
 - **High:** `npm audit --omit=dev` reports 9 advisories (1 critical, 4 high, 4 moderate), including `cross-spawn` and installed Next.js `16.4.3`.
@@ -19,7 +19,7 @@
 - Ran `npm audit --omit=dev`, inspected installed versions, and issued one `curl -I` request to `https://aplusmentality.vercel.app`. No login, mutation, fuzzing, load test, third-party API request, or Cloudinary asset request was made.
 - The site returned `404 DEPLOYMENT_NOT_FOUND` with an edge HSTS header. The live application's CSP, cookies, CORS, and other response headers could not be verified.
 - A repository-history regex scan found **11 candidate commits** matching common token-prefix patterns. This is not proof of actual secrets; values were not printed. Gitleaks was unavailable, so candidates need a redacting scanner and triage.
-- The working tree showed `package-lock.json` modified during review; it was left untouched. No lint, type-check, build, or test suite was run because application code was not changed.
+- At audit delivery, `package-lock.json` was modified and left untouched; no application code or full quality suite was changed/run for the report-only deliverable. The user later approved remediation, and checks are now being run after each finding commit.
 
 ## Phase 1 — Reconnaissance
 
@@ -49,7 +49,7 @@ Latest stable versions below are those observed from registry/official release i
 |---|---|---|
 | Public pages | `/`, `/about`, `/features`, `/pricing`, `/search`, `/sign-in`, `/sign-up`, `/join`, `/download`, `/privacy-policy`, `/terms-of-service` | Listed in `proxy.ts:8-26`. |
 | Authenticated pages | `/onboarding`, `/explore`, student/tutor/lecturer/admin dashboards | `proxy.ts:31-47,67-177` applies dashboard prefix role checks. `/onboarding` is excluded by matcher but page calls Clerk `auth()` itself (`app/onboarding/page.tsx:12-17`). Dashboard layouts also call `requireAuth`, e.g. `app/(dashboard)/student/layout.tsx:13-20`. |
-| API routes | 100 `app/api/**/route.ts` files: user/admin CRUD, courses, lessons, assignments, quizzes/tests, assessments/progress, uploads, chat, health, institutions, exports | Matcher includes `/api` and `/trpc` (`proxy.ts:180-188`). Role/tenant checks belong in handlers; `/api/admin/tutor-requests` fails this boundary (F-01). |
+| API routes | 100 `app/api/**/route.ts` files: user/admin CRUD, courses, lessons, assignments, quizzes/tests, assessments/progress, uploads, chat, health, institutions, exports | Matcher includes `/api` and `/trpc` (`proxy.ts:180-188`). Role/tenant checks belong in handlers; `/api/admin/tutor-requests` has a handler-level role and institution check (F-01 verification note). |
 | Proxy-exempt API paths | `/api/chat`, `/api/webhooks/*`, `/api/health/*`, `/api/institutions/*`, `/api/user/role`, `/api/users/me` | Proxy allows these (`proxy.ts:20-25`); sensitive user/role endpoints perform their own Clerk auth. Health returns status/timing only (`app/api/health/route.ts:5-29`). |
 | Server actions | `'use server'` modules under `lib/actions/` | Treat every action as an untrusted POST entry point. Existing actions often authenticate/validate, but tutor CRUD lacks tenant checks (F-02). |
 | Webhooks | Clerk Svix webhook: `app/api/webhooks/clerk/route.ts` | Verifies Svix headers/signature at lines 38-70. Upserts make many retries idempotent; no processed-event ledger found. User deletion has a swallowed-error defect (F-09). |
@@ -72,7 +72,7 @@ Latest stable versions below are those observed from registry/official release i
 
 | Area | Result |
 |---|---|
-| AuthN/AuthZ and IDOR | Proxy covers APIs and dashboard routes, and Next.js 16 `proxy.ts` convention is correct. The API proxy does not apply the `/admin` page-role map to `/api/admin/*`; handlers must. One handler omits `await` and bypasses its check (F-01). Institution scoping is inconsistent (F-02/F-08). `CVE-2025-29927` affects older Next.js ranges through 15.2.2 and is not applicable to installed 16.4.3; custom early-return marker is a separate defect (F-06). |
+| AuthN/AuthZ and IDOR | Proxy covers APIs and dashboard routes, and Next.js 16 `proxy.ts` convention is correct. The API proxy does not apply the `/admin` page-role map to `/api/admin/*`; handlers must. Tutor-request listing already awaits its role check and filters institution admins (F-01 verification note). Institution scoping is inconsistent (F-02/F-08). `CVE-2025-29927` affects older Next.js ranges through 15.2.2 and is not applicable to installed 16.4.3; custom early-return marker is a separate defect (F-06). |
 | Input/injection | Zod is used in environment validation and selected actions, but route validation is inconsistent. Assignment update passes the whole body into Prisma (F-02); tutor requests/newsletter lack Zod schemas and limits (F-12). No `$queryRawUnsafe`/`$executeRawUnsafe` found; raw queries are tagged static SQL. No user-controlled SSRF fetch/open redirect confirmed; invitation redirect is built from site config. JSON-LD uses static metadata; liquid-glass SVG is locally generated rather than user HTML. |
 | Secrets/config | Only `.env.example` found in working tree; no actual `.env` identified. `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`NEXT_PUBLIC_SITE_URL` are public by design; no server secret found under `NEXT_PUBLIC_*`. History regex found 11 candidates, not triaged as real/false positives. Preview/Production environment separation is **Needs confirmation**. |
 | Webhooks | Svix headers/signature verification implemented. SDK handles signature/timestamp verification; no persisted event-ID dedup table. Upserts make many retries idempotent, but deletion failures are incorrectly acknowledged (F-09). |
@@ -87,29 +87,7 @@ Latest stable versions below are those observed from registry/official release i
 
 Likelihood and impact are qualitative and assume deployment as configured. Scenarios are conceptual; no exploit payloads are included.
 
-### F-01 — Tutor request list authorization is bypassed
-
-- **Severity:** High
-- **Likelihood × Impact:** High × High
-- **Location:** `app/api/admin/tutor-requests/route.ts:5-28`; `prisma/schema.prisma:1228-1246`
-- **What's wrong:** `getAuthUser` is asynchronous but not awaited. The variable is a truthy Promise, so the role guard never rejects a student/ordinary authenticated user. Query has no institution filter and returns request rows with student contact details/messages.
-- **Realistic scenario:** A signed-in student calls the listing and receives other students' requests, including phone numbers and private messages.
-- **Evidence (redacted):** `getAuthUser(['ADMIN','SUPER_ADMIN'])` assigned without `await`; `findMany` returns full request plus tutor name/email. No PII values retrieved/printed.
-- **Fix — exact replacement:**
-
-```ts
-const admin = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
-if (!admin) {
-  return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-}
-if (admin.role === 'ADMIN' && !admin.user.institutionId) {
-  return NextResponse.json({ error: 'Institution scope required' }, { status: 403 });
-}
-```
-
-  Add institution filter for `ADMIN`; only `SUPER_ADMIN` may query globally. Return a minimal DTO, not whole request row.
-- **How to verify:** Unauthenticated and `STUDENT` receive 401/403; `ADMIN` sees own institution only; other institution absent; `SUPER_ADMIN` sees global. Assert phone/message fields are not returned unless required.
-- **Effort:** S
+**F-01 disposition (not an open finding):** The checked revision already awaits `getAuthUser`, rejects missing admin authorization, fails closed for an unscoped `ADMIN`, filters requests by the tutor's institution, and selects a bounded DTO. Three regression tests now cover unauthorized, institution-admin, and super-admin behavior.
 
 ### F-02 — Institution-level admins can cross tenant boundaries; assignment update is mass-assignment prone
 
@@ -469,7 +447,7 @@ permissions:
 
 ### Fix now — Critical/High
 
-- [ ] F-01: Await role check and institution-scope tutor-request list; return only necessary DTO fields.
+- [x] F-01: Existing role and institution checks verified; regression tests added.
 - [ ] F-02: Enforce tenant scope for `ADMIN` across helper, assignment, tutor, and server-action reads/writes; remove assignment mass assignment.
 - [ ] F-03: Restrict bulk promotion by role hierarchy, self-target rule, tenant, batch size, and transaction.
 - [ ] F-04: Make tutor identity/academic assets private; stop exposing public URLs; review already-uploaded assets and rotate/restrict them.
@@ -539,7 +517,7 @@ npm test
 npm audit --omit=dev
 ```
 
-No remediation was applied in this audit. After approval, create `security/hardening`, address one finding per commit, and run lint, type-check, build, and tests after each commit as requested.
+At audit delivery, no application remediation had been applied. The user subsequently approved implementation of the remaining findings; work is in progress on `security/hardening`, one finding per commit with the requested checks after each commit.
 
 ## References
 
