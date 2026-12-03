@@ -22,6 +22,9 @@ async function requireAdmin() {
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     throw new Error('Admin access required');
   }
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
   return user;
 }
 
@@ -44,7 +47,7 @@ async function requireAssessmentInScope(adminUser: Awaited<ReturnType<typeof req
   });
   if (!assessment) throw new Error('Assessment not found');
   const courseInstitutionId = assessment.course?.programme?.institutionId;
-  if (adminUser.institutionId && courseInstitutionId !== adminUser.institutionId) {
+  if (courseInstitutionId !== adminUser.institutionId) {
     throw new Error('Unauthorized: You can only manage assessments in your own university.');
   }
 }
@@ -88,7 +91,7 @@ export async function listAssessments(filters?: {
   const where: any = {};
 
   // Tenant isolation: ADMIN can only see assessments in their own institution
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId) {
+  if (adminUser.role === 'ADMIN') {
     where.course = {
       programme: { institutionId: adminUser.institutionId },
     };
@@ -156,7 +159,7 @@ export async function createAssessment(rawInput: unknown) {
   const input = assessmentSchema.parse(rawInput);
 
   // Tenant isolation: verify the course belongs to the admin's institution
-  if (admin.role === 'ADMIN' && admin.institutionId) {
+  if (admin.role === 'ADMIN') {
     const course = await prisma.course.findUnique({
       where: { id: input.courseId },
       include: { programme: { select: { institutionId: true } } },

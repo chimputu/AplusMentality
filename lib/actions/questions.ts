@@ -22,7 +22,81 @@ async function requireAdmin() {
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     throw new Error('Admin access required');
   }
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
   return user;
+}
+
+type AdminUser = Awaited<ReturnType<typeof requireAdmin>>;
+
+async function buildQuestionScopeWhere(admin: AdminUser) {
+  if (admin.role === 'SUPER_ADMIN') return {};
+
+  const [courses, assessments] = await Promise.all([
+    prisma.course.findMany({
+      where: { programme: { institutionId: admin.institutionId! } },
+      select: { id: true },
+    }),
+    prisma.assessment.findMany({
+      where: { course: { programme: { institutionId: admin.institutionId! } } },
+      select: { id: true },
+    }),
+  ]);
+  const courseIds = courses.map((course) => course.id);
+  const assessmentIds = assessments.map((assessment) => assessment.id);
+
+  return {
+    OR: [
+      { courseId: { in: courseIds } },
+      { assessmentId: { in: assessmentIds } },
+      { assessmentItems: { some: { assessmentId: { in: assessmentIds } } } },
+    ],
+  };
+}
+
+async function assertCourseInAdminScope(admin: AdminUser, courseId?: string | null) {
+  if (admin.role === 'SUPER_ADMIN') return;
+  if (!courseId) throw new Error('A course is required for institution-scoped questions.');
+
+  const course = await prisma.course.findFirst({
+    where: { id: courseId, programme: { institutionId: admin.institutionId! } },
+    select: { id: true },
+  });
+  if (!course) throw new Error('Course does not belong to your institution.');
+}
+
+async function assertQuestionLinksInAdminScope(
+  admin: AdminUser,
+  question: {
+    courseId: string | null;
+    assessmentId: string | null;
+    assessment?: { courseId: string } | null;
+    assessmentItems: { assessmentId: string; assessment: { courseId: string } }[];
+  },
+  requestedCourseId?: string | null,
+) {
+  if (admin.role === 'SUPER_ADMIN') return;
+
+  const courseId = requestedCourseId ?? question.courseId ?? question.assessment?.courseId ?? question.assessmentItems[0]?.assessment.courseId;
+  await assertCourseInAdminScope(admin, courseId);
+
+  const assessmentIds = [...new Set([
+    ...(question.assessmentId ? [question.assessmentId] : []),
+    ...question.assessmentItems.map((item) => item.assessmentId),
+  ])];
+  if (assessmentIds.length === 0) return;
+
+  const scopedAssessments = await prisma.assessment.findMany({
+    where: {
+      id: { in: assessmentIds },
+      course: { programme: { institutionId: admin.institutionId! } },
+    },
+    select: { id: true },
+  });
+  if (scopedAssessments.length !== assessmentIds.length) {
+    throw new Error('Question is linked to an assessment outside your institution.');
+  }
 }
 
 // ============================================
@@ -69,8 +143,9 @@ export async function listQuestions(filters?: {
   pageSize?: number;
 }) {
   // SAFETY GUARD: Return empty defaults if auth or DB fails, so the Server Component never crashes
+  let admin: AdminUser;
   try {
-    await requireAdmin();
+    admin = await requireAdmin();
   } catch (err: any) {
     console.error('[listQuestions] Auth check failed:', err.message);
     return {
@@ -79,7 +154,7 @@ export async function listQuestions(filters?: {
     };
   }
 
-  const where: any = {};
+  const where: any = await buildQuestionScopeWhere(admin);
   if (filters?.search) {
     where.prompt = { contains: filters.search, mode: 'insensitive' };
   }
@@ -109,7 +184,12 @@ export async function listQuestions(filters?: {
         take: pageSize,
         include: {
           questionOptions: { orderBy: { order: 'asc' } },
-          assessmentItems: { select: { assessmentId: true, assessment: { select: { title: true } } } },
+          assessmentItems: {
+            ...(admin.role === 'ADMIN' && {
+              where: { assessment: { course: { programme: { institutionId: admin.institutionId! } } } },
+            }),
+            select: { assessmentId: true, assessment: { select: { title: true } } },
+          },
         },
       }),
       prisma.question.count({ where }),
@@ -134,13 +214,17 @@ export async function listQuestions(filters?: {
 }
 
 export async function getQuestion(id: string) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const scopeWhere = await buildQuestionScopeWhere(admin);
 
-  const question = await prisma.question.findUnique({
-    where: { id },
+  const question = await prisma.question.findFirst({
+    where: { id, ...scopeWhere },
     include: {
       questionOptions: { orderBy: { order: 'asc' } },
       assessmentItems: {
+        ...(admin.role === 'ADMIN' && {
+          where: { assessment: { course: { programme: { institutionId: admin.institutionId! } } } },
+        }),
         select: { assessmentId: true, assessment: { select: { title: true } } },
       },
     },
@@ -154,6 +238,7 @@ export async function createQuestion(rawInput: unknown) {
   const admin = await requireAdmin();
 
   const input = questionSchema.parse(rawInput);
+  await assertCourseInAdminScope(admin, input.courseId);
 
   // Validate: MCQ/T/F must have options with exactly one correct
   if (input.type === 'MULTIPLE_CHOICE' || input.type === 'TRUE_FALSE') {
@@ -186,6 +271,7 @@ export async function createQuestion(rawInput: unknown) {
   const question = await prisma.question.create({
     data: {
       type: input.type,
+      courseId: input.courseId,
       prompt: input.prompt,
       explanation: input.explanation,
       imageUrl: input.imageUrl,
@@ -232,15 +318,21 @@ export async function createQuestion(rawInput: unknown) {
 }
 
 export async function updateQuestion(id: string, rawInput: unknown) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const input = questionSchema.parse(rawInput);
+  const scopeWhere = await buildQuestionScopeWhere(admin);
 
-  const existing = await prisma.question.findUnique({
-    where: { id },
-    include: { questionOptions: true },
+  const existing = await prisma.question.findFirst({
+    where: { id, ...scopeWhere },
+    include: {
+      questionOptions: true,
+      assessment: { select: { courseId: true } },
+      assessmentItems: { select: { assessmentId: true, assessment: { select: { courseId: true } } } },
+    },
   });
   if (!existing) throw new Error('Question not found');
+  await assertQuestionLinksInAdminScope(admin, existing, input.courseId);
 
   // Validate same as create
   if (input.type === 'MULTIPLE_CHOICE' || input.type === 'TRUE_FALSE') {
@@ -262,6 +354,7 @@ export async function updateQuestion(id: string, rawInput: unknown) {
     where: { id },
     data: {
       type: input.type,
+      courseId: input.courseId === undefined ? existing.courseId : input.courseId,
       prompt: input.prompt,
       explanation: input.explanation,
       imageUrl: input.imageUrl,
@@ -270,7 +363,7 @@ export async function updateQuestion(id: string, rawInput: unknown) {
       options: {
         difficulty: input.difficulty,
         tags: input.tags,
-        courseId: input.courseId,
+        courseId: input.courseId === undefined ? existing.courseId : input.courseId,
         acceptedAnswers: input.acceptedAnswers,
         correctNumber: input.correctNumber,
         tolerance: input.tolerance,
@@ -306,10 +399,11 @@ export async function updateQuestion(id: string, rawInput: unknown) {
 }
 
 export async function deleteQuestion(id: string) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const scopeWhere = await buildQuestionScopeWhere(admin);
 
-  const question = await prisma.question.findUnique({
-    where: { id },
+  const question = await prisma.question.findFirst({
+    where: { id, ...scopeWhere },
     include: { assessmentItems: true },
   });
   if (!question) throw new Error('Question not found');
@@ -326,17 +420,24 @@ export async function deleteQuestion(id: string) {
 }
 
 export async function duplicateQuestion(id: string) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const scopeWhere = await buildQuestionScopeWhere(admin);
 
-  const question = await prisma.question.findUnique({
-    where: { id },
-    include: { questionOptions: { orderBy: { order: 'asc' } } },
+  const question = await prisma.question.findFirst({
+    where: { id, ...scopeWhere },
+    include: {
+      questionOptions: { orderBy: { order: 'asc' } },
+      assessment: { select: { courseId: true } },
+      assessmentItems: { select: { assessmentId: true, assessment: { select: { courseId: true } } } },
+    },
   });
   if (!question) throw new Error('Question not found');
+  await assertQuestionLinksInAdminScope(admin, question);
 
   const newQuestion = await prisma.question.create({
     data: {
       type: question.type,
+      courseId: question.courseId,
       prompt: `${question.prompt} (copy)`,
       explanation: question.explanation,
       imageUrl: question.imageUrl,

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 const mockPrisma = {
   user: {
-    findUnique: vi.fn().mockResolvedValue({ id: 'test-user', clerkId: 'test-user-id', role: 'ADMIN', email: 'admin@test.com' }),
+    findUnique: vi.fn().mockResolvedValue({ id: 'test-user', clerkId: 'test-user-id', role: 'ADMIN', institutionId: 'test-institution', email: 'admin@test.com' }),
     findFirst: vi.fn(),
     findMany: vi.fn(),
     create: vi.fn(),
@@ -14,7 +14,7 @@ const mockPrisma = {
   course: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn() },
   institution: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn() },
   faculty: { findUnique: vi.fn(), findMany: vi.fn() },
-  tutor: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  tutor: { findUnique: vi.fn(), findFirst: vi.fn().mockResolvedValue({ id: 'tutor-1', institutionId: 'test-institution' }), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
   university: { findUnique: vi.fn(), findMany: vi.fn() },
   legacyUniversity: { findMany: vi.fn() },
   academicLevel: { findUnique: vi.fn(), findMany: vi.fn() },
@@ -69,6 +69,19 @@ describe('createTutor', () => {
 
     expect(result.fullName).toBe('John Doe');
     expect(prisma.tutor.create).toHaveBeenCalled();
+    expect(prisma.tutor.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ institutionId: 'test-institution' }),
+    }));
+  });
+
+  it('rejects tutor creation in another institution', async () => {
+    const { createTutor } = await import('@/lib/actions/tutor-crud');
+    await expect(createTutor({
+      fullName: 'John Doe',
+      email: 'tutor@test.com',
+      institutionId: 'other-institution',
+    })).rejects.toThrow('own institution');
+    expect(prisma.tutor.create).not.toHaveBeenCalled();
   });
 });
 
@@ -82,6 +95,13 @@ describe('updateTutor', () => {
     const { updateTutor } = await import('@/lib/actions/tutor-crud');
     await expect(updateTutor('tutor-1', { email: 'not-an-email' })).rejects.toThrow();
   });
+
+  it('does not update a tutor outside the admin institution', async () => {
+    (prisma.tutor.findFirst as any).mockResolvedValueOnce(null);
+    const { updateTutor } = await import('@/lib/actions/tutor-crud');
+    await expect(updateTutor('tutor-from-another-institution', { isActive: false })).rejects.toThrow('Tutor not found');
+    expect(prisma.tutor.update).not.toHaveBeenCalled();
+  });
 });
 
 describe('toggleTutorStatus', () => {
@@ -92,7 +112,7 @@ describe('toggleTutorStatus', () => {
     await toggleTutorStatus('tutor-1', false);
 
     expect(prisma.tutor.update).toHaveBeenCalledWith({
-      where: { id: 'tutor-1' },
+      where: { id: 'tutor-1', institutionId: 'test-institution' },
       data: { isActive: false },
     });
   });
@@ -105,7 +125,9 @@ describe('deleteTutor', () => {
     const { deleteTutor } = await import('@/lib/actions/tutor-crud');
     await deleteTutor('tutor-1');
 
-    expect(prisma.tutor.delete).toHaveBeenCalledWith({ where: { id: 'tutor-1' } });
+    expect(prisma.tutor.delete).toHaveBeenCalledWith({
+      where: { id: 'tutor-1', institutionId: 'test-institution' },
+    });
   });
 });
 

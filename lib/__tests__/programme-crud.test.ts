@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 const mockPrisma = {
   user: {
-    findUnique: vi.fn().mockResolvedValue({ id: 'test-user', clerkId: 'test-user-id', role: 'ADMIN', email: 'admin@test.com' }),
+    findUnique: vi.fn().mockResolvedValue({ id: 'test-user', clerkId: 'test-user-id', role: 'ADMIN', institutionId: 'inst-1', email: 'admin@test.com' }),
     findFirst: vi.fn(),
     findMany: vi.fn(),
     create: vi.fn(),

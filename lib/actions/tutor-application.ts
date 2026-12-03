@@ -43,6 +43,9 @@ async function requireAdmin() {
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     throw new Error('Admin access required');
   }
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
   return user;
 }
 

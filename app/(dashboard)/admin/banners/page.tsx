@@ -1,51 +1,13 @@
 export const dynamic = 'force-dynamic';
 
 import { Suspense } from 'react';
-import { unstable_cache } from 'next/cache';
-import { requireAuth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { Plus, Edit, Eye, Trash2, ToggleLeft, ToggleRight } from 'lucide-react';
-import { deleteBanner, toggleBannerActive } from '@/lib/actions/banner';
+import { BannerScope } from '@/generated/prisma/client';
+import { deleteBanner, listBanners, toggleBannerActive } from '@/lib/actions/banner';
 import { formatDate } from '@/lib/date-format';
 
-// Cached banner query with revalidation
-const getCachedBanners = unstable_cache(
-  async (scope?: string) => {
-    const where: any = {};
-    if (scope) where.scope = scope;
-
-    const banners = await prisma.banner.findMany({
-      where,
-      orderBy: [{ priority: 'desc' }, { startsAt: 'desc' }],
-      include: {
-        institution: {
-          select: { id: true, name: true },
-        },
-        targets: {
-          include: {
-            institution: { select: { id: true, name: true } },
-          },
-        },
-      },
-    });
-
-    return banners.map((b) => ({
-      ...b,
-      startsAt: b.startsAt.toISOString(),
-      endsAt: b.endsAt?.toISOString() ?? null,
-      createdAt: b.createdAt.toISOString(),
-      updatedAt: b.updatedAt.toISOString(),
-      targets: b.targets.map((t) => ({
-        id: t.id,
-        institutionId: t.institutionId,
-        institution: t.institution,
-      })),
-    }));
-  },
-  ['banners-list'],
-  { revalidate: 60, tags: ['banners'] }
-);
+type BannerListItem = Awaited<ReturnType<typeof listBanners>>[number];
 
 function BannersSkeleton() {
   return (
@@ -59,9 +21,9 @@ function BannersSkeleton() {
   );
 }
 
-async function BannersContent({ scopeFilter }: { scopeFilter?: string }) {
-  const serializedBanners = await getCachedBanners(scopeFilter);
-  return <BannersTable banners={serializedBanners} scopeFilter={scopeFilter} />;
+async function BannersContent({ scopeFilter }: { scopeFilter?: BannerScope }) {
+  const serializedBanners = await listBanners({ scope: scopeFilter });
+  return <BannersTable banners={serializedBanners} />;
 }
 
 export default async function AdminBannersPage({
@@ -71,7 +33,9 @@ export default async function AdminBannersPage({
 }) {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
   const params = searchParams ? await searchParams : {};
-  const scopeFilter = params.scope || undefined;
+  const scopeFilter = Object.values(BannerScope).includes(params.scope as BannerScope)
+    ? params.scope as BannerScope
+    : undefined;
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -123,7 +87,7 @@ export default async function AdminBannersPage({
   );
 }
 
-function BannersTable({ banners, scopeFilter }: { banners: any[]; scopeFilter?: string }) {
+function BannersTable({ banners }: { banners: BannerListItem[] }) {
   const variantColors: Record<string, string> = {
     INFO: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
     SUCCESS: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
@@ -138,7 +102,7 @@ function BannersTable({ banners, scopeFilter }: { banners: any[]; scopeFilter?: 
     BOTH: 'Both',
   };
 
-  const getTargetBadge = (banner: any) => {
+  const getTargetBadge = (banner: BannerListItem) => {
     if (banner.scope === 'GLOBAL') {
       return (
         <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
@@ -155,7 +119,7 @@ function BannersTable({ banners, scopeFilter }: { banners: any[]; scopeFilter?: 
     }
     const count = (Array.isArray(banner.targets) ? banner.targets : []).length;
     const names = (Array.isArray(banner.targets) ? banner.targets : [])
-      .map((t: any) => t.institution?.name)
+      .map((target) => target.institution?.name)
       .filter(Boolean);
     return (
       <span

@@ -19,7 +19,65 @@ async function requireAdmin() {
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     throw new Error('Admin access required');
   }
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
   return user;
+}
+
+type AdminUser = Awaited<ReturnType<typeof requireAdmin>>;
+
+async function findTutorInAdminScope(id: string, admin: AdminUser) {
+  const tutor = await prisma.tutor.findFirst({
+    where: {
+      id,
+      ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+    },
+  });
+  if (!tutor) throw new Error('Tutor not found');
+  return tutor;
+}
+
+async function assertTutorPlacementInScope(
+  admin: AdminUser,
+  placement: { institutionId?: string | null; programmeId?: string | null; branchId?: string | null; specialtyCourseIds?: string[] },
+) {
+  if (admin.role === 'SUPER_ADMIN') return;
+  const institutionId = admin.institutionId!;
+
+  if (placement.institutionId && placement.institutionId !== institutionId) {
+    throw new Error('You can only manage tutors in your own institution.');
+  }
+  if (placement.programmeId) {
+    const programme = await prisma.programme.findFirst({
+      where: { id: placement.programmeId, institutionId },
+      select: { id: true },
+    });
+    if (!programme) throw new Error('Programme does not belong to your institution.');
+  }
+  if (placement.branchId) {
+    const branch = await prisma.branch.findFirst({
+      where: {
+        id: placement.branchId,
+        ...(placement.programmeId && { programmeId: placement.programmeId }),
+        programme: { institutionId },
+      },
+      select: { id: true },
+    });
+    if (!branch) throw new Error('Branch does not belong to your institution.');
+  }
+  if (placement.specialtyCourseIds?.length) {
+    const courses = await prisma.course.findMany({
+      where: {
+        id: { in: placement.specialtyCourseIds },
+        programme: { institutionId },
+      },
+      select: { id: true },
+    });
+    if (courses.length !== new Set(placement.specialtyCourseIds).size) {
+      throw new Error('All tutor specialty courses must belong to your institution.');
+    }
+  }
 }
 
 // ============================================
@@ -64,9 +122,10 @@ const updateTutorSchema = z.object({
 // ============================================
 
 export async function createTutor(rawInput: unknown) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const input = createTutorSchema.parse(rawInput);
+  await assertTutorPlacementInScope(admin, input);
 
   // Check email uniqueness
   const existing = await prisma.tutor.findUnique({ where: { email: input.email } });
@@ -80,7 +139,7 @@ export async function createTutor(rawInput: unknown) {
       email: tutorData.email,
       phone: tutorData.phone,
       bio: tutorData.bio,
-      institutionId: tutorData.institutionId,
+      institutionId: admin.role === 'ADMIN' ? admin.institutionId : tutorData.institutionId,
       programmeId: tutorData.programmeId,
       branchId: tutorData.branchId,
       yearsExperience: tutorData.yearsExperience,
@@ -107,13 +166,22 @@ export async function createTutor(rawInput: unknown) {
 }
 
 export async function updateTutor(id: string, rawInput: unknown) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const input = updateTutorSchema.parse(rawInput);
+  const existing = await findTutorInAdminScope(id, admin);
+  await assertTutorPlacementInScope(admin, {
+    institutionId: input.institutionId === undefined ? existing.institutionId : input.institutionId,
+    programmeId: input.programmeId === undefined ? existing.programmeId : input.programmeId,
+    branchId: input.branchId === undefined ? existing.branchId : input.branchId,
+  });
 
   const tutor = await prisma.tutor.update({
-    where: { id },
-    data: input,
+    where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
+    data: {
+      ...input,
+      ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+    },
   });
 
   revalidatePath('/admin/tutors');
@@ -122,10 +190,11 @@ export async function updateTutor(id: string, rawInput: unknown) {
 }
 
 export async function toggleTutorStatus(id: string, isActive: boolean) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  await findTutorInAdminScope(id, admin);
 
   await prisma.tutor.update({
-    where: { id },
+    where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
     data: { isActive },
   });
 
@@ -133,10 +202,11 @@ export async function toggleTutorStatus(id: string, isActive: boolean) {
 }
 
 export async function toggleTutorVerified(id: string, isVerified: boolean) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  await findTutorInAdminScope(id, admin);
 
   await prisma.tutor.update({
-    where: { id },
+    where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
     data: { isVerified },
   });
 
@@ -145,10 +215,11 @@ export async function toggleTutorVerified(id: string, isVerified: boolean) {
 }
 
 export async function deleteTutor(id: string) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  await findTutorInAdminScope(id, admin);
 
   await prisma.tutor.delete({
-    where: { id },
+    where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
   });
 
   revalidatePath('/admin/tutors');

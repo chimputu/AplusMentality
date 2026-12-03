@@ -33,12 +33,14 @@ export async function getCoursesWithVideos(
     throw new Error('User not found');
   }
 
-  const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
 
   const where: Record<string, unknown> = {};
 
   // Tenant isolation: ADMIN can only see courses in their own institution
-  if (user.role === 'ADMIN' && user.institutionId) {
+  if (user.role === 'ADMIN') {
     where.programme = {
       institutionId: user.institutionId,
     };
@@ -123,7 +125,9 @@ export async function getVideosForCourse(courseId: string) {
     throw new Error('User not found');
   }
 
-  const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    return null;
+  }
 
   // Fetch the course and verify it exists and is published
   const course = await prisma.course.findUnique({
@@ -146,7 +150,7 @@ export async function getVideosForCourse(courseId: string) {
   }
 
   // IDOR check: ADMIN can only access videos from their own institution
-  if (user.role === 'ADMIN' && user.institutionId && course.programme?.institutionId !== user.institutionId) {
+  if (user.role === 'ADMIN' && course.programme?.institutionId !== user.institutionId) {
     return null;
   }
   // Non-admins are also blocked from cross-institution access

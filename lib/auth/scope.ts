@@ -8,7 +8,7 @@ import { prisma } from '@/lib/prisma';
  *
  * - `mode: 'OWN'` — the user is viewing their own university's content.
  * - `mode: 'EXPLORING'` — the user is browsing another university (read-only).
- * - `mode: 'ADMIN'` — the user is an admin with full access.
+ * - `mode: 'ADMIN'` — the user has an admin role; `ADMIN` remains institution-scoped.
  */
 export interface ScopeContext {
   userId: string;
@@ -26,7 +26,7 @@ export interface ScopeContext {
  * Returns the user's university, year, and semester so that every
  * data-fetching function can filter by these three fields.
  *
- * Admins bypass all filtering.
+ * Super admins bypass filtering; institution admins are scoped to their university.
  * Students without a university profile return null scope fields.
  */
 export async function getScopeContext(): Promise<ScopeContext> {
@@ -84,12 +84,18 @@ export async function getScopeContext(): Promise<ScopeContext> {
  * Build a Prisma `where` clause for Course queries scoped to the user's
  * academic context.
  *
- * Admins get an empty where clause (no filtering).
+ * Super admins get an empty where clause; institution admins are filtered by institution.
  * Students get filtered by institution (via programme), year, and period.
  */
 export function buildCourseScopeWhere(scope: ScopeContext) {
-  if (scope.mode === 'ADMIN') {
+  if (scope.role === 'SUPER_ADMIN') {
     return {};
+  }
+
+  if (scope.role === 'ADMIN') {
+    return scope.institutionId
+      ? { programme: { institutionId: scope.institutionId } }
+      : { id: { in: [] } };
   }
 
   const where: Record<string, any> = { isPublished: true };
@@ -121,8 +127,14 @@ export function buildCourseScopeWhere(scope: ScopeContext) {
  * academic period.
  */
 export function buildCourseResourceScopeWhere(scope: ScopeContext) {
-  if (scope.mode === 'ADMIN') {
+  if (scope.role === 'SUPER_ADMIN') {
     return {};
+  }
+
+  if (scope.role === 'ADMIN') {
+    return scope.institutionId
+      ? { course: { programme: { institutionId: scope.institutionId } } }
+      : { course: { programme: { institutionId: { in: [] } } } };
   }
 
   const where: Record<string, any> = {};
@@ -158,18 +170,23 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext) {
  * (from `getAuthUser()` or `requireAuth()`). This avoids an extra DB call since
  * the user object already contains institutionId, year, and period.
  *
- * Admins and Super Admins get an empty where clause (no filtering).
+ * Super admins get no filter; institution admins are scoped to their university.
  */
 export function buildCourseResourceScopeWhereFromUser(
   user: { role?: string; institutionId?: string | null; year?: number | null; period?: string | null } | null
 ) {
   if (!user) {
+    return { course: { programme: { institutionId: { in: [] } } } };
+  }
+
+  if (user.role === 'SUPER_ADMIN') {
     return {};
   }
 
-  const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
-  if (isAdmin) {
-    return {};
+  if (user.role === 'ADMIN') {
+    return user.institutionId
+      ? { course: { programme: { institutionId: user.institutionId } } }
+      : { course: { programme: { institutionId: { in: [] } } } };
   }
 
   const where: Record<string, any> = {};
@@ -211,8 +228,12 @@ export function isResourceInScope(
   scope: ScopeContext,
   resourceInstitutionId: string | null
 ): boolean {
-  if (scope.mode === 'ADMIN') {
+  if (scope.role === 'SUPER_ADMIN') {
     return true;
+  }
+
+  if (scope.role === 'ADMIN') {
+    return Boolean(scope.institutionId && resourceInstitutionId === scope.institutionId);
   }
 
   // If the user has no institution set, they can't access anything scoped
@@ -234,8 +255,11 @@ export function isResourceInFullScope(
   scope: ScopeContext,
   course: { programme?: { institutionId?: string | null } | null; year?: number | null; period?: string | null } | null
 ): boolean {
-  if (scope.mode === 'ADMIN') return true;
+  if (scope.role === 'SUPER_ADMIN') return true;
   if (!course) return false;
+  if (scope.role === 'ADMIN') {
+    return Boolean(scope.institutionId && course.programme?.institutionId === scope.institutionId);
+  }
   if (scope.institutionId && course.programme?.institutionId !== scope.institutionId) return false;
   if (scope.year !== null && scope.year !== undefined && course.year !== scope.year) return false;
   if (scope.period !== null && scope.period !== undefined && course.period !== scope.period) return false;
@@ -252,9 +276,11 @@ export function isResourceInFullScopeFromUser(
   course: { programme?: { institutionId?: string | null } | null; year?: number | null; period?: string | null } | null
 ): boolean {
   if (!user) return false;
-  const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
-  if (isAdmin) return true;
+  if (user.role === 'SUPER_ADMIN') return true;
   if (!course) return false;
+  if (user.role === 'ADMIN') {
+    return Boolean(user.institutionId && course.programme?.institutionId === user.institutionId);
+  }
   if (user.institutionId && course.programme?.institutionId !== user.institutionId) return false;
   if (user.year !== null && user.year !== undefined && course.year !== user.year) return false;
   if (user.period !== null && user.period !== undefined && course.period !== user.period) return false;
@@ -266,7 +292,14 @@ export function isResourceInFullScopeFromUser(
  * Throws an error if the user is in exploration mode (browsing another university).
  */
 export function assertWriteAllowed(scope: ScopeContext) {
-  if (scope.mode === 'ADMIN') {
+  if (scope.role === 'SUPER_ADMIN') {
+    return;
+  }
+
+  if (scope.role === 'ADMIN') {
+    if (!scope.institutionId) {
+      throw new Error('Admin must be assigned to an institution before writing.');
+    }
     return;
   }
 
@@ -283,7 +316,7 @@ export function assertWriteAllowed(scope: ScopeContext) {
  *
  * For TUTOR: checks TutorSpecialty or Course.tutorId (primary tutor).
  * For LECTURER: checks if the lecturer created the course (Course.createdBy).
- * For ADMIN/SUPER_ADMIN: always returns true (bypass).
+ * For SUPER_ADMIN: always returns true. ADMIN is restricted to their institution.
  *
  * This is an async function because it needs to query the database for
  * TutorSpecialty records.
@@ -294,8 +327,10 @@ export async function isUserAuthorizedForCourse(
 ): Promise<boolean> {
   if (!user || !course) return false;
 
-  // Admins bypass all checks
-  if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') return true;
+  if (user.role === 'SUPER_ADMIN') return true;
+  if (user.role === 'ADMIN') {
+    return Boolean(user.institutionId && course.programme?.institutionId === user.institutionId);
+  }
 
   // First check basic scope (institution, year, period)
   if (user.institutionId && course.programme?.institutionId !== user.institutionId) return false;

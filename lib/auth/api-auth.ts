@@ -57,7 +57,10 @@ interface ResourceForAccess {
   createdBy?: string;
   institutionId?: string | null;
   courseId?: string;
-  course?: { institutionId?: string | null } | null;
+  course?: {
+    institutionId?: string | null;
+    programme?: { institutionId?: string | null } | null;
+  } | null;
 }
 
 /**
@@ -75,10 +78,11 @@ export function requireResourceOwnership(
   if (user.role === 'SUPER_ADMIN') return true;
   // ADMIN is scoped to their institution
   if (user.role === 'ADMIN') {
-    if (resourceInstitutionId && user.institutionId && resourceInstitutionId !== user.institutionId) {
-      return false;
-    }
-    return true;
+    return Boolean(
+      user.institutionId &&
+      resourceInstitutionId &&
+      resourceInstitutionId === user.institutionId
+    );
   }
   return user.clerkId === resourceCreatedBy;
 }
@@ -110,11 +114,9 @@ export function requireResourceAccess(
 
   // ADMIN scoped to their institution
   if (user.role === 'ADMIN' && checkInstitutionScope) {
-    const resourceInstId = resource.institutionId || resource.course?.institutionId;
-    if (resourceInstId && user.institutionId && resourceInstId !== user.institutionId) {
-      return false;
-    }
-    return true;
+    const resourceInstId = resource.institutionId ??
+      resource.course?.institutionId ?? resource.course?.programme?.institutionId;
+    return Boolean(user.institutionId && resourceInstId && resourceInstId === user.institutionId);
   }
 
   // Check ownership

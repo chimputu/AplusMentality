@@ -137,7 +137,7 @@ export async function listBanners(filters?: {
   if (filters?.isActive !== undefined) {
     where.isActive = filters.isActive;
   }
-  if (filters?.scope && scope.isSuperAdmin) {
+  if (filters?.scope) {
     where.scope = filters.scope;
   }
 
@@ -345,7 +345,7 @@ export async function createBanner(rawInput: unknown) {
     return { success: true, bannerId: banner.id };
   } catch (err) {
     if (err instanceof ZodError) {
-      const message = err.errors[0]?.message || 'Invalid form data';
+      const message = err.issues[0]?.message || 'Invalid form data';
       return { success: false, error: message };
     }
     // Give a user-friendly message for the "Institution not found" case
@@ -463,7 +463,7 @@ export async function updateBanner(id: string, rawInput: unknown) {
     return { success: true, bannerId: banner.id };
   } catch (err) {
     if (err instanceof ZodError) {
-      const message = err.errors[0]?.message || 'Invalid form data';
+      const message = err.issues[0]?.message || 'Invalid form data';
       return { success: false, error: message };
     }
     console.error('[updateBanner] Server error:', err);

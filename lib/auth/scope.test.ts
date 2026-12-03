@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildCourseResourceScopeWhere,
+  buildCourseResourceScopeWhereFromUser,
+  buildCourseScopeWhere,
+  isResourceInFullScope,
+  isResourceInFullScopeFromUser,
+  isUserAuthorizedForCourse,
+  type ScopeContext,
+} from './scope';
+
+const institutionACourse = {
+  programme: { institutionId: 'institution-a' },
+  year: 1,
+  period: 'semester-1',
+};
+
+const institutionBAdmin = {
+  role: 'ADMIN',
+  institutionId: 'institution-b',
+  year: null,
+  period: null,
+};
+
+const adminScope: ScopeContext = {
+  userId: 'admin-a',
+  role: 'ADMIN',
+  institutionId: 'institution-a',
+  year: null,
+  period: null,
+  mode: 'ADMIN',
+  readOnly: false,
+};
+
+describe('institution admin resource scope', () => {
+  it('filters course queries to the admin institution', () => {
+    expect(buildCourseScopeWhere(adminScope)).toEqual({
+      programme: { institutionId: 'institution-a' },
+    });
+    expect(buildCourseResourceScopeWhere(adminScope)).toEqual({
+      course: { programme: { institutionId: 'institution-a' } },
+    });
+  });
+
+  it('allows institution admins to read only resources in their institution', () => {
+    expect(isResourceInFullScope(adminScope, institutionACourse)).toBe(true);
+    expect(isResourceInFullScope(adminScope, {
+      programme: { institutionId: 'institution-b' },
+      year: 1,
+      period: 'semester-1',
+    })).toBe(false);
+    expect(isResourceInFullScopeFromUser(institutionBAdmin, institutionACourse)).toBe(false);
+  });
+
+  it('fails closed when an institution admin has no institution', () => {
+    const unscopedAdmin: ScopeContext = { ...adminScope, institutionId: null };
+    expect(buildCourseScopeWhere(unscopedAdmin)).toEqual({ id: { in: [] } });
+    expect(buildCourseResourceScopeWhere(unscopedAdmin)).toEqual({
+      course: { programme: { institutionId: { in: [] } } },
+    });
+    expect(buildCourseResourceScopeWhereFromUser({ role: 'ADMIN', institutionId: null })).toEqual({
+      course: { programme: { institutionId: { in: [] } } },
+    });
+    expect(isResourceInFullScope(unscopedAdmin, institutionACourse)).toBe(false);
+    expect(isResourceInFullScopeFromUser({ role: 'ADMIN', institutionId: null }, institutionACourse)).toBe(false);
+  });
+
+  it('keeps global access limited to super admins', async () => {
+    const superAdminScope: ScopeContext = { ...adminScope, role: 'SUPER_ADMIN' };
+    expect(buildCourseScopeWhere(superAdminScope)).toEqual({});
+    expect(buildCourseResourceScopeWhereFromUser({ role: 'SUPER_ADMIN', institutionId: null })).toEqual({});
+    expect(isResourceInFullScopeFromUser({ role: 'SUPER_ADMIN' }, institutionACourse)).toBe(true);
+    expect(await isUserAuthorizedForCourse(institutionBAdmin, institutionACourse)).toBe(false);
+    expect(await isUserAuthorizedForCourse({ role: 'SUPER_ADMIN' }, institutionACourse)).toBe(true);
+  });
+});

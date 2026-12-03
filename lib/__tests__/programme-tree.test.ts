@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 const mockPrisma = {
   user: {
-    findUnique: vi.fn().mockResolvedValue({ id: 'test-user', clerkId: 'test-user-id', role: 'ADMIN', email: 'admin@test.com' }),
+    findUnique: vi.fn().mockResolvedValue({ id: 'test-user', clerkId: 'test-user-id', role: 'ADMIN', institutionId: 'inst-1', email: 'admin@test.com' }),
     findFirst: vi.fn(),
     findMany: vi.fn(),
     create: vi.fn(),
@@ -16,7 +16,7 @@ const mockPrisma = {
   faculty: { findUnique: vi.fn(), findMany: vi.fn() },
   tutor: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
   university: { findUnique: vi.fn(), findMany: vi.fn() },
-  academicLevel: { findUnique: vi.fn(), findMany: vi.fn() },
+  academicLevel: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
   academicPeriod: { findMany: vi.fn() },
   branch: { findMany: vi.fn() },
 };
@@ -57,7 +57,7 @@ describe('addCourseToProgramme', () => {
   });
 
   it('transforms code to uppercase', async () => {
-    (prisma.programme.findUnique as any).mockResolvedValue({ id: 'prog-1', institutionId: 'inst-1' });
+    (prisma.programme.findFirst as any).mockResolvedValue({ id: 'prog-1', institutionId: 'inst-1' });
     (prisma.academicLevel.findUnique as any).mockResolvedValue({ id: 'level-1', institutionId: 'inst-1' });
     (prisma.course.create as any).mockResolvedValue({ id: 'course-1', code: 'CS101' });
 

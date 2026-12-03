@@ -19,6 +19,9 @@ async function requireAdmin() {
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     throw new Error('Admin access required');
   }
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
   return user;
 }
 
@@ -60,7 +63,7 @@ export async function listProgrammes(options?: {
   const where: any = {};
 
   // Tenant isolation: ADMIN can only see programmes in their own institution
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId) {
+  if (adminUser.role === 'ADMIN') {
     where.institutionId = adminUser.institutionId;
   } else if (options?.institutionId) {
     where.institutionId = options.institutionId;
@@ -107,8 +110,11 @@ export async function listProgrammes(options?: {
 export async function getProgramme(id: string) {
   const adminUser = await requireAdmin();
 
-  const programme = await prisma.programme.findUnique({
-    where: { id },
+  const programme = await prisma.programme.findFirst({
+    where: {
+      id,
+      ...(adminUser.role === 'ADMIN' && { institutionId: adminUser.institutionId! }),
+    },
     include: {
       institution: true,
       faculty: true,
@@ -126,8 +132,15 @@ export async function createProgramme(rawInput: unknown) {
   const input = createProgrammeSchema.parse(rawInput);
 
   // Tenant isolation: ADMIN can only create programmes in their own institution
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId && input.institutionId !== adminUser.institutionId) {
+  if (adminUser.role === 'ADMIN' && input.institutionId !== adminUser.institutionId) {
     throw new Error('Unauthorized: You can only manage programmes in your own university.');
+  }
+  if (adminUser.role === 'ADMIN' && input.facultyId) {
+    const faculty = await prisma.faculty.findFirst({
+      where: { id: input.facultyId, institutionId: adminUser.institutionId! },
+      select: { id: true },
+    });
+    if (!faculty) throw new Error('Faculty does not belong to your institution.');
   }
 
   // Check code uniqueness within institution
@@ -161,13 +174,22 @@ export async function updateProgramme(id: string, rawInput: unknown) {
   const adminUser = await requireAdmin();
 
   // Tenant isolation: verify the programme belongs to the admin's institution
-  const current = await prisma.programme.findUnique({ where: { id } });
+  const current = await prisma.programme.findFirst({
+    where: {
+      id,
+      ...(adminUser.role === 'ADMIN' && { institutionId: adminUser.institutionId! }),
+    },
+  });
   if (!current) throw new Error('Programme not found');
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId && current.institutionId !== adminUser.institutionId) {
-    throw new Error('Unauthorized: You can only manage programmes in your own university.');
-  }
 
   const input = updateProgrammeSchema.parse(rawInput);
+  if (adminUser.role === 'ADMIN' && input.facultyId) {
+    const faculty = await prisma.faculty.findFirst({
+      where: { id: input.facultyId, institutionId: adminUser.institutionId! },
+      select: { id: true },
+    });
+    if (!faculty) throw new Error('Faculty does not belong to your institution.');
+  }
 
   // Check code uniqueness if code is being updated
   if (input.code) {
@@ -187,7 +209,7 @@ export async function updateProgramme(id: string, rawInput: unknown) {
   }
 
   const updated = await prisma.programme.update({
-    where: { id },
+    where: { id, ...(adminUser.role === 'ADMIN' && { institutionId: adminUser.institutionId! }) },
     data: input,
     include: {
       institution: { select: { id: true, name: true } },
@@ -204,8 +226,11 @@ export async function deleteProgramme(id: string) {
   const adminUser = await requireAdmin();
 
   // Check if programme has dependent records
-  const counts = await prisma.programme.findUnique({
-    where: { id },
+  const counts = await prisma.programme.findFirst({
+    where: {
+      id,
+      ...(adminUser.role === 'ADMIN' && { institutionId: adminUser.institutionId! }),
+    },
     include: {
       _count: { select: { branches: true, courses: true, tutors: true, users: true } },
     },
@@ -214,9 +239,6 @@ export async function deleteProgramme(id: string) {
   if (!counts) throw new Error('Programme not found');
 
   // Tenant isolation: ADMIN can only delete programmes in their own institution
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId && counts.institutionId !== adminUser.institutionId) {
-    throw new Error('Unauthorized: You can only manage programmes in your own university.');
-  }
 
   const totalDependents =
     counts._count.branches + counts._count.courses + counts._count.tutors + counts._count.users;
@@ -227,7 +249,10 @@ export async function deleteProgramme(id: string) {
     );
   }
 
-  await prisma.programme.delete({ where: { id } });
+  const deleted = await prisma.programme.deleteMany({
+    where: { id, ...(adminUser.role === 'ADMIN' && { institutionId: adminUser.institutionId! }) },
+  });
+  if (deleted.count === 0) throw new Error('Programme not found');
 
   revalidatePath('/admin/programmes');
 

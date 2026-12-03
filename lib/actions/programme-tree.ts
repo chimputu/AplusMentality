@@ -19,6 +19,9 @@ async function requireAdmin() {
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     throw new Error('Admin access required');
   }
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
   return user;
 }
 
@@ -55,7 +58,10 @@ const bulkAddCoursesSchema = z.object({
 // ============================================
 
 export async function getProgrammesForUniversity(institutionId: string) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  if (admin.role === 'ADMIN' && institutionId !== admin.institutionId) {
+    throw new Error('You can only view programmes in your own institution.');
+  }
 
   const programmes = await prisma.programme.findMany({
     where: { institutionId },
@@ -76,10 +82,13 @@ export async function getProgrammesForUniversity(institutionId: string) {
 }
 
 export async function getProgrammeWithTree(programmeId: string) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
-  const programme = await prisma.programme.findUnique({
-    where: { id: programmeId },
+  const programme = await prisma.programme.findFirst({
+    where: {
+      id: programmeId,
+      ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+    },
     include: {
       institution: {
         select: {
@@ -150,11 +159,13 @@ export async function addCourseToProgramme(rawInput: unknown) {
   const input = addCourseSchema.parse(rawInput);
 
   // Verify programme belongs to admin's institution
-  const programme = await prisma.programme.findUnique({ where: { id: input.programmeId } });
+  const programme = await prisma.programme.findFirst({
+    where: {
+      id: input.programmeId,
+      ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+    },
+  });
   if (!programme) throw new Error('Programme not found');
-  if (admin.institutionId && programme.institutionId !== admin.institutionId) {
-    throw new Error('Programme does not belong to your institution');
-  }
 
   // Verify levelId belongs to the same institution
   const level = await prisma.academicLevel.findUnique({ where: { id: input.levelId } });
@@ -184,22 +195,44 @@ export async function addCourseToProgramme(rawInput: unknown) {
 }
 
 export async function updateCourse(id: string, rawInput: unknown) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const input = addCourseSchema.partial().parse(rawInput);
+  const existingCourse = await prisma.course.findFirst({
+    where: {
+      id,
+      ...(admin.role === 'ADMIN' && { programme: { institutionId: admin.institutionId! } }),
+    },
+    include: { programme: { select: { institutionId: true } } },
+  });
+  if (!existingCourse) throw new Error('Course not found');
 
   const data: any = {};
   if (input.code !== undefined) data.code = input.code.toUpperCase();
   if (input.name !== undefined) data.title = input.name;
   if (input.description !== undefined) data.description = input.description;
-  if (input.programmeId !== undefined) data.programmeId = input.programmeId;
+  if (input.programmeId !== undefined) {
+    const programme = await prisma.programme.findFirst({
+      where: {
+        id: input.programmeId,
+        ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+      },
+      select: { id: true },
+    });
+    if (!programme) throw new Error('Programme not found in your institution');
+    data.programmeId = input.programmeId;
+  }
   if (input.levelId !== undefined) {
+    const level = await prisma.academicLevel.findFirst({
+      where: {
+        id: input.levelId,
+        ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+      },
+    });
+    if (!level) throw new Error('Academic level not found in your institution');
     data.levelId = input.levelId;
-    const level = await prisma.academicLevel.findUnique({ where: { id: input.levelId } });
-    if (level) {
-      data.yearNumber = level.order;
-      data.year = level.order;
-    }
+    data.yearNumber = level.order;
+    data.year = level.order;
   }
   if (input.periodId !== undefined) data.periodId = input.periodId;
 
@@ -214,11 +247,14 @@ export async function updateCourse(id: string, rawInput: unknown) {
 }
 
 export async function deleteCourse(id: string) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   // Check if content is attached
-  const course = await prisma.course.findUnique({
-    where: { id },
+  const course = await prisma.course.findFirst({
+    where: {
+      id,
+      ...(admin.role === 'ADMIN' && { programme: { institutionId: admin.institutionId! } }),
+    },
     include: {
       _count: {
         select: {
@@ -243,7 +279,10 @@ export async function deleteCourse(id: string) {
     throw new Error('Cannot delete course with attached content. Remove all content first.');
   }
 
-  await prisma.course.delete({ where: { id } });
+  const deleted = await prisma.course.deleteMany({
+    where: { id, ...(admin.role === 'ADMIN' && { programme: { institutionId: admin.institutionId! } }) },
+  });
+  if (deleted.count === 0) throw new Error('Course not found');
 
   revalidatePath('/admin/programmes');
   revalidatePath('/admin/courses');
@@ -256,11 +295,21 @@ export async function bulkAddCourses(rawInput: unknown) {
   const input = bulkAddCoursesSchema.parse(rawInput);
 
   // Verify programme
-  const programme = await prisma.programme.findUnique({ where: { id: input.programmeId } });
+  const programme = await prisma.programme.findFirst({
+    where: {
+      id: input.programmeId,
+      ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+    },
+  });
   if (!programme) throw new Error('Programme not found');
 
   // Verify level
-  const level = await prisma.academicLevel.findUnique({ where: { id: input.levelId } });
+  const level = await prisma.academicLevel.findFirst({
+    where: {
+      id: input.levelId,
+      ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+    },
+  });
   if (!level) throw new Error('Academic level not found');
 
   const created: string[] = [];

@@ -9,10 +9,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!admin) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (admin.role === 'ADMIN' && !admin.user.institutionId) {
+    return NextResponse.json({ error: 'Institution scope required' }, { status: 403 });
+  }
 
   try {
-    const tutor = await prisma.tutor.findUnique({
-      where: { id },
+    const tutor = await prisma.tutor.findFirst({
+      where: {
+        id,
+        ...(admin.role === 'ADMIN' && { institutionId: admin.user.institutionId! }),
+      },
       include: {
         institution: { select: { name: true } },
         programme: { select: { name: true, shortName: true } },
@@ -40,18 +46,60 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!admin) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (admin.role === 'ADMIN' && !admin.user.institutionId) {
+    return NextResponse.json({ error: 'Institution scope required' }, { status: 403 });
+  }
 
   try {
     const body = await req.json();
+    const institutionId = admin.role === 'ADMIN' ? admin.user.institutionId! : body.institutionId || body.universityId;
+    const where = {
+      id,
+      ...(admin.role === 'ADMIN' && { institutionId: admin.user.institutionId! }),
+    };
+    const existingTutor = await prisma.tutor.findFirst({
+      where,
+      select: { programmeId: true, branchId: true },
+    });
+    if (!existingTutor) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+    if (admin.role === 'ADMIN') {
+      const requestedInstitutionId = body.institutionId !== undefined ? body.institutionId : body.universityId;
+      if (requestedInstitutionId !== undefined && requestedInstitutionId !== admin.user.institutionId) {
+        return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+      }
+
+      const programmeId = body.programmeId !== undefined ? body.programmeId : existingTutor.programmeId;
+      if (programmeId) {
+        const programme = await prisma.programme.findFirst({
+          where: { id: programmeId, institutionId: admin.user.institutionId! },
+          select: { id: true },
+        });
+        if (!programme) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+      }
+
+      const branchId = body.branchId !== undefined ? body.branchId : existingTutor.branchId;
+      if (branchId) {
+        const branch = await prisma.branch.findFirst({
+          where: {
+            id: branchId,
+            ...(programmeId && { programmeId }),
+            programme: { institutionId: admin.user.institutionId! },
+          },
+          select: { id: true },
+        });
+        if (!branch) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+      }
+    }
 
     const tutor = await prisma.tutor.update({
-      where: { id },
+      where,
       data: {
         fullName: body.fullName,
         email: body.email,
         phone: body.phone,
         bio: body.bio,
-        institutionId: body.institutionId || body.universityId,
+        institutionId,
         programmeId: body.programmeId,
         branchId: body.branchId,
         yearsExperience: body.yearsExperience,
@@ -82,9 +130,18 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!admin) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (admin.role === 'ADMIN' && !admin.user.institutionId) {
+    return NextResponse.json({ error: 'Institution scope required' }, { status: 403 });
+  }
 
   try {
-    await prisma.tutor.delete({ where: { id } });
+    const deleted = await prisma.tutor.deleteMany({
+      where: {
+        id,
+        ...(admin.role === 'ADMIN' && { institutionId: admin.user.institutionId! }),
+      },
+    });
+    if (deleted.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (err: any) {
     console.error('Failed to delete tutor:', err);

@@ -26,6 +26,9 @@ async function requireAdmin() {
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     throw new Error('Admin access required');
   }
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
   return user;
 }
 
@@ -41,7 +44,7 @@ async function requireSameInstitution(adminUser: Awaited<ReturnType<typeof requi
     select: { institutionId: true },
   });
   if (!targetUser) throw new Error('User not found');
-  if (adminUser.institutionId && targetUser.institutionId !== adminUser.institutionId) {
+  if (targetUser.institutionId !== adminUser.institutionId) {
     throw new Error('Unauthorized: You can only manage users in your own university.');
   }
 }
@@ -101,7 +104,7 @@ export async function listUsers(filters?: {
 
   // Strict tenant isolation: ADMIN can only see users in their own institution
   // SUPER_ADMIN bypasses this and sees all users globally
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId) {
+  if (adminUser.role === 'ADMIN') {
     where.institutionId = adminUser.institutionId;
     // Role hierarchy: ADMIN cannot see peers (ADMIN) or higher (SUPER_ADMIN)
     // Only show users with roles strictly below ADMIN
@@ -109,7 +112,10 @@ export async function listUsers(filters?: {
   }
   // SUPER_ADMIN: no institution filter — full global visibility
 
-  if (filters?.role) where.role = filters.role;
+  if (filters?.role && adminUser.role === 'SUPER_ADMIN') where.role = filters.role;
+  if (filters?.role && adminUser.role === 'ADMIN' && ['STUDENT', 'TUTOR', 'LECTURER'].includes(filters.role)) {
+    where.role = filters.role;
+  }
   // Only allow SUPER_ADMIN to filter by institutionId from query params
   if (adminUser.role === 'SUPER_ADMIN' && filters?.institutionId !== undefined) where.institutionId = filters.institutionId;
   if (filters?.onboarded !== undefined) where.onboarded = filters.onboarded;

@@ -8,15 +8,23 @@ export async function GET(req: NextRequest) {
   if (!admin) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (admin.role === 'ADMIN' && !admin.user.institutionId) {
+    return NextResponse.json({ error: 'Institution scope required' }, { status: 403 });
+  }
 
   const { searchParams } = new URL(req.url);
   const universityId = searchParams.get('universityId');
   const active = searchParams.get('active');
+  if (admin.role === 'ADMIN' && universityId && universityId !== admin.user.institutionId) {
+    return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+  }
 
   try {
     const tutors = await prisma.tutor.findMany({
       where: {
-        ...(universityId && { institutionId: universityId }),
+        ...(admin.role === 'ADMIN'
+          ? { institutionId: admin.user.institutionId! }
+          : universityId && { institutionId: universityId }),
         ...(active !== null && { isActive: active === 'true' }),
       },
       include: {
@@ -43,6 +51,9 @@ export async function POST(req: NextRequest) {
   if (!admin) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  if (admin.role === 'ADMIN' && !admin.user.institutionId) {
+    return NextResponse.json({ error: 'Institution scope required' }, { status: 403 });
+  }
 
   try {
     const body = await req.json();
@@ -62,6 +73,42 @@ export async function POST(req: NextRequest) {
       specialties,
     } = body;
 
+    if (admin.role === 'ADMIN' && universityId && universityId !== admin.user.institutionId) {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+    const tutorInstitutionId = admin.role === 'ADMIN' ? admin.user.institutionId! : universityId;
+
+    if (admin.role === 'ADMIN' && programmeId) {
+      const programme = await prisma.programme.findFirst({
+        where: { id: programmeId, institutionId: tutorInstitutionId },
+        select: { id: true },
+      });
+      if (!programme) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+    if (admin.role === 'ADMIN' && branchId) {
+      const branch = await prisma.branch.findFirst({
+        where: { id: branchId, programme: { institutionId: tutorInstitutionId } },
+        select: { id: true },
+      });
+      if (!branch) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    }
+    if (admin.role === 'ADMIN' && specialties) {
+      if (!Array.isArray(specialties)) {
+        return NextResponse.json({ error: 'Invalid specialties' }, { status: 400 });
+      }
+      const courseIds = specialties.map((specialty: { courseId?: unknown }) => specialty.courseId);
+      if (courseIds.some((courseId: unknown) => typeof courseId !== 'string')) {
+        return NextResponse.json({ error: 'Invalid specialties' }, { status: 400 });
+      }
+      const scopedCourses = await prisma.course.findMany({
+        where: { id: { in: courseIds as string[] }, programme: { institutionId: tutorInstitutionId } },
+        select: { id: true },
+      });
+      if (scopedCourses.length !== new Set(courseIds).size) {
+        return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+      }
+    }
+
     if (!fullName || !email) {
       return NextResponse.json({ error: 'Name and email are required' }, { status: 400 });
     }
@@ -72,7 +119,7 @@ export async function POST(req: NextRequest) {
         email,
         phone,
         bio,
-        institutionId: universityId,
+        institutionId: tutorInstitutionId,
         programmeId,
         branchId,
         yearsExperience: yearsExperience || 0,

@@ -57,12 +57,14 @@ export async function getCoursesWithMaterials(
     throw new Error('User not found');
   }
 
-  const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
 
   const courseWhere: Record<string, unknown> = {};
 
   // Tenant isolation: ADMIN can only see courses in their own institution
-  if (user.role === 'ADMIN' && user.institutionId) {
+  if (user.role === 'ADMIN') {
     courseWhere.programme = {
       institutionId: user.institutionId,
     };
@@ -176,7 +178,9 @@ export async function getMaterialsForCourse(category: string, courseId: string) 
     throw new Error('User not found');
   }
 
-  const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    return null;
+  }
 
   // Fetch the course and verify it exists and is published
   let course: any;
@@ -205,7 +209,7 @@ export async function getMaterialsForCourse(category: string, courseId: string) 
   }
 
   // IDOR check: ADMIN can only access materials from their own institution
-  if (user.role === 'ADMIN' && user.institutionId && course.programme?.institutionId !== user.institutionId) {
+  if (user.role === 'ADMIN' && course.programme?.institutionId !== user.institutionId) {
     return null;
   }
   // Non-admins are also blocked from cross-institution access

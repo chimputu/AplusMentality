@@ -19,6 +19,9 @@ async function requireAdmin() {
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     throw new Error('Admin access required');
   }
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
   return user;
 }
 
@@ -27,7 +30,7 @@ async function requireAdmin() {
 // ============================================
 
 export async function uploadTutorImage(formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const file = formData.get('file') as File | null;
   const tutorId = formData.get('tutorId') as string | null;
@@ -53,7 +56,12 @@ export async function uploadTutorImage(formData: FormData) {
   }
 
   // Check tutor exists
-  const tutor = await prisma.tutor.findUnique({ where: { id: tutorId } });
+  const tutor = await prisma.tutor.findFirst({
+    where: {
+      id: tutorId,
+      ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+    },
+  });
   if (!tutor) {
     throw new Error('Tutor not found');
   }
@@ -74,7 +82,7 @@ export async function uploadTutorImage(formData: FormData) {
 
   // Update tutor record
   await prisma.tutor.update({
-    where: { id: tutorId },
+    where: { id: tutorId, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
     data: {
       avatarUrl: result.secure_url,
       profileImagePublicId: result.public_id,
@@ -93,9 +101,14 @@ export async function uploadTutorImage(formData: FormData) {
 }
 
 export async function deleteTutorImage(tutorId: string) {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
-  const tutor = await prisma.tutor.findUnique({ where: { id: tutorId } });
+  const tutor = await prisma.tutor.findFirst({
+    where: {
+      id: tutorId,
+      ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+    },
+  });
   if (!tutor) {
     throw new Error('Tutor not found');
   }
@@ -107,7 +120,7 @@ export async function deleteTutorImage(tutorId: string) {
 
   // Clear fields in database
   await prisma.tutor.update({
-    where: { id: tutorId },
+    where: { id: tutorId, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
     data: {
       avatarUrl: null,
       profileImagePublicId: null,

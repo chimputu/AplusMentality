@@ -370,7 +370,8 @@ describe('updateUserRole server action sync', () => {
 
     // requireAdmin calls findUnique, then updateUser calls update
     (prisma.user.findUnique as any)
-      .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', clerkId: 'admin_clerk_id' });
+      .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', institutionId: 'institution-a', clerkId: 'admin_clerk_id' })
+      .mockResolvedValueOnce({ id: 'user_1', role: 'STUDENT', institutionId: 'institution-a', clerkId: 'clerk_user_1' });
     (prisma.user.update as any).mockResolvedValueOnce(mockUser);
 
     const { updateUserRole } = await import('@/lib/actions/user-admin');
@@ -408,7 +409,8 @@ describe('updateUserRole server action sync', () => {
     };
 
     (prisma.user.findUnique as any)
-      .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', clerkId: 'admin_clerk_id' });
+      .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', institutionId: 'institution-a', clerkId: 'admin_clerk_id' })
+      .mockResolvedValueOnce({ id: 'user_1', role: 'STUDENT', institutionId: 'institution-a', clerkId: 'clerk_user_1' });
     (prisma.user.update as any).mockResolvedValueOnce(mockUser);
 
     const { updateUserRole } = await import('@/lib/actions/user-admin');
@@ -428,7 +430,8 @@ describe('updateUserRole server action sync', () => {
     };
 
     (prisma.user.findUnique as any)
-      .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', clerkId: 'admin_clerk_id' });
+      .mockResolvedValueOnce({ id: 'admin', role: 'SUPER_ADMIN', institutionId: null, clerkId: 'admin_clerk_id' })
+      .mockResolvedValueOnce({ id: 'user_1', role: 'STUDENT', institutionId: 'institution-a', clerkId: 'clerk_user_1' });
     (prisma.user.update as any).mockResolvedValueOnce(mockUser);
 
     const { updateUserRole } = await import('@/lib/actions/user-admin');
@@ -462,7 +465,8 @@ describe('updateUserRole server action sync', () => {
     };
 
     (prisma.user.findUnique as any)
-      .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', clerkId: 'admin_clerk_id' });
+      .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', institutionId: 'institution-a', clerkId: 'admin_clerk_id' })
+      .mockResolvedValueOnce({ id: 'user_1', role: 'STUDENT', institutionId: 'institution-a', clerkId: 'clerk_user_1' });
     (prisma.user.update as any).mockResolvedValueOnce(mockUser);
 
     // Clerk API fails

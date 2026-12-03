@@ -448,7 +448,7 @@ permissions:
 ### Fix now — Critical/High
 
 - [x] F-01: Existing role and institution checks verified; regression tests added.
-- [ ] F-02: Enforce tenant scope for `ADMIN` across helper, assignment, tutor, and server-action reads/writes; remove assignment mass assignment.
+- [x] F-02: Enforce tenant scope for `ADMIN` across helpers, assignment/tutor APIs, and server actions; remove assignment mass assignment and filter student submission responses.
 - [ ] F-03: Restrict bulk promotion by role hierarchy, self-target rule, tenant, batch size, and transaction.
 - [ ] F-04: Make tutor identity/academic assets private; stop exposing public URLs; review already-uploaded assets and rotate/restrict them.
 - [ ] F-05: Upgrade Next.js to patched supported release and resolve all compatible production dependency advisories without `npm audit fix --force`.
