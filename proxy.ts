@@ -18,6 +18,7 @@ const isPublicRoute = createRouteMatcher([
   '/privacy-policy(.*)',
   '/terms-of-service(.*)',
   '/api/chat(.*)',
+  '/api/subscribe(.*)',
   '/api/webhooks(.*)',
   '/api/health(.*)',
   '/api/institutions(.*)',
@@ -67,10 +68,6 @@ function getRouteRoleRequirement(pathname: string): string[] | null {
 export const proxy = clerkMiddleware(async (auth, request) => {
   const pathname = request.nextUrl.pathname;
 
-  // Bypass all redirect logic for internal middleware fetches to prevent recursion
-  if (request.headers.get('x-middleware-internal') === 'true') {
-    return NextResponse.next();
-  }
 
   // Let Clerk handshake URLs pass through
   if (request.nextUrl.searchParams.has('__clerk_handshake')) {
@@ -111,7 +108,7 @@ export const proxy = clerkMiddleware(async (auth, request) => {
       const baseUrl = request.nextUrl.origin;
       const cookieHeader = request.headers.get('cookie') || '';
       const roleRes = await fetch(`${baseUrl}/api/user/role`, {
-        headers: { cookie: cookieHeader, 'x-middleware-internal': 'true' },
+        headers: { cookie: cookieHeader },
         cache: 'no-store',
       });
       if (roleRes.ok) {
@@ -144,7 +141,7 @@ export const proxy = clerkMiddleware(async (auth, request) => {
       const baseUrl = request.nextUrl.origin;
       const cookieHeader = request.headers.get('cookie') || '';
       const dbRoleRes = await fetch(`${baseUrl}/api/user/role`, {
-        headers: { cookie: cookieHeader, 'x-middleware-internal': 'true' },
+        headers: { cookie: cookieHeader },
         cache: 'no-store',
       });
       if (dbRoleRes.ok) {

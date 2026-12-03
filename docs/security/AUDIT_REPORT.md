@@ -9,7 +9,7 @@
 - **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
 - **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
 - **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
-- **Remaining work:** F-06 through F-16 are approved and pending implementation or verification; no site probing beyond the read-only response was performed.
+- **Remaining work:** F-07 through F-16 are approved and pending implementation or verification; F-06 is now committed. No site probing beyond the read-only response was performed.
 - **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
@@ -50,7 +50,7 @@ Latest stable versions below are those observed from registry/official release i
 | Public pages | `/`, `/about`, `/features`, `/pricing`, `/search`, `/sign-in`, `/sign-up`, `/join`, `/download`, `/privacy-policy`, `/terms-of-service` | Listed in `proxy.ts:8-26`. |
 | Authenticated pages | `/onboarding`, `/explore`, student/tutor/lecturer/admin dashboards | `proxy.ts:31-47,67-177` applies dashboard prefix role checks. `/onboarding` is excluded by matcher but page calls Clerk `auth()` itself (`app/onboarding/page.tsx:12-17`). Dashboard layouts also call `requireAuth`, e.g. `app/(dashboard)/student/layout.tsx:13-20`. |
 | API routes | 100 `app/api/**/route.ts` files: user/admin CRUD, courses, lessons, assignments, quizzes/tests, assessments/progress, uploads, chat, health, institutions, exports | Matcher includes `/api` and `/trpc` (`proxy.ts:180-188`). Role/tenant checks belong in handlers; `/api/admin/tutor-requests` has a handler-level role and institution check (F-01 verification note). |
-| Proxy-exempt API paths | `/api/chat`, `/api/webhooks/*`, `/api/health/*`, `/api/institutions/*`, `/api/user/role`, `/api/users/me` | Proxy allows these (`proxy.ts:20-25`); sensitive user/role endpoints perform their own Clerk auth. Health returns status/timing only (`app/api/health/route.ts:5-29`). |
+| Proxy-exempt API paths | `/api/chat`, `/api/subscribe`, `/api/webhooks/*`, `/api/health/*`, `/api/institutions/*`, `/api/user/role`, `/api/users/me` | Proxy allows these; subscription validates and rate-limits in its handler, and sensitive user/role endpoints perform their own Clerk auth. Health returns status/timing only (`app/api/health/route.ts:5-29`). |
 | Server actions | `'use server'` modules under `lib/actions/` | Treat every action as an untrusted POST entry point. Existing actions often authenticate/validate, but tutor CRUD lacks tenant checks (F-02). |
 | Webhooks | Clerk Svix webhook: `app/api/webhooks/clerk/route.ts` | Verifies Svix headers/signature at lines 38-70. Upserts make many retries idempotent; no processed-event ledger found. User deletion has a swallowed-error defect (F-09). |
 | Data stores | PostgreSQL via Prisma/`@prisma/adapter-pg`; optional Upstash Redis; Cloudinary media | `lib/prisma.ts:98-143` caches a global Prisma client and selects direct TCP, pooled TCP, or Accelerate based on URL. Actual URL, TLS, pool sizing, DB role, and provider settings are not visible. |
@@ -73,11 +73,11 @@ Latest stable versions below are those observed from registry/official release i
 | Area | Result |
 |---|---|
 | AuthN/AuthZ and IDOR | Proxy covers APIs and dashboard routes, and Next.js 16 `proxy.ts` convention is correct. The API proxy does not apply the `/admin` page-role map to `/api/admin/*`; handlers must. Tutor-request listing already awaits its role check and filters institution admins (F-01 verification note). Institution scoping is inconsistent (F-02/F-08). `CVE-2025-29927` affects older Next.js ranges through 15.2.2 and is not applicable to installed 16.4.3; custom early-return marker is a separate defect (F-06). |
-| Input/injection | Zod is used in environment validation and selected actions, but route validation is inconsistent. Assignment update passes the whole body into Prisma (F-02); tutor requests/newsletter lack Zod schemas and limits (F-12). No `$queryRawUnsafe`/`$executeRawUnsafe` found; raw queries are tagged static SQL. No user-controlled SSRF fetch/open redirect confirmed; invitation redirect is built from site config. JSON-LD uses static metadata; liquid-glass SVG is locally generated rather than user HTML. |
+| Input/injection | Zod is used in environment validation and selected actions, but route validation is inconsistent. Assignment update passed the whole body into Prisma (F-02); tutor requests lack Zod schemas and limits (F-12). Newsletter input validation was added with F-06. No `$queryRawUnsafe`/`$executeRawUnsafe` found; raw queries are tagged static SQL. No user-controlled SSRF fetch/open redirect confirmed; invitation redirect is built from site config. JSON-LD uses static metadata; liquid-glass SVG is locally generated rather than user HTML. |
 | Secrets/config | Only `.env.example` found in working tree; no actual `.env` identified. `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`NEXT_PUBLIC_SITE_URL` are public by design; no server secret found under `NEXT_PUBLIC_*`. History regex found 11 candidates, not triaged as real/false positives. Preview/Production environment separation is **Needs confirmation**. |
 | Webhooks | Svix headers/signature verification implemented. SDK handles signature/timestamp verification; no persisted event-ID dedup table. Upserts make many retries idempotent, but deletion failures are incorrectly acknowledged (F-09). |
 | Transport/headers | `next.config.ts:27-50` sets CSP, frame-ancestors, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy. CSP permits `unsafe-inline`/`unsafe-eval` (F-13). HSTS appeared on Vercel 404 edge response, not an app response. Wildcard CORS in source limited to static PWA/asset links (`:53-76`); no credentialed API CORS found. Clerk cookie flags **Need confirmation**. |
-| Abuse resistance | Chat/upload paths call rate limiters. Tutor requests/newsletter have no route limiter; optional Redis falls back to process-local memory (`lib/rate-limit.ts:12-25,37-60,72-93`). Server Actions configured for 50 MB versus Next docs' 1 MB default (`next.config.ts:13-16`; installed docs `serverActions.md:59-77`) (F-12). Signup bot protection is **Needs confirmation** in Clerk settings. |
+| Abuse resistance | Chat/upload paths and newsletter subscription call rate limiters. Tutor requests remain unthrottled; optional Redis falls back to process-local memory (`lib/rate-limit.ts:12-25,37-60,72-93`). Server Actions configured for 50 MB versus Next docs' 1 MB default (`next.config.ts:13-16`; installed docs `serverActions.md:59-77`) (F-12). Signup bot protection is **Needs confirmation** in Clerk settings. |
 | Database | PostgreSQL/Prisma established; useful unique constraints/indexes exist. `Enrollment.userId` has restrictive FK in latest migration (`prisma/migrations/20261101112924_sync_current_schema/migration.sql:342`), making delete failure reproducible for users with enrollments. Least-privilege credentials, SSL, pooler, backups/restore, production DB version are **Needs confirmation**. |
 | Dependencies/supply chain | Initial `npm audit --omit=dev`: 9 advisories (F-05); post-remediation full and production audits both return 0. Root ranges use `^`/`~`; package-lock v3 pins resolutions. CI uses major tags and no explicit `permissions`; it passes secrets into PR tests/build (F-14). |
 | Privacy/compliance | Data includes account/contact data, education records, assessments/submissions, and tutor NRC/academic documents. Policy omits explicit NRC/record details and promises 30-day deletion (`app/privacy-policy/page.tsx:149-159`), but deletion is unreliable (F-09). Legal basis, registration, international transfers, retention schedule, DPO obligations require review against Zambia's Data Protection Act by privacy/legal lead. |
@@ -182,17 +182,18 @@ if (adminRole === 'ADMIN') {
 - **How to verify:** `npm ls next eslint-config-next @sentry/nextjs effect postcss-selector-parser`; `npm audit`; `npm audit --omit=dev`; then lint, type-check, build, tests. Do not use `npm audit fix --force`.
 - **Effort:** M
 
-### F-06 — Client-controlled marker skips all proxy authorization logic
+### F-06 — Client-controlled marker skipped all proxy authorization logic (resolved)
 
 - **Severity:** Medium
 - **Likelihood × Impact:** Medium × High
-- **Location:** `proxy.ts:67-73,111-115,144-148`; `app/api/subscribe/route.ts:9-25`
+- **Location:** `proxy.ts:67-73,111-115,144-148` (original vulnerable lines); `app/api/subscribe/route.ts:9-25` (original handler)
 - **What's wrong:** Proxy trusts an ordinary request header as proof of an internal request and immediately returns `NextResponse.next()`, bypassing authentication, org, and role checks. Internal role lookups already target `/api/user/role`, which is explicitly a public proxy path and authenticates in its handler. `/api/subscribe` has neither its own auth nor rate limiting, so the proxy bypass can reach an email-sending route.
 - **Realistic scenario:** An unauthenticated caller forges the internal marker and reaches pages/routes otherwise gated by proxy; an unthrottled subscription request can trigger repeated email sends.
 - **Evidence (redacted):** Early return precedes `auth()` at `proxy.ts:70-73`; internal fetches set the same marker at lines 113-115 and 146-148. No header value or request payload reproduced here.
 - **Fix — exact change:** Remove the early-return branch and stop adding the marker to internal fetches. Keep authorization in each handler; add rate limiting to subscription endpoint.
 - **How to verify:** Integration test that a forged internal marker does not bypass login/role checks; test subscription abuse control with a test mail transport, not production email.
 - **Effort:** S
+- **Resolution:** Removed the marker bypass and marker headers from internal fetches; `/api/subscribe` is explicitly public, validates input with Zod, and limits by hashed IP and email keys. `proxy.test.ts` and `app/api/subscribe/route.test.ts` pass (5 tests).
 
 ### F-07 — Onboarded students can reset their status and change institution
 
@@ -461,7 +462,7 @@ permissions:
 
 ### This week
 
-- [ ] F-06: Remove trust in client-controlled proxy bypass marker; test proxy authorization on routes and API handlers.
+- [x] F-06: Removed client-controlled proxy bypass and added protected validation/rate limits to public subscription handling.
 - [ ] F-07/F-08: Make onboarding state one-way and scope announcements by institution.
 - [ ] F-09: Define account deletion/anonymization and retention; make webhook cleanup idempotent and retryable; include Cloudinary assets.
 - [ ] F-10/F-11: Bind assessment submission to attempt assessment and reconcile `AssessmentAttempt`/`FormResponse` identity keys with a safe data migration.
