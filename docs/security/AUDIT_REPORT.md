@@ -6,11 +6,11 @@
 
 ## Executive summary
 
-- **Verified:** `/api/admin/tutor-requests` already awaits its role check and applies institution scope in the checked revision; regression tests were added and it is not an open finding (F-01).
-- **High:** Institution boundaries are inconsistent: admin scope helpers treat `ADMIN` as global, several tutor/assignment admin operations lack tenant checks, and assignment updates pass the whole request body to Prisma.
-- **High:** Tutor verification documents include NRC images/numbers and academic records. The uploader leaves Cloudinary delivery at its public default and returns public URLs.
-- **High:** `npm audit --omit=dev` reports 9 advisories (1 critical, 4 high, 4 moderate), including `cross-spawn` and installed Next.js `16.4.3`.
-- **Medium/Needs confirmation:** Account deletion can fail on restrictive foreign keys but the webhook still acknowledges it; the supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render.
+- **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
+- **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
+- **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
+- **Remaining work:** F-06 through F-16 are approved and pending implementation or verification; no site probing beyond the read-only response was performed.
+- **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
 
@@ -19,7 +19,7 @@
 - Ran `npm audit --omit=dev`, inspected installed versions, and issued one `curl -I` request to `https://aplusmentality.vercel.app`. No login, mutation, fuzzing, load test, third-party API request, or Cloudinary asset request was made.
 - The site returned `404 DEPLOYMENT_NOT_FOUND` with an edge HSTS header. The live application's CSP, cookies, CORS, and other response headers could not be verified.
 - A repository-history regex scan found **11 candidate commits** matching common token-prefix patterns. This is not proof of actual secrets; values were not printed. Gitleaks was unavailable, so candidates need a redacting scanner and triage.
-- At audit delivery, `package-lock.json` was modified and left untouched; no application code or full quality suite was changed/run for the report-only deliverable. The user later approved remediation, and checks are now being run after each finding commit.
+- At audit delivery, `package-lock.json` was modified and left untouched; the user later approved including that synchronization with F-05, which now also records the dependency security updates. Full quality checks are being run after each finding commit.
 
 ## Phase 1 — Reconnaissance
 
@@ -29,16 +29,16 @@ Latest stable versions below are those observed from registry/official release i
 
 | Technology | Repository/deployment version | Role | Latest stable | Known advisories / notes |
 |---|---:|---|---:|---|
-| Next.js | `16.4.3` installed; `^16.4.3` declared | App Router, route handlers, server actions, proxy | `16.5.0` | Audit reports `16.4.3` in affected `16.0.0–16.4.4` range for November 2026 release; patched in `16.4.5`. Applicability varies by feature. |
+| Next.js | `16.5.0` installed; `^16.5.0` declared after F-05 | App Router, route handlers, server actions, proxy | `16.5.0` | Initial audit version `16.4.3` was in the affected `16.0.0–16.4.4` range for the November 2026 release; patched in `16.4.5`. |
 | React / React DOM | `19.3.1` | UI/server components | `19.3.1` | No React advisory reported by audit. |
 | TypeScript | `~5.9` declared | Application language/type checking | `7.0.2` | Major upgrade needs compatibility testing; not an advisory finding. |
-| Prisma ORM/client | `7.10.1` | ORM, migrations, generated client | `7.10.1` (v7) | `effect` high advisory is pulled through Prisma config; `npm audit fix --force` proposes a breaking Prisma downgrade. |
+| Prisma ORM/client | `7.10.1` | ORM, migrations, generated client | `7.10.1` (v7) | F-05 pins compatible `effect 3.22.1` for Prisma config; Prisma remains on v7. |
 | PostgreSQL | Provider/server version **Needs confirmation** | Relational data store | `19.0` | Production version, TLS, DB role privileges, and backups are not in repository. |
 | Clerk Next.js | `7.9.22` | Authentication, organizations, invitations, identity webhooks | `7.10.13` | No package advisory reported; dashboard/session config unverified. |
 | Cloudinary SDK | `2.11.0` | Tutor documents, profile images, learning uploads | `2.11.0` | Sensitive-document uploader does not set restricted delivery type (F-04). |
 | Upstash Redis SDK | `1.40.0` | Optional distributed rate-limit backend | `1.41.1` | Missing config selects process-local memory, not shared across instances. |
-| Sentry Next.js | `11.9.0` | Error/performance telemetry | `11.23.0` | No explicit source-level PII scrubber; verify project settings/retention. |
-| Serwist | `9.5.13` | PWA/service worker | `9.6.0` (`@serwist/next`) | No advisory reported. |
+| Sentry Next.js | `11.23.0` installed; `^11.23.0` declared after F-05 | Error/performance telemetry | `11.23.0` | No explicit source-level PII scrubber; verify project settings/retention. |
+| Serwist | `9.6.0` installed; `^9.5.13` declared | PWA/service worker | `9.6.0` (`@serwist/next`) | No advisory reported. |
 | Node.js | CI selects major `22`; production runtime **Needs confirmation** | Build/test/runtime | `26.13.1` LTS; latest 22.x patch `22.23.5` | `setup-node` selects current 22.x patch; confirm deployed runtime. |
 | Hosting | CI workflow targets Render; supplied hostname is Vercel | Build and deployment | N/A | Supplied host returned `404 DEPLOYMENT_NOT_FOUND`; no `vercel.json`. |
 | Tests | Vitest `5.0.3`; 11 test files found | Unit/component testing | Not exhaustively inventoried | No API-handler security integration suite found in test inventory. |
@@ -79,7 +79,7 @@ Latest stable versions below are those observed from registry/official release i
 | Transport/headers | `next.config.ts:27-50` sets CSP, frame-ancestors, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy. CSP permits `unsafe-inline`/`unsafe-eval` (F-13). HSTS appeared on Vercel 404 edge response, not an app response. Wildcard CORS in source limited to static PWA/asset links (`:53-76`); no credentialed API CORS found. Clerk cookie flags **Need confirmation**. |
 | Abuse resistance | Chat/upload paths call rate limiters. Tutor requests/newsletter have no route limiter; optional Redis falls back to process-local memory (`lib/rate-limit.ts:12-25,37-60,72-93`). Server Actions configured for 50 MB versus Next docs' 1 MB default (`next.config.ts:13-16`; installed docs `serverActions.md:59-77`) (F-12). Signup bot protection is **Needs confirmation** in Clerk settings. |
 | Database | PostgreSQL/Prisma established; useful unique constraints/indexes exist. `Enrollment.userId` has restrictive FK in latest migration (`prisma/migrations/20261101112924_sync_current_schema/migration.sql:342`), making delete failure reproducible for users with enrollments. Least-privilege credentials, SSL, pooler, backups/restore, production DB version are **Needs confirmation**. |
-| Dependencies/supply chain | `npm audit --omit=dev`: 9 vulnerabilities (1 critical, 4 high, 4 moderate) (F-05). Root ranges use `^`/`~`; package-lock v3 pins resolutions. CI uses major tags and no explicit `permissions`; it passes secrets into PR tests/build (F-14). |
+| Dependencies/supply chain | Initial `npm audit --omit=dev`: 9 advisories (F-05); post-remediation full and production audits both return 0. Root ranges use `^`/`~`; package-lock v3 pins resolutions. CI uses major tags and no explicit `permissions`; it passes secrets into PR tests/build (F-14). |
 | Privacy/compliance | Data includes account/contact data, education records, assessments/submissions, and tutor NRC/academic documents. Policy omits explicit NRC/record details and promises 30-day deletion (`app/privacy-policy/page.tsx:149-159`), but deletion is unreliable (F-09). Legal basis, registration, international transfers, retention schedule, DPO obligations require review against Zambia's Data Protection Act by privacy/legal lead. |
 | Logging/monitoring | Sentry initialized; production trace sampling 0.1 (`sentry.server.config.ts:7-18`). No durable security/audit-log model or alert policy found. Proxy/auth logs include stable Clerk IDs (`proxy.ts:93,163-170`); policy's Sentry PII-filtering claim is not explicitly configured in source. |
 
@@ -166,14 +166,20 @@ if (adminRole === 'ADMIN') {
 - **Location:** `package.json:20-69`; `package-lock.json`; audit paths under `node_modules/`
 - **What's wrong:** `npm audit --omit=dev` reports 9 vulnerabilities: 1 critical, 4 high, 4 moderate. Critical: `cross-spawn 7.0.0–7.0.6` (Windows command injection when spawning batch files). High: `effect <=3.22.0`, `fast-uri 3.0.0–3.1.8` (including URL/SSRF parsing advisories). Moderate: `glob`, `minimatch`, Next `16.4.3`, `terser`. No direct app call to cross-spawn or user-controlled fast-uri parsing found, so reachability is conditional; packages remain in dependency graph. Next `16.4.3` is below official November 2026 patch `16.4.5`; latest stable observed `16.5.0`. Source scan found no `'use cache'` directive, but did find `unstable_cache` in the admin banners page; review the associated cache advisory and tenant keying rather than treating all cache issues as inapplicable. Other audit entries include image-optimization and Edge-response advisories.
 - **Realistic scenario:** Vulnerable transitive dependency is invoked by a reachable path or compromised build/test process; Next flaw exposes cached data or mishandles image/response behavior depending on advisory.
-- **Evidence (redacted):** Actual command `npm audit --omit=dev` exited 1 with `9 vulnerabilities (4 moderate, 4 high, 1 critical)`. Audit includes `GHSA-ghv9-86vm-4v8m` (`cross-spawn`), `GHSA-7589-6fvf-x4pw` (`effect`), and seven Next.js advisories including `GHSA-mfr8-8qww-v76h` and `GHSA-7qx7-33qx-rqx2`. Audit says `npm audit fix` available for several; `--force` proposes breaking Prisma downgrade to `6.12.0`.
-- **Fix — exact package change:** Upgrade Next.js to at least `16.4.5` (prefer current supported patch), regenerate lockfile, and apply compatible patched transitive resolutions. Keep Prisma on supported v7; resolve `effect` compatibly, not by force downgrade.
+-- **Evidence (redacted):** Initial `npm audit --omit=dev` exited 1 with 9 vulnerabilities (4 moderate, 4 high, 1 critical), including `GHSA-ghv9-86vm-4v8m` (`cross-spawn`), `GHSA-7589-6fvf-x4pw` (`effect`), and seven Next.js advisories. After remediation, `npm audit` and `npm audit --omit=dev` both report zero; installed Next.js and `eslint-config-next` are `16.5.0`, Sentry is `11.23.0`, `effect` is `3.22.1`, and `postcss-selector-parser` is `6.1.5`. Prisma remains `7.10.1`; no forced downgrade was used.
+- **Fix — exact package/config change:** Upgrade Next.js and matching ESLint config, patch Sentry, and override vulnerable transitive versions within compatible major lines.
 
 ```json
-"next": "^16.5.0"
+"next": "^16.5.0",
+"eslint-config-next": "16.5.0",
+"@sentry/nextjs": "^11.23.0",
+"overrides": {
+  "@prisma/config": { "effect": "3.22.1" },
+  "postcss-selector-parser": "6.1.5"
+}
 ```
 
-- **How to verify:** `npm ls next cross-spawn effect fast-uri glob minimatch terser`; `npm audit --omit=dev`; then lint, type-check, build, tests. Confirm `eslint-config-next` compatibility.
+- **How to verify:** `npm ls next eslint-config-next @sentry/nextjs effect postcss-selector-parser`; `npm audit`; `npm audit --omit=dev`; then lint, type-check, build, tests. Do not use `npm audit fix --force`.
 - **Effort:** M
 
 ### F-06 — Client-controlled marker skips all proxy authorization logic
@@ -451,7 +457,7 @@ permissions:
 - [x] F-02: Enforce tenant scope for `ADMIN` across helpers, assignment/tutor APIs, and server actions; remove assignment mass assignment and filter student submission responses.
 - [x] F-03: Restrict bulk promotion by role hierarchy, self-target rule, tenant, batch size, and serializable transaction.
 - [ ] F-04: Make tutor identity/academic assets private; stop exposing public URLs; review already-uploaded assets and rotate/restrict them.
-- [ ] F-05: Upgrade Next.js to patched supported release and resolve all compatible production dependency advisories without `npm audit fix --force`.
+- [x] F-05: Upgrade Next.js/Sentry, apply compatible transitive fixes, preserve Prisma v7, and verify both audits report zero.
 
 ### This week
 
