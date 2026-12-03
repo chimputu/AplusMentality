@@ -1,87 +1,102 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { getAuthUser, checkRoleHierarchy } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Role } from '@/generated/prisma/client';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
+import { z } from 'zod';
+
+const bulkPromotionSchema = z.object({
+  userIds: z.array(z.string().trim().min(1)).min(1).max(100)
+    .refine((userIds) => new Set(userIds).size === userIds.length, 'Duplicate user IDs are not allowed.'),
+  newRole: z.nativeEnum(Role),
+}).strict();
+
+class PromotionError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
 
 // POST - Bulk promote/demote users
 export async function POST(req: NextRequest) {
   try {
-    const { role: adminRole, userId: adminClerkId } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Fetch admin's institution for tenant isolation
-    let adminInstitutionId: string | null = null;
-    if (adminRole === 'ADMIN') {
-      const adminUser = await prisma.user.findUnique({
-        where: { clerkId: adminClerkId },
-        select: { institutionId: true },
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
+    const parsed = bulkPromotionSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid user IDs or role' }, { status: 400 });
+    }
+    const { userIds, newRole } = parsed.data;
+    if (auth.role === 'ADMIN' && !auth.user.institutionId) {
+      return NextResponse.json({ error: 'Institution scope required' }, { status: 403 });
+    }
+
+    const updatedUsers = await prisma.$transaction(async (tx) => {
+      const requester = await tx.user.findUnique({
+        where: { clerkId: auth.userId },
+        select: { role: true, institutionId: true },
       });
-      adminInstitutionId = adminUser?.institutionId || null;
-    }
-
-    const body = await req.json();
-    const { userIds, newRole } = body;
-
-    // Validate input
-    if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
-      return NextResponse.json(
-        { error: 'Array of user IDs is required' },
-        { status: 400 }
-      );
-    }
-
-    const validRoles = Object.values(Role);
-    if (!newRole || !validRoles.includes(newRole)) {
-      return NextResponse.json(
-        { error: `Valid role is required. Allowed: ${validRoles.join(', ')}` },
-        { status: 400 }
-      );
-    }
-
-    const clerkOrgRole = APP_ROLE_TO_CLERK[newRole];
-
-    // Data isolation: ADMIN can only promote users in their own institution
-    if (adminRole === 'ADMIN' && adminInstitutionId) {
-      const targetUsers = await prisma.user.findMany({
-        where: { clerkId: { in: userIds } },
-        select: { clerkId: true, institutionId: true },
-      });
-      const unauthorizedUsers = targetUsers.filter(
-        (u) => u.institutionId && u.institutionId !== adminInstitutionId
-      );
-      if (unauthorizedUsers.length > 0) {
-        return NextResponse.json(
-          { error: 'Unauthorized: You can only manage users in your own university.' },
-          { status: 403 }
-        );
+      if (!requester || requester.role !== auth.role) {
+        throw new PromotionError('Administrator authorization changed. Retry the request.', 403);
       }
-    }
+      if (requester.role === 'ADMIN' && !requester.institutionId) {
+        throw new PromotionError('Institution scope required', 403);
+      }
+      if (requester.role === 'ADMIN' && userIds.includes(auth.userId)) {
+        throw new PromotionError('Administrators cannot change their own role.', 403);
+      }
 
-    // Update all users in DB, then sync each to Clerk
-    const updatePromises = userIds.map(async (userId) => {
-      const user = await prisma.user.update({
-        where: { clerkId: userId },
+      const targets = await tx.user.findMany({
+        where: { clerkId: { in: userIds } },
+        select: {
+          id: true,
+          clerkId: true,
+          role: true,
+          institutionId: true,
+        },
+      });
+      if (targets.length !== userIds.length) {
+        throw new PromotionError('One or more users were not found.', 404);
+      }
+
+      for (const target of targets) {
+        if (requester.role === 'ADMIN' && target.institutionId !== requester.institutionId) {
+          throw new PromotionError('You can only manage users in your own institution.', 403);
+        }
+        const hierarchy = checkRoleHierarchy(requester.role, target.role, newRole);
+        if (!hierarchy.allowed) throw new PromotionError(hierarchy.reason || 'Role change is not allowed.', 403);
+      }
+
+      const updated = await tx.user.updateMany({
+        where: { clerkId: { in: userIds } },
         data: { role: newRole },
+      });
+      if (updated.count !== userIds.length) {
+        throw new PromotionError('User set changed during role update. Retry the request.', 409);
+      }
+
+      return tx.user.findMany({
+        where: { clerkId: { in: userIds } },
         include: { institution: { select: { clerkOrgId: true } } },
       });
+    }, { isolationLevel: 'Serializable' });
 
-      // Sync to Clerk org membership
-      if (clerkOrgRole && user.clerkId) {
-        if (user.institution?.clerkOrgId) {
-          await updateUserClerkOrgRole(user.clerkId, user.institution.clerkOrgId, clerkOrgRole)
-            .catch((err) => console.error('[BulkPromote] Failed to sync role to Clerk:', err));
-        }
-        const activeOrgId = user.clerkOrgId;
-        if (activeOrgId && activeOrgId !== user.institution?.clerkOrgId) {
-          await updateUserClerkOrgRole(user.clerkId, activeOrgId, clerkOrgRole)
-            .catch((err) => console.error('[BulkPromote] Failed to sync role to Clerk (active org):', err));
-        }
-      }
-
-      return user;
-    });
-
-    const updatedUsers = await Promise.all(updatePromises);
+    const clerkOrgRole = APP_ROLE_TO_CLERK[newRole];
+    await Promise.all(updatedUsers.map(async (user) => {
+      if (!user.clerkId) return;
+      const orgIds = new Set([user.institution?.clerkOrgId, user.clerkOrgId].filter(Boolean));
+      await Promise.all([...orgIds].map((orgId) =>
+        updateUserClerkOrgRole(user.clerkId, orgId!, clerkOrgRole)
+          .catch((err) => console.error('[BulkPromote] Failed to sync role to Clerk:', err))
+      ));
+    }));
 
     return NextResponse.json({
       success: true,
@@ -94,10 +109,13 @@ export async function POST(req: NextRequest) {
         role: u.role,
       })),
     });
-  } catch (error: any) {
-    console.error('Bulk promotion error:', error);
+  } catch (error: unknown) {
+    if (error instanceof PromotionError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('Bulk promotion failed');
     return NextResponse.json(
-      { error: error.message || 'Failed to bulk update user roles' },
+      { error: 'Failed to bulk update user roles' },
       { status: 500 }
     );
   }
