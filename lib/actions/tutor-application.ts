@@ -19,6 +19,11 @@ import {
 } from '@/lib/email';
 import { updateUserClerkOrgRole } from '@/lib/clerk-org';
 import { getOrgScope } from '@/lib/auth/org-scope';
+import {
+  createPrivateTutorDocumentUrls,
+  isOwnedPrivateTutorDocument,
+  type PrivateTutorDocumentType,
+} from '@/lib/tutor-documents';
 
 // ============================================
 // Internal Helpers
@@ -75,6 +80,24 @@ export async function submitTutorApplication(rawInput: unknown) {
       return { success: false, error: firstError };
     }
 
+    const privateDocumentFields = [
+      ['cvUrl', 'cvPublicId', 'cv'],
+      ['nrcFrontUrl', 'nrcFrontPublicId', 'nrc-front'],
+      ['nrcBackUrl', 'nrcBackPublicId', 'nrc-back'],
+      ['grade12ResultsUrl', 'grade12ResultsPublicId', 'grade12-results'],
+      ['academicRecordsUrl', 'academicRecordsPublicId', 'academic-records'],
+    ] as const satisfies readonly (readonly [string, string, PrivateTutorDocumentType])[];
+    for (const [urlField, publicIdField, documentType] of privateDocumentFields) {
+      const url = input[urlField];
+      const publicId = input[publicIdField];
+      if (url && (!publicId || !isOwnedPrivateTutorDocument(publicId, user.id, documentType))) {
+        return { success: false, error: 'Please re-upload your private documents before submitting.' };
+      }
+      if (!url && publicId) {
+        return { success: false, error: 'Please re-upload your private documents before submitting.' };
+      }
+    }
+
     // Check if user already has an active application
     const existing = await withRetry(
       async () => prisma.tutorApplication.findUnique({
@@ -110,6 +133,7 @@ export async function submitTutorApplication(rawInput: unknown) {
             qualifications: (input.qualifications ?? null) as any,
             experienceYears: input.experienceYears,
             cvUrl: input.cvUrl,
+            cvPublicId: input.cvPublicId || null,
             teachingPhilosophy: input.teachingPhilosophy,
             institutionId: input.institutionId,
             status: 'PENDING',
@@ -127,11 +151,13 @@ export async function submitTutorApplication(rawInput: unknown) {
             grade12School: input.grade12School,
             grade12Year: input.grade12Year,
             grade12ResultsUrl: input.grade12ResultsUrl,
+            grade12ResultsPublicId: input.grade12ResultsPublicId || null,
             grade12Summary: input.grade12Summary,
             currentInstitution: input.currentInstitution,
             currentProgramme: input.currentProgramme,
             currentYear: input.currentYear,
             academicRecordsUrl: input.academicRecordsUrl,
+            academicRecordsPublicId: input.academicRecordsPublicId || null,
             academicSummary: input.academicSummary,
             teachingModes: input.teachingModes,
             physicalLocation: input.physicalLocation,
@@ -178,6 +204,7 @@ export async function submitTutorApplication(rawInput: unknown) {
             qualifications: (input.qualifications ?? null) as any,
             experienceYears: input.experienceYears,
             cvUrl: input.cvUrl,
+            cvPublicId: input.cvPublicId || null,
             teachingPhilosophy: input.teachingPhilosophy,
             institutionId: input.institutionId,
             status: 'PENDING',
@@ -191,11 +218,13 @@ export async function submitTutorApplication(rawInput: unknown) {
             grade12School: input.grade12School,
             grade12Year: input.grade12Year,
             grade12ResultsUrl: input.grade12ResultsUrl,
+            grade12ResultsPublicId: input.grade12ResultsPublicId || null,
             grade12Summary: input.grade12Summary,
             currentInstitution: input.currentInstitution,
             currentProgramme: input.currentProgramme,
             currentYear: input.currentYear,
             academicRecordsUrl: input.academicRecordsUrl,
+            academicRecordsPublicId: input.academicRecordsPublicId || null,
             academicSummary: input.academicSummary,
             teachingModes: input.teachingModes,
             physicalLocation: input.physicalLocation,
@@ -315,7 +344,7 @@ export async function getMyTutorApplication() {
     phone: application.phone,
     qualifications: application.qualifications,
     experienceYears: application.experienceYears,
-    cvUrl: application.cvUrl,
+    ...createPrivateTutorDocumentUrls(application),
     teachingPhilosophy: application.teachingPhilosophy,
     status: application.status,
     rejectionReason: application.rejectionReason,
@@ -361,7 +390,8 @@ export async function listTutorApplications(rawInput?: unknown) {
   const input = listApplicationsSchema.parse(rawInput || {});
   const skip = (input.page - 1) * input.limit;
 
-  const where: any = { institutionId: scope.institutionId };
+  const where: any = scope.isSuperAdmin ? {} : { institutionId: scope.institutionId };
+  if (scope.isSuperAdmin && input.institutionId) where.institutionId = input.institutionId;
   if (input.status) where.status = input.status;
 
   const [total, applications] = await Promise.all([
@@ -394,7 +424,6 @@ export async function listTutorApplications(rawInput?: unknown) {
     email: a.email,
     phone: a.phone,
     experienceYears: a.experienceYears,
-    cvUrl: a.cvUrl,
     status: a.status,
     adminNotes: a.adminNotes,
     rejectionReason: a.rejectionReason,
@@ -437,34 +466,21 @@ export async function getTutorApplication(applicationId: string) {
         },
       },
       institution: { select: { id: true, name: true, shortName: true } },
+      references: true,
+      offerings: true,
     },
   });
 
-  if (!application) throw new Error('Application not found');
+  if (!application) return null;
 
   // Multi-tenant isolation: only allow access to applications from the admin's institution
-  if (application.institutionId !== scope.institutionId) {
-    throw new Error('Application not found');
+  if (!scope.isSuperAdmin && application.institutionId !== scope.institutionId) {
+    return null;
   }
 
   return {
-    id: application.id,
-    userId: application.userId,
-    fullName: application.fullName,
-    email: application.email,
-    phone: application.phone,
-    qualifications: application.qualifications,
-    experienceYears: application.experienceYears,
-    cvUrl: application.cvUrl,
-    teachingPhilosophy: application.teachingPhilosophy,
-    status: application.status,
-    adminNotes: application.adminNotes,
-    rejectionReason: application.rejectionReason,
-    submittedAt: application.submittedAt,
-    reviewedAt: application.reviewedAt,
-    decidedAt: application.decidedAt,
-    user: application.user,
-    institution: application.institution,
+    ...application,
+    ...createPrivateTutorDocumentUrls(application),
   };
 }
 

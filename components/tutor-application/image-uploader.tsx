@@ -4,13 +4,15 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { Upload, X, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import type { PrivateTutorDocumentType } from '@/lib/tutor-documents';
 
 interface ImageUploaderProps {
   label: string;
   description?: string;
   value?: string;         // Cloudinary URL
   onChange: (url: string, publicId: string) => void;
-  folder: string;         // e.g., 'tutor-applications/nrc'
+  folder?: string;
+  documentType?: PrivateTutorDocumentType;
   aspectRatio?: 'square' | 'card' | 'free';
   maxSizeMB?: number;
 }
@@ -21,6 +23,7 @@ export function ImageUploader({
   value,
   onChange,
   folder,
+  documentType,
   aspectRatio = 'free',
   maxSizeMB = 5,
 }: ImageUploaderProps) {
@@ -35,9 +38,12 @@ export function ImageUploader({
     }
 
     // Validate type
-    if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-      .includes(file.type)) {
-      toast.error('Only JPG, PNG, WebP, or PDF allowed');
+    const imageOnly = documentType === 'nrc-front' || documentType === 'nrc-back' || folder === 'tutor-profile-photos';
+    const allowedTypes = imageOnly
+      ? ['image/jpeg', 'image/png', 'image/webp']
+      : ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error(imageOnly ? 'Only JPG, PNG, or WebP allowed' : 'Only JPG, PNG, WebP, or PDF allowed');
       return;
     }
 
@@ -45,9 +51,13 @@ export function ImageUploader({
     try {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('folder', folder);
+      if (documentType) {
+        formData.append('documentType', documentType);
+      } else if (folder) {
+        formData.append('folder', folder);
+      }
 
-      const res = await fetch('/api/upload/tutor-document', {
+      const res = await fetch(documentType ? '/api/upload/tutor-document' : '/api/upload', {
         method: 'POST',
         body: formData,
       });
@@ -74,7 +84,13 @@ export function ImageUploader({
 
       {uploaded && value ? (
         <div className="relative border border-border rounded-lg overflow-hidden">
-          {value.endsWith('.pdf') ? (
+          {documentType ? (
+            <div className="p-4 bg-muted text-center">
+              <p className="text-sm text-muted-foreground">
+                {value.toLowerCase().includes('.pdf') ? 'Private document uploaded' : 'Private image uploaded'}
+              </p>
+            </div>
+          ) : value.endsWith('.pdf') ? (
             <div className="p-4 bg-muted text-center">
               <p className="text-sm text-muted-foreground">PDF uploaded</p>
             </div>
@@ -129,7 +145,9 @@ export function ImageUploader({
           )}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
+            accept={documentType === 'nrc-front' || documentType === 'nrc-back' || folder === 'tutor-profile-photos'
+              ? 'image/jpeg,image/png,image/webp'
+              : 'image/jpeg,image/png,image/webp,application/pdf'}
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];

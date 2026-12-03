@@ -39,6 +39,7 @@ export const qualificationsSchema = z
 // ─── Documents ───
 export const documentsSchema = z.object({
   cvUrl: z.string().url('Must be a valid URL').optional().or(z.string().length(0)).optional(),
+  cvPublicId: z.string().optional().or(z.literal('')),
 });
 
 // ─── Statement ───
@@ -72,6 +73,7 @@ export const grade12Schema = z.object({
   grade12School: z.string().min(3).max(200),
   grade12Year: z.number().int().min(1990).max(new Date().getFullYear()),
   grade12ResultsUrl: z.string().url().optional().or(z.string().length(0)),
+  grade12ResultsPublicId: z.string().optional().or(z.literal('')),
   grade12Summary: z.string().min(3).max(500),
 });
 
@@ -81,6 +83,7 @@ export const currentAcademicSchema = z.object({
   currentProgramme: z.string().min(3).max(200).optional().or(z.string().length(0)),
   currentYear: z.number().int().min(1).max(10).optional(),
   academicRecordsUrl: z.string().url().optional().or(z.string().length(0)),
+  academicRecordsPublicId: z.string().optional().or(z.literal('')),
   academicSummary: z.string().min(3).max(500).optional().or(z.string().length(0)),
 });
 

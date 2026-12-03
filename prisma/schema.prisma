@@ -1298,6 +1298,7 @@ model TutorApplication {
   grade12School           String?
   grade12Year             Int?
   grade12ResultsUrl       String?
+  grade12ResultsPublicId  String?
   grade12Summary          String?  @db.Text
 
   // ─── CURRENT ACADEMIC RECORDS ───
@@ -1305,6 +1306,7 @@ model TutorApplication {
   currentProgramme        String?
   currentYear             Int?
   academicRecordsUrl      String?
+  academicRecordsPublicId String?
   academicSummary         String?  @db.Text
 
   // ─── TEACHING MODES ───

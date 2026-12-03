@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
 import { getAuthUser } from '@/lib/auth';
 import cloudinary from '@/lib/cloudinary';
 import { createRateLimit } from '@/lib/rate-limit';
+import { PRIVATE_TUTOR_DOCUMENTS, isPrivateTutorDocumentType } from '@/lib/tutor-documents';
 
 // SECURITY: Server-side upload limits for tutor documents
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'];
-// Server-selected folders — client cannot choose arbitrary folders
-const ALLOWED_FOLDERS = ['tutor-applications', 'tutor-documents'];
-
 // Rate limiter: 5 tutor document uploads per minute per user
 const tutorDocLimiter = createRateLimit({ maxRequests: 5, windowMs: 60000 });
 
@@ -31,10 +30,13 @@ export async function POST(req: NextRequest) {
 
     const formData = await req.formData();
     const file = formData.get('file') as File;
-    const folderParam = (formData.get('folder') as string) || 'tutor-applications';
+    const documentType = formData.get('documentType');
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    }
+    if (typeof documentType !== 'string' || !isPrivateTutorDocumentType(documentType)) {
+      return NextResponse.json({ error: 'Invalid document type' }, { status: 400 });
     }
 
     // SECURITY: Validate file size (server-side)
@@ -59,24 +61,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unsupported file extension' }, { status: 400 });
     }
 
-    // SECURITY: Server-selects the folder — reject client-controlled arbitrary folders
-    const folder = ALLOWED_FOLDERS.includes(folderParam) ? folderParam : 'tutor-applications';
+    if ((documentType === 'nrc-front' || documentType === 'nrc-back') && !file.type.startsWith('image/')) {
+      return NextResponse.json({ error: 'NRC documents must be images' }, { status: 400 });
+    }
 
-    const isPdf = file.type === 'application/pdf';
-    const isImage = file.type.startsWith('image/');
-    const resourceType = isPdf || isImage ? 'image' : 'raw';
+    const folder = PRIVATE_TUTOR_DOCUMENTS[documentType];
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    const result = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
+    const result = await new Promise<{ secure_url: string; public_id: string; format: string }>((resolve, reject) => {
       cloudinary.uploader
         .upload_stream(
           {
-            folder: `aplusmentality/${folder}/${authResult.user.id}`,
-            resource_type: resourceType,
-            use_filename: true,
-            unique_filename: true,
+            public_id: `tutor-applications/${authResult.user.id}/${folder}/${randomUUID()}`,
+            resource_type: 'image',
+            type: 'authenticated',
+            use_filename: false,
+            unique_filename: false,
           },
           (error, result) => {
             if (error) {
@@ -102,6 +104,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       url: result.secure_url,
       publicId: result.public_id,
+      format: result.format,
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Upload failed';

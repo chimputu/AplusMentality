@@ -35,8 +35,9 @@ export default function Step4Documents({ formData, updateField }: Props) {
     try {
       const formData_upload = new FormData();
       formData_upload.append('file', file);
+      formData_upload.append('documentType', 'cv');
 
-      const res = await fetch('/api/upload', {
+      const res = await fetch('/api/upload/tutor-document', {
         method: 'POST',
         body: formData_upload,
       });
@@ -48,6 +49,7 @@ export default function Step4Documents({ formData, updateField }: Props) {
 
       const data = await res.json();
       updateField('cvUrl', data.url);
+      updateField('cvPublicId', data.publicId);
     } catch (err: any) {
       setUploadError(err.message || 'Failed to upload file');
     } finally {
@@ -79,7 +81,10 @@ export default function Step4Documents({ formData, updateField }: Props) {
             </div>
             <button
               type="button"
-              onClick={() => updateField('cvUrl', '')}
+              onClick={() => {
+                updateField('cvUrl', '');
+                updateField('cvPublicId', '');
+              }}
               className="text-red-500 hover:text-red-700"
             >
               <X className="w-4 h-4" />

@@ -166,8 +166,9 @@ export default function Step3Qualifications({ formData, updateField }: Props) {
             value={formData.grade12ResultsUrl}
             onChange={(url, publicId) => {
               updateField('grade12ResultsUrl', url);
+              updateField('grade12ResultsPublicId', publicId);
             }}
-            folder="tutor-applications/grade12"
+            documentType="grade12-results"
             aspectRatio="free"
             maxSizeMB={5}
           />
@@ -238,8 +239,9 @@ export default function Step3Qualifications({ formData, updateField }: Props) {
             value={formData.academicRecordsUrl}
             onChange={(url, publicId) => {
               updateField('academicRecordsUrl', url);
+              updateField('academicRecordsPublicId', publicId);
             }}
-            folder="tutor-applications/academic-records"
+            documentType="academic-records"
             aspectRatio="free"
             maxSizeMB={5}
           />

@@ -31,7 +31,7 @@ export default function Step3Identity({ formData, updateField }: Props) {
               updateField('profilePhotoUrl', url);
               updateField('profilePhotoPublicId', publicId);
             }}
-            folder="tutor-applications/profile-photos"
+            folder="tutor-profile-photos"
             aspectRatio="square"
             maxSizeMB={5}
           />
@@ -55,7 +55,7 @@ export default function Step3Identity({ formData, updateField }: Props) {
                 updateField('nrcFrontUrl', url);
                 updateField('nrcFrontPublicId', publicId);
               }}
-              folder="tutor-applications/nrc-front"
+              documentType="nrc-front"
               aspectRatio="card"
               maxSizeMB={5}
             />
@@ -68,7 +68,7 @@ export default function Step3Identity({ formData, updateField }: Props) {
                 updateField('nrcBackUrl', url);
                 updateField('nrcBackPublicId', publicId);
               }}
-              folder="tutor-applications/nrc-back"
+              documentType="nrc-back"
               aspectRatio="card"
               maxSizeMB={5}
             />

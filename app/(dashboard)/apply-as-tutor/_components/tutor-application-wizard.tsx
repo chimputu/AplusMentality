@@ -70,15 +70,18 @@ export default function TutorApplicationWizard() {
     grade12School: '',
     grade12Year: 0,
     grade12ResultsUrl: '',
+    grade12ResultsPublicId: '',
     grade12Summary: '',
     // Current Academic
     currentInstitution: '',
     currentProgramme: '',
     currentYear: 0,
     academicRecordsUrl: '',
+    academicRecordsPublicId: '',
     academicSummary: '',
     // Documents
     cvUrl: '',
+    cvPublicId: '',
     // References
     references: [] as Array<{
       fullName: string;

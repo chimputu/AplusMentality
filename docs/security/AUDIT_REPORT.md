@@ -375,7 +375,7 @@ permissions:
 
 - **Deployment:** supplied `https://aplusmentality.vercel.app` returns `404 DEPLOYMENT_NOT_FOUND`; workflow says Render. Confirm canonical production URL, active project/service, DNS, and deployed commit before external header review.
 - **Secrets:** the 11 history matches require a local redacted scanner and owner-only triage. No values are in this report.
-- **Cloudinary:** confirm product environment access controls and whether any existing tutor documents are public; do not assume future `type: authenticated` changes old assets.
+- **Cloudinary:** the code now uploads new sensitive tutor documents as authenticated assets, verifies applicant ownership of asset IDs, and issues five-minute signed links to authorized viewers. Existing assets uploaded with public `upload` delivery remain public until owner-side migration or re-upload; confirm access controls and migrate them in the Cloudinary account. No existing asset was requested, changed, or probed under this audit scope.
 - **Database:** verify provider/version, TLS enforcement, least-privilege app/migration roles, pooled connection URL and limits, restore test, and backup retention from private provider console.
 - **Runtime/config:** verify Node runtime on Render, Vercel Preview/Production variables if Vercel is still used, Clerk cookie flags/bot protection, and environment separation. Repository does not show production values.
 - **Privacy/monitoring:** confirm DPC registration/applicability, lawful basis, international transfer approvals, Sentry retention/PII settings, alert rules, and data-subject request handling with privacy counsel/DPO.

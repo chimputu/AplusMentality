@@ -19,7 +19,7 @@ const ALLOWED_MIME_TYPES = [
 const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.webm'];
 
 // Server-selected folders — client cannot choose arbitrary folders
-const ALLOWED_FOLDERS = ['assessments', 'quiz-answers', 'assignment-answers', 'lecture-slides', 'past-papers'];
+const ALLOWED_FOLDERS = ['assessments', 'quiz-answers', 'assignment-answers', 'lecture-slides', 'past-papers', 'tutor-profile-photos'];
 
 // Rate limiter: 10 uploads per minute per user
 const uploadLimiter = createRateLimit({ maxRequests: 10, windowMs: 60000 });
@@ -78,6 +78,9 @@ export async function POST(req: NextRequest) {
 
     // SECURITY: Server-selects the folder — reject client-controlled arbitrary folders
     const folder = ALLOWED_FOLDERS.includes(folderParam) ? folderParam : 'assessments';
+    if (folder === 'tutor-profile-photos' && !file.type.startsWith('image/')) {
+      return NextResponse.json({ error: 'Profile photos must be images' }, { status: 400 });
+    }
 
     // Detect resource type for Cloudinary
     const isPdf = file.type === 'application/pdf';

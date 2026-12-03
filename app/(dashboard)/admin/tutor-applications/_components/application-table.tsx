@@ -26,7 +26,6 @@ interface Application {
   email: string;
   phone: string | null;
   experienceYears: number;
-  cvUrl: string | null;
   status: string;
   adminNotes: string | null;
   rejectionReason: string | null;

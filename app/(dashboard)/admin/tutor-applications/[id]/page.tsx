@@ -1,9 +1,8 @@
 export const dynamic = 'force-dynamic';
 
-import { auth } from '@clerk/nextjs/server';
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
-import { prisma } from '@/lib/prisma';
+import { getTutorApplication } from '@/lib/actions/tutor-application';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -49,35 +48,13 @@ export default async function ApplicationDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { userId } = await auth();
-  if (!userId) redirect('/sign-in');
-
-  const user = await prisma.user.findUnique({ where: { clerkId: userId! } });
-  if (!user || (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
+  const { id } = await params;
+  let application: Awaited<ReturnType<typeof getTutorApplication>>;
+  try {
+    application = await getTutorApplication(id);
+  } catch {
     redirect('/unauthorized');
   }
-
-  const { id } = await params;
-
-  const application = await prisma.tutorApplication.findUnique({
-    where: { id },
-    include: {
-      user: {
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          email: true,
-          imageUrl: true,
-          role: true,
-          institutionId: true,
-        },
-      },
-      institution: { select: { id: true, name: true, shortName: true } },
-      references: true,
-      offerings: true,
-    },
-  });
 
   if (!application) {
     return (
@@ -225,6 +202,7 @@ export default async function ApplicationDetailPage({
                             alt="NRC Front"
                             width={128}
                             height={80}
+                            unoptimized
                             className="w-full object-cover"
                           />
                         </a>
@@ -261,6 +239,7 @@ export default async function ApplicationDetailPage({
                             alt="NRC Back"
                             width={128}
                             height={80}
+                            unoptimized
                             className="w-full object-cover"
                           />
                         </a>

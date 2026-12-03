@@ -32,6 +32,9 @@ export default async function AdminTutorApplicationsPage({
   if (!user || (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
     redirect('/unauthorized');
   }
+  if (user.role === 'ADMIN' && !user.institutionId) {
+    redirect('/unauthorized');
+  }
 
   const params: SearchParams = await (searchParams || Promise.resolve({}));
   const status = params?.status || undefined;
@@ -39,7 +42,7 @@ export default async function AdminTutorApplicationsPage({
 
   const skip = (page - 1) * 20;
 
-  const where: any = {};
+  const where: any = user.role === 'ADMIN' ? { institutionId: user.institutionId } : {};
   if (status) where.status = status;
 
   let total = 0;
@@ -70,6 +73,7 @@ export default async function AdminTutorApplicationsPage({
     ]);
     counts = await prisma.tutorApplication.groupBy({
       by: ['status'],
+      where: user.role === 'ADMIN' ? { institutionId: user.institutionId } : {},
       _count: { status: true },
     });
   } catch (err) {
@@ -94,7 +98,6 @@ export default async function AdminTutorApplicationsPage({
     email: a.email,
     phone: a.phone,
     experienceYears: a.experienceYears,
-    cvUrl: a.cvUrl,
     status: a.status,
     adminNotes: a.adminNotes,
     rejectionReason: a.rejectionReason,
