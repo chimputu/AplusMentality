@@ -12,7 +12,7 @@ const withSerwist = withSerwistInit({
 const nextConfig = {
   experimental: {
     serverActions: {
-      bodySizeLimit: '50mb',
+      bodySizeLimit: '6mb',
     },
     optimizePackageImports: ['framer-motion', 'recharts'],
   },

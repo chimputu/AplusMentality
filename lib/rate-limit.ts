@@ -21,7 +21,7 @@ try {
     redisClient = new Redis({ url, token });
   }
 } catch {
-  // Package not available — fall through to in-memory
+  // Keep the backend unavailable; production requests must fail closed.
   redisClient = null;
 }
 
@@ -36,8 +36,7 @@ function createRedisRateLimit({
 }) {
   return async function redisRateLimit(identifier: string): Promise<RateLimitResult> {
     if (!redisClient) {
-      // Fallback to in-memory if Redis is unavailable — fail-safe, not fail-open
-      return inMemoryRateLimitFn(identifier, maxRequests, windowMs);
+      throw new Error('Redis-backed rate limiting is required in production');
     }
 
     const key = `${prefix}:${identifier}`;
@@ -61,7 +60,7 @@ function createRedisRateLimit({
 }
 
 // ---------------------------------------------------------------------------
-// In-memory fallback (single-instance only)
+// In-memory fallback (development/test only; single-instance)
 // ---------------------------------------------------------------------------
 
 interface RateLimitEntry {
@@ -93,7 +92,7 @@ function inMemoryRateLimitFn(
 }
 
 // ---------------------------------------------------------------------------
-// Public API — auto-selects Redis or in-memory backend
+// Public API — production requires Redis; in-memory is limited to local/test use.
 // ---------------------------------------------------------------------------
 
 export function createRateLimit({
@@ -109,8 +108,11 @@ export function createRateLimit({
     return createRedisRateLimit({ maxRequests, windowMs, prefix });
   }
 
-  // In-memory fallback — synchronous for backwards compatibility
   return function rateLimit(identifier: string): RateLimitResult {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Redis-backed rate limiting is required in production');
+    }
+
     return inMemoryRateLimitFn(identifier, maxRequests, windowMs);
   };
 }

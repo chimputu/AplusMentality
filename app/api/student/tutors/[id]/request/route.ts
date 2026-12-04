@@ -1,6 +1,36 @@
+import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
+import { createRateLimit } from '@/lib/rate-limit';
+import { z } from 'zod';
+
+const tutorRequestLimiter = createRateLimit({
+  maxRequests: 5,
+  windowMs: 60_000,
+  prefix: 'tutor-request',
+});
+
+const optionalText = (maxLength: number) =>
+  z.string().trim().max(maxLength).nullish().transform((value) => value || null);
+
+const tutorRequestSchema = z.object({
+  courseNeeded: optionalText(120),
+  sessionType: z.enum(['PERSONAL', 'GROUP']).default('PERSONAL'),
+  quotedRate: z.union([
+    z.number(),
+    z.string().trim().regex(/^\d+(?:\.\d{1,2})?$/).transform(Number),
+  ]).nullish()
+    .transform((value) => value ?? null)
+    .refine((value) =>
+      value === null || (Number.isFinite(value) && value >= 0 && value <= 99_999_999.99)
+    ),
+  preferredAt: z.string().trim().max(80).nullish()
+    .transform((value) => value || null)
+    .refine((value) => value === null || Number.isFinite(Date.parse(value))),
+  message: z.string().trim().min(1).max(2000),
+  studentPhone: optionalText(40),
+}).strict();
 
 // POST — send tutor request
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -11,16 +41,32 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const limiterKey = createHash('sha256').update(userId).digest('hex');
+    const rateLimit = await tutorRequestLimiter(limiterKey);
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Too many tutor requests. Try again later.' },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(Math.max(1, Math.ceil(rateLimit.resetIn / 1000))) },
+        }
+      );
+    }
+
     const student = await prisma.user.findUnique({ where: { clerkId: userId } });
     if (!student) {
       return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
     }
 
-    const body = await req.json();
-    const { courseNeeded, sessionType, quotedRate, preferredAt, message } = body;
-
-    if (!message) {
-      return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
+    const parsedBody = tutorRequestSchema.safeParse(body);
+    if (!parsedBody.success) {
+      return NextResponse.json({ error: 'Invalid tutor request details' }, { status: 400 });
     }
 
     const tutor = await prisma.tutor.findUnique({ where: { id } });
@@ -34,12 +80,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         studentId: student.id,
         studentName: student.name || student.email,
         studentEmail: student.email,
-        studentPhone: body.studentPhone,
-        courseNeeded,
-        sessionType: sessionType || 'PERSONAL',
-        quotedRate: quotedRate ? parseFloat(quotedRate) : null,
-        preferredAt,
-        message,
+        studentPhone: parsedBody.data.studentPhone,
+        courseNeeded: parsedBody.data.courseNeeded,
+        sessionType: parsedBody.data.sessionType,
+        quotedRate: parsedBody.data.quotedRate,
+        preferredAt: parsedBody.data.preferredAt,
+        message: parsedBody.data.message,
       },
     });
 

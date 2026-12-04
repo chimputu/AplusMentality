@@ -9,7 +9,7 @@
 - **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
 - **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
 - **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
-- **Remaining work:** F-12 through F-16 are approved and pending implementation or verification; F-06 through F-11 are committed. No site probing beyond the read-only response was performed.
+- **Remaining work:** F-13 through F-16 are approved and pending implementation or verification; F-06 through F-12 are committed. No site probing beyond the read-only response was performed.
 - **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
@@ -73,11 +73,11 @@ Latest stable versions below are those observed from registry/official release i
 | Area | Result |
 |---|---|
 | AuthN/AuthZ and IDOR | Proxy covers APIs and dashboard routes, and Next.js 16 `proxy.ts` convention is correct. The API proxy does not apply the `/admin` page-role map to `/api/admin/*`; handlers must. Tutor-request listing already awaits its role check and filters institution admins (F-01 verification note). Tenant scope fixes for F-02 and F-08 are committed. `CVE-2025-29927` affects older Next.js ranges through 15.2.2 and is not applicable to installed Next.js 16.5.0; the custom early-return marker is removed (F-06). |
-| Input/injection | Zod is used in environment validation and selected actions, but route validation is inconsistent. Assignment update passed the whole body into Prisma (F-02); tutor requests lack Zod schemas and limits (F-12). Newsletter input validation was added with F-06. No `$queryRawUnsafe`/`$executeRawUnsafe` found; raw queries are tagged static SQL. No user-controlled SSRF fetch/open redirect confirmed; invitation redirect is built from site config. JSON-LD uses static metadata; liquid-glass SVG is locally generated rather than user HTML. |
+| Input/injection | Zod is used in environment validation and selected actions, but route validation remains inconsistent. Assignment update passed the whole body into Prisma (F-02); tutor requests now use strict bounded schemas (F-12 resolved). Newsletter input validation was added with F-06. No `$queryRawUnsafe`/`$executeRawUnsafe` found; raw queries are tagged static SQL. No user-controlled SSRF fetch/open redirect confirmed; invitation redirect is built from site config. JSON-LD uses static metadata; liquid-glass SVG is locally generated rather than user HTML. |
 | Secrets/config | Only `.env.example` found in working tree; no actual `.env` identified. `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`NEXT_PUBLIC_SITE_URL` are public by design; no server secret found under `NEXT_PUBLIC_*`. History regex found 11 candidates, not triaged as real/false positives. Preview/Production environment separation is **Needs confirmation**. |
 | Webhooks | Svix headers/signature verification implemented. SDK handles signature/timestamp verification; no persisted event-ID dedup table. Upserts and deletion anonymization are idempotent; deletion failures return retryable 500 (F-09 resolved). |
 | Transport/headers | `next.config.ts:27-50` sets CSP, frame-ancestors, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy. CSP permits `unsafe-inline`/`unsafe-eval` (F-13). HSTS appeared on Vercel 404 edge response, not an app response. Wildcard CORS in source limited to static PWA/asset links (`:53-76`); no credentialed API CORS found. Clerk cookie flags **Need confirmation**. |
-| Abuse resistance | Chat/upload paths and newsletter subscription call rate limiters. Tutor requests remain unthrottled; optional Redis falls back to process-local memory (`lib/rate-limit.ts:12-25,37-60,72-93`). Server Actions configured for 50 MB versus Next docs' 1 MB default (`next.config.ts:13-16`; installed docs `serverActions.md:59-77`) (F-12). Signup bot protection is **Needs confirmation** in Clerk settings. |
+| Abuse resistance | Chat/upload, newsletter, and tutor-request paths call limiters; in-memory fallback is now development/test-only and production requires Redis. Tutor requests are schema-validated and limited per user; Server Actions are capped at 6 MB to accommodate the existing 5 MB image action (F-12 resolved). Signup bot protection is **Needs confirmation** in Clerk settings. |
 | Database | PostgreSQL/Prisma established; useful unique constraints/indexes exist. `Enrollment.userId` remains restrictive by design; F-09 now anonymizes accounts and preserves enrollment history rather than deleting the user row. Least-privilege credentials, SSL, pooler, backups/restore, production DB version are **Needs confirmation**. |
 | Dependencies/supply chain | Initial `npm audit --omit=dev`: 9 advisories (F-05); post-remediation full and production audits both return 0. Root ranges use `^`/`~`; package-lock v3 pins resolutions. CI uses major tags and no explicit `permissions`; it passes secrets into PR tests/build (F-14). |
 | Privacy/compliance | Data includes account/contact data, education records, assessments/submissions, and tutor NRC/academic documents. The privacy notice now describes de-identified academic/shared content retention and removal of tutor identity documents (F-09). Legal basis, registration, international transfers, retention schedule, DPO obligations require review against Zambia's Data Protection Act by privacy/legal lead. |
@@ -303,7 +303,7 @@ where: { userId: student.clerkId }
 - **Effort:** M
 - **Resolution:** All identified API paths now use the Clerk ID required by the schema; current Clerk-keyed overrides take precedence while a per-user legacy fallback is preserved. The nine focused tests pass. Production records were not inspected, so any future cleanup of legacy `AttemptOverride` values remains an owner-controlled data review.
 
-### F-12 — Unvalidated, unthrottled request paths and oversized Server Actions
+### F-12 — Unvalidated, unthrottled request paths and oversized Server Actions (resolved)
 
 - **Severity:** Medium
 - **Likelihood × Impact:** Medium × Medium
@@ -311,22 +311,23 @@ where: { userId: student.clerkId }
 - **What's wrong:** Tutor request parses arbitrary JSON and only checks truthiness of `message`; numeric/date/enum fields are coerced or stored without bounds and the route has no limiter. Newsletter validation and limits were fixed under F-06. When Redis config is missing, the shared limiter is process-local and not multi-instance safe. Server Action body allowance is `50mb`, while installed Next docs specify `1mb` default; media uploads should use dedicated endpoints instead.
 - **Realistic scenario:** One signed-in user floods tutor requests, stores oversized/malformed data, or uses large action bodies to increase server resource consumption. No load test was run.
 - **Evidence (redacted):** Request bodies are parsed directly at the cited lines; limiter only protects routes that call it; configuration sets 50 MB.
-- **Fix — exact schema/config change:** Add Zod schemas with length, enum, numeric, date, and field allowlists; use a distributed per-user/IP limiter for request/email endpoints; require the Redis backend in production; keep uploads on the separately bounded upload route. Reduce the generic Server Action ceiling.
+- **Fix — exact schema/config change:** Add a strict Zod schema with bounded fields; use distributed per-user/IP limiters; require Redis in production; retain the dedicated 5 MB image upload action while reducing the generic Server Action ceiling to 6 MB.
 
 ```ts
 const tutorRequestSchema = z.object({
   message: z.string().trim().min(1).max(2000),
-  courseNeeded: z.string().max(120).optional(),
-  sessionType: z.enum(['PERSONAL', 'GROUP']),
-  quotedRate: z.number().finite().nonnegative().optional(),
-  preferredAt: z.coerce.date().optional(),
-  studentPhone: z.string().max(40).optional(),
+  courseNeeded: optionalText(120),
+  sessionType: z.enum(['PERSONAL', 'GROUP']).default('PERSONAL'),
+  quotedRate: boundedOptionalRate,
+  preferredAt: boundedOptionalDate,
+  studentPhone: optionalText(40),
 }).strict();
 ```
 
-  Set `serverActions.bodySizeLimit` to the smallest measured action need (for example `2mb`), not media-upload size.
-- **How to verify:** Zod boundary tests for empty/oversized/malformed input; limiter test returns 429 at threshold across two app instances; verify normal tutor request works and generic server-action body limit is enforced.
+  Set `experimental.serverActions.bodySizeLimit` to `6mb`: the existing tutor-image action accepts a 5 MB file, and installed Next.js docs say multipart overhead counts toward the limit.
+- **How to verify:** Nine mocked tutor-route cases cover normalization, malformed and invalid fields, unknown fields, and rate-limit denial; two limiter tests cover local fallback and production fail-closed behavior. Redis was not accessed, so cross-instance behavior was not exercised.
 - **Effort:** M
+- **Resolution:** Tutor requests now use strict bounded Zod validation and a five-per-minute per-user Redis limiter keyed by a SHA-256 hash of the Clerk ID. The shared limiter uses in-memory storage only outside production and throws when Redis is unconfigured or unavailable in production, preventing protected routes from silently becoming single-instance-only. The Server Actions body limit is reduced from 50 MB to 6 MB to accommodate the existing 5 MB upload plus multipart overhead. All 304 tests pass; no live Redis or deployment configuration was accessed.
 
 ### F-13 — CSP permits inline and evaluated scripts
 
@@ -390,6 +391,7 @@ permissions:
 - **Onboarding identity:** confirm whether first-time students may self-select an institution or must be verified by an administrator; verify the intended process with the registrar/product owner.
 - **Database:** verify provider/version, TLS enforcement, least-privilege app/migration roles, pooled connection URL and limits, restore test, and backup retention from private provider console.
 - **Runtime/config:** verify Node runtime on Render, Vercel Preview/Production variables if Vercel is still used, Clerk cookie flags/bot protection, and environment separation. Repository does not show production values.
+- **Rate limiting:** verify `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured in each production service; missing or unavailable Redis now fails closed. No credential values or live Redis were accessed.
 - **Privacy/monitoring:** confirm DPC registration/applicability, lawful basis, international transfer approvals, Sentry retention/PII settings, alert rules, and data-subject request handling with privacy counsel/DPO.
 - **Product roadmap:** Django integration and any payment/booking provider are not present in the repository; confirm owners and design before integrating.
 
@@ -473,7 +475,7 @@ permissions:
 - [x] F-09: Anonymize account identifiers, retain approved academic/shared records, remove tutor identity assets, and make webhook cleanup idempotent and retryable.
 - [x] F-10: Bind assessment submission to its attempt assessment and make submission conditional/transactional.
 - [x] F-11: Align assessment, quiz, enrollment, and form-response route IDs with existing Clerk-ID foreign keys; preserve user-scoped legacy overrides.
-- [ ] F-12: Add route Zod schemas, per-user/IP distributed rate limits, strict production Redis configuration, and sensible Server Action body limit.
+- [x] F-12: Add strict tutor-request validation, distributed per-user limiting, production Redis fail-closed behavior, and a measured Server Action body limit.
 - [ ] Confirm production hostname/service and verify headers on a healthy application response.
 
 ### This month
@@ -531,7 +533,7 @@ npm test
 npm audit --omit=dev
 ```
 
-The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; F-06 through F-11 are committed and F-12 through F-16 remain pending.
+The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; F-06 through F-12 are committed and F-13 through F-16 remain pending.
 
 ## References
 
