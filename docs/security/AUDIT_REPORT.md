@@ -9,7 +9,7 @@
 - **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
 - **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
 - **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
-- **Remaining work:** F-09 through F-16 are approved and pending implementation or verification; F-06 through F-08 are committed. No site probing beyond the read-only response was performed.
+- **Remaining work:** F-10 through F-16 are approved and pending implementation or verification; F-06 through F-09 are committed. No site probing beyond the read-only response was performed.
 - **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
@@ -52,7 +52,7 @@ Latest stable versions below are those observed from registry/official release i
 | API routes | 100 `app/api/**/route.ts` files: user/admin CRUD, courses, lessons, assignments, quizzes/tests, assessments/progress, uploads, chat, health, institutions, exports | Matcher includes `/api` and `/trpc` (`proxy.ts:180-188`). Role/tenant checks belong in handlers; `/api/admin/tutor-requests` has a handler-level role and institution check (F-01 verification note). |
 | Proxy-exempt API paths | `/api/chat`, `/api/subscribe`, `/api/webhooks/*`, `/api/health/*`, `/api/institutions/*`, `/api/user/role`, `/api/users/me` | Proxy allows these; subscription validates and rate-limits in its handler, and sensitive user/role endpoints perform their own Clerk auth. Health returns status/timing only (`app/api/health/route.ts:5-29`). |
 | Server actions | `'use server'` modules under `lib/actions/` | Treat every action as an untrusted POST entry point. Existing actions often authenticate/validate, but tutor CRUD lacks tenant checks (F-02). |
-| Webhooks | Clerk Svix webhook: `app/api/webhooks/clerk/route.ts` | Verifies Svix headers/signature at lines 38-70. Upserts make many retries idempotent; no processed-event ledger found. User deletion has a swallowed-error defect (F-09). |
+| Webhooks | Clerk Svix webhook: `app/api/webhooks/clerk/route.ts` | Verifies Svix headers/signature. Upserts and user anonymization are idempotent; failed deletion cleanup returns retryable 500. No processed-event ledger found. |
 | Data stores | PostgreSQL via Prisma/`@prisma/adapter-pg`; optional Upstash Redis; Cloudinary media | `lib/prisma.ts:98-143` caches a global Prisma client and selects direct TCP, pooled TCP, or Accelerate based on URL. Actual URL, TLS, pool sizing, DB role, and provider settings are not visible. |
 | External services/trust boundaries | Clerk, Cloudinary, Sentry, Upstash, Brevo, OpenRouter/AI providers, YouTube, Google Docs Viewer, Vercel Analytics/Speed Insights | `app/layout.tsx:10-16,60-81` loads Clerk/analytics; CSP allows service origins (`next.config.ts:29-44`). Admin PDF viewing sends a file URL to Google Docs Viewer (`components/FileViewer.tsx:17-24`, `app/(dashboard)/admin/assignments/[id]/submissions/page.tsx:39-46`). Confirm processor/data-transfer terms. |
 | Uploads/user content | `/api/upload`, `/api/upload/tutor-document`, tutor application documents | Uploads are server-authenticated and have size/type checks and rate limits, but sensitive tutor docs use public Cloudinary delivery by default (F-04). |
@@ -75,12 +75,12 @@ Latest stable versions below are those observed from registry/official release i
 | AuthN/AuthZ and IDOR | Proxy covers APIs and dashboard routes, and Next.js 16 `proxy.ts` convention is correct. The API proxy does not apply the `/admin` page-role map to `/api/admin/*`; handlers must. Tutor-request listing already awaits its role check and filters institution admins (F-01 verification note). Tenant scope fixes for F-02 and F-08 are committed. `CVE-2025-29927` affects older Next.js ranges through 15.2.2 and is not applicable to installed Next.js 16.5.0; the custom early-return marker is removed (F-06). |
 | Input/injection | Zod is used in environment validation and selected actions, but route validation is inconsistent. Assignment update passed the whole body into Prisma (F-02); tutor requests lack Zod schemas and limits (F-12). Newsletter input validation was added with F-06. No `$queryRawUnsafe`/`$executeRawUnsafe` found; raw queries are tagged static SQL. No user-controlled SSRF fetch/open redirect confirmed; invitation redirect is built from site config. JSON-LD uses static metadata; liquid-glass SVG is locally generated rather than user HTML. |
 | Secrets/config | Only `.env.example` found in working tree; no actual `.env` identified. `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`NEXT_PUBLIC_SITE_URL` are public by design; no server secret found under `NEXT_PUBLIC_*`. History regex found 11 candidates, not triaged as real/false positives. Preview/Production environment separation is **Needs confirmation**. |
-| Webhooks | Svix headers/signature verification implemented. SDK handles signature/timestamp verification; no persisted event-ID dedup table. Upserts make many retries idempotent, but deletion failures are incorrectly acknowledged (F-09). |
+| Webhooks | Svix headers/signature verification implemented. SDK handles signature/timestamp verification; no persisted event-ID dedup table. Upserts and deletion anonymization are idempotent; deletion failures return retryable 500 (F-09 resolved). |
 | Transport/headers | `next.config.ts:27-50` sets CSP, frame-ancestors, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy. CSP permits `unsafe-inline`/`unsafe-eval` (F-13). HSTS appeared on Vercel 404 edge response, not an app response. Wildcard CORS in source limited to static PWA/asset links (`:53-76`); no credentialed API CORS found. Clerk cookie flags **Need confirmation**. |
 | Abuse resistance | Chat/upload paths and newsletter subscription call rate limiters. Tutor requests remain unthrottled; optional Redis falls back to process-local memory (`lib/rate-limit.ts:12-25,37-60,72-93`). Server Actions configured for 50 MB versus Next docs' 1 MB default (`next.config.ts:13-16`; installed docs `serverActions.md:59-77`) (F-12). Signup bot protection is **Needs confirmation** in Clerk settings. |
-| Database | PostgreSQL/Prisma established; useful unique constraints/indexes exist. `Enrollment.userId` has restrictive FK in latest migration (`prisma/migrations/20261101112924_sync_current_schema/migration.sql:342`), making delete failure reproducible for users with enrollments. Least-privilege credentials, SSL, pooler, backups/restore, production DB version are **Needs confirmation**. |
+| Database | PostgreSQL/Prisma established; useful unique constraints/indexes exist. `Enrollment.userId` remains restrictive by design; F-09 now anonymizes accounts and preserves enrollment history rather than deleting the user row. Least-privilege credentials, SSL, pooler, backups/restore, production DB version are **Needs confirmation**. |
 | Dependencies/supply chain | Initial `npm audit --omit=dev`: 9 advisories (F-05); post-remediation full and production audits both return 0. Root ranges use `^`/`~`; package-lock v3 pins resolutions. CI uses major tags and no explicit `permissions`; it passes secrets into PR tests/build (F-14). |
-| Privacy/compliance | Data includes account/contact data, education records, assessments/submissions, and tutor NRC/academic documents. Policy omits explicit NRC/record details and promises 30-day deletion (`app/privacy-policy/page.tsx:149-159`), but deletion is unreliable (F-09). Legal basis, registration, international transfers, retention schedule, DPO obligations require review against Zambia's Data Protection Act by privacy/legal lead. |
+| Privacy/compliance | Data includes account/contact data, education records, assessments/submissions, and tutor NRC/academic documents. The privacy notice now describes de-identified academic/shared content retention and removal of tutor identity documents (F-09). Legal basis, registration, international transfers, retention schedule, DPO obligations require review against Zambia's Data Protection Act by privacy/legal lead. |
 | Logging/monitoring | Sentry initialized; production trace sampling 0.1 (`sentry.server.config.ts:7-18`). No durable security/audit-log model or alert policy found. Proxy/auth logs include stable Clerk IDs (`proxy.ts:93,163-170`); policy's Sentry PII-filtering claim is not explicitly configured in source. |
 
 ## Phase 3 — Findings
@@ -242,7 +242,7 @@ const where = {
 - **Effort:** S
 - **Resolution:** Added global-plus-tenant filtering for announcements and a fail-closed course scope when the caller has no institution; only `SUPER_ADMIN` receives global search results. The two search-scope regression tests pass.
 
-### F-09 — User-deletion webhook acknowledges failed data deletion
+### F-09 — User-deletion webhook acknowledges failed data deletion (resolved)
 
 - **Severity:** Medium
 - **Likelihood × Impact:** Medium × High
@@ -263,6 +263,7 @@ catch (error) {
 
 - **How to verify:** Use a test identity with enrollment, submission, tutor-application, and Cloudinary test asset. Confirm approved retention policy is applied, all remaining PII/assets are handled, transient failures return 5xx, and duplicate deletion event is idempotent.
 - **Effort:** M
+- **Resolution:** Account deletion now replaces direct identifiers with a random tombstone and preserves linked academic records through the existing `ON UPDATE CASCADE` relations. It deactivates tutor profiles, removes tutor-application identity documents from Cloudinary, clears application identity fields, revokes memberships, and removes non-retained private account data. Cloudinary `ok` and `not found` results are idempotent; database or media failures return HTTP 500 for retry, while an absent user or concurrent duplicate is acknowledged. The selected retention policy is reflected in the privacy notice. Five mocked webhook tests pass; no live database or Cloudinary assets were accessed.
 
 ### F-10 — Assessment submission does not bind attempt to route assessment
 
@@ -468,7 +469,7 @@ permissions:
 - [x] F-06: Removed client-controlled proxy bypass and added protected validation/rate limits to public subscription handling.
 - [x] F-07: Make onboarding state one-way.
 - [x] F-08: Scope announcements by institution and fail closed for unassigned users.
-- [ ] F-09: Define account deletion/anonymization and retention; make webhook cleanup idempotent and retryable; include Cloudinary assets.
+- [x] F-09: Anonymize account identifiers, retain approved academic/shared records, remove tutor identity assets, and make webhook cleanup idempotent and retryable.
 - [ ] F-10/F-11: Bind assessment submission to attempt assessment and reconcile `AssessmentAttempt`/`FormResponse` identity keys with a safe data migration.
 - [ ] F-12: Add route Zod schemas, per-user/IP distributed rate limits, strict production Redis configuration, and sensible Server Action body limit.
 - [ ] Confirm production hostname/service and verify headers on a healthy application response.
@@ -528,7 +529,7 @@ npm test
 npm audit --omit=dev
 ```
 
-At audit delivery, no application remediation had been applied. The user subsequently approved implementation of the remaining findings; work is in progress on `security/hardening`, one finding per commit with the requested checks after each commit.
+The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; F-06 through F-09 are committed and F-10 through F-16 remain pending.
 
 ## References
 

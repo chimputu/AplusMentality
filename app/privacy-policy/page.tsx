@@ -153,9 +153,11 @@ export default function PrivacyPolicyPage() {
           </h2>
           <p className="text-blue-700 dark:text-blue-400 text-sm leading-relaxed">
             We retain your personal data for as long as your account is active or as needed to
-            provide our services. When you delete your account, we will remove your personal data
-            within 30 days, except where we are required to retain certain information for legal
-            purposes (e.g., transaction records, tutor application history).
+            provide our services. When you delete your account, we remove direct account identifiers
+            and tutor identity documents. Where allowed by law, necessary academic history and shared
+            course content may be retained in de-identified form, along with tutor application status
+            and dates without identifying materials. We remove or de-identify other personal data
+            within 30 days, except where we are legally required to retain it.
           </p>
         </div>
 

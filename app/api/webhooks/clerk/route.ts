@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { Webhook } from 'svix';
 import { headers } from 'next/headers';
 import { WebhookEvent } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
+import cloudinary from '@/lib/cloudinary';
+import { Prisma } from '@/generated/prisma/client';
 import { AppRole } from '@/lib/clerk-org';
 
 // SECURITY: Only allow these roles to be synced from Clerk org memberships.
@@ -33,6 +36,18 @@ function safeClerkToAppRole(clerkRole: string, currentRole: AppRole): AppRole {
     `[Webhook] Clerk role ${clerkRole} maps to ${appRole}, but only STUDENT/TUTOR/LECTURER can be synced from Clerk. Keeping current role: ${currentRole}`
   );
   return currentRole;
+}
+
+async function deleteTutorAsset(publicId: string, type: 'authenticated' | 'upload') {
+  const result = await cloudinary.uploader.destroy(publicId, {
+    resource_type: 'image',
+    type,
+    invalidate: true,
+  });
+
+  if (result.result !== 'ok' && result.result !== 'not found') {
+    throw new Error('Cloudinary asset deletion failed');
+  }
 }
 
 export async function POST(req: Request) {
@@ -131,22 +146,237 @@ export async function POST(req: Request) {
     }
   }
 
-  // 5. Handle user.deleted (optional but recommended)
-  if (type === 'user.deleted' && data.id) {
+  // 5. Handle user.deleted
+  if (type === 'user.deleted') {
+    if (!data.id) {
+      return new Response('Missing deleted user id', { status: 400 });
+    }
+
     try {
-      await prisma.user.delete({
+      const user = await prisma.user.findUnique({
         where: { clerkId: data.id },
+        include: {
+          tutorApplication: {
+            select: {
+              id: true,
+              cvPublicId: true,
+              profilePhotoPublicId: true,
+              nrcFrontPublicId: true,
+              nrcBackPublicId: true,
+              grade12ResultsPublicId: true,
+              academicRecordsPublicId: true,
+            },
+          },
+          tutorProfile: {
+            select: { id: true, profileImagePublicId: true },
+          },
+        },
       });
-      // User deleted from database
+
+      if (!user) {
+        return new Response('Webhook received', { status: 200 });
+      }
+
+      const privateDocumentIds = [
+        user.tutorApplication?.cvPublicId,
+        user.tutorApplication?.profilePhotoPublicId,
+        user.tutorApplication?.nrcFrontPublicId,
+        user.tutorApplication?.nrcBackPublicId,
+        user.tutorApplication?.grade12ResultsPublicId,
+        user.tutorApplication?.academicRecordsPublicId,
+      ].filter((publicId): publicId is string => Boolean(publicId));
+
+      await Promise.all([
+        ...[...new Set(privateDocumentIds)].map((publicId) =>
+          deleteTutorAsset(publicId, 'authenticated')
+        ),
+        ...(user.tutorProfile?.profileImagePublicId
+          ? [deleteTutorAsset(user.tutorProfile.profileImagePublicId, 'upload')]
+          : []),
+      ]);
+
+      const anonymizedId = randomUUID();
+      const anonymizedClerkId = `deleted_${anonymizedId}`;
+      const anonymizedEmail = `deleted+${anonymizedId}@account-deleted.invalid`;
+
+      await prisma.$transaction(async (transaction) => {
+        const anonymized = await transaction.user.updateMany({
+          where: { id: user.id, clerkId: data.id },
+          data: {
+            clerkId: anonymizedClerkId,
+            email: anonymizedEmail,
+            username: null,
+            firstName: null,
+            lastName: null,
+            name: null,
+            imageUrl: null,
+            role: 'STUDENT',
+            isSuperAdmin: false,
+            isVerifiedTutor: false,
+            institutionId: null,
+            programmeId: null,
+            branchId: null,
+            year: null,
+            period: null,
+            onboarded: false,
+            theme: null,
+            clerkOrgId: null,
+            clerkOrgRole: null,
+          },
+        });
+
+        if (anonymized.count === 0) return;
+
+        await transaction.organizationMembership.updateMany({
+          where: { userId: user.id, status: 'active' },
+          data: { status: 'revoked', revokedAt: new Date() },
+        });
+        await transaction.notification.deleteMany({ where: { userId: anonymizedClerkId } });
+        await transaction.savedBook.deleteMany({ where: { userId: anonymizedClerkId } });
+        await transaction.chatConversation.deleteMany({ where: { userId: user.id } });
+        await transaction.tutorRequest.deleteMany({ where: { studentId: user.id } });
+
+        await transaction.institutionChangeRequest.updateMany({
+          where: { userId: user.id },
+          data: {
+            currentInstitutionId: null,
+            currentProgrammeId: null,
+            currentYear: null,
+            currentPeriod: null,
+            newInstitutionId: null,
+            newProgrammeId: null,
+            newYear: null,
+            newPeriod: null,
+            reason: null,
+            adminNotes: null,
+            reviewedBy: null,
+          },
+        });
+        await transaction.institutionChangeRequest.updateMany({
+          where: { reviewedBy: data.id },
+          data: { reviewedBy: anonymizedClerkId },
+        });
+        await transaction.pendingUpload.updateMany({
+          where: { uploadedBy: data.id },
+          data: {
+            uploadedBy: anonymizedClerkId,
+            filename: 'Deleted upload',
+            originalName: 'Deleted upload',
+          },
+        });
+
+        await transaction.quizSubmission.updateMany({
+          where: { gradedBy: data.id },
+          data: { gradedBy: anonymizedClerkId },
+        });
+        await transaction.testSubmission.updateMany({
+          where: { gradedBy: data.id },
+          data: { gradedBy: anonymizedClerkId },
+        });
+        await transaction.assignmentSubmission.updateMany({
+          where: { gradedBy: data.id },
+          data: { gradedBy: anonymizedClerkId },
+        });
+        await transaction.assessmentAttempt.updateMany({
+          where: { gradedBy: data.id },
+          data: { gradedBy: anonymizedClerkId },
+        });
+        await transaction.formResponse.updateMany({
+          where: { gradedBy: data.id },
+          data: { gradedBy: anonymizedClerkId },
+        });
+
+        if (user.tutorApplication) {
+          await transaction.tutorReference.deleteMany({
+            where: { tutorApplicationId: user.tutorApplication.id },
+          });
+          await transaction.tutorOffering.deleteMany({
+            where: { tutorApplicationId: user.tutorApplication.id },
+          });
+          await transaction.tutorApplication.updateMany({
+            where: { id: user.tutorApplication.id, userId: user.id },
+            data: {
+              institutionId: null,
+              fullName: 'Deleted user',
+              email: anonymizedEmail,
+              phone: null,
+              qualifications: Prisma.DbNull,
+              experienceYears: 0,
+              cvUrl: null,
+              cvPublicId: null,
+              teachingPhilosophy: null,
+              adminNotes: null,
+              rejectionReason: null,
+              profilePhotoUrl: null,
+              profilePhotoPublicId: null,
+              nrcFrontUrl: null,
+              nrcFrontPublicId: null,
+              nrcBackUrl: null,
+              nrcBackPublicId: null,
+              nrcNumber: null,
+              grade12School: null,
+              grade12Year: null,
+              grade12ResultsUrl: null,
+              grade12ResultsPublicId: null,
+              grade12Summary: null,
+              currentInstitution: null,
+              currentProgramme: null,
+              currentYear: null,
+              academicRecordsUrl: null,
+              academicRecordsPublicId: null,
+              academicSummary: null,
+              teachingModes: [],
+              physicalLocation: null,
+              teachingSchedule: Prisma.DbNull,
+              hourlyRateZMW: null,
+              minimumBookingHours: null,
+              isReadyToTeach: false,
+            },
+          });
+        }
+
+        if (user.tutorProfile) {
+          await transaction.tutorSpecialty.deleteMany({
+            where: { tutorId: user.tutorProfile.id },
+          });
+          await transaction.course.updateMany({
+            where: { tutorId: user.tutorProfile.id },
+            data: { tutorId: null },
+          });
+          await transaction.tutor.updateMany({
+            where: { id: user.tutorProfile.id, userId: user.id },
+            data: {
+              fullName: 'Deleted user',
+              email: anonymizedEmail,
+              phone: null,
+              bio: null,
+              avatarUrl: null,
+              profileImagePublicId: null,
+              institutionId: null,
+              programmeId: null,
+              branchId: null,
+              yearsExperience: 0,
+              availability: null,
+              isVerified: false,
+              isActive: false,
+            },
+          });
+        }
+      });
     } catch (error) {
-      // Ignore "not found" — user may never have been synced
-      console.warn(`Could not delete user ${data.id}:`, error);
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error &&
+        typeof error.code === 'string'
+          ? error.code
+          : undefined;
+      console.error('User deletion anonymization failed', code ? { code } : {});
+      return new Response('User deletion cleanup failed', { status: 500 });
     }
   }
 
   // 6. Handle organization.created — link org to institution by slug
   if (type === 'organization.created') {
-    const { id, name, slug } = data;
+    const { id, slug } = data;
     const institution = await prisma.university.findUnique({
       where: { slug },
     });
