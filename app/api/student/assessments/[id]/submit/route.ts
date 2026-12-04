@@ -48,7 +48,14 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    if (attempt.submittedAt) {
+    if (attempt.assessmentId !== id) {
+      return NextResponse.json(
+        { error: 'Attempt does not belong to this assessment' },
+        { status: 403 }
+      );
+    }
+
+    if (attempt.submittedAt || attempt.autoSubmitted) {
       return NextResponse.json(
         { error: 'This attempt has already been submitted.' },
         { status: 400 }
@@ -74,72 +81,101 @@ export async function POST(
       passingScore: assessment.passingScore,
     });
 
-    // Update attempt
-    const updatedAttempt = await prisma.assessmentAttempt.update({
-      where: { id: attemptId },
-      data: {
-        answers,
-        submittedAt: new Date(),
-        timeSpent,
-        tabSwitches: tabSwitches ?? 0,
-        fullscreenExits: fullscreenExits ?? 0,
-        copyAttempts: copyAttempts ?? 0,
-        violations,
-        score: gradeResult.needsManualGrading ? null : gradeResult.score,
-        totalPoints: gradeResult.totalPoints,
-        percentage: gradeResult.needsManualGrading ? null : gradeResult.percentage,
-        passed: gradeResult.needsManualGrading ? null : gradeResult.passed,
-        gradedAt: gradeResult.needsManualGrading ? null : new Date(),
-      },
+    const submittedAt = new Date();
+    const submission = await prisma.$transaction(async (transaction) => {
+      const claimed = await transaction.assessmentAttempt.updateMany({
+        where: {
+          id: attemptId,
+          userId: student.id,
+          assessmentId: id,
+          submittedAt: null,
+          autoSubmitted: false,
+        },
+        data: {
+          answers,
+          submittedAt,
+          timeSpent,
+          tabSwitches: tabSwitches ?? 0,
+          fullscreenExits: fullscreenExits ?? 0,
+          copyAttempts: copyAttempts ?? 0,
+          violations,
+          score: gradeResult.needsManualGrading ? null : gradeResult.score,
+          totalPoints: gradeResult.totalPoints,
+          percentage: gradeResult.needsManualGrading ? null : gradeResult.percentage,
+          passed: gradeResult.needsManualGrading ? null : gradeResult.passed,
+          gradedAt: gradeResult.needsManualGrading ? null : submittedAt,
+        },
+      });
+
+      if (claimed.count === 0) return null;
+
+      const updatedAttempt = await transaction.assessmentAttempt.findUnique({
+        where: { id: attemptId },
+      });
+      if (!updatedAttempt) {
+        throw new Error('Submitted attempt could not be loaded');
+      }
+
+      if (assessment.keepBestScore) {
+        await transaction.assessmentAttempt.updateMany({
+          where: {
+            assessmentId: id,
+            userId: student.id,
+            isBest: true,
+          },
+          data: { isBest: false },
+        });
+
+        if (!gradeResult.needsManualGrading) {
+          await transaction.assessmentAttempt.updateMany({
+            where: {
+              id: attemptId,
+              assessmentId: id,
+              userId: student.id,
+              submittedAt,
+            },
+            data: { isBest: true },
+          });
+        }
+      }
+
+      const formResponse = assessment.mode === 'GOOGLE_FORM'
+        ? await transaction.formResponse.create({
+            data: {
+              assessmentId: id,
+              userId: student.id,
+              status: 'SUBMITTED',
+              submittedAt,
+            },
+          })
+        : null;
+
+      return { updatedAttempt, formResponse };
     });
 
-    // If keepBestScore, update isBest flags
-    if (assessment.keepBestScore) {
-      // Clear all isBest for this assessment + user
-      await prisma.assessmentAttempt.updateMany({
-        where: {
-          assessmentId: id,
-          userId: student.id,
-          isBest: true,
-        },
-        data: { isBest: false },
-      });
-
-      // Set this attempt as best if it has a score
-      if (gradeResult.score !== null) {
-        await prisma.assessmentAttempt.update({
-          where: { id: attemptId },
-          data: { isBest: true },
-        });
-      }
+    if (!submission) {
+      return NextResponse.json(
+        { error: 'This attempt has already been submitted.' },
+        { status: 409 }
+      );
     }
 
-    // If Google Form mode, create FormResponse instead
-    if (assessment.mode === 'GOOGLE_FORM') {
-      const formResponse = await prisma.formResponse.create({
-        data: {
-          assessmentId: id,
-          userId: student.id,
-          status: 'SUBMITTED',
-          submittedAt: new Date(),
-        },
-      });
-
+    if (submission.formResponse) {
       return NextResponse.json({
-        attempt: updatedAttempt,
-        formResponse,
+        attempt: submission.updatedAttempt,
+        formResponse: submission.formResponse,
         grade: gradeResult,
       });
     }
 
     return NextResponse.json({
-      attempt: updatedAttempt,
+      attempt: submission.updatedAttempt,
       grade: gradeResult,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[student/assessments/[id]/submit POST] Error:', error);
     return NextResponse.json(
-      { error: error?.message || 'Failed to submit assessment' },
+      { error: error instanceof Error ? error.message : 'Failed to submit assessment' },
       { status: 500 }
     );
   }

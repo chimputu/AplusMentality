@@ -9,7 +9,7 @@
 - **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
 - **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
 - **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
-- **Remaining work:** F-10 through F-16 are approved and pending implementation or verification; F-06 through F-09 are committed. No site probing beyond the read-only response was performed.
+- **Remaining work:** F-11 through F-16 are approved and pending implementation or verification; F-06 through F-10 are committed. No site probing beyond the read-only response was performed.
 - **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
@@ -265,7 +265,7 @@ catch (error) {
 - **Effort:** M
 - **Resolution:** Account deletion now replaces direct identifiers with a random tombstone and preserves linked academic records through the existing `ON UPDATE CASCADE` relations. It deactivates tutor profiles, removes tutor-application identity documents from Cloudinary, clears application identity fields, revokes memberships, and removes non-retained private account data. Cloudinary `ok` and `not found` results are idempotent; database or media failures return HTTP 500 for retry, while an absent user or concurrent duplicate is acknowledged. The selected retention policy is reflected in the privacy notice. Five mocked webhook tests pass; no live database or Cloudinary assets were accessed.
 
-### F-10 — Assessment submission does not bind attempt to route assessment
+### F-10 — Assessment submission does not bind attempt to route assessment (resolved)
 
 - **Severity:** Medium
 - **Likelihood × Impact:** Low × High
@@ -283,6 +283,7 @@ if (attempt.assessmentId !== id) {
 
 - **How to verify:** Student A cannot submit attempt X under another assessment ID; correct assessment submits normally; duplicate/concurrent submit does not replace a completed grade.
 - **Effort:** S
+- **Resolution:** The handler now rejects attempts whose `assessmentId` differs from the route before loading questions. A conditional update inside a Prisma transaction claims only an unsubmitted attempt and commits grading, best-score updates, and optional form responses atomically; concurrent submissions receive HTTP 409. Three route regression tests pass, including the reproduction that previously returned HTTP 200 for a mismatched assessment.
 
 ### F-11 — Assessment attempts use internal user IDs against Clerk-ID foreign keys
 
@@ -470,7 +471,8 @@ permissions:
 - [x] F-07: Make onboarding state one-way.
 - [x] F-08: Scope announcements by institution and fail closed for unassigned users.
 - [x] F-09: Anonymize account identifiers, retain approved academic/shared records, remove tutor identity assets, and make webhook cleanup idempotent and retryable.
-- [ ] F-10/F-11: Bind assessment submission to attempt assessment and reconcile `AssessmentAttempt`/`FormResponse` identity keys with a safe data migration.
+- [x] F-10: Bind assessment submission to its attempt assessment and make submission conditional/transactional.
+- [ ] F-11: Align assessment attempt and form-response writes with their Clerk-ID foreign keys; review historical data before any migration.
 - [ ] F-12: Add route Zod schemas, per-user/IP distributed rate limits, strict production Redis configuration, and sensible Server Action body limit.
 - [ ] Confirm production hostname/service and verify headers on a healthy application response.
 
@@ -529,7 +531,7 @@ npm test
 npm audit --omit=dev
 ```
 
-The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; F-06 through F-09 are committed and F-10 through F-16 remain pending.
+The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; F-06 through F-10 are committed and F-11 through F-16 remain pending.
 
 ## References
 
