@@ -9,7 +9,7 @@
 - **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
 - **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
 - **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
-- **Remaining work:** F-13 through F-16 are approved and pending implementation or verification; F-06 through F-12 are committed. No site probing beyond the read-only response was performed.
+- **Remaining work:** F-13 enforcement verification, F-14 production environment setup, and F-15/F-16 remain pending; code changes F-06 through F-14 are committed. No site probing beyond the read-only response was performed.
 - **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
@@ -79,7 +79,7 @@ Latest stable versions below are those observed from registry/official release i
 | Transport/headers | `next.config.ts:27-50` sets the enforced CSP, frame-ancestors, X-Frame-Options, nosniff, Referrer-Policy, and Permissions-Policy. Enforced CSP still permits script `unsafe-inline`/`unsafe-eval`; nonce policy is report-only pending browser compatibility review (F-13). HSTS appeared on Vercel 404 edge response, not an app response. Wildcard CORS in source limited to static PWA/asset links (`:53-76`); no credentialed API CORS found. Clerk cookie flags **Need confirmation**. |
 | Abuse resistance | Chat/upload, newsletter, and tutor-request paths call limiters; in-memory fallback is now development/test-only and production requires Redis. Tutor requests are schema-validated and limited per user; Server Actions are capped at 6 MB to accommodate the existing 5 MB image action (F-12 resolved). Signup bot protection is **Needs confirmation** in Clerk settings. |
 | Database | PostgreSQL/Prisma established; useful unique constraints/indexes exist. `Enrollment.userId` remains restrictive by design; F-09 now anonymizes accounts and preserves enrollment history rather than deleting the user row. Least-privilege credentials, SSL, pooler, backups/restore, production DB version are **Needs confirmation**. |
-| Dependencies/supply chain | Initial `npm audit --omit=dev`: 9 advisories (F-05); post-remediation full and production audits both return 0. Root ranges use `^`/`~`; package-lock v3 pins resolutions. CI uses major tags and no explicit `permissions`; it passes secrets into PR tests/build (F-14). |
+| Dependencies/supply chain | Initial `npm audit --omit=dev`: 9 advisories (F-05); post-remediation full and production audits both return 0. Root ranges use `^`/`~`; package-lock v3 pins resolutions. CI now has read-only token permissions, uses placeholders, and pins third-party actions; production environment protection still needs owner configuration (F-14). |
 | Privacy/compliance | Data includes account/contact data, education records, assessments/submissions, and tutor NRC/academic documents. The privacy notice now describes de-identified academic/shared content retention and removal of tutor identity documents (F-09). Legal basis, registration, international transfers, retention schedule, DPO obligations require review against Zambia's Data Protection Act by privacy/legal lead. |
 | Logging/monitoring | Sentry initialized; production trace sampling 0.1 (`sentry.server.config.ts:7-18`). No durable security/audit-log model or alert policy found. Proxy/auth logs include stable Clerk IDs (`proxy.ts:93,163-170`); policy's Sentry PII-filtering claim is not explicitly configured in source. |
 
@@ -342,23 +342,24 @@ const tutorRequestSchema = z.object({
 - **Effort:** M
 - **Resolution:** Report-only nonce CSP is active for page responses and the existing JSON-LD script uses the request nonce. The root layout now reads request headers, as required by Next.js 16, which disables static optimization/ISR and makes app pages render per request; this performance/caching tradeoff must be reviewed. The existing enforcing policy remains unchanged until Clerk/analytics browser testing is completed; this finding is not yet fully closed.
 
-### F-14 — CI exposes secrets to PR test/build code without explicit least-privilege
+### F-14 — CI exposes secrets to PR test/build code without explicit least-privilege (workflow hardened; environment setup pending)
 
 - **Severity:** Low (production-secret use not confirmed)
 - **Likelihood × Impact:** Low × Critical
-- **Location:** `.github/workflows/ci.yml:3-7,24-52,54-86`; `.github/workflows/deploy.yml:13-56`
-- **What's wrong:** `pull_request` CI passes database, Clerk, Cloudinary, Redis, AI, and mail secrets to test/build processes. Same-repository PR code can modify tests/build scripts and read its job environment; fork PRs normally do not receive repository secrets. Whether those secrets are production credentials needs confirmation. Workflows omit explicit `permissions`, leaving effective token rights to repository defaults; actions are referenced by movable major tags (`@v7`, `@v2`). Deploy workflow performs migrations using its configured DB secret before application build/deploy.
+- **Location:** `.github/workflows/ci.yml`; `.github/workflows/deploy.yml`
+- **What's wrong:** `pull_request` CI previously passed database, Clerk, Cloudinary, Redis, AI, and mail secrets to test/build processes. Same-repository PR code could modify tests/build scripts and read its job environment; fork PRs normally do not receive repository secrets. Both workflows lacked explicit token permissions and used mutable action tags. The old Render action reference could not be resolved.
 - **Realistic scenario:** Malicious or compromised same-repository change exfiltrates CI secrets or uses them against production services; a moved action tag changes build behavior.
-- **Evidence (redacted):** CI `pull_request` trigger and `env` blocks expose secret names to `npm test` and `npm run build`; no secret values were read. Both workflows lack job-level least-privilege permissions.
-- **Fix — exact workflow change:** Set explicit read-only token permissions, run PR tests/build with disposable test credentials (never production DB/API credentials), keep deployment credentials only in protected main-branch environment, pin third-party actions to reviewed full commit SHAs, and use backward-compatible expand/contract DB migrations.
+- **Evidence (redacted):** The original `pull_request` workflow injected GitHub secrets into `npm test` and `npm run build`; no secret values were read. The updated CI workflow has no secret references, and the deploy workflow exposes only the DB URL during migration and the Render hook during deploy.
+- **Fix — exact workflow change:** Set `contents: read`, use inert local/test placeholders in PR and build steps, keep migration/deploy credentials in a protected main-branch environment and expose them only to the required steps, pin actions to reviewed full SHAs, and preserve backward-compatible database migrations.
 
 ```yaml
 permissions:
   contents: read
 ```
 
-- **How to verify:** Fork and same-repository PR tests cannot access production secrets; test DB is disposable; inspect effective token permissions; action SHAs resolve to reviewed releases; migration rollback/forward compatibility is tested.
+- **How to verify:** Source review confirms no secret references in PR CI and only step-scoped deploy secrets; official upstream refs confirm the action SHAs; the Prisma schema validates using the local-only placeholder URL. GitHub environment protection and secret configuration must still be verified by the repository owner; no real migration or Render deploy was run.
 - **Effort:** M
+- **Resolution:** Both workflows now grant only `contents: read`; PR/build steps use non-credential placeholders. `actions/checkout` and `actions/setup-node` are pinned to verified release SHAs. The deploy job targets a `production` environment, runs build before migrations, scopes `DATABASE_URL` to the migration step, and uses a service-specific Render deploy hook instead of the unavailable action. Required reviewers and the `DATABASE_URL`/`RENDER_DEPLOY_HOOK_URL` environment secrets are not configured or verified in this repository; F-14 remains open until the owner completes that setup.
 
 ### F-15 — Historical-secret scan candidates need redacted triage
 
@@ -392,6 +393,7 @@ permissions:
 - **Onboarding identity:** confirm whether first-time students may self-select an institution or must be verified by an administrator; verify the intended process with the registrar/product owner.
 - **Database:** verify provider/version, TLS enforcement, least-privilege app/migration roles, pooled connection URL and limits, restore test, and backup retention from private provider console.
 - **Runtime/config:** verify Node runtime on Render, Vercel Preview/Production variables if Vercel is still used, Clerk cookie flags/bot protection, and environment separation. Repository does not show production values.
+- **GitHub deployment:** configure required reviewers for the `production` environment, move `DATABASE_URL` and `RENDER_DEPLOY_HOOK_URL` into it, and remove repository/org-level duplicates. The workflow no longer uses the old Render API key/service ID; confirm they are unused before revoking them.
 - **Rate limiting:** verify `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured in each production service; missing or unavailable Redis now fails closed. No credential values or live Redis were accessed.
 - **Privacy/monitoring:** confirm DPC registration/applicability, lawful basis, international transfer approvals, Sentry retention/PII settings, alert rules, and data-subject request handling with privacy counsel/DPO.
 - **Product roadmap:** Django integration and any payment/booking provider are not present in the repository; confirm owners and design before integrating.
@@ -482,7 +484,7 @@ permissions:
 ### This month
 
 - [ ] F-13: Roll out nonce CSP in report-only mode, test Clerk/analytics, then enforce; remove script `unsafe-eval`/`unsafe-inline` where compatible.
-- [ ] F-14: Remove production secrets from PR test/build contexts, configure protected environments and least-privilege workflow permissions, pin actions to full SHAs.
+- [ ] F-14: Configure required reviewers and environment-scoped DB/deploy-hook secrets; workflow code now uses placeholders, read-only permissions, and pinned action SHAs.
 - [ ] F-15: Complete redacted history-secret triage and rotate confirmed credentials; verify Preview/Production separation.
 - [ ] F-16: Add audit events, Sentry data scrubbing, alerts, and data-subject request tracking.
 - [ ] Verify least-privilege database/migration roles, TLS, pooler sizing, backup retention, and a successful restore drill.
@@ -534,7 +536,7 @@ npm test
 npm audit --omit=dev
 ```
 
-The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; F-06 through F-12 are committed and F-13 through F-16 remain pending.
+The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; code changes F-06 through F-14 are committed. F-13 browser enforcement, F-14 environment protection/secrets, and F-15/F-16 remain pending.
 
 ## References
 
