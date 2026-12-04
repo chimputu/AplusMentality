@@ -81,8 +81,8 @@ export async function GET(
     };
 
     return NextResponse.json(dto);
-  } catch (error) {
-    console.error('[submissions] Error:', error);
+  } catch {
+    console.error('[submissions] Failed to fetch submissions');
     return NextResponse.json(
       { error: 'Failed to fetch submissions' },
       { status: 500 }

@@ -64,10 +64,10 @@ export async function GET(req: NextRequest) {
         isStudent: user.role === 'STUDENT',
       },
     });
-  } catch (error: any) {
-    console.error('Role check error:', error);
+  } catch {
+    console.error('Role check failed');
     return NextResponse.json(
-      { error: error.message || 'Failed to check user role' },
+      { error: 'Failed to check user role' },
       { status: 500 }
     );
   }

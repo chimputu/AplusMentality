@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireApiRole } from '@/lib/auth/api-auth';
 import { prisma } from '@/lib/prisma';
 import { APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 export async function POST(req: NextRequest) {
   try {
@@ -109,24 +110,32 @@ export async function POST(req: NextRequest) {
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('[Invite] Clerk API error:', errorText);
+      console.error('[Invite] Clerk invitation request failed', { status: response.status });
       return NextResponse.json(
-        { error: `Failed to send invitation: ${errorText}` },
+        { error: 'Failed to send invitation' },
         { status: 500 }
       );
     }
 
     const data = await response.json();
+    await prisma.$transaction((transaction) => writeSecurityAuditEvent(transaction, {
+      actorId: adminUser.id,
+      tenantId: adminUser.institutionId,
+      action: 'user.invitation.sent',
+      entityType: 'invitation',
+      entityId: typeof data.id === 'string' ? data.id : null,
+      requestId: req.headers.get('x-request-id'),
+    }));
+
     return NextResponse.json({
       success: true,
       invitationUrl: data.url,
       emailSent: true,
     });
-  } catch (error: any) {
-    console.error('[Invite] Error:', error);
+  } catch {
+    console.error('[Invite] Invitation request failed');
     return NextResponse.json(
-      { error: error.message || 'Failed to send invitation' },
+      { error: 'Failed to send invitation' },
       { status: 500 }
     );
   }

@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 // POST: Student submits a request to change their institution
 export async function POST(req: Request) {
@@ -34,30 +35,44 @@ export async function POST(req: Request) {
       );
     }
 
-    const request = await prisma.institutionChangeRequest.create({
-      data: {
-        userId: user.id,
-        currentInstitutionId: user.institutionId,
-        currentProgrammeId: user.programmeId,
-        currentYear: user.year,
-        currentPeriod: user.period,
-        newInstitutionId,
-        newProgrammeId,
-        newYear,
-        newPeriod,
-        reason,
-      },
-      include: {
-        newInstitution: { select: { name: true, shortName: true } },
-        newProgramme: { select: { name: true } },
-      },
+    const requestId = req.headers.get('x-request-id');
+    const request = await prisma.$transaction(async (transaction) => {
+      const created = await transaction.institutionChangeRequest.create({
+        data: {
+          userId: user.id,
+          currentInstitutionId: user.institutionId,
+          currentProgrammeId: user.programmeId,
+          currentYear: user.year,
+          currentPeriod: user.period,
+          newInstitutionId,
+          newProgrammeId,
+          newYear,
+          newPeriod,
+          reason,
+        },
+        include: {
+          newInstitution: { select: { name: true, shortName: true } },
+          newProgramme: { select: { name: true } },
+        },
+      });
+
+      await writeSecurityAuditEvent(transaction, {
+        actorId: user.id,
+        tenantId: user.institutionId ?? newInstitutionId,
+        action: 'institution_change.requested',
+        entityType: 'institution_change',
+        entityId: created.id,
+        requestId,
+      });
+
+      return created;
     });
 
     return NextResponse.json({ success: true, request }, { status: 201 });
-  } catch (error: any) {
-    console.error('POST /api/institution-change-request error:', error);
+  } catch {
+    console.error('POST /api/institution-change-request failed');
     return NextResponse.json(
-      { error: error.message || 'Failed to create change request' },
+      { error: 'Failed to create change request' },
       { status: 500 }
     );
   }
@@ -87,10 +102,10 @@ export async function GET() {
     });
 
     return NextResponse.json({ requests });
-  } catch (error: any) {
-    console.error('GET /api/institution-change-request error:', error);
+  } catch {
+    console.error('GET /api/institution-change-request failed');
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch change requests' },
+      { error: 'Failed to fetch change requests' },
       { status: 500 }
     );
   }

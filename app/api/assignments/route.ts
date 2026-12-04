@@ -6,6 +6,7 @@ import {
   isUserAuthorizedForCourse,
 } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -139,19 +140,10 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json(assignments);
-  } catch (error: any) {
-    console.error('[assignments GET] Error:', error);
-    console.error('[assignments GET] Error details:', {
-      message: error?.message,
-      code: error?.code,
-      meta: error?.meta,
-      stack: error?.stack?.split('\n').slice(0, 3).join('\n'),
-    });
+  } catch {
+    console.error('[assignments GET] Failed to fetch assignments');
     return NextResponse.json(
-        {
-          error: 'Failed to fetch assignments',
-          details: process.env.NODE_ENV === 'development' ? error?.message : undefined,
-        },
+        { error: 'Failed to fetch assignments' },
         { status: 500 }
     );
   }
@@ -203,34 +195,47 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const assignment = await prisma.assignment.create({
-      data: {
-        title,
-        description: description || null,
-        embedUrl: embedUrl || '',
-        formUrl: formUrl || embedUrl || '',
-        dueDate: dueDate ? new Date(dueDate) : null,
-        maxScore: maxScore ? parseInt(String(maxScore)) : null,
-        fileUrl: fileUrl || null,
-        contentType: contentType || 'google_form',
-        courseId,
-        createdBy: userId,
-        isPublished: true,
-      },
-      include: {
-        course: {
-          select: {
-            id: true,
-            code: true,
-            title: true,
+    const assignment = await prisma.$transaction(async (transaction) => {
+      const created = await transaction.assignment.create({
+        data: {
+          title,
+          description: description || null,
+          embedUrl: embedUrl || '',
+          formUrl: formUrl || embedUrl || '',
+          dueDate: dueDate ? new Date(dueDate) : null,
+          maxScore: maxScore ? parseInt(String(maxScore)) : null,
+          fileUrl: fileUrl || null,
+          contentType: contentType || 'google_form',
+          courseId,
+          createdBy: userId,
+          isPublished: true,
+        },
+        include: {
+          course: {
+            select: {
+              id: true,
+              code: true,
+              title: true,
+            },
           },
         },
-      },
+      });
+
+      await writeSecurityAuditEvent(transaction, {
+        actorId: auth.user.id,
+        tenantId: course.programme?.institutionId ?? auth.user.institutionId,
+        action: 'assignment.created',
+        entityType: 'assignment',
+        entityId: created.id,
+        requestId: req.headers.get('x-request-id'),
+      });
+
+      return created;
     });
 
     return NextResponse.json(assignment, { status: 201 });
-  } catch (error) {
-    console.error('[assignments POST] Error:', error);
+  } catch {
+    console.error('[assignments POST] Failed to create assignment');
     return NextResponse.json(
         { error: 'Failed to create assignment' },
         { status: 500 }
@@ -272,29 +277,47 @@ export async function PUT(req: NextRequest) {
       }
     }
 
-    const updated = await prisma.assignment.updateMany({
-      where: {
-        id,
-        ...(auth.role === 'ADMIN' && {
-          course: { programme: { institutionId: auth.user.institutionId! } },
-        }),
-      },
-      data,
+    const assignment = await prisma.$transaction(async (transaction) => {
+      const updated = await transaction.assignment.updateMany({
+        where: {
+          id,
+          ...(auth.role === 'ADMIN' && {
+            course: { programme: { institutionId: auth.user.institutionId! } },
+          }),
+        },
+        data,
+      });
+      if (updated.count === 0) return null;
+
+      const updatedAssignment = await transaction.assignment.findUnique({ where: { id } });
+      if (!updatedAssignment) throw new Error('Updated assignment could not be loaded');
+
+      await writeSecurityAuditEvent(transaction, {
+        actorId: auth.user.id,
+        tenantId: auth.user.institutionId,
+        action: 'assignment.updated',
+        entityType: 'assignment',
+        entityId: id,
+        requestId: req.headers.get('x-request-id'),
+      });
+
+      return updatedAssignment;
     });
-    if (updated.count === 0) return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
-    const assignment = await prisma.assignment.findUnique({ where: { id } });
+    if (!assignment) return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
 
     return NextResponse.json(assignment);
-  } catch (error: any) {
-    console.error('[assignments PUT] Error:', error);
-
-    if (error.code === 'P2025') {
+  } catch (error: unknown) {
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? error.code
+      : undefined;
+    if (code === 'P2025') {
       return NextResponse.json(
           { error: 'Assignment not found' },
           { status: 404 }
       );
     }
 
+    console.error('[assignments PUT] Failed to update assignment');
     return NextResponse.json(
         { error: 'Failed to update assignment' },
         { status: 500 }
@@ -314,26 +337,43 @@ export async function DELETE(req: NextRequest) {
     const authorizationError = await getAssignmentAuthorizationError(id, auth);
     if (authorizationError) return authorizationError;
 
-    const deleted = await prisma.assignment.deleteMany({
-      where: {
-        id,
-        ...(auth.role === 'ADMIN' && {
-          course: { programme: { institutionId: auth.user.institutionId! } },
-        }),
-      },
+    const deleted = await prisma.$transaction(async (transaction) => {
+      const result = await transaction.assignment.deleteMany({
+        where: {
+          id,
+          ...(auth.role === 'ADMIN' && {
+            course: { programme: { institutionId: auth.user.institutionId! } },
+          }),
+        },
+      });
+      if (result.count === 0) return false;
+
+      await writeSecurityAuditEvent(transaction, {
+        actorId: auth.user.id,
+        tenantId: auth.user.institutionId,
+        action: 'assignment.deleted',
+        entityType: 'assignment',
+        entityId: id,
+        requestId: req.headers.get('x-request-id'),
+      });
+
+      return true;
     });
-    if (deleted.count === 0) return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
+    if (!deleted) return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
 
     return NextResponse.json({ message: 'Assignment deleted successfully' });
-  } catch (error: any) {
-    console.error('[assignments DELETE] Error:', error);
-
-    if (error.code === 'P2025') {
+  } catch (error: unknown) {
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? error.code
+      : undefined;
+    if (code === 'P2025') {
       return NextResponse.json(
           { error: 'Assignment not found' },
           { status: 404 }
       );
     }
+
+    console.error('[assignments DELETE] Failed to delete assignment');
 
     return NextResponse.json(
         { error: 'Failed to delete assignment' },

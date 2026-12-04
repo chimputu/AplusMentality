@@ -2,7 +2,10 @@
 
 import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
+import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { withRetry } from '@/lib/retry';
 import {
   fullApplicationSchema,
@@ -68,15 +71,14 @@ export async function submitTutorApplication(rawInput: unknown) {
   try {
     const user = await requireAuth();
 
-    let input: any;
+    let input: z.infer<typeof fullApplicationSchema>;
     try {
       input = fullApplicationSchema.parse(rawInput);
-    } catch (validationErr: any) {
-      console.error('[submitTutorApplication] Validation failed:', {
-        errors: validationErr.errors?.map((e: any) => e.message),
-        message: validationErr.message,
-      });
-      const firstError = validationErr.errors?.[0]?.message ?? validationErr.message ?? 'Invalid application data';
+    } catch (validationErr: unknown) {
+      console.error('[submitTutorApplication] Validation failed');
+      const firstError = validationErr instanceof z.ZodError
+        ? validationErr.issues[0]?.message ?? 'Invalid application data'
+        : 'Invalid application data';
       return { success: false, error: firstError };
     }
 
@@ -269,55 +271,45 @@ export async function submitTutorApplication(rawInput: unknown) {
         select: { email: true },
       }),
       { attempts: 3, delayMs: 500 }
-    ).catch((e: any) => {
-      console.error('[submitTutorApplication] Failed to fetch admins:', e?.message);
+    ).catch(() => {
+      console.error('[submitTutorApplication] Failed to fetch administrators');
       return [] as Array<{ email: string }>;
     });
     for (const admin of admins) {
       const email = createSubmittedEmail(admin.email, input.fullName, input.email);
-      await sendTutorApplicationEmail(email).catch((e) =>
-        console.error('[submitTutorApplication] Failed to send email to', admin.email, e?.message)
+      await sendTutorApplicationEmail(email).catch(() =>
+        console.error('[submitTutorApplication] Failed to send notification email')
       );
     }
 
     revalidatePath('/apply-as-tutor');
     return { success: true, applicationId: application.id };
-  } catch (err: any) {
-    // Log full error details for debugging
-    console.error('[submitTutorApplication] Fatal error:', {
-      message: err?.message,
-      code: err?.code,
-      meta: err?.meta,
-      type: err?.constructor?.name,
-      stack: err?.stack?.split('\n').slice(0, 5).join('\n'),
-    });
+  } catch (err: unknown) {
+    const code = typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+      ? err.code
+      : undefined;
+    console.error('[submitTutorApplication] Failed to submit application', code ? { code } : {});
 
     // Handle database errors with user-friendly messages — always RETURN, never throw
-    if (err.code === 'P2021' || err.code === 'P2025') {
+    if (code === 'P2021' || code === 'P2025') {
       return { success: false, error: 'Application system is currently being set up. Please try again later.' };
     }
-    if (err.code === 'P1001' || err.code === 'P1002' || err.code === 'P1008') {
+    if (code === 'P1001' || code === 'P1002' || code === 'P1008') {
       return { success: false, error: 'Database connection issue. Please try again in a moment.' };
     }
     // Handle constraint violations (e.g. field too long, not null violation)
-    if (err.code === 'P2002') {
-      console.error('[submitTutorApplication] Unique constraint violation:', err?.meta);
+    if (code === 'P2002') {
       return { success: false, error: 'A unique constraint was violated. Please check your data and try again.' };
     }
-    if (err.code === 'P2000') {
-      console.error('[submitTutorApplication] Constraint violation:', err?.meta);
+    if (code === 'P2000') {
       return { success: false, error: 'Data constraint violation. Please check your input and try again.' };
     }
     // Handle any other Prisma errors
-    if (err.code?.startsWith('P')) {
+    if (code?.startsWith('P')) {
       return { success: false, error: 'A database error occurred. Please try again later.' };
     }
 
-    // For any other error, return the message if available
-    return {
-      success: false,
-      error: err?.message ?? 'An unexpected error occurred. Please try again.',
-    };
+    return { success: false, error: 'An unexpected error occurred. Please try again.' };
   }
 }
 
@@ -489,7 +481,7 @@ export async function getTutorApplication(applicationId: string) {
 // ============================================
 
 export async function approveTutorApplication(rawInput: unknown) {
-  const { scope } = await requireAdminWithOrg();
+  const { admin, scope } = await requireAdminWithOrg();
 
   const input = approveApplicationSchema.parse(rawInput);
 
@@ -520,6 +512,7 @@ export async function approveTutorApplication(rawInput: unknown) {
 
   if (!fullApplication) throw new Error('Application not found');
 
+  const requestId = (await headers()).get('x-request-id');
   await prisma.$transaction(async (tx) => {
     // Update application status
     await tx.tutorApplication.update({
@@ -599,6 +592,15 @@ export async function approveTutorApplication(rawInput: unknown) {
         });
       }
     }
+
+    await writeSecurityAuditEvent(tx, {
+      actorId: admin.id,
+      tenantId: application.institutionId,
+      action: 'tutor.application.approved',
+      entityType: 'tutor_application',
+      entityId: application.id,
+      requestId,
+    });
   });
 
   // Send approval email to the applicant
@@ -629,7 +631,7 @@ export async function approveTutorApplication(rawInput: unknown) {
 // ============================================
 
 export async function rejectTutorApplication(rawInput: unknown) {
-  const { scope } = await requireAdminWithOrg();
+  const { admin, scope } = await requireAdminWithOrg();
 
   const input = rejectApplicationSchema.parse(rawInput);
 
@@ -651,15 +653,27 @@ export async function rejectTutorApplication(rawInput: unknown) {
     throw new Error('Only pending or under-review applications can be rejected');
   }
 
-  await prisma.tutorApplication.update({
-    where: { id: input.applicationId },
-    data: {
-      status: 'REJECTED',
-      rejectionReason: input.rejectionReason,
-      adminNotes: input.adminNotes,
-      reviewedAt: new Date(),
-      decidedAt: new Date(),
-    },
+  const requestId = (await headers()).get('x-request-id');
+  await prisma.$transaction(async (transaction) => {
+    await transaction.tutorApplication.update({
+      where: { id: input.applicationId },
+      data: {
+        status: 'REJECTED',
+        rejectionReason: input.rejectionReason,
+        adminNotes: input.adminNotes,
+        reviewedAt: new Date(),
+        decidedAt: new Date(),
+      },
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: admin.id,
+      tenantId: application.institutionId,
+      action: 'tutor.application.rejected',
+      entityType: 'tutor_application',
+      entityId: application.id,
+      requestId,
+    });
   });
 
   // Send rejection email to the applicant
@@ -679,7 +693,7 @@ export async function rejectTutorApplication(rawInput: unknown) {
 // ============================================
 
 export async function requestMoreInfo(rawInput: unknown) {
-  const { scope } = await requireAdminWithOrg();
+  const { admin, scope } = await requireAdminWithOrg();
 
   const input = requestInfoSchema.parse(rawInput);
 
@@ -694,12 +708,24 @@ export async function requestMoreInfo(rawInput: unknown) {
     throw new Error('Application not found');
   }
 
-  await prisma.tutorApplication.update({
-    where: { id: input.applicationId },
-    data: {
-      status: 'PENDING',
-      adminNotes: input.adminNotes,
-    },
+  const requestId = (await headers()).get('x-request-id');
+  await prisma.$transaction(async (transaction) => {
+    await transaction.tutorApplication.update({
+      where: { id: input.applicationId },
+      data: {
+        status: 'PENDING',
+        adminNotes: input.adminNotes,
+      },
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: admin.id,
+      tenantId: application.institutionId,
+      action: 'tutor.application.info_requested',
+      entityType: 'tutor_application',
+      entityId: application.id,
+      requestId,
+    });
   });
 
   revalidatePath('/admin/tutor-applications');

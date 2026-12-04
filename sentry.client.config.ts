@@ -1,10 +1,13 @@
 // Sentry Client Configuration
-// Captures client-side errors, performance metrics, and user context
+// Captures client-side errors and performance metrics with privacy scrubbing
 import * as Sentry from '@sentry/nextjs';
+import { scrubSentryEvent } from '@/lib/security/sentry-scrub';
 
 Sentry.init({
   // DSN is required for Sentry to capture events. Set via env var SENTRY_DSN.
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  beforeSend: scrubSentryEvent,
+  beforeSendTransaction: scrubSentryEvent,
 
   // Adjust this value in production, or use tracesSampler for greater control
   tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1,
@@ -28,8 +31,9 @@ Sentry.init({
 
   // Route-level performance monitoring
   // Auto-instruments Next.js App Router routes
-  integrations: [
-    Sentry.browserTracingIntegration(),
-    Sentry.replayIntegration(),
-  ],
+  integrations: [Sentry.browserTracingIntegration()],
+  dataCollection: {
+    userInfo: false,
+    httpBodies: [],
+  },
 });

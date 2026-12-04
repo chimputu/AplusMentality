@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 // GET — list all tutors (admin only)
 export async function GET(req: NextRequest) {
@@ -39,8 +40,8 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({ data: tutors, count: tutors.length });
-  } catch (err) {
-    console.error('Failed to list tutors:', err);
+  } catch {
+    console.error('Failed to list tutors');
     return NextResponse.json({ error: 'Failed to list tutors', data: [], count: 0 }, { status: 500 });
   }
 }
@@ -113,46 +114,83 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Name and email are required' }, { status: 400 });
     }
 
-    const tutor = await prisma.tutor.create({
-      data: {
-        fullName,
-        email,
-        phone,
-        bio,
-        institutionId: tutorInstitutionId,
-        programmeId,
-        branchId,
-        yearsExperience: yearsExperience || 0,
-        availability,
-        mode: mode || 'online',
-        isVerified: isVerified || false,
-        isActive: isActive !== undefined ? isActive : true,
-        specialties: specialties
-          ? {
-              create: specialties.map((s: any) => ({
-                courseId: s.courseId,
-                personalEnabled: s.personalEnabled ?? true,
-                personalRate: s.personalRate ? parseFloat(s.personalRate) : null,
-                groupEnabled: s.groupEnabled ?? false,
-                groupRate: s.groupRate ? parseFloat(s.groupRate) : null,
-                groupMinSize: s.groupMinSize,
-                groupMaxSize: s.groupMaxSize,
-                currency: s.currency || 'ZMW',
-                notes: s.notes,
-              })),
-            }
-          : undefined,
-      },
-      include: {
-        specialties: { include: { course: { select: { code: true, title: true } } } },
-        institution: { select: { name: true } },
-      },
+    const requestId = req.headers.get('x-request-id');
+    const tutor = await prisma.$transaction(async (transaction) => {
+      const created = await transaction.tutor.create({
+        data: {
+          fullName,
+          email,
+          phone,
+          bio,
+          institutionId: tutorInstitutionId,
+          programmeId,
+          branchId,
+          yearsExperience: yearsExperience || 0,
+          availability,
+          mode: mode || 'online',
+          isVerified: isVerified || false,
+          isActive: isActive !== undefined ? isActive : true,
+          specialties: specialties
+            ? {
+                create: specialties.map((s: any) => ({
+                  courseId: s.courseId,
+                  personalEnabled: s.personalEnabled ?? true,
+                  personalRate: s.personalRate ? parseFloat(s.personalRate) : null,
+                  groupEnabled: s.groupEnabled ?? false,
+                  groupRate: s.groupRate ? parseFloat(s.groupRate) : null,
+                  groupMinSize: s.groupMinSize,
+                  groupMaxSize: s.groupMaxSize,
+                  currency: s.currency || 'ZMW',
+                  notes: s.notes,
+                })),
+              }
+            : undefined,
+        },
+        include: {
+          specialties: { include: { course: { select: { code: true, title: true } } } },
+          institution: { select: { name: true } },
+        },
+      });
+
+      await writeSecurityAuditEvent(transaction, {
+        actorId: admin.user.id,
+        tenantId: tutorInstitutionId,
+        action: 'tutor.created',
+        entityType: 'tutor',
+        entityId: created.id,
+        requestId,
+      });
+      if (isVerified) {
+        await writeSecurityAuditEvent(transaction, {
+          actorId: admin.user.id,
+          tenantId: tutorInstitutionId,
+          action: 'tutor.verification.enabled',
+          entityType: 'tutor',
+          entityId: created.id,
+          requestId,
+        });
+      }
+      if (isActive === false) {
+        await writeSecurityAuditEvent(transaction, {
+          actorId: admin.user.id,
+          tenantId: tutorInstitutionId,
+          action: 'tutor.status.disabled',
+          entityType: 'tutor',
+          entityId: created.id,
+          requestId,
+        });
+      }
+
+      return created;
     });
 
     return NextResponse.json(tutor, { status: 201 });
-  } catch (err: any) {
-    console.error('Failed to create tutor:', err);
-    if (err.code === 'P2002') {
+  } catch (err: unknown) {
+    const code = typeof err === 'object' && err !== null && 'code' in err
+      ? err.code
+      : undefined;
+    console.error('Failed to create tutor', code ? { code } : {});
+    if (code === 'P2002') {
       return NextResponse.json({ error: 'Email already exists' }, { status: 400 });
     }
     return NextResponse.json({ error: 'Failed to create tutor' }, { status: 500 });

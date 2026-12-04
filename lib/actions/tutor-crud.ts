@@ -2,7 +2,9 @@
 
 import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
 
 // ============================================
@@ -26,6 +28,10 @@ async function requireAdmin() {
 }
 
 type AdminUser = Awaited<ReturnType<typeof requireAdmin>>;
+
+async function getRequestId() {
+  return (await headers()).get('x-request-id');
+}
 
 async function findTutorInAdminScope(id: string, admin: AdminUser) {
   const tutor = await prisma.tutor.findFirst({
@@ -133,32 +139,46 @@ export async function createTutor(rawInput: unknown) {
 
   const { specialtyCourseIds, ...tutorData } = input;
 
-  const tutor = await prisma.tutor.create({
-    data: {
-      fullName: tutorData.fullName,
-      email: tutorData.email,
-      phone: tutorData.phone,
-      bio: tutorData.bio,
-      institutionId: admin.role === 'ADMIN' ? admin.institutionId : tutorData.institutionId,
-      programmeId: tutorData.programmeId,
-      branchId: tutorData.branchId,
-      yearsExperience: tutorData.yearsExperience,
-      availability: tutorData.availability,
-      mode: tutorData.mode,
-      contactVia: tutorData.contactVia,
-      isVerified: tutorData.isVerified,
-      isActive: tutorData.isActive,
-      specialties: specialtyCourseIds && specialtyCourseIds.length > 0
-        ? {
-            create: specialtyCourseIds.map((courseId) => ({
-              course: { connect: { id: courseId } },
-            })),
-          }
-        : undefined,
-    } as any,
-    include: {
-      specialties: { include: { course: true } },
-    },
+  const requestId = await getRequestId();
+  const tutor = await prisma.$transaction(async (transaction) => {
+    const created = await transaction.tutor.create({
+      data: {
+        fullName: tutorData.fullName,
+        email: tutorData.email,
+        phone: tutorData.phone,
+        bio: tutorData.bio,
+        institutionId: admin.role === 'ADMIN' ? admin.institutionId : tutorData.institutionId,
+        programmeId: tutorData.programmeId,
+        branchId: tutorData.branchId,
+        yearsExperience: tutorData.yearsExperience,
+        availability: tutorData.availability,
+        mode: tutorData.mode,
+        contactVia: tutorData.contactVia,
+        isVerified: tutorData.isVerified,
+        isActive: tutorData.isActive,
+        specialties: specialtyCourseIds && specialtyCourseIds.length > 0
+          ? {
+              create: specialtyCourseIds.map((courseId) => ({
+                course: { connect: { id: courseId } },
+              })),
+            }
+          : undefined,
+      } as any,
+      include: {
+        specialties: { include: { course: true } },
+      },
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: admin.id,
+      tenantId: admin.institutionId,
+      action: 'tutor.created',
+      entityType: 'tutor',
+      entityId: created.id,
+      requestId,
+    });
+
+    return created;
   });
 
   revalidatePath('/admin/tutors');
@@ -176,12 +196,46 @@ export async function updateTutor(id: string, rawInput: unknown) {
     branchId: input.branchId === undefined ? existing.branchId : input.branchId,
   });
 
-  const tutor = await prisma.tutor.update({
-    where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
-    data: {
-      ...input,
-      ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
-    },
+  const requestId = await getRequestId();
+  const tutor = await prisma.$transaction(async (transaction) => {
+    const updated = await transaction.tutor.update({
+      where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
+      data: {
+        ...input,
+        ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }),
+      },
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: admin.id,
+      tenantId: admin.institutionId,
+      action: 'tutor.updated',
+      entityType: 'tutor',
+      entityId: updated.id,
+      requestId,
+    });
+    if (input.isVerified !== undefined) {
+      await writeSecurityAuditEvent(transaction, {
+        actorId: admin.id,
+        tenantId: admin.institutionId,
+        action: input.isVerified ? 'tutor.verification.enabled' : 'tutor.verification.disabled',
+        entityType: 'tutor',
+        entityId: updated.id,
+        requestId,
+      });
+    }
+    if (input.isActive !== undefined) {
+      await writeSecurityAuditEvent(transaction, {
+        actorId: admin.id,
+        tenantId: admin.institutionId,
+        action: input.isActive ? 'tutor.status.enabled' : 'tutor.status.disabled',
+        entityType: 'tutor',
+        entityId: updated.id,
+        requestId,
+      });
+    }
+
+    return updated;
   });
 
   revalidatePath('/admin/tutors');
@@ -191,11 +245,23 @@ export async function updateTutor(id: string, rawInput: unknown) {
 
 export async function toggleTutorStatus(id: string, isActive: boolean) {
   const admin = await requireAdmin();
-  await findTutorInAdminScope(id, admin);
+  const existing = await findTutorInAdminScope(id, admin);
+  const requestId = await getRequestId();
 
-  await prisma.tutor.update({
-    where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
-    data: { isActive },
+  await prisma.$transaction(async (transaction) => {
+    await transaction.tutor.update({
+      where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
+      data: { isActive },
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: admin.id,
+      tenantId: admin.institutionId,
+      action: isActive ? 'tutor.status.enabled' : 'tutor.status.disabled',
+      entityType: 'tutor',
+      entityId: existing.id,
+      requestId,
+    });
   });
 
   revalidatePath('/admin/tutors');
@@ -203,11 +269,23 @@ export async function toggleTutorStatus(id: string, isActive: boolean) {
 
 export async function toggleTutorVerified(id: string, isVerified: boolean) {
   const admin = await requireAdmin();
-  await findTutorInAdminScope(id, admin);
+  const existing = await findTutorInAdminScope(id, admin);
+  const requestId = await getRequestId();
 
-  await prisma.tutor.update({
-    where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
-    data: { isVerified },
+  await prisma.$transaction(async (transaction) => {
+    await transaction.tutor.update({
+      where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
+      data: { isVerified },
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: admin.id,
+      tenantId: admin.institutionId,
+      action: isVerified ? 'tutor.verification.enabled' : 'tutor.verification.disabled',
+      entityType: 'tutor',
+      entityId: existing.id,
+      requestId,
+    });
   });
 
   revalidatePath('/admin/tutors');
@@ -216,10 +294,22 @@ export async function toggleTutorVerified(id: string, isVerified: boolean) {
 
 export async function deleteTutor(id: string) {
   const admin = await requireAdmin();
-  await findTutorInAdminScope(id, admin);
+  const existing = await findTutorInAdminScope(id, admin);
+  const requestId = await getRequestId();
 
-  await prisma.tutor.delete({
-    where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
+  await prisma.$transaction(async (transaction) => {
+    await transaction.tutor.delete({
+      where: { id, ...(admin.role === 'ADMIN' && { institutionId: admin.institutionId! }) },
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: admin.id,
+      tenantId: admin.institutionId,
+      action: 'tutor.deleted',
+      entityType: 'tutor',
+      entityId: existing.id,
+      requestId,
+    });
   });
 
   revalidatePath('/admin/tutors');

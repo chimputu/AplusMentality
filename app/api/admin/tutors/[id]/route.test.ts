@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   update: vi.fn(),
   deleteMany: vi.fn(),
+  transaction: vi.fn(),
+  auditCreateMany: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', () => ({ getAuthUser: mocks.getAuthUser }));
@@ -16,6 +18,8 @@ vi.mock('@/lib/prisma', () => ({
       update: mocks.update,
       deleteMany: mocks.deleteMany,
     },
+    $transaction: mocks.transaction,
+    securityAuditEvent: { createMany: mocks.auditCreateMany },
   },
 }));
 
@@ -32,6 +36,11 @@ describe('admin tutor detail tenant scope', () => {
     mocks.findFirst.mockReset().mockResolvedValue(null);
     mocks.update.mockReset();
     mocks.deleteMany.mockReset().mockResolvedValue({ count: 0 });
+    mocks.auditCreateMany.mockReset().mockResolvedValue({ count: 1 });
+    mocks.transaction.mockReset().mockImplementation(async (callback) => callback({
+      tutor: { deleteMany: mocks.deleteMany },
+      securityAuditEvent: { createMany: mocks.auditCreateMany },
+    }));
   });
 
   it('does not return tutors from another institution', async () => {

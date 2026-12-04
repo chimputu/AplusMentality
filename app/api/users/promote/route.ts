@@ -4,6 +4,7 @@ import { checkRoleHierarchy } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Role } from '@/generated/prisma/client';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 // POST - Promote/Demote a single user
 export async function POST(req: NextRequest) {
@@ -56,7 +57,12 @@ export async function POST(req: NextRequest) {
     // Role hierarchy check: prevent privilege escalation
     const hierarchyCheck = checkRoleHierarchy(adminUser.role, targetUser.role, newRole);
     if (!hierarchyCheck.allowed) {
-      console.warn('[Promote] %s attempted to change %s (%s → %s) — denied: %s', adminUser.clerkId, targetUserId, targetUser.role, newRole, hierarchyCheck.reason);
+      console.warn('[Promote] Role change denied', {
+        actorRole: adminUser.role,
+        currentRole: targetUser.role,
+        requestedRole: newRole,
+        reason: hierarchyCheck.reason,
+      });
       return NextResponse.json(
         { error: hierarchyCheck.reason },
         { status: 403 }
@@ -74,9 +80,22 @@ export async function POST(req: NextRequest) {
     }
 
     // Update user role in DB
-    const updatedUser = await prisma.user.update({
-      where: { clerkId: targetUserId },
-      data: { role: newRole },
+    const updatedUser = await prisma.$transaction(async (transaction) => {
+      const updated = await transaction.user.update({
+        where: { clerkId: targetUserId },
+        data: { role: newRole },
+      });
+
+      await writeSecurityAuditEvent(transaction, {
+        actorId: adminUser.id,
+        tenantId: adminUser.institutionId,
+        action: 'user.role.changed',
+        entityType: 'user',
+        entityId: targetUser.id,
+        requestId: req.headers.get('x-request-id'),
+      });
+
+      return updated;
     });
 
     // Sync role change to Clerk org membership so Clerk and DB stay in sync
@@ -84,12 +103,12 @@ export async function POST(req: NextRequest) {
     if (clerkOrgRole && targetUser.clerkId) {
       if (targetUser.institution?.clerkOrgId) {
         await updateUserClerkOrgRole(targetUser.clerkId, targetUser.institution.clerkOrgId, clerkOrgRole)
-          .catch((err) => console.error('[Promote] Failed to sync role to Clerk:', err));
+          .catch(() => console.error('[Promote] Failed to sync role to Clerk'));
       }
       const activeOrgId = targetUser.clerkOrgId;
       if (activeOrgId && activeOrgId !== targetUser.institution?.clerkOrgId) {
         await updateUserClerkOrgRole(targetUser.clerkId, activeOrgId, clerkOrgRole)
-          .catch((err) => console.error('[Promote] Failed to sync role to Clerk (active org):', err));
+          .catch(() => console.error('[Promote] Failed to sync role to Clerk (active org)'));
       }
     }
 
@@ -106,8 +125,8 @@ export async function POST(req: NextRequest) {
         role: updatedUser.role,
       },
     });
-  } catch (error: any) {
-    console.error('Promotion error:', error);
+  } catch {
+    console.error('Promotion request failed');
     return NextResponse.json(
       { error: 'Failed to update user role' },
       { status: 500 }

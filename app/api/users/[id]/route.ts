@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, checkRoleHierarchy } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 export async function GET(
   req: NextRequest,
@@ -66,10 +67,10 @@ export async function GET(
     }
 
     return NextResponse.json(user);
-  } catch (error: any) {
-    console.error('Error fetching user:', error);
+  } catch {
+    console.error('Error fetching user');
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch user' },
+      { error: 'Failed to fetch user' },
       { status: 500 }
     );
   }
@@ -99,25 +100,31 @@ export async function PUT(
       );
     }
 
+    const [targetUser, actorUser] = await Promise.all([
+      prisma.user.findUnique({
+        where: { clerkId: id },
+        select: { id: true, role: true, institutionId: true },
+      }),
+      prisma.user.findUnique({
+        where: { clerkId: userId },
+        select: { id: true, institutionId: true },
+      }),
+    ]);
+    if (!targetUser || !actorUser) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
     // Data isolation: University admins can only edit users in their own institution
     if (role === 'ADMIN') {
-      const targetUser = await prisma.user.findUnique({
-        where: { clerkId: id },
-        select: { institutionId: true, role: true },
-      });
-      const adminUser = await prisma.user.findUnique({
-        where: { clerkId: userId },
-        select: { institutionId: true },
-      });
-      if (targetUser && adminUser && targetUser.institutionId && adminUser.institutionId
-        && targetUser.institutionId !== adminUser.institutionId) {
+      if (targetUser.institutionId && actorUser.institutionId
+        && targetUser.institutionId !== actorUser.institutionId) {
         return NextResponse.json(
           { error: 'Unauthorized: You can only manage users in your own university.' },
           { status: 403 }
         );
       }
       // Role hierarchy: ADMIN cannot modify SUPER_ADMIN or peer ADMIN (even without role change)
-      if (targetUser && (targetUser.role === 'SUPER_ADMIN' || targetUser.role === 'ADMIN')) {
+      if (targetUser.role === 'SUPER_ADMIN' || targetUser.role === 'ADMIN') {
         return NextResponse.json(
           { error: 'Unauthorized: You do not have permission to manage this user.' },
           { status: 403 }
@@ -127,18 +134,12 @@ export async function PUT(
 
     // Role hierarchy check: prevent privilege escalation
     if (body.role) {
-      const targetUser = await prisma.user.findUnique({
-        where: { clerkId: id },
-        select: { role: true },
-      });
-      if (targetUser) {
-        const hierarchyCheck = checkRoleHierarchy(role, targetUser.role, body.role);
-        if (!hierarchyCheck.allowed) {
-          return NextResponse.json(
-            { error: hierarchyCheck.reason },
-            { status: 403 }
-          );
-        }
+      const hierarchyCheck = checkRoleHierarchy(role, targetUser.role, body.role);
+      if (!hierarchyCheck.allowed) {
+        return NextResponse.json(
+          { error: hierarchyCheck.reason },
+          { status: 403 }
+        );
       }
     }
 
@@ -155,12 +156,44 @@ export async function PUT(
     if (body.year !== undefined) updateData.year = body.year ?? null;
     if (body.period !== undefined) updateData.period = body.period || null;
 
-    const user = await prisma.user.update({
-      where: { clerkId: id },
-      data: updateData,
-      include: {
-        institution: { select: { clerkOrgId: true } },
-      },
+    const requestId = req.headers.get('x-request-id');
+    const user = await prisma.$transaction(async (transaction) => {
+      const updated = await transaction.user.update({
+        where: { clerkId: id },
+        data: updateData,
+        include: {
+          institution: { select: { clerkOrgId: true } },
+        },
+      });
+
+      const auditEvent = {
+        actorId: actorUser.id,
+        tenantId: updated.institutionId ?? actorUser.institutionId,
+        entityType: 'user' as const,
+        entityId: updated.id,
+        requestId,
+      };
+      if (body.role && targetUser.role !== updated.role) {
+        await writeSecurityAuditEvent(transaction, {
+          ...auditEvent,
+          action: 'user.role.changed',
+        });
+      }
+      if (body.name !== undefined) {
+        await writeSecurityAuditEvent(transaction, {
+          ...auditEvent,
+          action: 'user.profile.updated',
+        });
+      }
+      if (['institutionId', 'facultyId', 'programmeId', 'branchId', 'year', 'period']
+        .some((field) => body[field] !== undefined)) {
+        await writeSecurityAuditEvent(transaction, {
+          ...auditEvent,
+          action: 'user.academic_profile.changed',
+        });
+      }
+
+      return updated;
     });
 
     // If role changed, sync to Clerk org membership so Clerk and DB stay in sync
@@ -170,13 +203,13 @@ export async function PUT(
         // Try to sync via the user's institution org
         if (user.institution?.clerkOrgId) {
           await updateUserClerkOrgRole(user.clerkId, user.institution.clerkOrgId, clerkOrgRole)
-            .catch((err) => console.error('[API] Failed to sync role to Clerk:', err));
+            .catch(() => console.error('[API] Failed to sync role to Clerk'));
         }
         // Also check active clerkOrgId on the user
         const activeOrgId = user.clerkOrgId;
         if (activeOrgId && activeOrgId !== user.institution?.clerkOrgId) {
           await updateUserClerkOrgRole(user.clerkId, activeOrgId, clerkOrgRole)
-            .catch((err) => console.error('[API] Failed to sync role to Clerk (active org):', err));
+            .catch(() => console.error('[API] Failed to sync role to Clerk (active org)'));
         }
       }
     }
@@ -189,10 +222,10 @@ export async function PUT(
       message: 'User updated successfully',
       user: userResponse,
     });
-  } catch (error: any) {
-    console.error('Error updating user:', error);
+  } catch {
+    console.error('Error updating user');
     return NextResponse.json(
-      { error: error.message || 'Failed to update user' },
+      { error: 'Failed to update user' },
       { status: 500 }
     );
   }
@@ -206,44 +239,56 @@ export async function DELETE(
     const { userId, role } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
     const { id } = await params;  // ✅ Await
 
+    const [targetUser, actorUser] = await Promise.all([
+      prisma.user.findUnique({
+        where: { clerkId: id },
+        select: { id: true, institutionId: true, role: true },
+      }),
+      prisma.user.findUnique({
+        where: { clerkId: userId },
+        select: { id: true, institutionId: true },
+      }),
+    ]);
+    if (!targetUser || !actorUser) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
     // Data isolation: University admins can only delete users in their own institution
     if (role === 'ADMIN') {
-      const targetUser = await prisma.user.findUnique({
-        where: { clerkId: id },
-        select: { institutionId: true, role: true },
-      });
-      const adminUser = await prisma.user.findUnique({
-        where: { clerkId: userId },
-        select: { institutionId: true },
-      });
-      if (targetUser && adminUser && targetUser.institutionId && adminUser.institutionId
-        && targetUser.institutionId !== adminUser.institutionId) {
+      if (targetUser.institutionId && actorUser.institutionId
+        && targetUser.institutionId !== actorUser.institutionId) {
         return NextResponse.json(
           { error: 'Unauthorized: You can only manage users in your own university.' },
           { status: 403 }
         );
       }
       // Role hierarchy check: prevent Admins from deleting peers or higher-privilege users
-      if (targetUser) {
-        const hierarchyCheck = checkRoleHierarchy(role, targetUser.role, targetUser.role);
-        if (!hierarchyCheck.allowed) {
-          return NextResponse.json(
-            { error: hierarchyCheck.reason },
-            { status: 403 }
-          );
-        }
+      const hierarchyCheck = checkRoleHierarchy(role, targetUser.role, targetUser.role);
+      if (!hierarchyCheck.allowed) {
+        return NextResponse.json(
+          { error: hierarchyCheck.reason },
+          { status: 403 }
+        );
       }
     }
 
-    await prisma.user.delete({
-      where: { clerkId: id },
+    await prisma.$transaction(async (transaction) => {
+      await transaction.user.delete({ where: { clerkId: id } });
+      await writeSecurityAuditEvent(transaction, {
+        actorId: actorUser.id,
+        tenantId: targetUser.institutionId,
+        action: 'user.deleted',
+        entityType: 'user',
+        entityId: targetUser.id,
+        requestId: req.headers.get('x-request-id'),
+      });
     });
 
     return NextResponse.json({ message: 'User deleted successfully' });
-  } catch (error: any) {
-    console.error('Error deleting user:', error);
+  } catch {
+    console.error('Error deleting user');
     return NextResponse.json(
-      { error: error.message || 'Failed to delete user' },
+      { error: 'Failed to delete user' },
       { status: 500 }
     );
   }

@@ -24,7 +24,7 @@ export async function sendTutorApplicationEmail(email: TutorApplicationEmail) {
   const result = await sendEmail({ to, subject, html: body });
 
   if (!result.success) {
-    console.error(`[Email] ${type.toUpperCase()} failed:`, result.error);
+    console.error(`[Email] ${type.toUpperCase()} failed`);
   }
 
   return result;

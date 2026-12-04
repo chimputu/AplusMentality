@@ -70,10 +70,10 @@ export async function POST(
     });
 
     return NextResponse.json(submission, { status: 201 });
-  } catch (error: any) {
-    console.error('Error submitting assignment:', error);
+  } catch {
+    console.error('Error submitting assignment');
     return NextResponse.json(
-      { error: error.message || 'Failed to submit assignment' },
+      { error: 'Failed to submit assignment' },
       { status: 500 }
     );
   }

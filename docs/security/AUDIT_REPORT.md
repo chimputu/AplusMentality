@@ -9,7 +9,7 @@
 - **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
 - **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
 - **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
-- **Remaining work:** F-13 enforcement verification, F-14 production environment setup, and F-15/F-16 remain pending; code changes F-06 through F-14 are committed. No site probing beyond the read-only response was performed.
+- **Remaining work:** F-13 enforcement verification, F-14 production environment setup, F-15 history triage, and F-16 operational rollout remain pending; code changes F-06 through F-16 are committed. No site probing beyond the read-only response was performed.
 - **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
@@ -81,7 +81,7 @@ Latest stable versions below are those observed from registry/official release i
 | Database | PostgreSQL/Prisma established; useful unique constraints/indexes exist. `Enrollment.userId` remains restrictive by design; F-09 now anonymizes accounts and preserves enrollment history rather than deleting the user row. Least-privilege credentials, SSL, pooler, backups/restore, production DB version are **Needs confirmation**. |
 | Dependencies/supply chain | Initial `npm audit --omit=dev`: 9 advisories (F-05); post-remediation full and production audits both return 0. Root ranges use `^`/`~`; package-lock v3 pins resolutions. CI now has read-only token permissions, uses placeholders, and pins third-party actions; production environment protection still needs owner configuration (F-14). |
 | Privacy/compliance | Data includes account/contact data, education records, assessments/submissions, and tutor NRC/academic documents. The privacy notice now describes de-identified academic/shared content retention and removal of tutor identity documents (F-09). Legal basis, registration, international transfers, retention schedule, DPO obligations require review against Zambia's Data Protection Act by privacy/legal lead. |
-| Logging/monitoring | Sentry initialized; production trace sampling 0.1 (`sentry.server.config.ts:7-18`). No durable security/audit-log model or alert policy found. Proxy/auth logs include stable Clerk IDs (`proxy.ts:93,163-170`); policy's Sentry PII-filtering claim is not explicitly configured in source. |
+| Logging/monitoring | `SecurityAuditEvent` now records high-risk role, tutor, assignment, account, and institution changes; Sentry scrubs identity/request data and client replay is disabled (F-16 implemented). Production migration/DB grants, retention, alert rules, and Sentry project settings remain unverified. |
 
 ## Phase 3 — Findings
 
@@ -374,17 +374,18 @@ permissions:
 - **Effort:** S
 - **Status:** Not closed. `gitleaks` is unavailable in this environment, and the `winget` package search crashed before returning results. No alternate scanner or raw-history dump was used; the 11 existing candidates remain owner-only triage items, and no credential rotation or provider-console check was possible.
 
-### F-16 — No durable security audit trail or explicit telemetry PII scrubber
+### F-16 — No durable security audit trail or explicit telemetry PII scrubber (audit/PII controls implemented; operations pending)
 
 - **Severity:** Low
 - **Likelihood × Impact:** Medium × Medium
-- **Location:** `sentry.server.config.ts:7-18`; `proxy.ts:93,163-170`; no audit-event model found in `prisma/schema.prisma`
-- **What's wrong:** Sentry is configured for error/performance capture, but no durable audit trail for admin/tutor role, assignment, tutor verification, or deletion actions was found. Proxy logs stable Clerk IDs. Source does not explicitly remove user/request data before sending events; Sentry project-side settings are unknown.
+- **Location:** `prisma/schema.prisma:1570-1605`; `prisma/migrations/20261204090000_add_security_audit_events/migration.sql`; `lib/security/audit.ts`; role, tutor, assignment, invitation, institution-change, user-admin, and Clerk-webhook mutations; all Sentry config files; `proxy.ts`; `lib/auth.ts`
+- **What's wrong:** The original code had no durable audit trail for privilege, tenant, tutor, assignment, or account-deletion changes; proxy/auth logs included stable Clerk IDs; Sentry had no source-level identity/request scrubber and captured session replay.
 - **Realistic scenario:** A disputed privilege change or unauthorized data access cannot be reliably attributed; a captured request may include more identifying data than intended.
-- **Evidence (redacted):** Error telemetry initialization and ID logging exist; Prisma schema has no `AuditEvent` model. No user logs or Sentry events were inspected.
-- **Fix — exact schema/config change:** Add an append-only, minimal audit event (actor ID, tenant ID, action, entity type/ID, timestamp, request correlation ID; no payload/PII), protect it from application edits, and configure Sentry `beforeSend` to remove user identity, cookies, and request bodies unless explicitly needed.
-- **How to verify:** Admin/tutor changes create immutable events; tests ensure secrets/PII are absent from events; alert on repeated auth failures, role changes, webhook failures, and deletion failures.
+- **Evidence (redacted):** Sentry configurations had no `beforeSend`; client code called `Sentry.setUser` with emails and IDs, and replay was sampled on 10% of sessions/100% of error sessions. No production logs or Sentry events were inspected.
+- **Fix — exact schema/config change:** Add an append-only audit event with pseudonymous DB actor/entity IDs, tenant, action, entity type/ID, timestamp, and request correlation ID only. Add immutable DB triggers and idempotent event insertion; scrub Sentry user/request/context/breadcrumb/exception payloads, disable replay, and avoid logging identities or provider response bodies.
+- **How to verify:** Audit-helper and scrubber tests verify minimal event fields and removal of identifying/request content; role-sync and webhook tests verify event creation. `prisma validate`, client generation, typecheck, the production build, and all 310 tests pass. Focused lint passes for the new audit/proxy/Sentry helpers; full lint still reports 792 errors and 276 warnings across the repository, including legacy `any` usage in affected route files. No production migration, database role, Sentry project setting, or alerting rule was inspected.
 - **Effort:** M
+- **Resolution:** The migration creates indexed `SecurityAuditEvent` records, revokes public update/delete/truncate privileges, rejects mutation with triggers, and uses a unique `(requestId, action, entityType, entityId)` key with `skipDuplicates`. Transactional audit writes now cover role changes, tutor creation/update/verification/status, tutor applications, assignment CRUD/grading, invitations, account lifecycle/onboarding, institution requests/decisions, and Clerk organization membership. Client/server/edge Sentry configs scrub identity, request, extra, tag, message, breadcrumb, and exception-message fields; replay and `Sentry.setUser` were removed, and request bodies/user info are disabled. Production migration/DB grants, retention and alert policies, Sentry project-side settings, and dedicated data-subject request tracking remain unverified or unimplemented; no production data or settings were accessed.
 
 ### Needs confirmation — not asserted as confirmed vulnerabilities
 
@@ -393,6 +394,7 @@ permissions:
 - **Cloudinary:** the code now uploads new sensitive tutor documents as authenticated assets, verifies applicant ownership of asset IDs, and issues five-minute signed links to authorized viewers. Existing assets uploaded with public `upload` delivery remain public until owner-side migration or re-upload; confirm access controls and migrate them in the Cloudinary account. No existing asset was requested, changed, or probed under this audit scope.
 - **Onboarding identity:** confirm whether first-time students may self-select an institution or must be verified by an administrator; verify the intended process with the registrar/product owner.
 - **Database:** verify provider/version, TLS enforcement, least-privilege app/migration roles, pooled connection URL and limits, restore test, and backup retention from private provider console.
+- **Audit/Sentry:** apply the new audit migration; ensure the runtime role can insert but cannot update/delete; verify append-only triggers, event retention, alert rules, and Sentry project-side PII/retention settings. No production database or Sentry console was accessed.
 - **Runtime/config:** verify Node runtime on Render, Vercel Preview/Production variables if Vercel is still used, Clerk cookie flags/bot protection, and environment separation. Repository does not show production values.
 - **GitHub deployment:** configure required reviewers for the `production` environment, move `DATABASE_URL` and `RENDER_DEPLOY_HOOK_URL` into it, and remove repository/org-level duplicates. The workflow no longer uses the old Render API key/service ID; confirm they are unused before revoking them.
 - **Rate limiting:** verify `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured in each production service; missing or unavailable Redis now fails closed. No credential values or live Redis were accessed.
@@ -439,7 +441,7 @@ permissions:
 
 ### Privacy, retention, observability
 
-**Problem:** NRC/academic documents and student records are high-impact personal data. Deletion behavior is unreliable; audit history and source-level telemetry redaction are absent/unclear. External providers include Cloudinary, Clerk, Google Docs Viewer, Sentry, and AI/email services.
+**Problem:** NRC/academic documents and student records are high-impact personal data. Account anonymization and source-level audit/telemetry controls are now implemented, but live migration, retention, alerting, and provider settings still require owner verification. External providers include Cloudinary, Clerk, Google Docs Viewer, Sentry, and AI/email services.
 
 **Options:** Structured append-only DB audit ledger plus alert rules (best accountability, schema/ops work); central structured logs with short retention (easier search, less durable); Sentry-only monitoring (low effort, insufficient as an admin-action audit trail).
 
@@ -487,7 +489,8 @@ permissions:
 - [ ] F-13: Roll out nonce CSP in report-only mode, test Clerk/analytics, then enforce; remove script `unsafe-eval`/`unsafe-inline` where compatible.
 - [ ] F-14: Configure required reviewers and environment-scoped DB/deploy-hook secrets; workflow code now uses placeholders, read-only permissions, and pinned action SHAs.
 - [ ] F-15: Complete redacted history-secret triage and rotate confirmed credentials; verify Preview/Production separation.
-- [ ] F-16: Add audit events, Sentry data scrubbing, alerts, and data-subject request tracking.
+- [x] F-16 code: Add append-only audit events, Sentry data scrubbing, and remove direct user context/replay.
+- [ ] F-16 operations: Apply the migration, verify append-only DB grants/triggers, configure retention/alerts, confirm Sentry project settings, and define data-subject request tracking.
 - [ ] Verify least-privilege database/migration roles, TLS, pooler sizing, backup retention, and a successful restore drill.
 - [ ] Complete privacy inventory, processor/transfer review, retention schedule, and legal/DPC review.
 
@@ -537,7 +540,7 @@ npm test
 npm audit --omit=dev
 ```
 
-The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; code changes F-06 through F-14 are committed. F-13 browser enforcement, F-14 environment protection/secrets, and F-15/F-16 remain pending.
+The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; code changes F-06 through F-16 are committed. F-13 browser enforcement, F-14 environment protection/secrets, F-15 history triage, and F-16 operational rollout remain pending.
 
 ## References
 

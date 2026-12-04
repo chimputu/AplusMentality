@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { addUserToClerkOrg, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 export async function PATCH(req: Request) {
   try {
@@ -57,9 +58,47 @@ export async function PATCH(req: Request) {
     if (body.onboarded !== undefined) data.onboarded = body.onboarded;
     if (body.role !== undefined) data.role = body.role;
 
-    const updated = await prisma.user.update({
-      where: { clerkId: userId },
-      data,
+    const requestId = req.headers.get('x-request-id');
+    const updated = await prisma.$transaction(async (transaction) => {
+      const saved = await transaction.user.update({
+        where: { clerkId: userId },
+        data,
+      });
+      const auditEvent = {
+        actorId: user.id,
+        tenantId: saved.institutionId ?? user.institutionId,
+        entityType: 'user' as const,
+        entityId: saved.id,
+        requestId,
+      };
+
+      if (body.role !== undefined && body.role !== user.role) {
+        await writeSecurityAuditEvent(transaction, {
+          ...auditEvent,
+          action: 'user.role.changed',
+        });
+      }
+      if (body.firstName !== undefined || body.lastName !== undefined) {
+        await writeSecurityAuditEvent(transaction, {
+          ...auditEvent,
+          action: 'user.profile.updated',
+        });
+      }
+      if (['institutionId', 'programmeId', 'branchId', 'year', 'period']
+        .some((field) => body[field] !== undefined)) {
+        await writeSecurityAuditEvent(transaction, {
+          ...auditEvent,
+          action: 'user.academic_profile.changed',
+        });
+      }
+      if (body.onboarded === true && !user.onboarded) {
+        await writeSecurityAuditEvent(transaction, {
+          ...auditEvent,
+          action: 'user.onboarding.completed',
+        });
+      }
+
+      return saved;
     });
 
     // If onboarding just completed, add the user to their institution's Clerk organization
@@ -70,9 +109,7 @@ export async function PATCH(req: Request) {
       });
       const clerkOrgId = inst?.clerkOrgId ?? null;
       if (!clerkOrgId) {
-        console.warn(
-          `[Onboarding] User ${userId} joined institution ${body.institutionId} but no clerkOrgId found. Clerk org membership not created.`
-        );
+        console.warn('[Onboarding] Institution has no Clerk organization configured');
       }
 
       if (clerkOrgId) {
@@ -80,8 +117,8 @@ export async function PATCH(req: Request) {
         const clerkRole = APP_ROLE_TO_CLERK[appRole] || 'org:member';
 
         // Fire-and-forget: if Clerk API fails, onboarding still succeeds
-        addUserToClerkOrg(userId, clerkOrgId, clerkRole).catch((err) => {
-          console.error('[Onboarding] Failed to add user to Clerk org:', err);
+        addUserToClerkOrg(userId, clerkOrgId, clerkRole).catch(() => {
+          console.error('[Onboarding] Failed to add user to Clerk organization');
         });
 
         // User added to Clerk org on onboarding completion
@@ -89,10 +126,10 @@ export async function PATCH(req: Request) {
     }
 
     return NextResponse.json({ success: true, user: updated });
-  } catch (error: any) {
-    console.error('PATCH /api/users/me error:', error);
+  } catch {
+    console.error('PATCH /api/users/me failed');
     return NextResponse.json(
-      { error: error.message || 'Failed to update user' },
+      { error: 'Failed to update user' },
       { status: 500 }
     );
   }
@@ -118,10 +155,10 @@ export async function GET() {
     }
 
     return NextResponse.json({ user });
-  } catch (error: any) {
-    console.error('GET /api/users/me error:', error);
+  } catch {
+    console.error('GET /api/users/me failed');
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch user' },
+      { error: 'Failed to fetch user' },
       { status: 500 }
     );
   }

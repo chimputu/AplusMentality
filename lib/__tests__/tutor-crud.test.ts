@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
+const mockTransaction = vi.fn();
 const mockPrisma = {
   user: {
     findUnique: vi.fn().mockResolvedValue({ id: 'test-user', clerkId: 'test-user-id', role: 'ADMIN', institutionId: 'test-institution', email: 'admin@test.com' }),
@@ -20,7 +21,11 @@ const mockPrisma = {
   academicLevel: { findUnique: vi.fn(), findMany: vi.fn() },
   academicPeriod: { findMany: vi.fn() },
   branch: { findMany: vi.fn() },
+  securityAuditEvent: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
+  $transaction: mockTransaction,
 };
+
+mockTransaction.mockImplementation(async (callback) => callback(mockPrisma));
 
 vi.mock('@/lib/prisma', () => ({ prisma: mockPrisma }));
 

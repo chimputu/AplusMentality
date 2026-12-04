@@ -72,15 +72,11 @@ export async function sendEmail({
     // Email sent successfully — no need to log recipient addresses in production
 
     return { success: true, id: result.messageId };
-  } catch (err: any) {
-    const errorMsg =
-      err?.message ||
-      'Unknown Brevo error';
-
-    console.error('[email] Brevo send failed:', errorMsg);
+  } catch (err: unknown) {
+    console.error('[email] Brevo send failed');
     Sentry.captureException(err);
 
-    return { success: false, error: errorMsg };
+    return { success: false, error: 'Email delivery failed' };
   }
 }
 

@@ -67,11 +67,17 @@ function getRouteRoleRequirement(pathname: string): string[] | null {
 
 function createPageResponse(request: NextRequest): NextResponse {
   const pathname = request.nextUrl.pathname;
+  const requestId = crypto.randomUUID();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-request-id', requestId);
+
   if (
     pathname === '/api' || pathname.startsWith('/api/') ||
     pathname === '/trpc' || pathname.startsWith('/trpc/')
   ) {
-    return NextResponse.next();
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    response.headers.set('x-request-id', requestId);
+    return response;
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
@@ -94,11 +100,11 @@ function createPageResponse(request: NextRequest): NextResponse {
     ...(isDev ? [] : ['upgrade-insecure-requests']),
   ].join('; ');
 
-  const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', cspHeader);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set('x-request-id', requestId);
   response.headers.set('Content-Security-Policy-Report-Only', cspHeader);
   return response;
 }
@@ -125,7 +131,6 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   const authObj = await auth();
   const { userId, orgId } = authObj;
 
-  console.log(`[MIDDLEWARE] Path: ${pathname} | User: ${userId} | Org: ${orgId}`);
 
   // 2. If not logged in, redirect to sign-in
   if (!userId) {
@@ -157,8 +162,8 @@ export const proxy = clerkMiddleware(async (auth, request) => {
           return createPageResponse(request);
         }
       }
-    } catch (err) {
-      console.error('[Proxy] Onboarded check failed:', err);
+    } catch {
+      console.error('[Proxy] Onboarded check failed');
     }
 
     const onboardingUrl = new URL('/onboarding', request.url);
@@ -188,21 +193,21 @@ export const proxy = clerkMiddleware(async (auth, request) => {
           appRole = dbRoleData.role;
         }
       }
-    } catch (err) {
-      console.error('[Proxy] DB role lookup failed:', err);
+    } catch {
+      console.error('[Proxy] DB role lookup failed');
     }
 
     // SECURITY: Fail closed — if we cannot determine the role, deny access
     // Do not redirect to onboarding, as that would grant access to the protected route
     if (!appRole) {
-      console.warn('[Proxy] Denying access: could not determine role for clerkId=%s, path=%s', userId, pathname);
+      console.warn('[Proxy] Denying access: role could not be determined');
       return NextResponse.redirect(new URL('/unauthorized', request.url));
     }
 
     const requiredRoles = getRouteRoleRequirement(pathname);
     if (requiredRoles && !requiredRoles.includes(appRole)) {
       console.warn(
-        `[Proxy] Role mismatch: user has role=${appRole}, required=${requiredRoles.join(', ')}, path=${pathname}`,
+        '[Proxy] Role mismatch on protected route',
       );
       const defaultDashboard = ROLE_TO_DEFAULT_DASHBOARD[appRole] || '/student';
       return NextResponse.redirect(new URL(defaultDashboard, request.url));

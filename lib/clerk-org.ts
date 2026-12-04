@@ -55,19 +55,18 @@ export async function addUserToClerkOrg(
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
       // 409 means already a member — treat as success
       if (response.status === 409) {
         return { success: true, alreadyMember: true };
       }
-      console.error(`[Clerk Org] Failed to add user to org: ${response.status} ${errorText}`);
-      return { success: false, error: errorText };
+      console.error('[Clerk Org] Failed to add user to org', { status: response.status });
+      return { success: false, error: 'Clerk organization request failed', status: response.status };
     }
 
     return { success: true };
-  } catch (error) {
-    console.error('[Clerk Org] Error adding user to org:', error);
-    return { success: false, error: String(error) };
+  } catch {
+    console.error('[Clerk Org] Error adding user to org');
+    return { success: false, error: 'Clerk organization request failed' };
   }
 }
 
@@ -90,15 +89,14 @@ export async function removeUserFromClerkOrg(userClerkId: string, orgId: string)
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`[Clerk Org] Failed to remove user from org: ${response.status} ${errorText}`);
-      return { success: false, error: errorText };
+      console.error('[Clerk Org] Failed to remove user from org', { status: response.status });
+      return { success: false, error: 'Clerk organization request failed', status: response.status };
     }
 
     return { success: true };
-  } catch (error) {
-    console.error('[Clerk Org] Error removing user from org:', error);
-    return { success: false, error: String(error) };
+  } catch {
+    console.error('[Clerk Org] Error removing user from org');
+    return { success: false, error: 'Clerk organization request failed' };
   }
 }
 
@@ -132,21 +130,18 @@ export async function updateUserClerkOrgRole(
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
       // 404 means user is not a member — fall back to adding them
       if (response.status === 404) {
         return addUserToClerkOrg(userClerkId, orgId, role);
       }
-      console.error(
-        `[Clerk Org] Failed to update user role: ${response.status} ${errorText}`,
-      );
-      return { success: false, error: errorText };
+      console.error('[Clerk Org] Failed to update user role', { status: response.status });
+      return { success: false, error: 'Clerk organization request failed', status: response.status };
     }
 
     return { success: true };
-  } catch (error) {
-    console.error('[Clerk Org] Error updating user role:', error);
-    return { success: false, error: String(error) };
+  } catch {
+    console.error('[Clerk Org] Error updating user role');
+    return { success: false, error: 'Clerk organization request failed' };
   }
 }
 
@@ -171,19 +166,18 @@ export async function createClerkOrg(name: string, slug: string) {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
       // 409 means org already exists
       if (response.status === 409) {
         return { success: true, alreadyExists: true };
       }
-      console.error(`[Clerk Org] Failed to create org: ${response.status} ${errorText}`);
-      return { success: false, error: errorText };
+      console.error('[Clerk Org] Failed to create org', { status: response.status });
+      return { success: false, error: 'Clerk organization request failed', status: response.status };
     }
 
     const data = await response.json();
     return { success: true, orgId: data.id };
-  } catch (error) {
-    console.error('[Clerk Org] Error creating org:', error);
-    return { success: false, error: String(error) };
+  } catch {
+    console.error('[Clerk Org] Error creating org');
+    return { success: false, error: 'Clerk organization request failed' };
   }
 }

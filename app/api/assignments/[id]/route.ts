@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { isResourceInFullScopeFromUser, isUserAuthorizedForCourse } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
 
 const assignmentUpdateSchema = z.object({
@@ -107,8 +108,8 @@ export async function GET(
     }
 
     return NextResponse.json(assignment);
-  } catch (error) {
-    console.error('Error fetching assignment:', error);
+  } catch {
+    console.error('Error fetching assignment');
     return NextResponse.json(
       { error: 'Failed to fetch assignment' },
       { status: 500 }
@@ -157,16 +158,30 @@ export async function PUT(
       }
     }
 
-    const assignment = await prisma.assignment.update({
-      where: { id },
-      data: parsed.data,
+    const requestId = req.headers.get('x-request-id');
+    const assignment = await prisma.$transaction(async (transaction) => {
+      const updated = await transaction.assignment.update({
+        where: { id },
+        data: parsed.data,
+      });
+
+      await writeSecurityAuditEvent(transaction, {
+        actorId: auth.user.id,
+        tenantId: auth.user.institutionId,
+        action: 'assignment.updated',
+        entityType: 'assignment',
+        entityId: updated.id,
+        requestId,
+      });
+
+      return updated;
     });
 
     return NextResponse.json(assignment);
-  } catch (error: any) {
-    console.error('Error updating assignment:', error);
+  } catch {
+    console.error('Error updating assignment');
     return NextResponse.json(
-      { error: error.message || 'Failed to update assignment' },
+      { error: 'Failed to update assignment' },
       { status: 500 }
     );
   }
@@ -186,15 +201,24 @@ export async function DELETE(
     const scopeError = await getScopedAssignmentError(id, auth.user);
     if (scopeError) return scopeError;
 
-    await prisma.assignment.delete({
-      where: { id },
+    const requestId = req.headers.get('x-request-id');
+    await prisma.$transaction(async (transaction) => {
+      const deleted = await transaction.assignment.delete({ where: { id } });
+      await writeSecurityAuditEvent(transaction, {
+        actorId: auth.user.id,
+        tenantId: auth.user.institutionId,
+        action: 'assignment.deleted',
+        entityType: 'assignment',
+        entityId: deleted.id,
+        requestId,
+      });
     });
 
     return NextResponse.json({ message: 'Assignment deleted successfully' });
-  } catch (error: any) {
-    console.error('Error deleting assignment:', error);
+  } catch {
+    console.error('Error deleting assignment');
     return NextResponse.json(
-      { error: error.message || 'Failed to delete assignment' },
+      { error: 'Failed to delete assignment' },
       { status: 500 }
     );
   }

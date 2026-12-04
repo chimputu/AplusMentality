@@ -88,10 +88,10 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json({ users, institutions });
-  } catch (error: any) {
-    console.error('Error fetching users:', error);
+  } catch {
+    console.error('Error fetching users');
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch users' },
+      { error: 'Failed to fetch users' },
       { status: 500 }
     );
   }

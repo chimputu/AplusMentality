@@ -19,8 +19,8 @@ export async function GET() {
     return NextResponse.json({
       theme: user?.theme || 'system',
     });
-  } catch (error) {
-    console.error('[theme GET] Error:', error);
+  } catch {
+    console.error('[theme GET] Failed to load preference');
     return NextResponse.json({ theme: 'system' });
   }
 }
@@ -49,8 +49,8 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json({ ok: true, theme });
-  } catch (error) {
-    console.error('[theme PUT] Error:', error);
+  } catch {
+    console.error('[theme PUT] Failed to save preference');
     return NextResponse.json(
       { error: 'Failed to update theme' },
       { status: 500 }

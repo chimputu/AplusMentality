@@ -99,7 +99,7 @@ describe('addUserToClerkOrg', () => {
     const result = await addUserToClerkOrg('user_123', 'org_456', 'org:member');
 
     expect(result.success).toBe(false);
-    expect(result.error).toBe('Internal server error');
+    expect(result.error).toBe('Clerk organization request failed');
   });
 
   it('returns failure when CLERK_SECRET_KEY is not set', async () => {
@@ -119,7 +119,7 @@ describe('addUserToClerkOrg', () => {
     const result = await addUserToClerkOrg('user_123', 'org_456', 'org:member');
 
     expect(result.success).toBe(false);
-    expect(result.error).toBe('Error: Network error');
+    expect(result.error).toBe('Clerk organization request failed');
   });
 });
 
@@ -178,7 +178,7 @@ describe('updateUserClerkOrgRole', () => {
     const result = await updateUserClerkOrgRole('user_123', 'org_456', 'org:tutor');
 
     expect(result.success).toBe(false);
-    expect(result.error).toBe('Forbidden');
+    expect(result.error).toBe('Clerk organization request failed');
   });
 
   it('returns failure when CLERK_SECRET_KEY is not set', async () => {
@@ -387,6 +387,15 @@ describe('updateUserRole server action sync', () => {
       include: {
         institution: { select: { clerkOrgId: true } },
       },
+    });
+    expect(prisma.securityAuditEvent.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({
+        actorId: 'admin',
+        action: 'user.role.changed',
+        entityType: 'user',
+        entityId: 'user_1',
+      })],
+      skipDuplicates: true,
     });
 
     // Verify Clerk sync was called

@@ -6,7 +6,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
-import * as Sentry from '@sentry/nextjs';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Mail, Phone, MapPin, Send,
@@ -552,20 +551,7 @@ function GradingCycle() {
 
 export default function HomePageClient() {
   const router = useRouter();
-  const { isSignedIn, user } = useUser();
-
-  // Sentry: Set user context so errors are associated with the logged-in user
-  useEffect(() => {
-    if (user) {
-      Sentry.setUser({
-        id: user.id,
-        email: user.emailAddresses[0]?.emailAddress,
-        username: user.username ?? undefined,
-      });
-    } else {
-      Sentry.setUser(null);
-    }
-  }, [user]);
+  const { isSignedIn } = useUser();
 
   // Fetch user's institutionId for homepage banners
   const [institutionId, setInstitutionId] = useState<string | undefined>(undefined);

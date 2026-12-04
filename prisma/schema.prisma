@@ -1584,3 +1584,21 @@ model ApplicationWindow {
   @@index([institutionId, isOpen])
   @@index([opensAt, closesAt])
 }
+
+model SecurityAuditEvent {
+  id         String   @id @default(cuid())
+  actorId    String
+  tenantId   String?
+  action     String
+  entityType String
+  entityId   String?
+  requestId  String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([tenantId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([action, createdAt])
+  @@unique([requestId, action, entityType, entityId])
+}

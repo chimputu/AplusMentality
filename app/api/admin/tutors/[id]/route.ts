@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 // GET — single tutor
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -33,8 +34,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     return NextResponse.json(tutor);
-  } catch (err) {
-    console.error('Failed to get tutor:', err);
+  } catch {
+    console.error('Failed to get tutor');
     return NextResponse.json({ error: 'Failed to get tutor' }, { status: 500 });
   }
 }
@@ -92,31 +93,65 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     }
 
-    const tutor = await prisma.tutor.update({
-      where,
-      data: {
-        fullName: body.fullName,
-        email: body.email,
-        phone: body.phone,
-        bio: body.bio,
-        institutionId,
-        programmeId: body.programmeId,
-        branchId: body.branchId,
-        yearsExperience: body.yearsExperience,
-        availability: body.availability,
-        mode: body.mode,
-        isVerified: body.isVerified,
-        isActive: body.isActive,
-      },
-      include: {
-        specialties: { include: { course: { select: { code: true, title: true } } } },
-      },
+    const tutor = await prisma.$transaction(async (transaction) => {
+      const updated = await transaction.tutor.update({
+        where,
+        data: {
+          fullName: body.fullName,
+          email: body.email,
+          phone: body.phone,
+          bio: body.bio,
+          institutionId,
+          programmeId: body.programmeId,
+          branchId: body.branchId,
+          yearsExperience: body.yearsExperience,
+          availability: body.availability,
+          mode: body.mode,
+          isVerified: body.isVerified,
+          isActive: body.isActive,
+        },
+        include: {
+          specialties: { include: { course: { select: { code: true, title: true } } } },
+        },
+      });
+
+      const requestId = req.headers.get('x-request-id');
+      await writeSecurityAuditEvent(transaction, {
+        actorId: admin.user.id,
+        tenantId: institutionId ?? admin.user.institutionId,
+        action: 'tutor.updated',
+        entityType: 'tutor',
+        entityId: updated.id,
+        requestId,
+      });
+      if (typeof body.isVerified === 'boolean') {
+        await writeSecurityAuditEvent(transaction, {
+          actorId: admin.user.id,
+          tenantId: institutionId ?? admin.user.institutionId,
+          action: body.isVerified ? 'tutor.verification.enabled' : 'tutor.verification.disabled',
+          entityType: 'tutor',
+          entityId: updated.id,
+          requestId,
+        });
+      }
+      if (typeof body.isActive === 'boolean') {
+        await writeSecurityAuditEvent(transaction, {
+          actorId: admin.user.id,
+          tenantId: institutionId ?? admin.user.institutionId,
+          action: body.isActive ? 'tutor.status.enabled' : 'tutor.status.disabled',
+          entityType: 'tutor',
+          entityId: updated.id,
+          requestId,
+        });
+      }
+
+      return updated;
     });
 
     return NextResponse.json(tutor);
-  } catch (err: any) {
-    console.error('Failed to update tutor:', err);
-    if (err.code === 'P2025') {
+  } catch (err: unknown) {
+    console.error('Failed to update tutor');
+    if (typeof err === 'object' && err !== null && 'code' in err && err.code === 'P2025') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     return NextResponse.json({ error: 'Failed to update tutor' }, { status: 500 });
@@ -135,17 +170,32 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 
   try {
-    const deleted = await prisma.tutor.deleteMany({
-      where: {
-        id,
-        ...(admin.role === 'ADMIN' && { institutionId: admin.user.institutionId! }),
-      },
+    const requestId = req.headers.get('x-request-id');
+    const deleted = await prisma.$transaction(async (transaction) => {
+      const result = await transaction.tutor.deleteMany({
+        where: {
+          id,
+          ...(admin.role === 'ADMIN' && { institutionId: admin.user.institutionId! }),
+        },
+      });
+      if (result.count === 0) return false;
+
+      await writeSecurityAuditEvent(transaction, {
+        actorId: admin.user.id,
+        tenantId: admin.user.institutionId,
+        action: 'tutor.deleted',
+        entityType: 'tutor',
+        entityId: id,
+        requestId,
+      });
+
+      return true;
     });
-    if (deleted.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    if (!deleted) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    console.error('Failed to delete tutor:', err);
-    if (err.code === 'P2025') {
+  } catch (err: unknown) {
+    console.error('Failed to delete tutor');
+    if (typeof err === 'object' && err !== null && 'code' in err && err.code === 'P2025') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     return NextResponse.json({ error: 'Failed to delete tutor' }, { status: 500 });

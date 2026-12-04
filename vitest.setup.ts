@@ -14,6 +14,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 }));
 
 // Mock Prisma client — returns admin user by default for requireAdmin()
+const mockTransaction = vi.fn();
 const mockPrisma = {
   user: {
     findUnique: vi.fn().mockResolvedValue({
@@ -115,7 +116,17 @@ const mockPrisma = {
   branch: {
     findMany: vi.fn(),
   },
+  organizationMembership: {
+    upsert: vi.fn(),
+    updateMany: vi.fn(),
+  },
+  securityAuditEvent: {
+    createMany: vi.fn().mockResolvedValue({ count: 1 }),
+  },
+  $transaction: mockTransaction,
 };
+
+mockTransaction.mockImplementation(async (callback) => callback(mockPrisma));
 
 vi.mock('@/lib/prisma', () => ({
   prisma: mockPrisma,

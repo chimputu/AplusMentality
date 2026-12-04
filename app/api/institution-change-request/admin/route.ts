@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 // GET: Admin fetches all change requests with filters
 export async function GET(req: Request) {
@@ -46,10 +47,10 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json({ requests });
-  } catch (error: any) {
-    console.error('GET /api/institution-change-request/admin error:', error);
+  } catch {
+    console.error('GET /api/institution-change-request/admin failed');
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch change requests' },
+      { error: 'Failed to fetch change requests' },
       { status: 500 }
     );
   }
@@ -96,30 +97,43 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: `Request has already been ${request.status.toLowerCase()}` }, { status: 409 });
     }
 
-    // Update the request status
-    const updatedRequest = await prisma.institutionChangeRequest.update({
-      where: { id: requestId },
-      data: {
-        status: newStatus,
-        adminNotes,
-        reviewedBy: adminUser.id,
-        reviewedAt: new Date(),
-      },
-    });
-
-    // If approved, update the student's institution
-    if (newStatus === 'APPROVED') {
-      const updateData: any = {};
-      if (request.newInstitutionId) updateData.institutionId = request.newInstitutionId;
-      if (request.newProgrammeId) updateData.programmeId = request.newProgrammeId;
-      if (request.newYear !== null && request.newYear !== undefined) updateData.year = request.newYear;
-      if (request.newPeriod) updateData.period = request.newPeriod;
-
-      await prisma.user.update({
-        where: { id: request.userId },
-        data: updateData,
+    const updatedRequest = await prisma.$transaction(async (transaction) => {
+      const updated = await transaction.institutionChangeRequest.update({
+        where: { id: requestId },
+        data: {
+          status: newStatus,
+          adminNotes,
+          reviewedBy: adminUser.id,
+          reviewedAt: new Date(),
+        },
       });
-    }
+
+      if (newStatus === 'APPROVED') {
+        const updateData: any = {};
+        if (request.newInstitutionId) updateData.institutionId = request.newInstitutionId;
+        if (request.newProgrammeId) updateData.programmeId = request.newProgrammeId;
+        if (request.newYear !== null && request.newYear !== undefined) updateData.year = request.newYear;
+        if (request.newPeriod) updateData.period = request.newPeriod;
+
+        await transaction.user.update({
+          where: { id: request.userId },
+          data: updateData,
+        });
+      }
+
+      await writeSecurityAuditEvent(transaction, {
+        actorId: adminUser.id,
+        tenantId: adminUser.institutionId ?? request.currentInstitutionId,
+        action: newStatus === 'APPROVED'
+          ? 'institution_change.approved'
+          : 'institution_change.rejected',
+        entityType: 'institution_change',
+        entityId: requestId,
+        requestId: req.headers.get('x-request-id'),
+      });
+
+      return updated;
+    });
 
     // Create a notification for the student
     try {
@@ -139,16 +153,16 @@ export async function PATCH(req: Request) {
           isRead: false,
         },
       });
-    } catch (notifError) {
-      console.error('Failed to create notification:', notifError);
+    } catch {
+      console.error('Failed to create notification');
       // Don't fail the whole operation if notification fails
     }
 
     return NextResponse.json({ success: true, request: updatedRequest });
-  } catch (error: any) {
-    console.error('PATCH /api/institution-change-request/admin error:', error);
+  } catch {
+    console.error('PATCH /api/institution-change-request/admin failed');
     return NextResponse.json(
-      { error: error.message || 'Failed to update change request' },
+      { error: 'Failed to update change request' },
       { status: 500 }
     );
   }

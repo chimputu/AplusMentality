@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import cloudinary from '@/lib/cloudinary';
 import { Prisma } from '@/generated/prisma/client';
 import { AppRole } from '@/lib/clerk-org';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 // SECURITY: Only allow these roles to be synced from Clerk org memberships.
 // ADMIN and SUPER_ADMIN must be granted server-side only (via promote endpoint).
@@ -79,8 +80,8 @@ export async function POST(req: Request) {
       'svix-timestamp': svixTimestamp,
       'svix-signature': svixSignature,
     }) as unknown as WebhookEvent;
-  } catch (err) {
-    console.error('Webhook verification failed:', err);
+  } catch {
+    console.error('Webhook verification failed');
     return new Response('Webhook verification failed', { status: 400 });
   }
 
@@ -140,8 +141,8 @@ export async function POST(req: Request) {
       });
 
       // User synced successfully
-    } catch (error) {
-      console.error('Error processing user:', error);
+    } catch {
+      console.error('Error processing user webhook');
       return new Response('Error processing user', { status: 500 });
     }
   }
@@ -362,6 +363,15 @@ export async function POST(req: Request) {
             },
           });
         }
+
+        await writeSecurityAuditEvent(transaction, {
+          actorId: 'system:clerk-webhook',
+          tenantId: user.institutionId,
+          action: 'account.anonymized',
+          entityType: 'user',
+          entityId: user.id,
+          requestId: req.headers.get('svix-id') ?? req.headers.get('x-request-id'),
+        });
       });
     } catch (error) {
       const code =
@@ -422,35 +432,56 @@ export async function POST(req: Request) {
       where: { clerkId: clerkUserId },
     });
     if (!user) {
-      console.warn(`⚠️ Membership for unknown user: ${clerkUserId}`);
+      console.warn('Membership event received for an unknown account');
     } else {
-      await prisma.organizationMembership.upsert({
-        where: {
-          userId_clerkOrgId: {
-            userId: user.id,
-            clerkOrgId: organization.id,
-          },
-        },
-        update: {
-          role,
-          status: 'active',
-          revokedAt: null,
-        },
-        create: {
-          userId: user.id,
-          clerkOrgId: organization.id,
-          clerkOrgSlug: organization.slug,
-          role,
-          status: 'active',
-        },
-      });
       // Sync user's active org fields AND the main role enum from Clerk → DB
       // SECURITY: Only allow STUDENT/TUTOR/LECTURER from Clerk. ADMIN/SUPER_ADMIN
       // must be granted server-side only via the promote endpoint.
       const appRole: AppRole = safeClerkToAppRole(role ?? '', user.role);
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { clerkOrgId: organization.id, clerkOrgRole: role, role: appRole },
+      await prisma.$transaction(async (transaction) => {
+        await transaction.organizationMembership.upsert({
+          where: {
+            userId_clerkOrgId: {
+              userId: user.id,
+              clerkOrgId: organization.id,
+            },
+          },
+          update: {
+            role,
+            status: 'active',
+            revokedAt: null,
+          },
+          create: {
+            userId: user.id,
+            clerkOrgId: organization.id,
+            clerkOrgSlug: organization.slug,
+            role,
+            status: 'active',
+          },
+        });
+        await transaction.user.update({
+          where: { id: user.id },
+          data: { clerkOrgId: organization.id, clerkOrgRole: role, role: appRole },
+        });
+        const requestId = req.headers.get('svix-id') ?? req.headers.get('x-request-id');
+        await writeSecurityAuditEvent(transaction, {
+          actorId: 'system:clerk-webhook',
+          tenantId: user.institutionId,
+          action: 'user.organization_membership.created',
+          entityType: 'organization_membership',
+          entityId: `${user.id}:${organization.id}`,
+          requestId,
+        });
+        if (appRole !== user.role) {
+          await writeSecurityAuditEvent(transaction, {
+            actorId: 'system:clerk-webhook',
+            tenantId: user.institutionId,
+            action: 'user.role.changed',
+            entityType: 'user',
+            entityId: user.id,
+            requestId,
+          });
+        }
       });
       // Membership created and role synced
     }
@@ -463,21 +494,44 @@ export async function POST(req: Request) {
     const user = await prisma.user.findUnique({
       where: { clerkId: clerkUserId },
     });
-    if (!user) return;
-    await prisma.organizationMembership.updateMany({
-      where: {
-        userId: user.id,
-        clerkOrgId: organization.id,
-      },
-      data: { role },
-    });
+    if (!user) return new Response('Webhook received', { status: 200 });
     // Sync BOTH clerkOrgRole AND the main role enum from Clerk → DB
     // SECURITY: Only allow STUDENT/TUTOR/LECTURER from Clerk. ADMIN/SUPER_ADMIN
     // must be granted server-side only via the promote endpoint.
     const appRole: AppRole = safeClerkToAppRole(role ?? '', user.role);
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { clerkOrgRole: role, role: appRole },
+    await prisma.$transaction(async (transaction) => {
+      const membership = await transaction.organizationMembership.updateMany({
+        where: {
+          userId: user.id,
+          clerkOrgId: organization.id,
+        },
+        data: { role },
+      });
+      await transaction.user.update({
+        where: { id: user.id },
+        data: { clerkOrgRole: role, role: appRole },
+      });
+      const requestId = req.headers.get('svix-id') ?? req.headers.get('x-request-id');
+      if (membership.count > 0) {
+        await writeSecurityAuditEvent(transaction, {
+          actorId: 'system:clerk-webhook',
+          tenantId: user.institutionId,
+          action: 'user.organization_membership.updated',
+          entityType: 'organization_membership',
+          entityId: `${user.id}:${organization.id}`,
+          requestId,
+        });
+      }
+      if (appRole !== user.role) {
+        await writeSecurityAuditEvent(transaction, {
+          actorId: 'system:clerk-webhook',
+          tenantId: user.institutionId,
+          action: 'user.role.changed',
+          entityType: 'user',
+          entityId: user.id,
+          requestId,
+        });
+      }
     });
     // Membership updated and role synced
   }
@@ -489,13 +543,25 @@ export async function POST(req: Request) {
     const user = await prisma.user.findUnique({
       where: { clerkId: clerkUserId },
     });
-    if (!user) return;
-    await prisma.organizationMembership.updateMany({
-      where: {
-        userId: user.id,
-        clerkOrgId: organization.id,
-      },
-      data: { status: 'revoked', revokedAt: new Date() },
+    if (!user) return new Response('Webhook received', { status: 200 });
+    await prisma.$transaction(async (transaction) => {
+      const membership = await transaction.organizationMembership.updateMany({
+        where: {
+          userId: user.id,
+          clerkOrgId: organization.id,
+        },
+        data: { status: 'revoked', revokedAt: new Date() },
+      });
+      if (membership.count > 0) {
+        await writeSecurityAuditEvent(transaction, {
+          actorId: 'system:clerk-webhook',
+          tenantId: user.institutionId,
+          action: 'user.organization_membership.revoked',
+          entityType: 'organization_membership',
+          entityId: `${user.id}:${organization.id}`,
+          requestId: req.headers.get('svix-id') ?? req.headers.get('x-request-id'),
+        });
+      }
     });
   }
 

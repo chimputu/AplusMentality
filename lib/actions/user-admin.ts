@@ -2,7 +2,9 @@
 
 import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
 import { Role } from '../../generated/prisma/client';
 import { clerkClient } from '@clerk/nextjs/server';
@@ -47,6 +49,10 @@ async function requireSameInstitution(adminUser: Awaited<ReturnType<typeof requi
   if (targetUser.institutionId !== adminUser.institutionId) {
     throw new Error('Unauthorized: You can only manage users in your own university.');
   }
+}
+
+async function getRequestId() {
+  return (await headers()).get('x-request-id');
 }
 
 // ============================================
@@ -164,7 +170,7 @@ export async function getUser(id: string) {
   // The id parameter is a Prisma user id, not clerkId — need to look up clerkId first
   const targetUser = await prisma.user.findUnique({
     where: { id },
-    select: { clerkId: true, institutionId: true, role: true },
+    select: { id: true, clerkId: true, institutionId: true, role: true },
   });
   if (!targetUser) throw new Error('User not found');
   if (adminUser.role === 'ADMIN' && adminUser.institutionId && targetUser.institutionId !== adminUser.institutionId) {
@@ -213,7 +219,7 @@ export async function updateUserRole(id: string, rawInput: unknown) {
 
   const targetUser = await prisma.user.findUnique({
     where: { id },
-    select: { clerkId: true, institutionId: true, role: true },
+    select: { id: true, clerkId: true, institutionId: true, role: true },
   });
   if (!targetUser) throw new Error('User not found');
   if (adminUser.role === 'ADMIN' && adminUser.institutionId && targetUser.institutionId !== adminUser.institutionId) {
@@ -228,12 +234,28 @@ export async function updateUserRole(id: string, rawInput: unknown) {
     throw new Error(hierarchyCheck.reason);
   }
 
-  const user = await prisma.user.update({
-    where: { id },
-    data: { role: input.role },
-    include: {
-      institution: { select: { clerkOrgId: true } },
-    },
+  const requestId = await getRequestId();
+  const user = await prisma.$transaction(async (transaction) => {
+    const updated = await transaction.user.update({
+      where: { id },
+      data: { role: input.role },
+      include: {
+        institution: { select: { clerkOrgId: true } },
+      },
+    });
+
+    if (targetUser.role !== updated.role) {
+      await writeSecurityAuditEvent(transaction, {
+        actorId: adminUser.id,
+        tenantId: targetUser.institutionId ?? adminUser.institutionId,
+        action: 'user.role.changed',
+        entityType: 'user',
+        entityId: targetUser.id,
+        requestId,
+      });
+    }
+
+    return updated;
   });
 
   // Sync role change to Clerk org membership so Clerk and DB stay in sync
@@ -242,13 +264,13 @@ export async function updateUserRole(id: string, rawInput: unknown) {
     // Try to sync via the user's institution org
     if (user.institution?.clerkOrgId) {
       await updateUserClerkOrgRole(user.clerkId, user.institution.clerkOrgId, clerkOrgRole)
-        .catch((err) => console.error('[ServerAction] Failed to sync role to Clerk:', err));
+        .catch(() => console.error('[ServerAction] Failed to sync role to Clerk'));
     }
     // Also check active clerkOrgId on the user
     const activeOrgId = user.clerkOrgId;
     if (activeOrgId && activeOrgId !== user.institution?.clerkOrgId) {
       await updateUserClerkOrgRole(user.clerkId, activeOrgId, clerkOrgRole)
-        .catch((err) => console.error('[ServerAction] Failed to sync role to Clerk (active org):', err));
+        .catch(() => console.error('[ServerAction] Failed to sync role to Clerk (active org)'));
     }
   }
 
@@ -261,7 +283,7 @@ export async function reassignUserAcademic(id: string, rawInput: unknown) {
 
   const targetUser = await prisma.user.findUnique({
     where: { id },
-    select: { clerkId: true, institutionId: true, role: true },
+    select: { id: true, clerkId: true, institutionId: true, role: true },
   });
   if (!targetUser) throw new Error('User not found');
   if (adminUser.role === 'ADMIN' && adminUser.institutionId && targetUser.institutionId !== adminUser.institutionId) {
@@ -289,9 +311,21 @@ export async function reassignUserAcademic(id: string, rawInput: unknown) {
   }
   if (input.branchId !== undefined) data.branchId = input.branchId || null;
 
-  await prisma.user.update({
-    where: { id },
-    data,
+  const requestId = await getRequestId();
+  await prisma.$transaction(async (transaction) => {
+    await transaction.user.update({
+      where: { id },
+      data,
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: adminUser.id,
+      tenantId: targetUser.institutionId ?? adminUser.institutionId,
+      action: 'user.academic_profile.changed',
+      entityType: 'user',
+      entityId: targetUser.id,
+      requestId,
+    });
   });
 
   revalidatePath('/admin/users');
@@ -318,22 +352,33 @@ export async function deactivateUser(id: string) {
   try {
     const client = await clerkClient();
     await client.users.banUser(user.clerkId);
-  } catch (error) {
-    console.error('Failed to ban user in Clerk:', error);
+  } catch {
+    console.error('Failed to ban user in Clerk');
     // Continue anyway — user is deactivated in our DB
   }
 
-  // Remove academic associations
-  await prisma.user.update({
-    where: { id },
-    data: {
-      onboarded: false,
-      institutionId: null,
-      programmeId: null,
-      branchId: null,
-      year: null,
-      period: null,
-    },
+  const requestId = await getRequestId();
+  await prisma.$transaction(async (transaction) => {
+    await transaction.user.update({
+      where: { id },
+      data: {
+        onboarded: false,
+        institutionId: null,
+        programmeId: null,
+        branchId: null,
+        year: null,
+        period: null,
+      },
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: adminUser.id,
+      tenantId: user.institutionId ?? adminUser.institutionId,
+      action: 'user.deactivated',
+      entityType: 'user',
+      entityId: user.id,
+      requestId,
+    });
   });
 
   revalidatePath('/admin/users');
@@ -360,9 +405,20 @@ export async function reactivateUser(id: string) {
   try {
     const client = await clerkClient();
     await client.users.unbanUser(user.clerkId);
-  } catch (error) {
-    console.error('Failed to unban user in Clerk:', error);
+  } catch {
+    console.error('Failed to unban user in Clerk');
+    throw new Error('Failed to reactivate user');
   }
+
+  const requestId = await getRequestId();
+  await prisma.$transaction((transaction) => writeSecurityAuditEvent(transaction, {
+    actorId: adminUser.id,
+    tenantId: user.institutionId ?? adminUser.institutionId,
+    action: 'user.reactivated',
+    entityType: 'user',
+    entityId: user.id,
+    requestId,
+  }));
 
   revalidatePath('/admin/users');
   revalidatePath(`/admin/users/${id}`);
@@ -388,13 +444,23 @@ export async function deleteUser(id: string) {
   try {
     const client = await clerkClient();
     await client.users.deleteUser(user.clerkId);
-  } catch (error) {
-    console.error('Failed to delete user from Clerk:', error);
+  } catch {
+    console.error('Failed to delete user from Clerk');
     // Continue anyway — delete from our DB
   }
 
-  // Delete from Prisma (cascade handles related records)
-  await prisma.user.delete({ where: { id } });
+  const requestId = await getRequestId();
+  await prisma.$transaction(async (transaction) => {
+    await transaction.user.delete({ where: { id } });
+    await writeSecurityAuditEvent(transaction, {
+      actorId: adminUser.id,
+      tenantId: user.institutionId ?? adminUser.institutionId,
+      action: 'user.deleted',
+      entityType: 'user',
+      entityId: user.id,
+      requestId,
+    });
+  });
 
   revalidatePath('/admin/users');
   return { success: true };
@@ -492,17 +558,25 @@ export async function joinUniversity(rawInput: unknown) {
     const clerkResult = await addUserToClerkOrg(clerkUserId, clerkOrgId, 'org:member');
     if (!clerkResult.success) {
       // Log but don't fail — Prisma write is the source of truth
-      console.warn(
-        `[joinUniversity] Clerk org membership failed for ${clerkUserId} in ${clerkOrgId}:`,
-        clerkResult.error,
-      );
+      console.warn('[joinUniversity] Clerk organization membership sync failed');
     }
   }
 
   // --- Prisma Write: Always commit ---
-  await prisma.user.update({
-    where: { id: user.id },
-    data: updateData,
+  const requestId = await getRequestId();
+  await prisma.$transaction(async (transaction) => {
+    await transaction.user.update({
+      where: { id: user.id },
+      data: updateData,
+    });
+    await writeSecurityAuditEvent(transaction, {
+      actorId: user.id,
+      tenantId: orgId,
+      action: 'user.institution.joined',
+      entityType: 'user',
+      entityId: user.id,
+      requestId,
+    });
   });
 
   revalidatePath('/student');
@@ -579,17 +653,25 @@ export async function completeOnboarding(rawInput: unknown) {
     const clerkResult = await addUserToClerkOrg(clerkUserId, institution.clerkOrgId, 'org:member');
     if (!clerkResult.success) {
       // Log but don't fail — Prisma write is the source of truth
-      console.warn(
-        `[completeOnboarding] Clerk org membership failed for ${clerkUserId} in ${institution.clerkOrgId}:`,
-        clerkResult.error,
-      );
+      console.warn('[completeOnboarding] Clerk organization membership sync failed');
     }
   }
 
   // --- Prisma Write: Always commit ---
-  await prisma.user.update({
-    where: { id: user.id },
-    data: updateData,
+  const requestId = await getRequestId();
+  await prisma.$transaction(async (transaction) => {
+    await transaction.user.update({
+      where: { id: user.id },
+      data: updateData,
+    });
+    await writeSecurityAuditEvent(transaction, {
+      actorId: user.id,
+      tenantId: institution.id,
+      action: 'user.onboarding.completed',
+      entityType: 'user',
+      entityId: user.id,
+      requestId,
+    });
   });
 
   revalidatePath('/student');

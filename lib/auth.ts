@@ -86,8 +86,10 @@ export async function requireAuth(allowedRoles?: string[]): Promise<AuthResult> 
       { attempts: 3, delayMs: 500 }
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.error('[requireAuth] ❌ DB query failed for clerkId=%s: %s', userId, message);
+    const code = typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+      ? err.code
+      : undefined;
+    console.error('[requireAuth] DB query failed', code ? { code } : {});
     redirect('/unauthorized?reason=db_error');
   }
 
@@ -95,13 +97,13 @@ export async function requireAuth(allowedRoles?: string[]): Promise<AuthResult> 
   // The Clerk webhook provisions user records idempotently.
   // If the user is not found, redirect to onboarding to trigger provisioning.
   if (!user) {
-    console.warn('[requireAuth] User not found in DB for clerkId=%s, redirecting to onboarding', userId);
+    console.warn('[requireAuth] User not found in database');
     redirect('/onboarding');
   }
 
   const role = user.role;
   if (allowedRoles && !allowedRoles.includes(role)) {
-    console.warn('[requireAuth] ❌ Role mismatch: clerkId=%s has role=%s, required=%s', userId, role, allowedRoles.join(', '));
+    console.warn('[requireAuth] Role mismatch');
     const defaultDashboard = ROLE_TO_DEFAULT_DASHBOARD[role] || '/student';
     redirect(defaultDashboard);
   }
@@ -130,19 +132,17 @@ export async function getAuthUser(allowedRoles?: string[]): Promise<ApiAuthResul
       { attempts: 3, delayMs: 500 }
     );
   } catch (err: unknown) {
-    const e = err instanceof Error ? err : new Error(String(err));
-    console.error('[getAuthUser] Failed to find user for clerkId=%s:', userId, {
-      message: e.message,
-      code: (err as { code?: string })?.code,
-      meta: (err as { meta?: unknown })?.meta,
-    });
+    const code = typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+      ? err.code
+      : undefined;
+    console.error('[getAuthUser] Database query failed', code ? { code } : {});
     return null;
   }
 
   // SECURITY: Do not create users as a side effect of authentication.
   // The Clerk webhook provisions user records idempotently.
   if (!user) {
-    console.warn('[getAuthUser] User not found in DB for clerkId=%s', userId);
+    console.warn('[getAuthUser] User not found in database');
     return null;
   }
 

@@ -54,6 +54,9 @@ describe('bulk role promotion authorization', () => {
         findMany: mocks.txFindMany,
         updateMany: mocks.txUpdateMany,
       },
+      securityAuditEvent: {
+        createMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
     }));
     mocks.clerkRoleSync.mockReset().mockResolvedValue(true);
   });
@@ -118,7 +121,7 @@ describe('bulk role promotion authorization', () => {
       user: { id: 'super-admin-id', clerkId: 'super-admin-clerk', role: 'SUPER_ADMIN', institutionId: null },
     });
     mocks.txFindUnique.mockResolvedValue({ role: 'SUPER_ADMIN', institutionId: null });
-    mocks.txFindMany.mockResolvedValue([{ clerkId: 'target-clerk', institutionId: 'institution-b', role: 'STUDENT' }]);
+    mocks.txFindMany.mockResolvedValue([{ id: 'target-id', clerkId: 'target-clerk', institutionId: 'institution-b', role: 'STUDENT' }]);
 
     const response = await POST(makeRequest(['target-clerk'], 'ADMIN'));
 

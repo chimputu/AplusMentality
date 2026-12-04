@@ -3,6 +3,7 @@ import { getAuthUser, checkRoleHierarchy } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Role } from '@/generated/prisma/client';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
 
 const bulkPromotionSchema = z.object({
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
     const updatedUsers = await prisma.$transaction(async (tx) => {
       const requester = await tx.user.findUnique({
         where: { clerkId: auth.userId },
-        select: { role: true, institutionId: true },
+        select: { id: true, role: true, institutionId: true },
       });
       if (!requester || requester.role !== auth.role) {
         throw new PromotionError('Administrator authorization changed. Retry the request.', 403);
@@ -82,6 +83,18 @@ export async function POST(req: NextRequest) {
         throw new PromotionError('User set changed during role update. Retry the request.', 409);
       }
 
+      for (const target of targets) {
+        if (target.role === newRole) continue;
+        await writeSecurityAuditEvent(tx, {
+          actorId: auth.user.id,
+          tenantId: target.institutionId ?? requester.institutionId,
+          action: 'user.role.changed',
+          entityType: 'user',
+          entityId: target.id,
+          requestId: req.headers.get('x-request-id'),
+        });
+      }
+
       return tx.user.findMany({
         where: { clerkId: { in: userIds } },
         include: { institution: { select: { clerkOrgId: true } } },
@@ -94,7 +107,7 @@ export async function POST(req: NextRequest) {
       const orgIds = new Set([user.institution?.clerkOrgId, user.clerkOrgId].filter(Boolean));
       await Promise.all([...orgIds].map((orgId) =>
         updateUserClerkOrgRole(user.clerkId, orgId!, clerkOrgRole)
-          .catch((err) => console.error('[BulkPromote] Failed to sync role to Clerk:', err))
+          .catch(() => console.error('[BulkPromote] Failed to sync role to Clerk'))
       ));
     }));
 

@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
     course: { updateMany: vi.fn() },
     tutor: { updateMany: vi.fn() },
     enrollment: { deleteMany: vi.fn() },
+    securityAuditEvent: { createMany: vi.fn() },
   },
 }));
 
@@ -105,6 +106,7 @@ describe('POST /api/webhooks/clerk user deletion', () => {
       mocks.tx.course.updateMany,
       mocks.tx.tutor.updateMany,
       mocks.tx.enrollment.deleteMany,
+      mocks.tx.securityAuditEvent.createMany,
     ]) {
       operation.mockReset().mockResolvedValue({ count: 0 });
     }
@@ -181,6 +183,15 @@ describe('POST /api/webhooks/clerk user deletion', () => {
       where: { tutorId: 'tutor-id' },
       data: { tutorId: null },
     });
+    expect(mocks.tx.securityAuditEvent.createMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: [expect.objectContaining({
+        actorId: 'system:clerk-webhook',
+        action: 'account.anonymized',
+        entityType: 'user',
+        entityId: 'database-user-id',
+      })],
+      skipDuplicates: true,
+    }));
   });
 
   it('returns a retryable response and does not mutate the database when Cloudinary cleanup fails', async () => {
