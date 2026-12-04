@@ -17,6 +17,13 @@ export async function PATCH(req: Request) {
 
     const body = await req.json();
 
+    if (user.role === 'STUDENT' && user.onboarded && body.onboarded === false) {
+      return NextResponse.json(
+        { error: 'Onboarding cannot be reset by the account owner.' },
+        { status: 403 }
+      );
+    }
+
     // Block students from changing institution after onboarding
     if (user.onboarded && user.role === 'STUDENT') {
       const blockedFields = ['institutionId', 'programmeId', 'branchId'];

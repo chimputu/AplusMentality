@@ -9,7 +9,7 @@
 - **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
 - **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
 - **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
-- **Remaining work:** F-07 through F-16 are approved and pending implementation or verification; F-06 is now committed. No site probing beyond the read-only response was performed.
+- **Remaining work:** F-08 through F-16 are approved and pending implementation or verification; F-06/F-07 are committed. No site probing beyond the read-only response was performed.
 - **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
@@ -89,7 +89,7 @@ Likelihood and impact are qualitative and assume deployment as configured. Scena
 
 **F-01 disposition (not an open finding):** The checked revision already awaits `getAuthUser`, rejects missing admin authorization, fails closed for an unscoped `ADMIN`, filters requests by the tutor's institution, and selects a bounded DTO. Three regression tests now cover unauthorized, institution-admin, and super-admin behavior.
 
-### F-02 — Institution-level admins can cross tenant boundaries; assignment update is mass-assignment prone
+### F-02 — Institution-level admins can cross tenant boundaries; assignment update is mass-assignment prone (resolved)
 
 - **Severity:** High
 - **Likelihood × Impact:** Medium × Critical
@@ -111,7 +111,7 @@ if (user.role === 'ADMIN') {
 - **How to verify:** Seed institutions A/B and admins plus two students. Assert A cannot read/modify/move/delete B's assignment/tutor or read B's submissions; a student receives only their own submission, and unassigned tutors/lecturers cannot see grading data. Assert `SUPER_ADMIN` remains global. Zod tests reject ownership/tenant fields.
 - **Effort:** M
 
-### F-03 — Bulk role endpoint permits self-promotion and privilege escalation
+### F-03 — Bulk role endpoint permitted self-promotion and privilege escalation (resolved)
 
 - **Severity:** High
 - **Likelihood × Impact:** Medium × Critical
@@ -135,7 +135,7 @@ if (adminRole === 'ADMIN') {
 - **How to verify:** Test self-promotion, hierarchy violations, cross-institution targets, null institution, oversized list, and valid in-scope change. Assert no partial updates if one target fails.
 - **Effort:** M
 
-### F-04 — Tutor identity and academic documents use public Cloudinary delivery
+### F-04 — Tutor identity and academic documents used public Cloudinary delivery (new uploads resolved; legacy assets pending)
 
 - **Severity:** High
 - **Likelihood × Impact:** Medium × Critical
@@ -159,14 +159,14 @@ if (adminRole === 'ADMIN') {
 - **How to verify:** After remediation, use owned test upload only: anonymous asset request fails; authorized admin gets signed expiring URL. Check console access mode without probing other tenants' assets. Verify retention deletion handles stored files.
 - **Effort:** M
 
-### F-05 — Installed dependency graph includes known advisories
+### F-05 — Installed dependency graph included known advisories (resolved)
 
 - **Severity:** High
 - **Likelihood × Impact:** Medium × High
 - **Location:** `package.json:20-69`; `package-lock.json`; audit paths under `node_modules/`
 - **What's wrong:** `npm audit --omit=dev` reports 9 vulnerabilities: 1 critical, 4 high, 4 moderate. Critical: `cross-spawn 7.0.0–7.0.6` (Windows command injection when spawning batch files). High: `effect <=3.22.0`, `fast-uri 3.0.0–3.1.8` (including URL/SSRF parsing advisories). Moderate: `glob`, `minimatch`, Next `16.4.3`, `terser`. No direct app call to cross-spawn or user-controlled fast-uri parsing found, so reachability is conditional; packages remain in dependency graph. Next `16.4.3` is below official November 2026 patch `16.4.5`; latest stable observed `16.5.0`. Source scan found no `'use cache'` directive, but did find `unstable_cache` in the admin banners page; review the associated cache advisory and tenant keying rather than treating all cache issues as inapplicable. Other audit entries include image-optimization and Edge-response advisories.
 - **Realistic scenario:** Vulnerable transitive dependency is invoked by a reachable path or compromised build/test process; Next flaw exposes cached data or mishandles image/response behavior depending on advisory.
--- **Evidence (redacted):** Initial `npm audit --omit=dev` exited 1 with 9 vulnerabilities (4 moderate, 4 high, 1 critical), including `GHSA-ghv9-86vm-4v8m` (`cross-spawn`), `GHSA-7589-6fvf-x4pw` (`effect`), and seven Next.js advisories. After remediation, `npm audit` and `npm audit --omit=dev` both report zero; installed Next.js and `eslint-config-next` are `16.5.0`, Sentry is `11.23.0`, `effect` is `3.22.1`, and `postcss-selector-parser` is `6.1.5`. Prisma remains `7.10.1`; no forced downgrade was used.
+- **Evidence (redacted):** Initial `npm audit --omit=dev` exited 1 with 9 vulnerabilities (4 moderate, 4 high, 1 critical), including `GHSA-ghv9-86vm-4v8m` (`cross-spawn`), `GHSA-7589-6fvf-x4pw` (`effect`), and seven Next.js advisories. After remediation, `npm audit` and `npm audit --omit=dev` both report zero; installed Next.js and `eslint-config-next` are `16.5.0`, Sentry is `11.23.0`, `effect` is `3.22.1`, and `postcss-selector-parser` is `6.1.5`. Prisma remains `7.10.1`; no forced downgrade was used.
 - **Fix — exact package/config change:** Upgrade Next.js and matching ESLint config, patch Sentry, and override vulnerable transitive versions within compatible major lines.
 
 ```json
@@ -187,7 +187,7 @@ if (adminRole === 'ADMIN') {
 - **Severity:** Medium
 - **Likelihood × Impact:** Medium × High
 - **Location:** `proxy.ts:67-73,111-115,144-148` (original vulnerable lines); `app/api/subscribe/route.ts:9-25` (original handler)
-- **What's wrong:** Proxy trusts an ordinary request header as proof of an internal request and immediately returns `NextResponse.next()`, bypassing authentication, org, and role checks. Internal role lookups already target `/api/user/role`, which is explicitly a public proxy path and authenticates in its handler. `/api/subscribe` has neither its own auth nor rate limiting, so the proxy bypass can reach an email-sending route.
+- **What's wrong:** Before remediation, the proxy trusted an ordinary request header as proof of an internal request and immediately returned `NextResponse.next()`, bypassing authentication, org, and role checks. Internal role lookups already target `/api/user/role`, which is explicitly a public proxy path and authenticates in its handler. `/api/subscribe` was not protected by a route-level limiter, so the bypass could reach an email-sending route.
 - **Realistic scenario:** An unauthenticated caller forges the internal marker and reaches pages/routes otherwise gated by proxy; an unthrottled subscription request can trigger repeated email sends.
 - **Evidence (redacted):** Early return precedes `auth()` at `proxy.ts:70-73`; internal fetches set the same marker at lines 113-115 and 146-148. No header value or request payload reproduced here.
 - **Fix — exact change:** Remove the early-return branch and stop adding the marker to internal fetches. Keep authorization in each handler; add rate limiting to subscription endpoint.
@@ -195,15 +195,15 @@ if (adminRole === 'ADMIN') {
 - **Effort:** S
 - **Resolution:** Removed the marker bypass and marker headers from internal fetches; `/api/subscribe` is explicitly public, validates input with Zod, and limits by hashed IP and email keys. `proxy.test.ts` and `app/api/subscribe/route.test.ts` pass (5 tests).
 
-### F-07 — Onboarded students can reset their status and change institution
+### F-07 — Onboarded students could reset their status and change institution (resolved)
 
 - **Severity:** Medium
 - **Likelihood × Impact:** Medium × High
 - **Location:** `app/api/users/me/route.ts:20-31,41-51`; `app/(dashboard)/student/layout.tsx:16-20`
-- **What's wrong:** The institution-change guard checks the current database `user.onboarded`, but the same self-service body can set `onboarded` to `false`. A later request is then allowed to change institution/programme/branch. The route also accepts client-supplied institution identifiers during onboarding without an explicit allowlist/approval check.
-- **Realistic scenario:** A student moves their own account into another tenant through two profile updates and then receives that tenant's content/access scope.
+- **What's wrong:** The institution-change guard checked the current database `user.onboarded`, but the same self-service body could set `onboarded` to `false`. A later request could then change institution/programme/branch. Whether initial institution selection should require independent student verification is **Needs confirmation**; this report does not assert that self-selection is unauthorized.
+- **Realistic scenario:** Before the fix, a student could clear onboarding and then move their own account to another tenant. The reset is now blocked. If claimed institution membership needs verification during first onboarding, that remains a product/policy decision.
 - **Evidence (redacted):** `body.onboarded` is persisted at line 50; the guard only examines the old value at lines 20-31.
-- **Fix — exact change:** Make completion a server-controlled one-way transition. Reject self-service attempts to clear `onboarded`; permit post-onboarding institution changes only through an authorized admin reassignment flow. Validate institution/programme/branch relationships before saving.
+- **Fix — exact change:** Make completion a server-controlled one-way transition. Reject self-service attempts to clear `onboarded`; permit post-onboarding institution changes only through an authorized admin reassignment flow.
 
 ```ts
 if (user.role === 'STUDENT' && user.onboarded && body.onboarded === false) {
@@ -213,6 +213,7 @@ if (user.role === 'STUDENT' && user.onboarded && body.onboarded === false) {
 
 - **How to verify:** Test that a student cannot reset onboarding, change institution after completion, or pair a programme/branch with another institution; test approved admin reassignment separately.
 - **Effort:** S
+- **Resolution:** Added the `STUDENT && onboarded && body.onboarded === false` guard before building update data. Two route regression tests pass.
 
 ### F-08 — Search returns announcements without institution scope
 
@@ -383,6 +384,7 @@ permissions:
 - **Deployment:** supplied `https://aplusmentality.vercel.app` returns `404 DEPLOYMENT_NOT_FOUND`; workflow says Render. Confirm canonical production URL, active project/service, DNS, and deployed commit before external header review.
 - **Secrets:** the 11 history matches require a local redacted scanner and owner-only triage. No values are in this report.
 - **Cloudinary:** the code now uploads new sensitive tutor documents as authenticated assets, verifies applicant ownership of asset IDs, and issues five-minute signed links to authorized viewers. Existing assets uploaded with public `upload` delivery remain public until owner-side migration or re-upload; confirm access controls and migrate them in the Cloudinary account. No existing asset was requested, changed, or probed under this audit scope.
+- **Onboarding identity:** confirm whether first-time students may self-select an institution or must be verified by an administrator; verify the intended process with the registrar/product owner.
 - **Database:** verify provider/version, TLS enforcement, least-privilege app/migration roles, pooled connection URL and limits, restore test, and backup retention from private provider console.
 - **Runtime/config:** verify Node runtime on Render, Vercel Preview/Production variables if Vercel is still used, Clerk cookie flags/bot protection, and environment separation. Repository does not show production values.
 - **Privacy/monitoring:** confirm DPC registration/applicability, lawful basis, international transfer approvals, Sentry retention/PII settings, alert rules, and data-subject request handling with privacy counsel/DPO.
@@ -463,7 +465,8 @@ permissions:
 ### This week
 
 - [x] F-06: Removed client-controlled proxy bypass and added protected validation/rate limits to public subscription handling.
-- [ ] F-07/F-08: Make onboarding state one-way and scope announcements by institution.
+- [x] F-07: Make onboarding state one-way.
+- [ ] F-08: Scope announcements by institution.
 - [ ] F-09: Define account deletion/anonymization and retention; make webhook cleanup idempotent and retryable; include Cloudinary assets.
 - [ ] F-10/F-11: Bind assessment submission to attempt assessment and reconcile `AssessmentAttempt`/`FormResponse` identity keys with a safe data migration.
 - [ ] F-12: Add route Zod schemas, per-user/IP distributed rate limits, strict production Redis configuration, and sensible Server Action body limit.
