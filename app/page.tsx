@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { withRetry } from '@/lib/retry';
@@ -30,6 +31,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   let userId: string | null = null;
   try {
     const authResult = await auth();
@@ -41,26 +43,36 @@ export default async function HomePage() {
 
   // Redirect logged-in users to their dashboard
   if (userId) {
-    let user: any;
+    let user: Awaited<ReturnType<typeof prisma.user.findUnique>> = null;
     try {
       user = await withRetry(
         () => prisma.user.findUnique({ where: { clerkId: userId } }),
         { attempts: 3, delayMs: 500 }
       );
-    } catch (err: any) {
-      console.error('[HomePage] Failed to find user:', err.message);
+    } catch (err: unknown) {
+      console.error('[HomePage] Failed to find user:', err);
     }
 
     if (!user) {
-      let sessionClaims: any = null;
+      let sessionClaims: unknown = null;
       try {
         const authResult2 = await auth();
         sessionClaims = authResult2.sessionClaims;
       } catch (err) {
         console.error('[HomePage] Clerk session claims failed:', err);
       }
-      const claims = sessionClaims as any;
-      const email = claims?.email || claims?.user?.email || claims?.emailAddress;
+      const claims = typeof sessionClaims === 'object' && sessionClaims !== null
+        ? sessionClaims as Record<string, unknown>
+        : null;
+      const userClaims = typeof claims?.user === 'object' && claims.user !== null
+        ? claims.user as Record<string, unknown>
+        : null;
+      const email =
+        (typeof claims?.email === 'string' ? claims.email : null) ||
+        (typeof userClaims?.email === 'string' ? userClaims.email : null) ||
+        (typeof claims?.emailAddress === 'string' ? claims.emailAddress : null);
+      const firstName = typeof claims?.firstName === 'string' ? claims.firstName : null;
+      const lastName = typeof claims?.lastName === 'string' ? claims.lastName : null;
       if (email) {
         try {
           user = await withRetry(
@@ -76,12 +88,12 @@ export default async function HomePage() {
                 }),
                 { attempts: 3, delayMs: 500 }
               );
-            } catch (err: any) {
-              console.error('[HomePage] Failed to update user clerkId:', err.message);
+            } catch (err: unknown) {
+              console.error('[HomePage] Failed to update user clerkId:', err);
             }
           }
-        } catch (err: any) {
-          console.error('[HomePage] Failed to find user by email:', err.message);
+        } catch (err: unknown) {
+          console.error('[HomePage] Failed to find user by email:', err);
         }
       }
       if (!user) {
@@ -90,15 +102,15 @@ export default async function HomePage() {
             () => prisma.user.create({
               data: {
                 clerkId: userId,
-                email: email || `user_${Date.now()}@temp.com`,
-                name: claims?.firstName ? `${claims.firstName} ${claims.lastName || ''}`.trim() : null,
+                email: email || `${userId}@account.invalid`,
+                name: firstName ? `${firstName} ${lastName || ''}`.trim() : null,
                 role: 'STUDENT',
               },
             }),
             { attempts: 3, delayMs: 500 }
           );
-        } catch (error: any) {
-          console.error('[HomePage] Could not create user:', error.message);
+        } catch (error: unknown) {
+          console.error('[HomePage] Could not create user:', error);
         }
       }
     }
@@ -120,6 +132,7 @@ export default async function HomePage() {
       {/* Structured data: WebSite with SearchAction */}
       <script
         type="application/ld+json"
+        nonce={nonce}
         suppressHydrationWarning
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({

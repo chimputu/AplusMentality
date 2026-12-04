@@ -14,6 +14,7 @@ import CookieConsentModal from '@/components/CookieConsentModal';
 import DownloadBanner from '@/components/DownloadBanner';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { headers } from 'next/headers';
 
 export const metadata: Metadata = {
   title: {
@@ -51,11 +52,13 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await headers();
+
   return (
     <ClerkProvider
       signInUrl="/sign-in"

@@ -1,5 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 // Public routes that don't require authentication
 // SECURITY: Admin routes are NOT public — they require auth in their handlers
@@ -65,6 +65,44 @@ function getRouteRoleRequirement(pathname: string): string[] | null {
   return null;
 }
 
+function createPageResponse(request: NextRequest): NextResponse {
+  const pathname = request.nextUrl.pathname;
+  if (
+    pathname === '/api' || pathname.startsWith('/api/') ||
+    pathname === '/trpc' || pathname.startsWith('/trpc/')
+  ) {
+    return NextResponse.next();
+  }
+
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const isDev = process.env.NODE_ENV === 'development';
+  const cspHeader = [
+    "default-src 'self'",
+    "manifest-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''} https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://js.sentry-cdn.com https://browser.sentry-cdn.com`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' https://res.cloudinary.com https://img.clerk.com data: blob:",
+    "font-src 'self' data:",
+    "media-src 'self' https://res.cloudinary.com https://www.youtube.com https://youtube.com",
+    "connect-src 'self' https://clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://cdn.protect.clerk.com https://api.clerk.com https://api.cloudinary.com https://*.sentry.io https://*.ingest.sentry.io https://docs.google.com https://api.emailjs.com https://openrouter.ai",
+    "frame-src 'self' https://*.clerk.accounts.dev https://www.youtube.com https://youtube.com https://docs.google.com",
+    "worker-src 'self' blob: https://bm-smrwsawvav22aok.public.bumpl.cloud",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    ...(isDev ? [] : ['upgrade-insecure-requests']),
+  ].join('; ');
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', cspHeader);
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set('Content-Security-Policy-Report-Only', cspHeader);
+  return response;
+}
+
 export const proxy = clerkMiddleware(async (auth, request) => {
   const pathname = request.nextUrl.pathname;
 
@@ -81,7 +119,7 @@ export const proxy = clerkMiddleware(async (auth, request) => {
 
   // 1. Allow public routes without auth
   if (isPublicRoute(request)) {
-    return NextResponse.next();
+    return createPageResponse(request);
   }
 
   const authObj = await auth();
@@ -98,7 +136,7 @@ export const proxy = clerkMiddleware(async (auth, request) => {
   if (userId && !orgId) {
     // CRITICAL: If they are ALREADY on onboarding, let them stay there!
     if (isOnboardingRoute(request)) {
-      return NextResponse.next();
+      return createPageResponse(request);
     }
 
     // Check if the user is already onboarded in Prisma. If so, let them through
@@ -116,7 +154,7 @@ export const proxy = clerkMiddleware(async (auth, request) => {
         if (roleData?.onboarded === true) {
           // User is onboarded but has no active org in session — allow through
           // The role check at step 5 will still enforce proper route access
-          return NextResponse.next();
+          return createPageResponse(request);
         }
       }
     } catch (err) {
@@ -171,15 +209,15 @@ export const proxy = clerkMiddleware(async (auth, request) => {
     }
   }
 
-  return NextResponse.next();
+  return createPageResponse(request);
 });
 
 export const config = {
   matcher: [
     // Clerk auto-proxy path
     '/(__clerk)(.*)',
-    // All non-static file routes, excluding public auth pages
-    '/((?!_next|sign-in|sign-up|onboarding|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    // All non-static page routes, including public auth pages and onboarding
+    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
     // API and tRPC routes
     '/(api|trpc)(.*)',
   ],

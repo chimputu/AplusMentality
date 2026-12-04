@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
 vi.mock('@clerk/nextjs/server', () => ({
@@ -11,7 +11,7 @@ vi.mock('@clerk/nextjs/server', () => ({
   }),
 }));
 
-import { proxy } from './proxy';
+import { config, proxy } from './proxy';
 
 const runProxy = proxy as unknown as (
   auth: () => Promise<{ userId: string | null; orgId: string | null; redirectToSignIn: () => NextResponse }>,
@@ -19,6 +19,9 @@ const runProxy = proxy as unknown as (
 ) => Promise<NextResponse>;
 
 describe('proxy authorization bypass protection', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it('does not let a client-supplied internal marker bypass protected-route authentication', async () => {
     const request = new NextRequest('http://localhost/student', {
       headers: { 'x-middleware-internal': 'true' },
@@ -44,5 +47,47 @@ describe('proxy authorization bypass protection', () => {
 
     expect(response.status).toBe(200);
     expect(auth).not.toHaveBeenCalled();
+    expect(response.headers.get('Content-Security-Policy-Report-Only')).toBeNull();
+  });
+
+  it('passes a fresh nonce and report-only script policy to rendered public pages', async () => {
+    const request = new NextRequest('http://localhost/sign-in');
+    const auth = vi.fn();
+
+    const response = await runProxy(auth, request);
+    const reportOnlyPolicy = response.headers.get('Content-Security-Policy-Report-Only');
+    const nonce = response.headers.get('x-middleware-request-x-nonce');
+
+    expect(response.status).toBe(200);
+    expect(auth).not.toHaveBeenCalled();
+    expect(reportOnlyPolicy).toContain(`'nonce-${nonce}'`);
+    expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(reportOnlyPolicy);
+    expect(reportOnlyPolicy?.match(/script-src[^;]*/)?.[0]).not.toContain('unsafe-inline');
+    expect(reportOnlyPolicy?.match(/script-src[^;]*/)?.[0]).not.toContain('unsafe-eval');
+    expect(config.matcher[1]).not.toContain('|sign-in');
+    expect(config.matcher[1]).not.toContain('|sign-up');
+    expect(config.matcher[1]).not.toContain('|onboarding');
+  });
+
+  it('generates different nonces for consecutive page requests', async () => {
+    const auth = vi.fn();
+    const first = await runProxy(auth, new NextRequest('http://localhost/about'));
+    const second = await runProxy(auth, new NextRequest('http://localhost/about'));
+
+    expect(first.headers.get('Content-Security-Policy-Report-Only'))
+      .not.toBe(second.headers.get('Content-Security-Policy-Report-Only'));
+  });
+
+  it('adds nonce CSP when allowing an onboarded user without an active organization', async () => {
+    const request = new NextRequest('http://localhost/student');
+    const auth = vi.fn().mockResolvedValue({ userId: 'clerk-student-id', orgId: null });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ onboarded: true }), { status: 200 })
+    ));
+
+    const response = await runProxy(auth, request);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Security-Policy-Report-Only')).toContain("'nonce-");
   });
 });
