@@ -6,9 +6,9 @@ import { getAuthUser } from '@/lib/auth';
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const q = searchParams.get('q') || '';
+    const q = searchParams.get('q')?.trim() || '';
 
-    if (!q || q.length < 2) {
+    if (!q || q.length < 2 || q.length > 200) {
       return NextResponse.json({ results: [] });
     }
 
@@ -30,7 +30,15 @@ export async function GET(req: Request) {
       ? {}
       : institutionId
         ? { programme: { institutionId } }
-        : {};
+        : { id: { in: [] } };
+    const resourceCourseFilter = isSuperAdmin
+      ? {}
+      : institutionId
+        ? { programme: { institutionId } }
+        : { programme: { institutionId: { in: [] } } };
+    const announcementInstitutionFilter = isSuperAdmin
+      ? {}
+      : { OR: [{ institutionId: null }, ...(institutionId ? [{ institutionId }] : [])] };
 
     const [courses, pastPapers, slides, videos, announcements] = await Promise.all([
       // Courses
@@ -50,7 +58,7 @@ export async function GET(req: Request) {
       // Past papers
       prisma.pastPaper.findMany({
         where: {
-          course: { ...institutionFilter },
+          course: { ...resourceCourseFilter },
           OR: [
             { title: { contains: q, mode: 'insensitive' } },
             { description: { contains: q, mode: 'insensitive' } },
@@ -62,7 +70,7 @@ export async function GET(req: Request) {
       // Lecture slides
       prisma.lectureSlide.findMany({
         where: {
-          course: { ...institutionFilter },
+          course: { ...resourceCourseFilter },
           OR: [
             { title: { contains: q, mode: 'insensitive' } },
             { description: { contains: q, mode: 'insensitive' } },
@@ -74,7 +82,7 @@ export async function GET(req: Request) {
       // Videos
       prisma.video.findMany({
         where: {
-          course: { ...institutionFilter },
+          course: { ...resourceCourseFilter },
           OR: [
             { title: { contains: q, mode: 'insensitive' } },
             { description: { contains: q, mode: 'insensitive' } },
@@ -86,11 +94,13 @@ export async function GET(req: Request) {
       // Announcements
       prisma.announcement.findMany({
         where: {
-          ...(isAdmin ? {} : {}),
-          OR: [
-            { title: { contains: q, mode: 'insensitive' } },
-            { content: { contains: q, mode: 'insensitive' } },
-          ],
+          ...announcementInstitutionFilter,
+          AND: [{
+            OR: [
+              { title: { contains: q, mode: 'insensitive' } },
+              { content: { contains: q, mode: 'insensitive' } },
+            ],
+          }],
         },
         select: { id: true, title: true, content: true, createdAt: true },
         take: 10,
@@ -106,10 +116,10 @@ export async function GET(req: Request) {
     ];
 
     return NextResponse.json({ results });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('GET /api/search error:', error);
     return NextResponse.json(
-      { error: error.message || 'Search failed' },
+      { error: error instanceof Error ? error.message : 'Search failed' },
       { status: 500 }
     );
   }

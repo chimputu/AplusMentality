@@ -9,7 +9,7 @@
 - **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
 - **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
 - **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
-- **Remaining work:** F-08 through F-16 are approved and pending implementation or verification; F-06/F-07 are committed. No site probing beyond the read-only response was performed.
+- **Remaining work:** F-09 through F-16 are approved and pending implementation or verification; F-06 through F-08 are committed. No site probing beyond the read-only response was performed.
 - **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
@@ -60,7 +60,7 @@ Latest stable versions below are those observed from registry/official release i
 ### Data flow and personal data
 
 1. **Sign-up:** Clerk creates identity; signed `user.created` webhook upserts Clerk ID, primary email, username, name, and image into `User` (`app/api/webhooks/clerk/route.ts:74-125`). Application roles are stored in DB; Clerk role sync is restricted to student/tutor/lecturer at lines 7-35.
-2. **Onboarding:** authenticated user writes institution, programme, branch, year, period, and `onboarded` through `PATCH /api/users/me` (`app/api/users/me/route.ts:18-56`). Successful onboarding may add user to institution's Clerk organization (`:58-81`). Mutable `onboarded` enables tenant reassignment (F-07).
+2. **Onboarding:** authenticated user writes institution, programme, branch, year, period, and `onboarded` through `PATCH /api/users/me` (`app/api/users/me/route.ts:18-56`). Successful onboarding may add user to institution's Clerk organization (`:58-81`). A reset path that could enable tenant reassignment was blocked by F-07.
 3. **Tutor request:** `POST /api/student/tutors/[id]/request` derives student from session and stores name, email, optional phone, message, course need, session type, quoted rate, and preferred time (`app/api/student/tutors/[id]/request/route.ts:9-43`; `prisma/schema.prisma:1228-1252`). This is not a confirmed booking.
 4. **Progress/assessment:** enrollment/progress and lesson-completion records are in PostgreSQL. Attempts, answers, scores, feedback, and integrity signals (tab switches, fullscreen exits, copy attempts, violations) are stored in `AssessmentAttempt`/`Answer` (`prisma/schema.prisma:1017-1049`). Attempt-user FK mapping conflicts with route code (F-11).
 5. **Tutor applications:** PostgreSQL stores contact details, NRC number/front/back URLs, Grade 12 results, academic records, references, teaching location/schedule, and pricing (`prisma/schema.prisma:1265-1331`). Documents are uploaded to Cloudinary and their URLs returned/stored (`app/api/upload/tutor-document/route.ts:72-105`).
@@ -72,7 +72,7 @@ Latest stable versions below are those observed from registry/official release i
 
 | Area | Result |
 |---|---|
-| AuthN/AuthZ and IDOR | Proxy covers APIs and dashboard routes, and Next.js 16 `proxy.ts` convention is correct. The API proxy does not apply the `/admin` page-role map to `/api/admin/*`; handlers must. Tutor-request listing already awaits its role check and filters institution admins (F-01 verification note). Institution scoping is inconsistent (F-02/F-08). `CVE-2025-29927` affects older Next.js ranges through 15.2.2 and is not applicable to installed 16.4.3; custom early-return marker is a separate defect (F-06). |
+| AuthN/AuthZ and IDOR | Proxy covers APIs and dashboard routes, and Next.js 16 `proxy.ts` convention is correct. The API proxy does not apply the `/admin` page-role map to `/api/admin/*`; handlers must. Tutor-request listing already awaits its role check and filters institution admins (F-01 verification note). Tenant scope fixes for F-02 and F-08 are committed. `CVE-2025-29927` affects older Next.js ranges through 15.2.2 and is not applicable to installed Next.js 16.5.0; the custom early-return marker is removed (F-06). |
 | Input/injection | Zod is used in environment validation and selected actions, but route validation is inconsistent. Assignment update passed the whole body into Prisma (F-02); tutor requests lack Zod schemas and limits (F-12). Newsletter input validation was added with F-06. No `$queryRawUnsafe`/`$executeRawUnsafe` found; raw queries are tagged static SQL. No user-controlled SSRF fetch/open redirect confirmed; invitation redirect is built from site config. JSON-LD uses static metadata; liquid-glass SVG is locally generated rather than user HTML. |
 | Secrets/config | Only `.env.example` found in working tree; no actual `.env` identified. `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`NEXT_PUBLIC_SITE_URL` are public by design; no server secret found under `NEXT_PUBLIC_*`. History regex found 11 candidates, not triaged as real/false positives. Preview/Production environment separation is **Needs confirmation**. |
 | Webhooks | Svix headers/signature verification implemented. SDK handles signature/timestamp verification; no persisted event-ID dedup table. Upserts make many retries idempotent, but deletion failures are incorrectly acknowledged (F-09). |
@@ -215,14 +215,14 @@ if (user.role === 'STUDENT' && user.onboarded && body.onboarded === false) {
 - **Effort:** S
 - **Resolution:** Added the `STUDENT && onboarded && body.onboarded === false` guard before building update data. Two route regression tests pass.
 
-### F-08 — Search returns announcements without institution scope
+### F-08 — Search returned announcements without institution scope (resolved)
 
 - **Severity:** Medium
 - **Likelihood × Impact:** Medium × Medium
 - **Location:** `app/api/search/route.ts:21-33,35-97`; institution-specific announcement behavior is described in `app/api/announcements/route.ts:6-10`
-- **What's wrong:** Search scopes courses, past papers, slides, and videos by institution, but the announcements query applies no institution condition (`:87-96`). The response includes announcement title and full content. This conflicts with the code's stated institution isolation and announcement targeting.
-- **Realistic scenario:** A student searches a phrase and sees an announcement intended for another university.
-- **Evidence (redacted):** Institution filter is defined at lines 26-33 and used in the other queries; announcement `where` only contains text matching.
+- **What's wrong:** Search scoped courses, past papers, slides, and videos by institution, but the announcements query applied no institution condition. The response includes announcement title and full content, contrary to the stated tenant isolation and announcement targeting.
+- **Realistic scenario:** A student searching a phrase could see an announcement intended for another university.
+- **Evidence (redacted):** The original announcement `where` contained only text matching; no cross-tenant result was retrieved.
 - **Fix — exact change:** Filter announcements to global plus the caller's institution; let `SUPER_ADMIN` alone opt into all tenants. When a regular admin searches, scope to their own institution as well.
 
 ```ts
@@ -240,6 +240,7 @@ const where = {
 
 - **How to verify:** Seed a global, A-only, and B-only announcement. Search as student/admin in A returns global+A, never B; Super Admin can search all.
 - **Effort:** S
+- **Resolution:** Added global-plus-tenant filtering for announcements and a fail-closed course scope when the caller has no institution; only `SUPER_ADMIN` receives global search results. The two search-scope regression tests pass.
 
 ### F-09 — User-deletion webhook acknowledges failed data deletion
 
@@ -305,8 +306,8 @@ user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 - **Severity:** Medium
 - **Likelihood × Impact:** Medium × Medium
 - **Location:** `app/api/student/tutors/[id]/request/route.ts:19-43`; `app/api/subscribe/route.ts:9-25`; `lib/rate-limit.ts:12-25,37-60,72-93`; `next.config.ts:13-16`
-- **What's wrong:** Tutor request parses arbitrary JSON and only checks truthiness of `message`; numeric/date/enum fields are coerced or stored without bounds. Newsletter validates with `includes('@')` only and has no rate limiter. Neither route uses the shared limiter. When Redis config is missing, limiter is process-local and not multi-instance safe. Server Action body allowance is `50mb`, while installed Next docs specify `1mb` default; media uploads should use dedicated endpoints instead.
-- **Realistic scenario:** One signed-in user floods tutor requests or subscription emails, stores oversized/malformed data, or uses large action bodies to increase server resource consumption. No load test was run.
+- **What's wrong:** Tutor request parses arbitrary JSON and only checks truthiness of `message`; numeric/date/enum fields are coerced or stored without bounds and the route has no limiter. Newsletter validation and limits were fixed under F-06. When Redis config is missing, the shared limiter is process-local and not multi-instance safe. Server Action body allowance is `50mb`, while installed Next docs specify `1mb` default; media uploads should use dedicated endpoints instead.
+- **Realistic scenario:** One signed-in user floods tutor requests, stores oversized/malformed data, or uses large action bodies to increase server resource consumption. No load test was run.
 - **Evidence (redacted):** Request bodies are parsed directly at the cited lines; limiter only protects routes that call it; configuration sets 50 MB.
 - **Fix — exact schema/config change:** Add Zod schemas with length, enum, numeric, date, and field allowlists; use a distributed per-user/IP limiter for request/email endpoints; require the Redis backend in production; keep uploads on the separately bounded upload route. Reduce the generic Server Action ceiling.
 
@@ -466,7 +467,7 @@ permissions:
 
 - [x] F-06: Removed client-controlled proxy bypass and added protected validation/rate limits to public subscription handling.
 - [x] F-07: Make onboarding state one-way.
-- [ ] F-08: Scope announcements by institution.
+- [x] F-08: Scope announcements by institution and fail closed for unassigned users.
 - [ ] F-09: Define account deletion/anonymization and retention; make webhook cleanup idempotent and retryable; include Cloudinary assets.
 - [ ] F-10/F-11: Bind assessment submission to attempt assessment and reconcile `AssessmentAttempt`/`FormResponse` identity keys with a safe data migration.
 - [ ] F-12: Add route Zod schemas, per-user/IP distributed rate limits, strict production Redis configuration, and sensible Server Action body limit.
