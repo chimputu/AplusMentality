@@ -44,7 +44,7 @@ export async function POST(
       return NextResponse.json({ error: 'Attempt not found' }, { status: 404 });
     }
 
-    if (attempt.userId !== student.id) {
+    if (attempt.userId !== student.clerkId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
@@ -86,7 +86,7 @@ export async function POST(
       const claimed = await transaction.assessmentAttempt.updateMany({
         where: {
           id: attemptId,
-          userId: student.id,
+          userId: student.clerkId,
           assessmentId: id,
           submittedAt: null,
           autoSubmitted: false,
@@ -120,7 +120,7 @@ export async function POST(
         await transaction.assessmentAttempt.updateMany({
           where: {
             assessmentId: id,
-            userId: student.id,
+            userId: student.clerkId,
             isBest: true,
           },
           data: { isBest: false },
@@ -131,7 +131,7 @@ export async function POST(
             where: {
               id: attemptId,
               assessmentId: id,
-              userId: student.id,
+              userId: student.clerkId,
               submittedAt,
             },
             data: { isBest: true },
@@ -143,7 +143,7 @@ export async function POST(
         ? await transaction.formResponse.create({
             data: {
               assessmentId: id,
-              userId: student.id,
+              userId: student.clerkId,
               status: 'SUBMITTED',
               submittedAt,
             },

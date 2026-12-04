@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
           },
         },
         attempts: {
-          where: { userId: student.id },
+          where: { userId: student.clerkId },
           orderBy: { startedAt: 'desc' },
           take: 1,
         },

@@ -67,7 +67,7 @@ export async function POST(
     // SECURITY: Verify the student is enrolled in the quiz's course
     if (quiz.courseId) {
       const enrollment = await prisma.enrollment.findFirst({
-        where: { userId: user.id, courseId: quiz.courseId },
+        where: { userId: user.clerkId, courseId: quiz.courseId },
       });
       if (!enrollment) {
         return NextResponse.json(
@@ -87,7 +87,7 @@ export async function POST(
 
     // Check if already submitted (atomic via unique constraint)
     const existingSubmission = await prisma.quizSubmission.findFirst({
-      where: { quizId, userId: user.id },
+      where: { quizId, userId: user.clerkId },
     });
 
     if (existingSubmission) {
@@ -103,7 +103,7 @@ export async function POST(
       const submission = await prisma.quizSubmission.create({
         data: {
           quizId,
-          userId: user.id,
+          userId: user.clerkId,
           responseId: responseId || null,
           fileUrl: fileUrl || null,
           status: 'PENDING',
@@ -112,9 +112,14 @@ export async function POST(
       });
 
       return NextResponse.json(submission, { status: 201 });
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Handle unique constraint violation (concurrent duplicate submission)
-      if (error.code === 'P2002') {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'P2002'
+      ) {
         return NextResponse.json(
           { error: 'You have already submitted this quiz' },
           { status: 409 }
@@ -122,7 +127,7 @@ export async function POST(
       }
       throw error;
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[quiz submit] Error:', error);
     return NextResponse.json(
       { error: 'Failed to submit quiz' },

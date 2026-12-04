@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Attempt not found' }, { status: 404 });
     }
 
-    if (attempt.userId !== user.id) {
+    if (attempt.userId !== user.clerkId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

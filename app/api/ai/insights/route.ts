@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
     // Fetch attempts
     const attempts = await prisma.assessmentAttempt.findMany({
-      where: { userId: student.id, submittedAt: { not: null } },
+      where: { userId: student.clerkId, submittedAt: { not: null } },
       include: {
         assessment: {
           include: { course: { select: { code: true, title: true } } },

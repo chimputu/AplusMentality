@@ -9,7 +9,7 @@
 - **F-01:** The tutor-request handler already awaited its authorization check and tenant scope in the reviewed revision; regression coverage confirms it is not an open finding.
 - **F-02/F-03:** Tenant boundaries and bulk-role escalation controls have been remediated and committed; F-04 now protects newly uploaded sensitive tutor documents, but existing assets still need owner-side migration.
 - **F-05:** The initial production audit found 9 advisories; after the approved dependency update, both `npm audit` and `npm audit --omit=dev` report zero vulnerabilities.
-- **Remaining work:** F-11 through F-16 are approved and pending implementation or verification; F-06 through F-10 are committed. No site probing beyond the read-only response was performed.
+- **Remaining work:** F-12 through F-16 are approved and pending implementation or verification; F-06 through F-11 are committed. No site probing beyond the read-only response was performed.
 - **Needs confirmation:** The supplied Vercel hostname returns `404 DEPLOYMENT_NOT_FOUND`, while CI deploys to Render; production headers and runtime therefore remain unverified.
 
 ## Scope, method, and limitations
@@ -62,7 +62,7 @@ Latest stable versions below are those observed from registry/official release i
 1. **Sign-up:** Clerk creates identity; signed `user.created` webhook upserts Clerk ID, primary email, username, name, and image into `User` (`app/api/webhooks/clerk/route.ts:74-125`). Application roles are stored in DB; Clerk role sync is restricted to student/tutor/lecturer at lines 7-35.
 2. **Onboarding:** authenticated user writes institution, programme, branch, year, period, and `onboarded` through `PATCH /api/users/me` (`app/api/users/me/route.ts:18-56`). Successful onboarding may add user to institution's Clerk organization (`:58-81`). A reset path that could enable tenant reassignment was blocked by F-07.
 3. **Tutor request:** `POST /api/student/tutors/[id]/request` derives student from session and stores name, email, optional phone, message, course need, session type, quoted rate, and preferred time (`app/api/student/tutors/[id]/request/route.ts:9-43`; `prisma/schema.prisma:1228-1252`). This is not a confirmed booking.
-4. **Progress/assessment:** enrollment/progress and lesson-completion records are in PostgreSQL. Attempts, answers, scores, feedback, and integrity signals (tab switches, fullscreen exits, copy attempts, violations) are stored in `AssessmentAttempt`/`Answer` (`prisma/schema.prisma:1017-1049`). Attempt-user FK mapping conflicts with route code (F-11).
+4. **Progress/assessment:** enrollment/progress and lesson-completion records are in PostgreSQL. Attempts, answers, scores, feedback, and integrity signals (tab switches, fullscreen exits, copy attempts, violations) are stored in `AssessmentAttempt`/`Answer` (`prisma/schema.prisma:1017-1049`). Student assessment and quiz routes now use the Clerk ID required by the related foreign keys (F-11 resolved).
 5. **Tutor applications:** PostgreSQL stores contact details, NRC number/front/back URLs, Grade 12 results, academic records, references, teaching location/schedule, and pricing (`prisma/schema.prisma:1265-1331`). Documents are uploaded to Cloudinary and their URLs returned/stored (`app/api/upload/tutor-document/route.ts:72-105`).
 6. **Other PII:** persisted chat conversations/messages (`prisma/schema.prisma:1087-1119`), student assessment/submission records, tutor contact profiles, and tutor requests. Sentry/analytics may receive diagnostic/usage data; exact collection/retention needs provider-console verification.
 
@@ -285,23 +285,23 @@ if (attempt.assessmentId !== id) {
 - **Effort:** S
 - **Resolution:** The handler now rejects attempts whose `assessmentId` differs from the route before loading questions. A conditional update inside a Prisma transaction claims only an unsubmitted attempt and commits grading, best-score updates, and optional form responses atomically; concurrent submissions receive HTTP 409. Three route regression tests pass, including the reproduction that previously returned HTTP 200 for a mismatched assessment.
 
-### F-11 — Assessment attempts use internal user IDs against Clerk-ID foreign keys
+### F-11 — Assessment attempts use internal user IDs against Clerk-ID foreign keys (resolved)
 
 - **Severity:** Medium
 - **Likelihood × Impact:** High × Medium
-- **Location:** `app/api/student/assessments/[id]/start/route.ts:21-23,34-40,114-123`; `app/api/student/assessments/[id]/submit/route.ts:29-48`; `app/api/attempts/answer/route.ts:16-18,33-45`; `prisma/schema.prisma:1017-1023,1052-1058`; migration `20250101000000_init/migration.sql:1079-1086`
-- **What's wrong:** Start/resume and submit code use `student.id` (internal cuid) as `AssessmentAttempt.userId`/`FormResponse.userId`; schema and migration foreign keys reference `User.clerkId`. New users get a generated DB `id` distinct from Clerk ID. Attempts/Google Form responses therefore fail FK validation; the owner checks also compare the stored value to `student.id`.
-- **Realistic scenario:** Student starts an assessment and receives a server error; even if historical rows exist, answer/submit ownership can be inconsistent.
-- **Evidence (redacted):** Route writes `student.id`; schema/migration reference Clerk ID. No production data was queried.
-- **Fix — exact change:** Choose one identity key and align schema, route queries, and data. Current route logic consistently intends internal `User.id`; update both relations to `references: [id]` and migrate existing Clerk-ID values before adding the new FK, or change all those routes to use `clerkId` consistently.
+- **Location:** `app/api/student/assessments/[id]/start/route.ts`; `app/api/student/assessments/[id]/submit/route.ts`; `app/api/attempts/answer/route.ts`; `app/api/student/assessments/route.ts`; `app/api/ai/insights/route.ts`; `app/api/quizzes/[id]/submit/route.ts`; `prisma/schema.prisma:1017-1023,1052-1058`; migrations `20250101000000_init/migration.sql` and `20261101112924_sync_current_schema/migration.sql`
+- **What's wrong:** Assessment, form-response, enrollment, and quiz-submission foreign keys reference `User.clerkId`, but several API handlers queried, checked, or wrote `User.id` (internal cuid). Those paths could reject valid owners, hide attempt history, or fail database foreign-key checks. `AttemptOverride.userId` is not a foreign key and may contain historical internal IDs.
+- **Realistic scenario:** A student starts an assessment or submits a quiz but receives a server error or an incorrect authorization response; assessment history and AI insights may appear empty.
+- **Evidence (redacted):** Prisma schema and initial/current migrations reference `User.clerkId` for the constrained records. No production data was queried.
+- **Fix — exact change:** Keep the existing foreign-key design and use `clerkId` consistently for attempt, form-response, enrollment, and quiz-submission reads/writes and owner checks. For the unlinked `AttemptOverride` table, query only the current Clerk ID and that same user’s legacy internal ID, preferring the Clerk-ID row if both exist.
 
-```prisma
-user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+```ts
+where: { userId: student.clerkId }
 ```
 
-  Apply consistently to `AssessmentAttempt` and `FormResponse` only after a migration plan maps historical values; do not edit production FK in place without backup.
-- **How to verify:** Integration tests create an attempt and FormResponse for a webhook-created user, then answer/submit as owner; another user receives 403. Migration test covers existing Clerk-ID rows.
+- **How to verify:** Nine focused route tests cover start, submit, duplicate submit, form responses, answer ownership, assessment history, AI insights, and quiz enrollment/submission. No production database was accessed; the schema already has Clerk-ID foreign keys, so no relation migration was needed. No backfill was attempted for unlinked `AttemptOverride` records.
 - **Effort:** M
+- **Resolution:** All identified API paths now use the Clerk ID required by the schema; current Clerk-keyed overrides take precedence while a per-user legacy fallback is preserved. The nine focused tests pass. Production records were not inspected, so any future cleanup of legacy `AttemptOverride` values remains an owner-controlled data review.
 
 ### F-12 — Unvalidated, unthrottled request paths and oversized Server Actions
 
@@ -472,7 +472,7 @@ permissions:
 - [x] F-08: Scope announcements by institution and fail closed for unassigned users.
 - [x] F-09: Anonymize account identifiers, retain approved academic/shared records, remove tutor identity assets, and make webhook cleanup idempotent and retryable.
 - [x] F-10: Bind assessment submission to its attempt assessment and make submission conditional/transactional.
-- [ ] F-11: Align assessment attempt and form-response writes with their Clerk-ID foreign keys; review historical data before any migration.
+- [x] F-11: Align assessment, quiz, enrollment, and form-response route IDs with existing Clerk-ID foreign keys; preserve user-scoped legacy overrides.
 - [ ] F-12: Add route Zod schemas, per-user/IP distributed rate limits, strict production Redis configuration, and sensible Server Action body limit.
 - [ ] Confirm production hostname/service and verify headers on a healthy application response.
 
@@ -531,7 +531,7 @@ npm test
 npm audit --omit=dev
 ```
 
-The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; F-06 through F-10 are committed and F-11 through F-16 remain pending.
+The audit was initially read-only. User-approved remediation is being implemented on `security/hardening`, one finding per commit with the requested checks after each commit; F-06 through F-11 are committed and F-12 through F-16 remain pending.
 
 ## References
 

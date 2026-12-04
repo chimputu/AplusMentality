@@ -32,11 +32,11 @@ export async function POST(
       include: {
         questions: { orderBy: { order: 'asc' } },
         attempts: {
-          where: { userId: student.id },
+          where: { userId: student.clerkId },
           orderBy: { startedAt: 'desc' },
         },
         overrides: {
-          where: { userId: student.id },
+          where: { userId: { in: [student.clerkId, student.id] } },
         },
       },
     });
@@ -86,7 +86,10 @@ export async function POST(
       })),
       attemptsMax: assessment.attemptsMax,
       cooldownHrs: assessment.attemptCooldownHrs,
-      override: assessment.overrides[0] || null,
+      override:
+        assessment.overrides.find((item) => item.userId === student.clerkId) ??
+        assessment.overrides.find((item) => item.userId === student.id) ??
+        null,
       now,
     });
 
@@ -117,7 +120,7 @@ export async function POST(
     const attempt = await prisma.assessmentAttempt.create({
       data: {
         assessmentId: id,
-        userId: student.id,
+        userId: student.clerkId,
         attemptNumber,
       },
     });
@@ -136,10 +139,10 @@ export async function POST(
       },
       policy,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[student/assessments/[id]/start POST] Error:', error);
     return NextResponse.json(
-      { error: error?.message || 'Failed to start assessment' },
+      { error: error instanceof Error ? error.message : 'Failed to start assessment' },
       { status: 500 }
     );
   }

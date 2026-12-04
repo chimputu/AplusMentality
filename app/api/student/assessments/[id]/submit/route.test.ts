@@ -46,7 +46,7 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     mocks.attemptFindUnique.mockReset().mockResolvedValue({
       id: 'attempt-id',
       assessmentId: 'different-assessment-id',
-      userId: 'database-student-id',
+      userId: 'clerk-student-id',
       submittedAt: null,
       autoSubmitted: false,
     });
@@ -84,6 +84,7 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     });
 
     expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: 'Attempt does not belong to this assessment' });
     expect(mocks.assessmentFindUnique).not.toHaveBeenCalled();
     expect(mocks.gradeAssessment).not.toHaveBeenCalled();
     expect(mocks.attemptUpdate).not.toHaveBeenCalled();
@@ -94,7 +95,7 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     mocks.attemptFindUnique.mockResolvedValueOnce({
       id: 'attempt-id',
       assessmentId: 'route-assessment-id',
-      userId: 'database-student-id',
+      userId: 'clerk-student-id',
       submittedAt: null,
       autoSubmitted: false,
     });
@@ -113,7 +114,7 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     expect(mocks.tx.assessmentAttempt.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: {
         id: 'attempt-id',
-        userId: 'database-student-id',
+        userId: 'clerk-student-id',
         assessmentId: 'route-assessment-id',
         submittedAt: null,
         autoSubmitted: false,
@@ -125,7 +126,7 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     mocks.attemptFindUnique.mockResolvedValueOnce({
       id: 'attempt-id',
       assessmentId: 'route-assessment-id',
-      userId: 'database-student-id',
+      userId: 'clerk-student-id',
       submittedAt: null,
       autoSubmitted: false,
     });
@@ -142,5 +143,39 @@ describe('POST /api/student/assessments/[id]/submit', () => {
 
     expect(response.status).toBe(409);
     expect(mocks.tx.assessmentAttempt.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('creates a form response under the Clerk ID in the same submission transaction', async () => {
+    mocks.attemptFindUnique.mockResolvedValueOnce({
+      id: 'attempt-id',
+      assessmentId: 'route-assessment-id',
+      userId: 'clerk-student-id',
+      submittedAt: null,
+      autoSubmitted: false,
+    });
+    mocks.assessmentFindUnique.mockResolvedValueOnce({
+      id: 'route-assessment-id',
+      questions: [],
+      passingScore: 50,
+      keepBestScore: false,
+      mode: 'GOOGLE_FORM',
+    });
+
+    const request = new NextRequest('http://localhost/api/student/assessments/route-assessment-id/submit', {
+      method: 'POST',
+      body: JSON.stringify({ attemptId: 'attempt-id', answers: [] }),
+    });
+
+    const response = await POST(request, {
+      params: Promise.resolve({ id: 'route-assessment-id' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(mocks.tx.formResponse.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        assessmentId: 'route-assessment-id',
+        userId: 'clerk-student-id',
+      }),
+    });
   });
 });
