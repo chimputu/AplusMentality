@@ -372,6 +372,7 @@ permissions:
 - **Fix — exact action:** Run a trusted redacting Git-history scanner, triage candidates without publishing them, revoke/rotate every confirmed credential, check usage/audit logs, and remove history only after coordination. Keep `.env.example` placeholders and CI secrets out of Git.
 - **How to verify:** `gitleaks git --log-opts=--all --redact` (or approved equivalent) returns no untriaged findings; confirm rotations with each provider's owner console.
 - **Effort:** S
+- **Status:** Not closed. `gitleaks` is unavailable in this environment, and the `winget` package search crashed before returning results. No alternate scanner or raw-history dump was used; the 11 existing candidates remain owner-only triage items, and no credential rotation or provider-console check was possible.
 
 ### F-16 — No durable security audit trail or explicit telemetry PII scrubber
 
