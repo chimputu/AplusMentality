@@ -41,6 +41,56 @@ enum PendingUploadStatus {
   ARCHIVED
 }
 
+enum MaterialType {
+  PAST_PAPER
+  NOTES
+  LECTURE_SLIDES
+  VIDEO
+  AUDIO
+  IMAGE
+  DOCUMENT
+  EXTERNAL_LINK
+  OTHER
+}
+
+enum MaterialStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+enum MaterialVisibility {
+  PUBLIC
+  INSTITUTION
+  COURSE
+  SELECTED_STUDENTS
+  PRIVATE
+}
+
+enum MaterialFileState {
+  QUARANTINED
+  SCANNING
+  CLEAN
+  INFECTED
+  ERROR
+}
+
+enum MaterialUploadState {
+  INITIATED
+  COMPLETED
+  ABORTED
+}
+
+enum MaterialReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+  ACTIONED
+}
+
 enum AcademicSystem {
   YEARLY
   SEMESTERLY
@@ -205,6 +255,14 @@ model User {
   notifications  Notification[]
   notificationSeens NotificationSeen[]
   savedBooks     SavedBook[]
+  ownedMaterials Material[] @relation("MaterialOwner")
+  reviewedMaterials Material[] @relation("MaterialReviewer")
+  materialFiles MaterialFile[]
+  reportedMaterials MaterialReport[] @relation("MaterialReporter")
+  reviewedMaterialReports MaterialReport[] @relation("MaterialReportReviewer")
+  materialBookmarks MaterialBookmark[]
+  materialProgress MaterialProgress[]
+  selectedMaterials MaterialSelectedStudent[]
 
   // Assessment engine relations
   assessments        Assessment[]        @relation("AssessmentCreator")
@@ -347,6 +405,7 @@ model Course {
   updatedAt   DateTime @updatedAt
 
   tutorOfferings TutorOffering[]
+  materials      Material[]
 
   @@unique([programmeId, year, period, code])
   @@index([isPublished])
@@ -804,6 +863,16 @@ model University {
   tutors              Tutor[]
   applicationWindows  ApplicationWindow[]
   announcements       Announcement[]
+  materials           Material[]
+  materialFiles       MaterialFile[]
+  tags                Tag[]
+  materialTags        MaterialTag[]
+  selectedMaterials   MaterialSelectedStudent[]
+  materialReports     MaterialReport[]
+  materialBookmarks  MaterialBookmark[]
+  materialProgress   MaterialProgress[]
+  materialDownloadStats MaterialDownloadStat[]
+  materialQuotaPolicies MaterialQuotaPolicy[]
 
   // Institution change requests
   changeRequestsCurrent InstitutionChangeRequest[] @relation("ChangeRequestCurrentInst")
@@ -849,6 +918,7 @@ model Programme {
   faculty         Faculty? @relation(fields: [facultyId], references: [id], onDelete: SetNull)
 
   courses         Course[]
+  materials       Material[]
   branches        Branch[]
   tutors          Tutor[]
   users           User[]
@@ -1601,4 +1671,194 @@ model SecurityAuditEvent {
   @@index([entityType, entityId, createdAt])
   @@index([action, createdAt])
   @@unique([requestId, action, entityType, entityId])
+}
+
+model Material {
+  id                    String             @id @default(cuid())
+  title                 String             @db.VarChar(160)
+  description           String?            @db.VarChar(2000)
+  type                  MaterialType
+  status                MaterialStatus     @default(DRAFT)
+  visibility            MaterialVisibility @default(PRIVATE)
+  uploaderId            String?
+  uploader              User?              @relation("MaterialOwner", fields: [uploaderId], references: [clerkId], onDelete: SetNull)
+  institutionId         String?
+  institution           University?        @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  programmeId           String?
+  programme             Programme?         @relation(fields: [programmeId], references: [id], onDelete: SetNull)
+  courseId              String?
+  course                Course?            @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  year                  Int?
+  week                  Int?
+  externalUrl           String?            @db.VarChar(2048)
+  rightsToShare         Boolean            @default(false)
+  rejectionReason       String?            @db.VarChar(1000)
+  reviewedById          String?
+  reviewer              User?              @relation("MaterialReviewer", fields: [reviewedById], references: [clerkId], onDelete: SetNull)
+  reviewedAt            DateTime?
+  publishedAt           DateTime?
+  deletedAt             DateTime?
+  files                 MaterialFile[]
+  tags                  MaterialTag[]
+  selectedStudents      MaterialSelectedStudent[]
+  reports               MaterialReport[]
+  bookmarks             MaterialBookmark[]
+  progress              MaterialProgress[]
+  downloadStats         MaterialDownloadStat[]
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([institutionId, status, visibility, courseId, type, createdAt])
+  @@index([uploaderId, status, createdAt])
+  @@index([deletedAt])
+}
+
+model MaterialFile {
+  id                  String              @id @default(cuid())
+  materialId          String
+  material            Material            @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  institutionId       String?
+  institution         University?         @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  version             Int
+  objectKey           String              @unique
+  multipartUploadId   String?
+  originalName        String              @db.VarChar(255)
+  mimeType            String              @db.VarChar(127)
+  sizeBytes           BigInt
+  sha256              String?             @db.VarChar(64)
+  fileState           MaterialFileState   @default(QUARANTINED)
+  uploadState         MaterialUploadState @default(INITIATED)
+  scanProvider        String?             @db.VarChar(64)
+  scanResultId        String?             @unique @db.VarChar(128)
+  scanCompletedAt     DateTime?
+  expiresAt           DateTime?
+  createdById         String
+  createdBy           User                @relation(fields: [createdById], references: [clerkId], onDelete: Cascade)
+  createdAt           DateTime            @default(now())
+
+  @@unique([materialId, version])
+  @@index([institutionId, sha256])
+  @@index([materialId, fileState, uploadState])
+  @@index([createdById, createdAt])
+  @@index([expiresAt])
+}
+
+model Tag {
+  id            String        @id @default(cuid())
+  name          String        @db.VarChar(48)
+  normalized    String        @db.VarChar(48)
+  institutionId String?
+  institution   University?  @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  materials     MaterialTag[]
+  createdAt     DateTime      @default(now())
+
+  @@unique([institutionId, normalized])
+  @@index([institutionId, name])
+}
+
+model MaterialTag {
+  id            String      @id @default(cuid())
+  materialId    String
+  material      Material    @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  tagId         String
+  tag           Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  institutionId String?
+  institution   University? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+
+  @@unique([materialId, tagId])
+  @@index([institutionId, materialId])
+}
+
+model MaterialSelectedStudent {
+  id            String      @id @default(cuid())
+  materialId    String
+  material      Material    @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       User        @relation(fields: [studentId], references: [clerkId], onDelete: Cascade)
+  institutionId String?
+  institution   University? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+
+  @@unique([materialId, studentId])
+  @@index([institutionId, studentId])
+}
+
+model MaterialReport {
+  id              String               @id @default(cuid())
+  materialId      String
+  material        Material             @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  reporterId      String
+  reporter        User                 @relation("MaterialReporter", fields: [reporterId], references: [clerkId], onDelete: Cascade)
+  institutionId   String?
+  institution     University?          @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  reason          String               @db.VarChar(80)
+  details         String?              @db.VarChar(1000)
+  status          MaterialReportStatus @default(OPEN)
+  reviewerId      String?
+  reviewer        User?                @relation("MaterialReportReviewer", fields: [reviewerId], references: [clerkId], onDelete: SetNull)
+  reviewedAt      DateTime?
+  createdAt       DateTime             @default(now())
+
+  @@index([institutionId, status, createdAt])
+  @@index([materialId, status])
+  @@index([reporterId, createdAt])
+}
+
+model MaterialBookmark {
+  id            String      @id @default(cuid())
+  materialId    String
+  material      Material    @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
+  institutionId String?
+  institution   University? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+
+  @@unique([materialId, userId])
+  @@index([institutionId, userId, createdAt])
+}
+
+model MaterialProgress {
+  id              String      @id @default(cuid())
+  materialId      String
+  material        Material    @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User        @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
+  institutionId   String?
+  institution     University? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  pageNumber      Int?
+  positionSeconds Int?
+  updatedAt       DateTime    @updatedAt
+
+  @@unique([materialId, userId])
+  @@index([institutionId, userId, updatedAt])
+}
+
+model MaterialDownloadStat {
+  id            String      @id @default(cuid())
+  materialId    String
+  material      Material    @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  institutionId String?
+  institution   University? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  day           DateTime    @db.Date
+  count         Int         @default(0)
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([materialId, day])
+  @@index([institutionId, day, count])
+}
+
+model MaterialQuotaPolicy {
+  id                  String      @id @default(cuid())
+  institutionId       String?
+  institution         University? @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  role                Role
+  maxFileBytes        BigInt
+  maxDailyBytes       BigInt
+  maxDailyFiles       Int
+  maxStorageBytes     BigInt
+  enabled             Boolean     @default(true)
+  updatedAt           DateTime    @updatedAt
+
+  @@unique([institutionId, role])
 }
