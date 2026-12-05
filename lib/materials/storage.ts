@@ -3,14 +3,16 @@ import {
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   S3Client,
   UploadPartCommand,
   type CompletedPart,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { MATERIAL_UPLOAD_PART_SIZE } from './schemas';
 
-export const MATERIAL_UPLOAD_PART_SIZE = 8 * 1024 * 1024;
+export { MATERIAL_UPLOAD_PART_SIZE } from './schemas';
 const SIGNED_PART_TTL_SECONDS = 15 * 60;
 
 interface R2Config {
@@ -101,10 +103,33 @@ export async function getPrivateObjectSize(objectKey: string): Promise<number | 
   }
 }
 
+export async function getPrivateObjectPrefix(objectKey: string, length = 32): Promise<Uint8Array> {
+  const config = getR2Config();
+  const client = getR2Client(config);
+  const response = await client.send(new GetObjectCommand({
+    Bucket: config.bucket,
+    Key: objectKey,
+    Range: `bytes=0-${Math.max(0, length - 1)}`,
+  }));
+  if (!response.Body) return new Uint8Array();
+  const bytes = await response.Body.transformToByteArray();
+  return bytes.subarray(0, length);
+}
+
 export async function abortPrivateMultipartUpload(objectKey: string, uploadId: string): Promise<void> {
   const config = getR2Config();
   const client = getR2Client(config);
-  await client.send(new AbortMultipartUploadCommand({ Bucket: config.bucket, Key: objectKey, UploadId: uploadId }));
+  try {
+    await client.send(new AbortMultipartUploadCommand({ Bucket: config.bucket, Key: objectKey, UploadId: uploadId }));
+  } catch (error) {
+    const name = typeof error === 'object' && error !== null && 'name' in error ? error.name : undefined;
+    const status = typeof error === 'object' && error !== null && '$metadata' in error
+      && typeof error.$metadata === 'object' && error.$metadata !== null && 'httpStatusCode' in error.$metadata
+      ? error.$metadata.httpStatusCode
+      : undefined;
+    if (name === 'NoSuchUpload' || status === 404) return;
+    throw error;
+  }
 }
 
 export async function deletePrivateObject(objectKey: string): Promise<void> {

@@ -188,20 +188,26 @@ const storageReservationScript = `
 local usedBytes = tonumber(redis.call('GET', KEYS[1]) or '0')
 local addBytes = tonumber(ARGV[1])
 local maxBytes = tonumber(ARGV[2])
+if redis.call('EXISTS', KEYS[2]) == 1 then return {1, usedBytes} end
 if usedBytes + addBytes > maxBytes then return {0, usedBytes} end
 redis.call('INCRBY', KEYS[1], addBytes)
+redis.call('SET', KEYS[2], addBytes)
 return {1, usedBytes + addBytes}
 `;
 
 const releaseStorageReservationScript = `
 local usedBytes = tonumber(redis.call('GET', KEYS[1]) or '0')
-local nextBytes = math.max(0, usedBytes - tonumber(ARGV[1]))
-redis.call('SET', KEYS[1], nextBytes, 'KEEPTTL')
+local reservedBytes = tonumber(redis.call('GET', KEYS[2]) or '0')
+if reservedBytes == 0 then return usedBytes end
+local nextBytes = math.max(0, usedBytes - reservedBytes)
+redis.call('SET', KEYS[1], nextBytes)
+redis.call('DEL', KEYS[2])
 return nextBytes
 `;
 
 const localDailyQuota = new Map<string, { bytes: number; files: number }>();
 const localMaterialStorage = new Map<string, number>();
+const localMaterialReservations = new Map<string, number>();
 
 function secondsUntilUtcMidnight(now: Date): number {
   const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
@@ -270,15 +276,17 @@ export async function reserveMaterialStorage(
   accountId: string,
   addBytes: number,
   headroomBytes: number,
+  uploadReservationId: string,
 ): Promise<boolean> {
-  if (!Number.isSafeInteger(addBytes) || addBytes < 1 || !Number.isSafeInteger(headroomBytes) || headroomBytes < addBytes) {
+  if (!Number.isSafeInteger(addBytes) || addBytes < 1 || !Number.isSafeInteger(headroomBytes) || headroomBytes < addBytes || !uploadReservationId) {
     return false;
   }
 
-  const reservationId = process.env.MATERIALS_R2_HEADROOM_VERSION ?? 'initial';
-  const key = `material-storage:${accountId}:${reservationId}:reserved-bytes`;
+  const headroomVersion = process.env.MATERIALS_R2_HEADROOM_VERSION ?? 'initial';
+  const totalKey = `material-storage:${accountId}:${headroomVersion}:reserved-bytes`;
+  const reservationKey = `material-storage:${accountId}:${headroomVersion}:reservation:${uploadReservationId}`;
   if (dailyQuotaRedis) {
-    const result = await dailyQuotaRedis.eval<number[]>(storageReservationScript, [key], [addBytes, headroomBytes]);
+    const result = await dailyQuotaRedis.eval<number[]>(storageReservationScript, [totalKey, reservationKey], [addBytes, headroomBytes]);
     return result[0] === 1;
   }
 
@@ -286,18 +294,21 @@ export async function reserveMaterialStorage(
     throw new Error('Redis-backed material storage reservations are required in production');
   }
 
-  const usedBytes = localMaterialStorage.get(key) ?? 0;
+  const usedBytes = localMaterialStorage.get(totalKey) ?? 0;
+  if (localMaterialReservations.has(reservationKey)) return true;
   if (usedBytes + addBytes > headroomBytes) return false;
-  localMaterialStorage.set(key, usedBytes + addBytes);
+  localMaterialStorage.set(totalKey, usedBytes + addBytes);
+  localMaterialReservations.set(reservationKey, addBytes);
   return true;
 }
 
-export async function releaseMaterialStorage(accountId: string, releasedBytes: number): Promise<void> {
-  if (!Number.isSafeInteger(releasedBytes) || releasedBytes < 1) return;
-  const reservationId = process.env.MATERIALS_R2_HEADROOM_VERSION ?? 'initial';
-  const key = `material-storage:${accountId}:${reservationId}:reserved-bytes`;
+export async function releaseMaterialStorage(accountId: string, uploadReservationId: string): Promise<void> {
+  if (!uploadReservationId) return;
+  const headroomVersion = process.env.MATERIALS_R2_HEADROOM_VERSION ?? 'initial';
+  const totalKey = `material-storage:${accountId}:${headroomVersion}:reserved-bytes`;
+  const reservationKey = `material-storage:${accountId}:${headroomVersion}:reservation:${uploadReservationId}`;
   if (dailyQuotaRedis) {
-    await dailyQuotaRedis.eval(releaseStorageReservationScript, [key], [releasedBytes]);
+    await dailyQuotaRedis.eval(releaseStorageReservationScript, [totalKey, reservationKey], []);
     return;
   }
 
@@ -305,6 +316,9 @@ export async function releaseMaterialStorage(accountId: string, releasedBytes: n
     throw new Error('Redis-backed material storage reservations are required in production');
   }
 
-  const usedBytes = localMaterialStorage.get(key) ?? 0;
-  localMaterialStorage.set(key, Math.max(0, usedBytes - releasedBytes));
+  const reservedBytes = localMaterialReservations.get(reservationKey) ?? 0;
+  if (!reservedBytes) return;
+  const usedBytes = localMaterialStorage.get(totalKey) ?? 0;
+  localMaterialStorage.set(totalKey, Math.max(0, usedBytes - reservedBytes));
+  localMaterialReservations.delete(reservationKey);
 }

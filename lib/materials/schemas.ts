@@ -47,6 +47,52 @@ const ALLOWED_FILE_TYPES: Record<string, string[]> = {
 };
 
 export const MAX_MATERIAL_FILE_BYTES = 500 * 1024 * 1024;
+export const MATERIAL_UPLOAD_PART_SIZE = 8 * 1024 * 1024;
+export const MATERIAL_FILE_ACCEPT = Object.keys(ALLOWED_FILE_TYPES).join(',');
+
+export function getMaterialFileValidationError(
+  fileName: string,
+  mimeType: string,
+  sizeBytes: number,
+  maxFileBytes = MAX_MATERIAL_FILE_BYTES,
+): string | null {
+  const extension = fileName.toLowerCase().match(/\.[^.\\/]+$/)?.[0];
+  const supportedMimeTypes = extension ? ALLOWED_FILE_TYPES[extension] : undefined;
+  if (!supportedMimeTypes || !supportedMimeTypes.includes(mimeType)) return 'Unsupported file type or mismatched extension.';
+  if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) return 'Empty files are not allowed.';
+  if (sizeBytes > Math.min(maxFileBytes, MAX_MATERIAL_FILE_BYTES)) return 'File exceeds the upload limit for your role.';
+  return null;
+}
+
+export function validateMaterialFileMagic(fileName: string, mimeType: string, prefix: Uint8Array): boolean {
+  const extension = fileName.toLowerCase().match(/\.[^.\\/]+$/)?.[0];
+  const bytes = Array.from(prefix);
+  const startsWith = (...signature: number[]) => signature.every((byte, index) => bytes[index] === byte);
+  const ascii = (value: string, offset = 0) => value.split('').every((character, index) => bytes[offset + index] === character.charCodeAt(0));
+
+  if (!extension || !ALLOWED_FILE_TYPES[extension]?.includes(mimeType)) return false;
+  if (extension === '.pdf') return ascii('%PDF-');
+  if (extension === '.jpg' || extension === '.jpeg') return startsWith(0xff, 0xd8, 0xff);
+  if (extension === '.png') return startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  if (extension === '.webp') return ascii('RIFF') && ascii('WEBP', 8);
+  if (extension === '.gif') return ascii('GIF87a') || ascii('GIF89a');
+  if (['.doc', '.xls', '.ppt'].includes(extension)) return startsWith(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+  if (['.docx', '.xlsx', '.pptx', '.odt', '.ods', '.odp'].includes(extension)) return startsWith(0x50, 0x4b, 0x03, 0x04);
+  if (extension === '.mp4' || extension === '.m4a') return ascii('ftyp', 4);
+  if (extension === '.webm') return startsWith(0x1a, 0x45, 0xdf, 0xa3);
+  if (extension === '.mp3') return ascii('ID3') || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+  if (extension === '.wav') return ascii('RIFF') && ascii('WAVE', 8);
+  if (['.txt', '.md', '.csv'].includes(extension)) {
+    if (bytes.includes(0)) return false;
+    try {
+      new TextDecoder('utf-8', { fatal: true }).decode(prefix, { stream: true });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
 
 const uploadIntentBaseSchema = z.object({
   title: z.string().trim().min(2).max(160),
@@ -55,6 +101,7 @@ const uploadIntentBaseSchema = z.object({
   visibility: z.enum(MATERIAL_VISIBILITIES),
   courseId: z.string().trim().min(1).max(64).optional().nullable(),
   programmeId: z.string().trim().min(1).max(64).optional().nullable(),
+  replaceMaterialId: z.string().trim().min(1).max(64).optional().nullable(),
   selectedStudentIds: z.array(z.string().trim().min(1).max(64)).max(100).default([]),
   year: z.number().int().min(1900).max(2100).optional().nullable(),
   week: z.number().int().min(1).max(60).optional().nullable(),
@@ -101,6 +148,14 @@ export const materialScanResultSchema = z.object({
   resultId: z.string().min(1).max(128),
   verdict: z.enum(['CLEAN', 'INFECTED', 'ERROR']),
 }).strict();
+
+export const pendingMaterialEditSchema = z.object({
+  title: z.string().trim().min(2).max(160).optional(),
+  description: z.string().trim().max(2000).nullable().optional(),
+  year: z.number().int().min(1900).max(2100).nullable().optional(),
+  week: z.number().int().min(1).max(60).nullable().optional(),
+  tags: z.array(z.string().trim().min(1).max(48)).max(10).optional(),
+}).strict().refine((value) => Object.keys(value).length > 0, 'At least one field is required.');
 
 export function sanitizeMaterialFileName(fileName: string): string {
   const basename = fileName.replace(/[\\/]/g, '_');

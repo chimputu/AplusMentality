@@ -46,6 +46,49 @@ export async function POST(request: NextRequest) {
     const permission = await authorizeMaterialUpload(auth.user, input);
     if (!permission.allowed) return NextResponse.json({ error: permission.reason }, { status: 403 });
 
+    let existingMaterial: {
+      id: string;
+      type: string;
+      visibility: string;
+      courseId: string | null;
+      programmeId: string | null;
+      version: number;
+    } | null = null;
+    if (input.replaceMaterialId) {
+      const current = await prisma.material.findFirst({
+        where: {
+          id: input.replaceMaterialId,
+          uploaderId: auth.user.clerkId,
+          institutionId: permission.institutionId,
+          status: 'PENDING_REVIEW' as const,
+          deletedAt: null,
+        },
+        select: {
+          id: true,
+          type: true,
+          visibility: true,
+          courseId: true,
+          programmeId: true,
+          files: { orderBy: { version: 'desc' }, take: 1, select: { version: true } },
+        },
+      });
+      if (!current
+        || current.type !== input.type
+        || current.visibility !== input.visibility
+        || current.courseId !== (input.courseId ?? null)
+        || current.programmeId !== permission.programmeId) {
+        return NextResponse.json({ error: 'Pending material cannot be replaced.' }, { status: 404 });
+      }
+      existingMaterial = {
+        id: current.id,
+        type: current.type,
+        visibility: current.visibility,
+        courseId: current.courseId,
+        programmeId: current.programmeId,
+        version: (current.files[0]?.version ?? 0) + 1,
+      };
+    }
+
     const roleQuota = getMaterialDailyQuota(auth.user.role);
     if (requestSize > roleQuota.maxFileBytes) {
       return NextResponse.json({ error: 'File exceeds the upload limit for your role.' }, { status: 413 });
@@ -54,6 +97,7 @@ export async function POST(request: NextRequest) {
     const headroomBytes = getMaterialStorageHeadroom();
     storageAccountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID ?? null;
     if (!storageAccountId) return NextResponse.json({ error: 'Private storage is unavailable.' }, { status: 503 });
+    objectKey = `learning-materials/quarantine/${permission.institutionId ?? 'global'}/${randomUUID()}`;
 
     const dailyQuota = await reserveDailyQuota(auth.user.clerkId, requestSize, {
       maxBytes: roleQuota.maxDailyBytes,
@@ -64,25 +108,24 @@ export async function POST(request: NextRequest) {
     }
     quotaReserved = true;
 
-    storageReserved = await reserveMaterialStorage(storageAccountId, requestSize, headroomBytes);
+    storageReserved = await reserveMaterialStorage(storageAccountId, requestSize, headroomBytes, objectKey);
     if (!storageReserved) {
       await releaseDailyQuota(auth.user.clerkId, requestSize);
       quotaReserved = false;
       return NextResponse.json({ error: 'Free storage headroom is exhausted.' }, { status: 507 });
     }
 
-    const newObjectKey = `learning-materials/quarantine/${permission.institutionId ?? 'global'}/${randomUUID()}`;
-    objectKey = newObjectKey;
+    const newObjectKey = objectKey;
     const newMultipartUploadId = await createPrivateMultipartUpload(newObjectKey, input.mimeType);
     multipartUploadId = newMultipartUploadId;
 
     const created = await prisma.$transaction(async (transaction) => {
-      const material = await transaction.material.create({
-        data: {
+      let materialId: string;
+      const materialData = {
           title: input.title,
           description: input.description ?? null,
           type: input.type,
-          status: 'PENDING_REVIEW',
+          status: 'PENDING_REVIEW' as const,
           visibility: input.visibility,
           uploaderId: auth.user.clerkId,
           institutionId: permission.institutionId,
@@ -91,20 +134,44 @@ export async function POST(request: NextRequest) {
           year: input.year ?? null,
           week: input.week ?? null,
           rightsToShare: true,
-          selectedStudents: input.visibility === 'SELECTED_STUDENTS' ? {
-            create: [...new Set(input.selectedStudentIds)].map((studentId) => ({
-              studentId,
-              institutionId: permission.institutionId,
-            })),
-          } : undefined,
-        },
-      });
+          rejectionReason: null,
+        };
+
+      if (existingMaterial) {
+        const claimed = await transaction.material.updateMany({
+          where: {
+            id: existingMaterial.id,
+            uploaderId: auth.user.clerkId,
+            institutionId: permission.institutionId,
+            status: 'PENDING_REVIEW',
+            deletedAt: null,
+          },
+          data: materialData,
+        });
+        if (claimed.count !== 1) throw new Error('Pending material changed before replacement.');
+        materialId = existingMaterial.id;
+        await transaction.materialTag.deleteMany({ where: { materialId } });
+        await transaction.materialSelectedStudent.deleteMany({ where: { materialId } });
+      } else {
+        const material = await transaction.material.create({ data: materialData });
+        materialId = material.id;
+      }
+
+      if (input.visibility === 'SELECTED_STUDENTS') {
+        await transaction.materialSelectedStudent.createMany({
+          data: [...new Set(input.selectedStudentIds)].map((studentId) => ({
+            materialId,
+            studentId,
+            institutionId: permission.institutionId,
+          })),
+        });
+      }
 
       const file = await transaction.materialFile.create({
         data: {
-          materialId: material.id,
+          materialId,
           institutionId: permission.institutionId,
-          version: 1,
+          version: existingMaterial?.version ?? 1,
           objectKey: newObjectKey,
           multipartUploadId: newMultipartUploadId,
           originalName: sanitizeMaterialFileName(input.fileName),
@@ -129,7 +196,7 @@ export async function POST(request: NextRequest) {
           });
         }
         await transaction.materialTag.create({
-          data: { materialId: material.id, tagId: tag.id, institutionId: permission.institutionId },
+          data: { materialId, tagId: tag.id, institutionId: permission.institutionId },
         });
       }
 
@@ -138,10 +205,10 @@ export async function POST(request: NextRequest) {
         tenantId: permission.institutionId,
         action: 'material.upload.created',
         entityType: 'material',
-        entityId: material.id,
+        entityId: materialId,
       });
 
-      return { materialId: material.id, uploadId: file.id };
+      return { materialId, uploadId: file.id, version: existingMaterial?.version ?? 1 };
     });
 
     return NextResponse.json({ ...created, partSizeBytes: 8 * 1024 * 1024, status: 'PENDING_REVIEW' }, { status: 201 });
@@ -160,9 +227,9 @@ export async function POST(request: NextRequest) {
         // Fail closed; a reserved quota is safer than an untracked upload.
       }
     }
-    if (storageReserved && storageAccountId) {
+    if (storageReserved && storageAccountId && objectKey) {
       try {
-        await releaseMaterialStorage(storageAccountId, requestSize);
+        await releaseMaterialStorage(storageAccountId, objectKey);
       } catch {
         // Fail closed; a reserved storage budget is safer than an untracked object.
       }

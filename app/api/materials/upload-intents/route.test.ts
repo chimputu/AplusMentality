@@ -5,12 +5,17 @@ const mocks = vi.hoisted(() => ({
   getAuthUser: vi.fn(),
   transaction: {
     materialCreate: vi.fn(),
+    materialUpdateMany: vi.fn(),
     materialFileCreate: vi.fn(),
+    selectedStudentDeleteMany: vi.fn(),
+    selectedStudentCreateMany: vi.fn(),
+    materialTagDeleteMany: vi.fn(),
     tagFindFirst: vi.fn(),
     tagCreate: vi.fn(),
     materialTagCreate: vi.fn(),
     auditCreateMany: vi.fn(),
   },
+  materialFindFirst: vi.fn(),
   prismaTransaction: vi.fn(),
   intentLimiter: vi.fn(),
   reserveDailyQuota: vi.fn(),
@@ -24,7 +29,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth', () => ({ getAuthUser: mocks.getAuthUser }));
-vi.mock('@/lib/prisma', () => ({ prisma: { $transaction: mocks.prismaTransaction } }));
+vi.mock('@/lib/prisma', () => ({
+  prisma: {
+    material: { findFirst: mocks.materialFindFirst },
+    $transaction: mocks.prismaTransaction,
+  },
+}));
 vi.mock('@/lib/rate-limit', () => ({
   createRateLimit: () => mocks.intentLimiter,
   reserveDailyQuota: mocks.reserveDailyQuota,
@@ -73,18 +83,30 @@ describe('POST /api/materials/upload-intents', () => {
     mocks.abortPrivateMultipartUpload.mockReset().mockResolvedValue(undefined);
     mocks.storageHeadroom.mockReset().mockReturnValue(10 * 1024 * 1024);
     mocks.transaction.materialCreate.mockReset().mockResolvedValue({ id: 'material-id' });
+    mocks.transaction.materialUpdateMany.mockReset().mockResolvedValue({ count: 1 });
     mocks.transaction.materialFileCreate.mockReset().mockResolvedValue({ id: 'file-id' });
-    mocks.transaction.tagFindFirst.mockReset();
-    mocks.transaction.tagCreate.mockReset();
+    mocks.transaction.selectedStudentDeleteMany.mockReset().mockResolvedValue({ count: 0 });
+    mocks.transaction.selectedStudentCreateMany.mockReset().mockResolvedValue({ count: 0 });
+    mocks.transaction.materialTagDeleteMany.mockReset().mockResolvedValue({ count: 0 });
+    mocks.transaction.tagFindFirst.mockReset().mockResolvedValue(null);
+    mocks.transaction.tagCreate.mockReset().mockResolvedValue({ id: 'tag-id' });
     mocks.transaction.materialTagCreate.mockReset();
     mocks.transaction.auditCreateMany.mockReset().mockResolvedValue({ count: 1 });
     mocks.prismaTransaction.mockReset().mockImplementation((callback) => callback({
-      material: { create: mocks.transaction.materialCreate },
+      material: {
+        create: mocks.transaction.materialCreate,
+        updateMany: mocks.transaction.materialUpdateMany,
+      },
       materialFile: { create: mocks.transaction.materialFileCreate },
+      materialSelectedStudent: {
+        deleteMany: mocks.transaction.selectedStudentDeleteMany,
+        createMany: mocks.transaction.selectedStudentCreateMany,
+      },
+      materialTag: { deleteMany: mocks.transaction.materialTagDeleteMany, create: mocks.transaction.materialTagCreate },
       tag: { findFirst: mocks.transaction.tagFindFirst, create: mocks.transaction.tagCreate },
-      materialTag: { create: mocks.transaction.materialTagCreate },
       securityAuditEvent: { createMany: mocks.transaction.auditCreateMany },
     }));
+    mocks.materialFindFirst.mockReset().mockResolvedValue(null);
   });
 
   it('does not reserve quotas or create storage uploads when free-tier headroom is unknown', async () => {
@@ -118,5 +140,37 @@ describe('POST /api/materials/upload-intents', () => {
       data: expect.objectContaining({ uploadState: 'INITIATED', fileState: 'QUARANTINED' }),
     }));
     expect(mocks.transaction.auditCreateMany).toHaveBeenCalledOnce();
+  });
+
+  it('creates the next file version only for the owner’s matching pending material', async () => {
+    mocks.materialFindFirst.mockResolvedValue({
+      id: 'material-id',
+      type: 'NOTES',
+      visibility: 'COURSE',
+      courseId: 'course-a',
+      programmeId: 'programme-a',
+      files: [{ version: 2 }],
+    });
+
+    const response = await POST(new NextRequest('http://localhost/api/materials/upload-intents', {
+      method: 'POST',
+      body: JSON.stringify({ ...body, replaceMaterialId: 'material-id' }),
+    }));
+    const responseBody = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(responseBody).toMatchObject({ materialId: 'material-id', version: 3 });
+    expect(mocks.transaction.materialCreate).not.toHaveBeenCalled();
+    expect(mocks.transaction.materialUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        id: 'material-id',
+        uploaderId: 'clerk-student-id',
+        institutionId: 'institution-a',
+        status: 'PENDING_REVIEW',
+      }),
+    }));
+    expect(mocks.transaction.materialFileCreate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ materialId: 'material-id', version: 3 }),
+    }));
   });
 });

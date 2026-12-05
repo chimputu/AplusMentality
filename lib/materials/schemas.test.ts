@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeMaterialFileName, uploadIntentSchema } from './schemas';
+import { sanitizeMaterialFileName, uploadIntentSchema, validateMaterialFileMagic } from './schemas';
 
 const validUpload = {
   title: 'Lecture notes',
@@ -29,5 +29,12 @@ describe('material upload metadata', () => {
     expect(fileName).not.toContain('/');
     expect(fileName).not.toContain('\\');
     expect(fileName).not.toContain('\u0000');
+  });
+
+  it('checks supported file signatures against the declared type', () => {
+    expect(validateMaterialFileMagic('notes.pdf', 'application/pdf', new TextEncoder().encode('%PDF-1.7'))).toBe(true);
+    expect(validateMaterialFileMagic('notes.pdf', 'application/pdf', new TextEncoder().encode('not a pdf'))).toBe(false);
+    expect(validateMaterialFileMagic('slides.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', new Uint8Array([0x50, 0x4b, 0x03, 0x04]))).toBe(true);
+    expect(validateMaterialFileMagic('movie.mp4', 'video/mp4', new Uint8Array([0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70]))).toBe(true);
   });
 });

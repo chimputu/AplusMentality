@@ -34,6 +34,7 @@ export type SecurityAuditAction =
   | 'material.upload.completed'
   | 'material.upload.aborted'
   | 'material.scan.completed'
+  | 'material.deleted'
   | 'account.anonymized';
 
 export type SecurityAuditEntityType =

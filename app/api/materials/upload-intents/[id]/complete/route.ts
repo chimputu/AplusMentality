@@ -3,11 +3,12 @@ import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { releaseDailyQuota, releaseMaterialStorage } from '@/lib/rate-limit';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
-import { completeUploadSchema } from '@/lib/materials/schemas';
+import { completeUploadSchema, validateMaterialFileMagic } from '@/lib/materials/schemas';
 import {
   completePrivateMultipartUpload,
   deletePrivateObject,
   expectedUploadPartCount,
+  getPrivateObjectPrefix,
   getPrivateObjectSize,
 } from '@/lib/materials/storage';
 
@@ -33,6 +34,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         objectKey: true,
         multipartUploadId: true,
         sizeBytes: true,
+        originalName: true,
+        mimeType: true,
         uploadState: true,
         fileState: true,
         createdById: true,
@@ -71,8 +74,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       storedSize = await getPrivateObjectSize(file.objectKey);
     }
 
-    if (storedSize !== sizeBytes) {
+    const signatureMatches = storedSize === sizeBytes
+      && validateMaterialFileMagic(file.originalName, file.mimeType, await getPrivateObjectPrefix(file.objectKey));
+
+    if (!signatureMatches) {
       await deletePrivateObject(file.objectKey);
+      const rejectionReason = storedSize !== sizeBytes
+        ? 'Uploaded file size could not be verified.'
+        : 'File content did not match its declared type.';
       await prisma.$transaction(async (transaction) => {
         await transaction.materialFile.update({
           where: { id: file.id },
@@ -80,7 +89,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         });
         await transaction.material.update({
           where: { id: file.material.id },
-          data: { status: 'REJECTED', rejectionReason: 'Uploaded file size could not be verified.' },
+          data: { status: 'REJECTED', rejectionReason },
         });
         await writeSecurityAuditEvent(transaction, {
           actorId: auth.user.clerkId,
@@ -93,10 +102,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       await Promise.all([
         releaseDailyQuota(auth.user.clerkId, sizeBytes, file.createdAt),
         process.env.CLOUDFLARE_R2_ACCOUNT_ID
-          ? releaseMaterialStorage(process.env.CLOUDFLARE_R2_ACCOUNT_ID, sizeBytes)
+          ? releaseMaterialStorage(process.env.CLOUDFLARE_R2_ACCOUNT_ID, file.objectKey)
           : Promise.resolve(),
       ]);
-      return NextResponse.json({ error: 'Uploaded file size did not match the declared size.' }, { status: 400 });
+      return NextResponse.json({ error: 'Uploaded file failed integrity validation.' }, { status: 400 });
     }
 
     await prisma.$transaction(async (transaction) => {
