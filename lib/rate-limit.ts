@@ -120,3 +120,191 @@ export function createRateLimit({
 // Pre-configured rate limiters
 export const changeRequestLimiter = createRateLimit({ maxRequests: 5, windowMs: 60000, prefix: 'cr' });
 export const userUpdateLimiter = createRateLimit({ maxRequests: 20, windowMs: 60000, prefix: 'uu' });
+
+export interface DailyQuotaResult {
+  allowed: boolean;
+  usedBytes: number;
+  usedFiles: number;
+  resetIn: number;
+}
+
+export function canReserveDailyQuota(
+  usedBytes: number,
+  usedFiles: number,
+  addBytes: number,
+  limits: { maxBytes: number; maxFiles: number },
+): boolean {
+  return Number.isSafeInteger(addBytes)
+    && addBytes > 0
+    && usedBytes + addBytes <= limits.maxBytes
+    && usedFiles + 1 <= limits.maxFiles;
+}
+
+interface DailyQuotaRedis {
+  eval: <T>(script: string, keys: string[], args: (string | number)[]) => Promise<T>;
+}
+
+let dailyQuotaRedis: DailyQuotaRedis | null = null;
+try {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (url && token) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Redis } = require('@upstash/redis');
+    dailyQuotaRedis = new Redis({ url, token }) as DailyQuotaRedis;
+  }
+} catch {
+  dailyQuotaRedis = null;
+}
+
+const dailyQuotaScript = `
+local usedBytes = tonumber(redis.call('GET', KEYS[1]) or '0')
+local usedFiles = tonumber(redis.call('GET', KEYS[2]) or '0')
+local addBytes = tonumber(ARGV[1])
+local maxBytes = tonumber(ARGV[2])
+local maxFiles = tonumber(ARGV[3])
+local ttl = tonumber(ARGV[4])
+if usedBytes + addBytes > maxBytes or usedFiles + 1 > maxFiles then
+  return {0, usedBytes, usedFiles, ttl}
+end
+redis.call('INCRBY', KEYS[1], addBytes)
+redis.call('INCR', KEYS[2])
+if usedBytes == 0 then redis.call('EXPIRE', KEYS[1], ttl) end
+if usedFiles == 0 then redis.call('EXPIRE', KEYS[2], ttl) end
+return {1, usedBytes + addBytes, usedFiles + 1, ttl}
+`;
+
+const releaseDailyQuotaScript = `
+local usedBytes = tonumber(redis.call('GET', KEYS[1]) or '0')
+local usedFiles = tonumber(redis.call('GET', KEYS[2]) or '0')
+local nextBytes = math.max(0, usedBytes - tonumber(ARGV[1]))
+local nextFiles = math.max(0, usedFiles - 1)
+if redis.call('EXISTS', KEYS[1]) == 1 then redis.call('SET', KEYS[1], nextBytes, 'KEEPTTL') end
+if redis.call('EXISTS', KEYS[2]) == 1 then redis.call('SET', KEYS[2], nextFiles, 'KEEPTTL') end
+return {nextBytes, nextFiles}
+`;
+
+const storageReservationScript = `
+local usedBytes = tonumber(redis.call('GET', KEYS[1]) or '0')
+local addBytes = tonumber(ARGV[1])
+local maxBytes = tonumber(ARGV[2])
+if usedBytes + addBytes > maxBytes then return {0, usedBytes} end
+redis.call('INCRBY', KEYS[1], addBytes)
+return {1, usedBytes + addBytes}
+`;
+
+const releaseStorageReservationScript = `
+local usedBytes = tonumber(redis.call('GET', KEYS[1]) or '0')
+local nextBytes = math.max(0, usedBytes - tonumber(ARGV[1]))
+redis.call('SET', KEYS[1], nextBytes, 'KEEPTTL')
+return nextBytes
+`;
+
+const localDailyQuota = new Map<string, { bytes: number; files: number }>();
+const localMaterialStorage = new Map<string, number>();
+
+function secondsUntilUtcMidnight(now: Date): number {
+  const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return Math.max(1, Math.ceil((nextMidnight - now.getTime()) / 1000));
+}
+
+export async function reserveDailyQuota(
+  identifier: string,
+  addBytes: number,
+  limits: { maxBytes: number; maxFiles: number },
+  now = new Date(),
+): Promise<DailyQuotaResult> {
+  const resetIn = secondsUntilUtcMidnight(now);
+  if (!canReserveDailyQuota(0, 0, addBytes, limits)) {
+    return { allowed: false, usedBytes: 0, usedFiles: 0, resetIn };
+  }
+
+  const date = now.toISOString().slice(0, 10);
+  if (dailyQuotaRedis) {
+    const result = await dailyQuotaRedis.eval<number[]>(dailyQuotaScript, [
+      `material-quota:${identifier}:${date}:bytes`,
+      `material-quota:${identifier}:${date}:files`,
+    ], [addBytes, limits.maxBytes, limits.maxFiles, resetIn]);
+    return { allowed: result[0] === 1, usedBytes: result[1], usedFiles: result[2], resetIn: result[3] };
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Redis-backed daily upload quotas are required in production');
+  }
+
+  const key = `${identifier}:${date}`;
+  const usage = localDailyQuota.get(key) ?? { bytes: 0, files: 0 };
+  if (!canReserveDailyQuota(usage.bytes, usage.files, addBytes, limits)) {
+    return { allowed: false, usedBytes: usage.bytes, usedFiles: usage.files, resetIn };
+  }
+
+  usage.bytes += addBytes;
+  usage.files += 1;
+  localDailyQuota.set(key, usage);
+  return { allowed: true, usedBytes: usage.bytes, usedFiles: usage.files, resetIn };
+}
+
+export async function releaseDailyQuota(identifier: string, releasedBytes: number, now = new Date()): Promise<void> {
+  if (!Number.isSafeInteger(releasedBytes) || releasedBytes < 1) return;
+  const date = now.toISOString().slice(0, 10);
+  if (dailyQuotaRedis) {
+    await dailyQuotaRedis.eval(releaseDailyQuotaScript, [
+      `material-quota:${identifier}:${date}:bytes`,
+      `material-quota:${identifier}:${date}:files`,
+    ], [releasedBytes]);
+    return;
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Redis-backed daily upload quotas are required in production');
+  }
+
+  const key = `${identifier}:${date}`;
+  const usage = localDailyQuota.get(key);
+  if (!usage) return;
+  usage.bytes = Math.max(0, usage.bytes - releasedBytes);
+  usage.files = Math.max(0, usage.files - 1);
+}
+
+export async function reserveMaterialStorage(
+  accountId: string,
+  addBytes: number,
+  headroomBytes: number,
+): Promise<boolean> {
+  if (!Number.isSafeInteger(addBytes) || addBytes < 1 || !Number.isSafeInteger(headroomBytes) || headroomBytes < addBytes) {
+    return false;
+  }
+
+  const reservationId = process.env.MATERIALS_R2_HEADROOM_VERSION ?? 'initial';
+  const key = `material-storage:${accountId}:${reservationId}:reserved-bytes`;
+  if (dailyQuotaRedis) {
+    const result = await dailyQuotaRedis.eval<number[]>(storageReservationScript, [key], [addBytes, headroomBytes]);
+    return result[0] === 1;
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Redis-backed material storage reservations are required in production');
+  }
+
+  const usedBytes = localMaterialStorage.get(key) ?? 0;
+  if (usedBytes + addBytes > headroomBytes) return false;
+  localMaterialStorage.set(key, usedBytes + addBytes);
+  return true;
+}
+
+export async function releaseMaterialStorage(accountId: string, releasedBytes: number): Promise<void> {
+  if (!Number.isSafeInteger(releasedBytes) || releasedBytes < 1) return;
+  const reservationId = process.env.MATERIALS_R2_HEADROOM_VERSION ?? 'initial';
+  const key = `material-storage:${accountId}:${reservationId}:reserved-bytes`;
+  if (dailyQuotaRedis) {
+    await dailyQuotaRedis.eval(releaseStorageReservationScript, [key], [releasedBytes]);
+    return;
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Redis-backed material storage reservations are required in production');
+  }
+
+  const usedBytes = localMaterialStorage.get(key) ?? 0;
+  localMaterialStorage.set(key, Math.max(0, usedBytes - releasedBytes));
+}
