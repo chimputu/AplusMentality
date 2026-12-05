@@ -1,0 +1,120 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAuthUser } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { releaseDailyQuota, releaseMaterialStorage } from '@/lib/rate-limit';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { completeUploadSchema } from '@/lib/materials/schemas';
+import {
+  completePrivateMultipartUpload,
+  deletePrivateObject,
+  expectedUploadPartCount,
+  getPrivateObjectSize,
+} from '@/lib/materials/storage';
+
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await getAuthUser(['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
+  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
+  }
+  const parsed = completeUploadSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: 'Invalid multipart completion data.' }, { status: 400 });
+
+  try {
+    const { id } = await params;
+    const file = await prisma.materialFile.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        objectKey: true,
+        multipartUploadId: true,
+        sizeBytes: true,
+        uploadState: true,
+        fileState: true,
+        createdById: true,
+        createdAt: true,
+        expiresAt: true,
+        institutionId: true,
+        material: { select: { id: true, uploaderId: true } },
+      },
+    });
+
+    if (!file || file.createdById !== auth.user.clerkId || file.material.uploaderId !== auth.user.clerkId) {
+      return NextResponse.json({ error: 'Upload not found.' }, { status: 404 });
+    }
+    if (file.uploadState === 'COMPLETED' && file.fileState === 'QUARANTINED') {
+      return NextResponse.json({ status: 'QUARANTINED', scannerConfigured: false }, { status: 202 });
+    }
+    if (file.uploadState !== 'INITIATED' || !file.multipartUploadId) {
+      return NextResponse.json({ error: 'Upload cannot be completed.' }, { status: 409 });
+    }
+    if (file.expiresAt && file.expiresAt <= new Date()) {
+      return NextResponse.json({ error: 'Upload intent has expired.' }, { status: 410 });
+    }
+
+    const sizeBytes = Number(file.sizeBytes);
+    const parts = parsed.data.parts.toSorted((a, b) => a.partNumber - b.partNumber);
+    if (parts.length !== expectedUploadPartCount(sizeBytes) || parts.some((part, index) => part.partNumber !== index + 1)) {
+      return NextResponse.json({ error: 'All upload parts are required in order.' }, { status: 400 });
+    }
+
+    let storedSize = await getPrivateObjectSize(file.objectKey);
+    if (storedSize === null) {
+      await completePrivateMultipartUpload(file.objectKey, file.multipartUploadId, parts.map((part) => ({
+        PartNumber: part.partNumber,
+        ETag: part.etag,
+      })));
+      storedSize = await getPrivateObjectSize(file.objectKey);
+    }
+
+    if (storedSize !== sizeBytes) {
+      await deletePrivateObject(file.objectKey);
+      await prisma.$transaction(async (transaction) => {
+        await transaction.materialFile.update({
+          where: { id: file.id },
+          data: { uploadState: 'ABORTED', fileState: 'ERROR', multipartUploadId: null },
+        });
+        await transaction.material.update({
+          where: { id: file.material.id },
+          data: { status: 'REJECTED', rejectionReason: 'Uploaded file size could not be verified.' },
+        });
+        await writeSecurityAuditEvent(transaction, {
+          actorId: auth.user.clerkId,
+          tenantId: file.institutionId,
+          action: 'material.upload.aborted',
+          entityType: 'material_file',
+          entityId: file.id,
+        });
+      });
+      await Promise.all([
+        releaseDailyQuota(auth.user.clerkId, sizeBytes, file.createdAt),
+        process.env.CLOUDFLARE_R2_ACCOUNT_ID
+          ? releaseMaterialStorage(process.env.CLOUDFLARE_R2_ACCOUNT_ID, sizeBytes)
+          : Promise.resolve(),
+      ]);
+      return NextResponse.json({ error: 'Uploaded file size did not match the declared size.' }, { status: 400 });
+    }
+
+    await prisma.$transaction(async (transaction) => {
+      await transaction.materialFile.update({
+        where: { id: file.id },
+        data: { uploadState: 'COMPLETED', fileState: 'QUARANTINED', multipartUploadId: null, expiresAt: null },
+      });
+      await writeSecurityAuditEvent(transaction, {
+        actorId: auth.user.clerkId,
+        tenantId: file.institutionId,
+        action: 'material.upload.completed',
+        entityType: 'material_file',
+        entityId: file.id,
+      });
+    });
+
+    return NextResponse.json({ status: 'QUARANTINED', scannerConfigured: false }, { status: 202 });
+  } catch {
+    return NextResponse.json({ error: 'Upload could not be verified. The file remains unavailable.' }, { status: 503 });
+  }
+}

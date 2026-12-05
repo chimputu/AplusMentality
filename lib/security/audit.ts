@@ -30,6 +30,10 @@ export type SecurityAuditAction =
   | 'tutor.application.approved'
   | 'tutor.application.rejected'
   | 'tutor.application.info_requested'
+  | 'material.upload.created'
+  | 'material.upload.completed'
+  | 'material.upload.aborted'
+  | 'material.scan.completed'
   | 'account.anonymized';
 
 export type SecurityAuditEntityType =
@@ -40,7 +44,9 @@ export type SecurityAuditEntityType =
   | 'tutor_application'
   | 'institution_change'
   | 'organization_membership'
-  | 'invitation';
+  | 'invitation'
+  | 'material'
+  | 'material_file';
 
 interface AuditTransaction {
   securityAuditEvent: {
