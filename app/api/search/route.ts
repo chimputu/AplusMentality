@@ -1,6 +1,10 @@
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
+import { listVisibleMaterials } from '@/lib/materials/catalog';
+import { materialListQuerySchema } from '@/lib/materials/schemas';
+
+const noStoreHeaders = { 'Cache-Control': 'private, no-store, max-age=0' };
 
 // GET: Search across courses, past papers, lecture slides, videos, and announcements
 export async function GET(req: Request) {
@@ -9,13 +13,13 @@ export async function GET(req: Request) {
     const q = searchParams.get('q')?.trim() || '';
 
     if (!q || q.length < 2 || q.length > 200) {
-      return NextResponse.json({ results: [] });
+      return NextResponse.json({ results: [] }, { headers: noStoreHeaders });
     }
 
     // SECURITY: Require authentication for search to enforce tenant isolation
     const auth = await getAuthUser();
     if (!auth) {
-      return NextResponse.json({ results: [] });
+      return NextResponse.json({ results: [] }, { headers: noStoreHeaders });
     }
 
     const role = auth.role;
@@ -40,7 +44,8 @@ export async function GET(req: Request) {
       ? {}
       : { OR: [{ institutionId: null }, ...(institutionId ? [{ institutionId }] : [])] };
 
-    const [courses, pastPapers, slides, videos, announcements] = await Promise.all([
+    const materialFilters = materialListQuerySchema.parse({ q: q.slice(0, 120), page: 1, limit: 10 });
+    const [courses, pastPapers, slides, videos, announcements, materials] = await Promise.all([
       // Courses
       prisma.course.findMany({
         where: {
@@ -105,6 +110,7 @@ export async function GET(req: Request) {
         select: { id: true, title: true, content: true, createdAt: true },
         take: 10,
       }),
+      listVisibleMaterials(auth.user, materialFilters),
     ]);
 
     const results = [
@@ -113,14 +119,15 @@ export async function GET(req: Request) {
       ...slides.map((s) => ({ type: 'lectureSlide', ...s })),
       ...videos.map((v) => ({ type: 'video', ...v })),
       ...announcements.map((a) => ({ type: 'announcement', ...a })),
+      ...materials.items.map((material) => ({ ...material, type: 'material' })),
     ];
 
-    return NextResponse.json({ results });
+    return NextResponse.json({ results }, { headers: noStoreHeaders });
   } catch (error: unknown) {
     console.error('GET /api/search error:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Search failed' },
-      { status: 500 }
+      { status: 500, headers: noStoreHeaders }
     );
   }
 }

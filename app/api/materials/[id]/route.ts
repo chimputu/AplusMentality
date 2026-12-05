@@ -3,14 +3,70 @@ import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { releaseMaterialStorage } from '@/lib/rate-limit';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
-import { pendingMaterialEditSchema } from '@/lib/materials/schemas';
+import { getAllowlistedEmbedUrl, pendingMaterialEditSchema } from '@/lib/materials/schemas';
 import { abortPrivateMultipartUpload, deletePrivateObject } from '@/lib/materials/storage';
+import { buildMaterialVisibilityWhere } from '@/lib/materials/visibility';
 
 type RouteContext = { params: Promise<{ id: string }> };
+const noStoreHeaders = { 'Cache-Control': 'private, no-store, max-age=0' };
 
 function belongsToTenant(role: string, institutionId: string | null, materialInstitutionId: string | null): boolean {
   if (role === 'SUPER_ADMIN') return true;
   return Boolean(institutionId && materialInstitutionId === institutionId);
+}
+
+export async function GET(_request: Request, { params }: RouteContext) {
+  try {
+    const auth = await getAuthUser();
+    const { id } = await params;
+    const material = await prisma.material.findFirst({
+      where: { AND: [buildMaterialVisibilityWhere(auth?.user ?? null), { id }] },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        type: true,
+        status: true,
+        visibility: true,
+        year: true,
+        week: true,
+        externalUrl: true,
+        createdAt: true,
+        course: { select: { id: true, code: true, title: true } },
+        tags: { select: { tag: { select: { id: true, name: true } } } },
+        files: {
+          where: { fileState: 'CLEAN', uploadState: 'COMPLETED' },
+          orderBy: { version: 'desc' },
+          take: 1,
+          select: { id: true, originalName: true, mimeType: true, sizeBytes: true, version: true },
+        },
+        bookmarks: { where: { userId: auth?.user.clerkId ?? '' }, select: { id: true }, take: 1 },
+        progress: { where: { userId: auth?.user.clerkId ?? '' }, select: { pageNumber: true, positionSeconds: true }, take: 1 },
+      },
+    });
+    if (!material) return NextResponse.json({ error: 'Material not found.' }, { status: 404, headers: noStoreHeaders });
+
+    const file = material.files[0];
+    return NextResponse.json({
+      id: material.id,
+      title: material.title,
+      description: material.description,
+      type: material.type,
+      status: material.status,
+      visibility: material.visibility,
+      year: material.year,
+      week: material.week,
+      externalUrl: material.externalUrl ? getAllowlistedEmbedUrl(material.externalUrl) : null,
+      createdAt: material.createdAt.toISOString(),
+      course: material.course,
+      tags: material.tags.map(({ tag }) => tag),
+      file: file ? { ...file, sizeBytes: Number(file.sizeBytes) } : null,
+      isBookmarked: material.bookmarks.length > 0,
+      progress: material.progress[0] ?? null,
+    }, { headers: noStoreHeaders });
+  } catch {
+    return NextResponse.json({ error: 'Material could not be loaded.' }, { status: 503, headers: noStoreHeaders });
+  }
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteContext) {

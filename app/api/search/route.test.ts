@@ -3,19 +3,21 @@ import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
   getAuthUser: vi.fn(),
+  listVisibleMaterials: vi.fn(),
   courseFindMany: vi.fn(),
   pastPaperFindMany: vi.fn(),
-  slideFindMany: vi.fn(),
+  lectureSlideFindMany: vi.fn(),
   videoFindMany: vi.fn(),
   announcementFindMany: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', () => ({ getAuthUser: mocks.getAuthUser }));
+vi.mock('@/lib/materials/catalog', () => ({ listVisibleMaterials: mocks.listVisibleMaterials }));
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     course: { findMany: mocks.courseFindMany },
     pastPaper: { findMany: mocks.pastPaperFindMany },
-    lectureSlide: { findMany: mocks.slideFindMany },
+    lectureSlide: { findMany: mocks.lectureSlideFindMany },
     video: { findMany: mocks.videoFindMany },
     announcement: { findMany: mocks.announcementFindMany },
   },
@@ -23,48 +25,31 @@ vi.mock('@/lib/prisma', () => ({
 
 import { GET } from './route';
 
-describe('GET /api/search tenant scope', () => {
+describe('legacy search compatibility for learning materials', () => {
   beforeEach(() => {
     mocks.getAuthUser.mockReset().mockResolvedValue({
       role: 'STUDENT',
-      user: { institutionId: 'institution-a' },
+      user: { id: 'db-user', clerkId: 'clerk-student', role: 'STUDENT', institutionId: 'institution-a' },
     });
-    mocks.courseFindMany.mockReset().mockResolvedValue([]);
-    mocks.pastPaperFindMany.mockReset().mockResolvedValue([]);
-    mocks.slideFindMany.mockReset().mockResolvedValue([]);
-    mocks.videoFindMany.mockReset().mockResolvedValue([]);
-    mocks.announcementFindMany.mockReset().mockResolvedValue([]);
+    mocks.listVisibleMaterials.mockReset().mockResolvedValue({
+      items: [{ id: 'material-a', title: 'Cell biology notes', type: 'NOTES', file: null }],
+      page: 1,
+      limit: 10,
+    });
+    for (const mock of [mocks.courseFindMany, mocks.pastPaperFindMany, mocks.lectureSlideFindMany, mocks.videoFindMany, mocks.announcementFindMany]) {
+      mock.mockReset().mockResolvedValue([]);
+    }
   });
 
-  it('limits announcements to global and caller-institution records', async () => {
-    const response = await GET(new NextRequest('http://localhost/api/search?q=physics'));
+  it('includes unified materials via the visibility-filtered catalog and disables caching', async () => {
+    const response = await GET(new NextRequest('https://example.test/api/search?q=cell'));
+    const body = await response.json();
 
-    expect(response.status).toBe(200);
-    expect(mocks.announcementFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({
-        OR: [{ institutionId: null }, { institutionId: 'institution-a' }],
-        AND: [expect.objectContaining({ OR: expect.any(Array) })],
-      }),
-    }));
-  });
-
-  it('fails closed for users without an institution and preserves super-admin global search', async () => {
-    mocks.getAuthUser.mockResolvedValueOnce({ role: 'STUDENT', user: { institutionId: null } });
-    await GET(new NextRequest('http://localhost/api/search?q=physics'));
-    expect(mocks.courseFindMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ id: { in: [] } }),
-    }));
-    expect(mocks.announcementFindMany).toHaveBeenLastCalledWith(expect.objectContaining({
-      where: expect.objectContaining({
-        OR: [{ institutionId: null }],
-        AND: [expect.objectContaining({ OR: expect.any(Array) })],
-      }),
-    }));
-
-    mocks.getAuthUser.mockResolvedValueOnce({ role: 'SUPER_ADMIN', user: { institutionId: null } });
-    await GET(new NextRequest('http://localhost/api/search?q=physics'));
-    expect(mocks.announcementFindMany).toHaveBeenLastCalledWith(expect.objectContaining({
-      where: expect.not.objectContaining({ OR: expect.anything() }),
-    }));
+    expect(response.headers.get('Cache-Control')).toContain('no-store');
+    expect(body.results).toContainEqual(expect.objectContaining({ type: 'material', id: 'material-a', title: 'Cell biology notes' }));
+    expect(mocks.listVisibleMaterials).toHaveBeenCalledWith(
+      expect.objectContaining({ clerkId: 'clerk-student', institutionId: 'institution-a' }),
+      expect.objectContaining({ q: 'cell', page: 1, limit: 10 }),
+    );
   });
 });

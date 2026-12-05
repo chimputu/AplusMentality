@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
-import { requireAuth } from '@/lib/auth';
+import { getAuthUser } from '@/lib/auth';
 import { getActiveGlobalAnnouncement } from '@/lib/actions/banner';
 import DashboardLayout from '@/components/DashboardLayout';
 import { AIAssistantWrapper } from '@/components/ai/ai-assistant-wrapper';
 
 export default async function MaterialsLayout({ children }: { children: ReactNode }) {
-  const { role, user } = await requireAuth(['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
+  const auth = await getAuthUser(['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
+  if (!auth) return <div className="min-h-screen bg-gray-50 dark:bg-gray-950">{children}</div>;
+
+  const { role, user } = auth;
   if (role === 'STUDENT' && !user.onboarded && !(user.institutionId && user.programmeId && user.year)) {
     redirect('/onboarding');
   }

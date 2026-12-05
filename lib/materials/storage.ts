@@ -75,6 +75,25 @@ export async function createPrivatePartUrl(
   }), { expiresIn: SIGNED_PART_TTL_SECONDS });
 }
 
+export async function createPrivateDownloadUrl(
+  objectKey: string,
+  mimeType: string,
+  fileName: string,
+  disposition: 'inline' | 'attachment',
+): Promise<string> {
+  const config = getR2Config();
+  const client = getR2Client(config);
+  const asciiName = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\;]/g, '_').slice(0, 150) || 'learning-material';
+  const encodedName = encodeURIComponent(fileName).replace(/[!'()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+  return getSignedUrl(client, new GetObjectCommand({
+    Bucket: config.bucket,
+    Key: objectKey,
+    ResponseContentType: mimeType,
+    ResponseContentDisposition: `${disposition}; filename="${asciiName}"; filename*=UTF-8''${encodedName}`,
+    ResponseCacheControl: 'private, no-store, max-age=0',
+  }), { expiresIn: 5 * 60 });
+}
+
 export async function completePrivateMultipartUpload(objectKey: string, uploadId: string, parts: CompletedPart[]) {
   const config = getR2Config();
   const client = getR2Client(config);

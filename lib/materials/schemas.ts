@@ -50,6 +50,76 @@ export const MAX_MATERIAL_FILE_BYTES = 500 * 1024 * 1024;
 export const MATERIAL_UPLOAD_PART_SIZE = 8 * 1024 * 1024;
 export const MATERIAL_FILE_ACCEPT = Object.keys(ALLOWED_FILE_TYPES).join(',');
 
+export const materialListQuerySchema = z.object({
+  q: z.string().trim().max(120).default(''),
+  type: z.enum(MATERIAL_TYPES).optional(),
+  courseId: z.string().trim().min(1).max(64).optional(),
+  programmeId: z.string().trim().min(1).max(64).optional(),
+  year: z.coerce.number().int().min(1900).max(2100).optional(),
+  tag: z.string().trim().min(1).max(48).optional(),
+  sort: z.enum(['recent', 'downloads']).default('recent'),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  limit: z.coerce.number().int().min(1).max(48).default(12),
+}).strict();
+
+export const materialProgressSchema = z.object({
+  pageNumber: z.number().int().min(1).max(100_000).nullable().optional(),
+  positionSeconds: z.number().int().min(0).max(86_400).nullable().optional(),
+}).strict().refine((value) => value.pageNumber !== undefined || value.positionSeconds !== undefined);
+
+export function getAllowlistedEmbedUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+    const host = url.hostname.toLowerCase();
+
+    if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(host)) {
+      const videoId = host === 'youtu.be'
+        ? url.pathname.split('/').filter(Boolean)[0]
+        : url.pathname === '/watch'
+          ? url.searchParams.get('v')
+          : url.pathname.split('/').filter(Boolean).at(-1);
+      if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return null;
+      return `https://www.youtube-nocookie.com/embed/${videoId}`;
+    }
+
+    if (['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'].includes(host)) {
+      const videoId = url.pathname.split('/').filter(Boolean).find((segment) => /^\d{1,20}$/.test(segment));
+      if (!videoId) return null;
+      return `https://player.vimeo.com/video/${videoId}`;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export const externalMaterialCreateSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  description: z.string().trim().max(2000).optional().nullable(),
+  type: z.enum(['VIDEO', 'EXTERNAL_LINK']),
+  visibility: z.enum(MATERIAL_VISIBILITIES),
+  courseId: z.string().trim().min(1).max(64).optional().nullable(),
+  programmeId: z.string().trim().min(1).max(64).optional().nullable(),
+  selectedStudentIds: z.array(z.string().trim().min(1).max(64)).max(100).default([]),
+  year: z.number().int().min(1900).max(2100).optional().nullable(),
+  week: z.number().int().min(1).max(60).optional().nullable(),
+  tags: z.array(z.string().trim().min(1).max(48)).max(10).default([]),
+  rightsToShare: z.literal(true),
+  externalUrl: z.string().trim().url().max(2048),
+}).strict().superRefine((value, context) => {
+  if (!getAllowlistedEmbedUrl(value.externalUrl)) {
+    context.addIssue({ code: 'custom', path: ['externalUrl'], message: 'Only secure YouTube and Vimeo links are supported.' });
+  }
+  if (value.visibility === 'SELECTED_STUDENTS' && value.selectedStudentIds.length === 0) {
+    context.addIssue({ code: 'custom', path: ['selectedStudentIds'], message: 'Select at least one student.' });
+  }
+  if (value.visibility !== 'SELECTED_STUDENTS' && value.selectedStudentIds.length > 0) {
+    context.addIssue({ code: 'custom', path: ['selectedStudentIds'], message: 'Student assignments require selected-student visibility.' });
+  }
+});
+
 export function getMaterialFileValidationError(
   fileName: string,
   mimeType: string,
