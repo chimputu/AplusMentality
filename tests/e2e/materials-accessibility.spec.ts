@@ -30,11 +30,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('materials library has no axe violations in its main content', async ({ page }) => {
-  await page.route((url) => url.pathname === '/api/materials', async (route) => {
+  await page.route('**/api/materials**', async (route) => {
     await route.fulfill({ json: { items: [material], page: 1, limit: 12 } });
   });
 
+  const materialsResponse = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/materials');
   await page.goto('/materials', { waitUntil: 'domcontentloaded' });
+  expect((await materialsResponse).status()).toBe(200);
   await expect(page.getByRole('link', { name: material.title })).toBeVisible();
   const results = await new AxeBuilder({ page }).include('main').analyze();
   expect(results.violations).toEqual([]);
