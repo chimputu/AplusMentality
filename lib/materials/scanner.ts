@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { materialScanResultSchema } from '@/lib/materials/schemas';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { canAutoPublishMaterial, type MaterialPublicationCandidate } from '@/lib/materials/publication-policy';
 
 const MAX_WEBHOOK_AGE_SECONDS = 5 * 60;
 
@@ -31,25 +33,20 @@ export async function applyMaterialScanResult(input: unknown) {
   const result = materialScanResultSchema.parse(input);
   const priorResult = await prisma.materialFile.findUnique({
     where: { scanResultId: result.resultId },
-    select: { objectKey: true, fileState: true, material: { select: { id: true } } },
+    select: { id: true, objectKey: true, fileState: true, material: { select: { id: true } } },
   });
 
   if (priorResult) {
     if (priorResult.objectKey !== result.objectKey || priorResult.fileState !== result.verdict) {
       throw new Error('Conflicting scanner result.');
     }
-    if (result.verdict === 'INFECTED' || result.verdict === 'ERROR') {
-      await prisma.material.updateMany({
-        where: { id: priorResult.material.id, status: { in: ['DRAFT', 'PENDING_REVIEW'] } },
-        data: { status: 'REJECTED', rejectionReason: 'The file did not pass security scanning.' },
-      });
-    }
+    await applyMaterialScanOutcome(priorResult.material.id, priorResult.id, result.resultId, result.verdict);
     return { duplicate: true };
   }
 
   const file = await prisma.materialFile.findUnique({
     where: { objectKey: result.objectKey },
-    select: { id: true, fileState: true, uploadState: true },
+    select: { id: true, fileState: true, uploadState: true, material: { select: { id: true } } },
   });
   if (!file || file.uploadState !== 'COMPLETED' || !['QUARANTINED', 'SCANNING'].includes(file.fileState)) {
     throw new Error('Material file is not awaiting a scan result.');
@@ -69,26 +66,134 @@ export async function applyMaterialScanResult(input: unknown) {
   } catch {
     const concurrentResult = await prisma.materialFile.findUnique({
       where: { scanResultId: result.resultId },
-      select: { objectKey: true, fileState: true, material: { select: { id: true } } },
+      select: { id: true, objectKey: true, fileState: true, material: { select: { id: true } } },
     });
     if (concurrentResult?.objectKey === result.objectKey && concurrentResult.fileState === result.verdict) {
-      if (result.verdict === 'INFECTED' || result.verdict === 'ERROR') {
-        await prisma.material.updateMany({
-          where: { id: concurrentResult.material.id, status: { in: ['DRAFT', 'PENDING_REVIEW'] } },
-          data: { status: 'REJECTED', rejectionReason: 'The file did not pass security scanning.' },
-        });
-      }
+      await applyMaterialScanOutcome(concurrentResult.material.id, concurrentResult.id, result.resultId, result.verdict);
       return { duplicate: true };
     }
     throw new Error('Scanner result could not be applied.');
   }
 
-  if (result.verdict === 'INFECTED' || result.verdict === 'ERROR') {
-    await prisma.material.updateMany({
-      where: { files: { some: { id: file.id } }, status: { in: ['DRAFT', 'PENDING_REVIEW'] } },
-      data: { status: 'REJECTED', rejectionReason: 'The file did not pass security scanning.' },
-    });
-  }
+  await applyMaterialScanOutcome(file.material.id, file.id, result.resultId, result.verdict);
 
   return { duplicate: false };
+}
+
+async function applyMaterialScanOutcome(
+  materialId: string,
+  fileId: string,
+  resultId: string,
+  verdict: 'CLEAN' | 'INFECTED' | 'ERROR',
+): Promise<void> {
+  await prisma.$transaction(async (transaction) => {
+    const material = await transaction.material.findUnique({
+      where: { id: materialId },
+      select: {
+        id: true,
+        status: true,
+        visibility: true,
+        institutionId: true,
+        courseId: true,
+        uploaderId: true,
+        files: { where: { id: fileId }, select: { fileState: true, uploadState: true } },
+        uploader: {
+          select: {
+            id: true,
+            clerkId: true,
+            role: true,
+            institutionId: true,
+            isVerifiedTutor: true,
+            tutorProfile: { select: { institutionId: true, isActive: true, isVerified: true } },
+          },
+        },
+        course: { select: { createdBy: true, programme: { select: { institutionId: true } } } },
+      },
+    });
+
+    await writeSecurityAuditEvent(transaction, {
+      actorId: 'system:material-scanner',
+      tenantId: material?.institutionId ?? null,
+      action: 'material.scan.completed',
+      entityType: 'material_file',
+      entityId: fileId,
+      requestId: resultId,
+    });
+    if (!material) return;
+
+    if (verdict === 'INFECTED' || verdict === 'ERROR') {
+      const rejected = await transaction.material.updateMany({
+        where: { id: material.id, status: { in: ['DRAFT', 'PENDING_REVIEW'] } },
+        data: { status: 'REJECTED', rejectionReason: 'The file did not pass security scanning.' },
+      });
+      if (rejected.count === 1) {
+        await writeSecurityAuditEvent(transaction, {
+          actorId: 'system:material-scanner',
+          tenantId: material.institutionId,
+          action: 'material.rejected',
+          entityType: 'material',
+          entityId: material.id,
+          requestId: resultId,
+        });
+      }
+      return;
+    }
+
+    const tutorProfile = material.uploader?.tutorProfile ?? null;
+    let tutorCourseIds: string[] = [];
+    if (material.uploader?.role === 'TUTOR' && material.courseId && material.institutionId) {
+      const assignedTutor = await transaction.tutor.findFirst({
+        where: {
+          userId: material.uploader.id,
+          institutionId: material.institutionId,
+          isActive: true,
+          isVerified: true,
+          OR: [
+            { primaryCourses: { some: { id: material.courseId } } },
+            { specialties: { some: { courseId: material.courseId } } },
+          ],
+        },
+        select: { id: true },
+      });
+      if (assignedTutor && tutorProfile) tutorCourseIds = [material.courseId];
+    }
+
+    const candidate: MaterialPublicationCandidate = {
+      status: material.status,
+      visibility: material.visibility,
+      institutionId: material.institutionId,
+      courseId: material.courseId,
+      files: material.files,
+      uploader: material.uploader ? {
+        ...material.uploader,
+        tutorProfile: tutorProfile ? { ...tutorProfile, courseIds: tutorCourseIds } : null,
+      } : null,
+      course: material.course ? {
+        createdBy: material.course.createdBy,
+        institutionId: material.course.programme?.institutionId ?? null,
+      } : null,
+    };
+
+    if (!canAutoPublishMaterial(candidate)) return;
+    const publishedAt = new Date();
+    const published = await transaction.material.updateMany({
+      where: {
+        id: material.id,
+        uploaderId: material.uploader?.clerkId,
+        institutionId: material.institutionId,
+        status: 'PENDING_REVIEW',
+      },
+      data: { status: 'PUBLISHED', rejectionReason: null, reviewedById: null, reviewedAt: publishedAt, publishedAt },
+    });
+    if (published.count === 1) {
+      await writeSecurityAuditEvent(transaction, {
+        actorId: 'system:material-scanner',
+        tenantId: material.institutionId,
+        action: 'material.approved',
+        entityType: 'material',
+        entityId: material.id,
+        requestId: resultId,
+      });
+    }
+  });
 }

@@ -4,13 +4,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   materialFileFindUnique: vi.fn(),
   materialFileUpdateMany: vi.fn(),
-  materialUpdateMany: vi.fn(),
+  prismaTransaction: vi.fn(),
+  transaction: {
+    material: { findUnique: vi.fn(), updateMany: vi.fn() },
+    tutor: { findFirst: vi.fn() },
+    securityAuditEvent: { createMany: vi.fn() },
+  },
 }));
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     materialFile: { findUnique: mocks.materialFileFindUnique, updateMany: mocks.materialFileUpdateMany },
-    material: { updateMany: mocks.materialUpdateMany },
+    $transaction: mocks.prismaTransaction,
   },
 }));
 
@@ -21,7 +26,21 @@ describe('material scanner callbacks', () => {
     vi.stubEnv('MATERIAL_SCAN_PROVIDER', 'verified-free-provider');
     mocks.materialFileFindUnique.mockReset();
     mocks.materialFileUpdateMany.mockReset().mockResolvedValue({ count: 1 });
-    mocks.materialUpdateMany.mockReset().mockResolvedValue({ count: 0 });
+    mocks.transaction.material.findUnique.mockReset().mockResolvedValue({
+      id: 'material-id',
+      status: 'PENDING_REVIEW',
+      visibility: 'COURSE',
+      institutionId: 'institution-a',
+      courseId: 'course-a',
+      uploaderId: 'clerk-student',
+      files: [{ fileState: 'CLEAN', uploadState: 'COMPLETED' }],
+      uploader: { id: 'database-student', clerkId: 'clerk-student', role: 'STUDENT', institutionId: 'institution-a', isVerifiedTutor: false, tutorProfile: null },
+      course: { createdBy: 'clerk-lecturer', programme: { institutionId: 'institution-a' } },
+    });
+    mocks.transaction.material.updateMany.mockReset().mockResolvedValue({ count: 0 });
+    mocks.transaction.tutor.findFirst.mockReset().mockResolvedValue(null);
+    mocks.transaction.securityAuditEvent.createMany.mockReset().mockResolvedValue({ count: 1 });
+    mocks.prismaTransaction.mockReset().mockImplementation((callback) => callback(mocks.transaction));
   });
 
   it('verifies a timestamped HMAC signature and rejects stale or modified payloads', () => {
@@ -38,15 +57,17 @@ describe('material scanner callbacks', () => {
   it('marks completed quarantined uploads clean and accepts an idempotent replay', async () => {
     mocks.materialFileFindUnique
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'file-id', fileState: 'QUARANTINED', uploadState: 'COMPLETED' });
+      .mockResolvedValueOnce({ id: 'file-id', fileState: 'QUARANTINED', uploadState: 'COMPLETED', material: { id: 'material-id' } });
 
     const result = await applyMaterialScanResult({ objectKey: 'key', resultId: 'result-id', verdict: 'CLEAN' });
     expect(result).toEqual({ duplicate: false });
     expect(mocks.materialFileUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ fileState: 'CLEAN', scanResultId: 'result-id' }),
     }));
+    expect(mocks.transaction.material.updateMany).not.toHaveBeenCalled();
 
     mocks.materialFileFindUnique.mockResolvedValueOnce({
+      id: 'file-id',
       objectKey: 'key',
       fileState: 'CLEAN',
       material: { id: 'material-id' },
@@ -56,10 +77,64 @@ describe('material scanner callbacks', () => {
     expect(mocks.materialFileUpdateMany).toHaveBeenCalledOnce();
   });
 
+  it('auto-publishes a lecturer upload only when the lecturer still owns the course', async () => {
+    mocks.materialFileFindUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'file-id', fileState: 'QUARANTINED', uploadState: 'COMPLETED', material: { id: 'material-id' } });
+    mocks.transaction.material.findUnique.mockResolvedValue({
+      id: 'material-id',
+      status: 'PENDING_REVIEW',
+      visibility: 'COURSE',
+      institutionId: 'institution-a',
+      courseId: 'course-a',
+      uploaderId: 'clerk-lecturer',
+      files: [{ fileState: 'CLEAN', uploadState: 'COMPLETED' }],
+      uploader: { id: 'database-lecturer', clerkId: 'clerk-lecturer', role: 'LECTURER', institutionId: 'institution-a', isVerifiedTutor: false, tutorProfile: null },
+      course: { createdBy: 'clerk-lecturer', programme: { institutionId: 'institution-a' } },
+    });
+    mocks.transaction.material.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(applyMaterialScanResult({ objectKey: 'key', resultId: 'lecturer-result', verdict: 'CLEAN' }))
+      .resolves.toEqual({ duplicate: false });
+
+    expect(mocks.transaction.material.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ id: 'material-id', uploaderId: 'clerk-lecturer', status: 'PENDING_REVIEW' }),
+      data: expect.objectContaining({ status: 'PUBLISHED' }),
+    }));
+  });
+
+  it('auto-publishes a tutor upload only after rechecking verification, institution, and course assignment', async () => {
+    mocks.materialFileFindUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'file-id', fileState: 'QUARANTINED', uploadState: 'COMPLETED', material: { id: 'material-id' } });
+    mocks.transaction.material.findUnique.mockResolvedValue({
+      id: 'material-id',
+      status: 'PENDING_REVIEW',
+      visibility: 'COURSE',
+      institutionId: 'institution-a',
+      courseId: 'course-a',
+      uploaderId: 'clerk-tutor',
+      files: [{ fileState: 'CLEAN', uploadState: 'COMPLETED' }],
+      uploader: { id: 'database-tutor', clerkId: 'clerk-tutor', role: 'TUTOR', institutionId: 'institution-a', isVerifiedTutor: true, tutorProfile: { institutionId: 'institution-a', isActive: true, isVerified: true } },
+      course: { createdBy: 'clerk-lecturer', programme: { institutionId: 'institution-a' } },
+    });
+    mocks.transaction.tutor.findFirst.mockResolvedValue({ id: 'tutor-id' });
+    mocks.transaction.material.updateMany.mockResolvedValue({ count: 1 });
+
+    await applyMaterialScanResult({ objectKey: 'key', resultId: 'tutor-result', verdict: 'CLEAN' });
+
+    expect(mocks.transaction.tutor.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ userId: 'database-tutor', institutionId: 'institution-a', isActive: true, isVerified: true }),
+    }));
+    expect(mocks.transaction.material.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ status: 'PUBLISHED' }),
+    }));
+  });
+
   it('rejects results for files not confirmed complete', async () => {
     mocks.materialFileFindUnique
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'file-id', fileState: 'QUARANTINED', uploadState: 'INITIATED' });
+      .mockResolvedValueOnce({ id: 'file-id', fileState: 'QUARANTINED', uploadState: 'INITIATED', material: { id: 'material-id' } });
 
     await expect(applyMaterialScanResult({ objectKey: 'key', resultId: 'result-id', verdict: 'CLEAN' }))
       .rejects.toThrow('Material file is not awaiting a scan result.');

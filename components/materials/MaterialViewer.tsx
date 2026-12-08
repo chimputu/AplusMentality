@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Bookmark, Download, ExternalLink, FileDown } from 'lucide-react';
 import PdfViewer from './PdfViewer';
 import VideoPlayer from './VideoPlayer';
+import ReportDialog from './ReportDialog';
 import type { MaterialCatalogItem } from './types';
 import { parseCsvPreview } from '@/lib/materials/viewer-utils';
 
@@ -204,6 +205,7 @@ export default function MaterialViewer({ id }: { id: string }) {
           <div className="mt-5 flex flex-col gap-2">
             {material.file && <button type="button" onClick={downloadFile} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"><Download className="h-4 w-4" />Download</button>}
             <button type="button" onClick={toggleBookmark} disabled={savingBookmark} aria-pressed={material.isBookmarked} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:text-gray-100"><Bookmark className="h-4 w-4" aria-hidden="true" />{material.isBookmarked ? 'Saved' : 'Save material'}</button>
+            <ReportDialog materialId={id} />
             {material.externalUrl && <a href={material.externalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:text-gray-100"><ExternalLink className="h-4 w-4" />Open video source</a>}
           </div>
           {material.tags.length > 0 && <div className="mt-5"><h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Tags</h3><ul className="mt-2 flex flex-wrap gap-2">{material.tags.map((tag) => <li key={tag.id} className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">{tag.name}</li>)}</ul></div>}

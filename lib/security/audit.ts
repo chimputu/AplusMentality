@@ -34,7 +34,15 @@ export type SecurityAuditAction =
   | 'material.upload.completed'
   | 'material.upload.aborted'
   | 'material.scan.completed'
+  | 'material.approved'
+  | 'material.rejected'
+  | 'material.unpublished'
+  | 'material.visibility.changed'
   | 'material.deleted'
+  | 'material.report.created'
+  | 'material.report.reviewed'
+  | 'material.category.created'
+  | 'material.category.deleted'
   | 'account.anonymized';
 
 export type SecurityAuditEntityType =
@@ -47,7 +55,9 @@ export type SecurityAuditEntityType =
   | 'organization_membership'
   | 'invitation'
   | 'material'
-  | 'material_file';
+  | 'material_file'
+  | 'material_report'
+  | 'material_category';
 
 interface AuditTransaction {
   securityAuditEvent: {

@@ -80,13 +80,33 @@ export async function POST(request: NextRequest) {
     const embedUrl = getAllowlistedEmbedUrl(input.externalUrl);
     if (!embedUrl) return NextResponse.json({ error: 'Video link is not supported.' }, { status: 400, headers: noStoreHeaders });
 
+    let verifiedTutorCanPublish = false;
+    if (auth.user.role === 'TUTOR' && auth.user.isVerifiedTutor && input.courseId && permission.institutionId) {
+      const verifiedTutor = await prisma.tutor.findFirst({
+        where: {
+          userId: auth.user.id,
+          institutionId: permission.institutionId,
+          isActive: true,
+          isVerified: true,
+          OR: [
+            { primaryCourses: { some: { id: input.courseId } } },
+            { specialties: { some: { courseId: input.courseId } } },
+          ],
+        },
+        select: { id: true },
+      });
+      verifiedTutorCanPublish = Boolean(verifiedTutor);
+    }
+    const autoPublish = ['LECTURER', 'ADMIN', 'SUPER_ADMIN'].includes(auth.user.role) || verifiedTutorCanPublish;
+    const publicationTime = autoPublish ? new Date() : null;
+
     const created = await prisma.$transaction(async (transaction) => {
       const material = await transaction.material.create({
         data: {
           title: input.title,
           description: input.description ?? null,
           type: input.type,
-          status: 'PENDING_REVIEW',
+          status: autoPublish ? 'PUBLISHED' : 'PENDING_REVIEW',
           visibility: input.visibility,
           uploaderId: auth.user.clerkId,
           institutionId: permission.institutionId,
@@ -96,6 +116,7 @@ export async function POST(request: NextRequest) {
           week: input.week ?? null,
           externalUrl: embedUrl,
           rightsToShare: true,
+          ...(autoPublish ? { reviewedById: auth.user.clerkId, reviewedAt: publicationTime, publishedAt: publicationTime } : {}),
         },
       });
 
@@ -132,6 +153,15 @@ export async function POST(request: NextRequest) {
         entityType: 'material',
         entityId: material.id,
       });
+      if (autoPublish) {
+        await writeSecurityAuditEvent(transaction, {
+          actorId: auth.user.clerkId,
+          tenantId: permission.institutionId,
+          action: 'material.approved',
+          entityType: 'material',
+          entityId: material.id,
+        });
+      }
       return { id: material.id, status: material.status };
     });
 

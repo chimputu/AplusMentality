@@ -5,8 +5,12 @@ const mocks = vi.hoisted(() => ({
   verify: vi.fn(),
   userFindUnique: vi.fn(),
   userDelete: vi.fn(),
+  materialFindMany: vi.fn(),
   transaction: vi.fn(),
   cloudinaryDestroy: vi.fn(),
+  abortPrivateMultipartUpload: vi.fn(),
+  deletePrivateObject: vi.fn(),
+  releaseMaterialStorage: vi.fn(),
   tx: {
     user: { updateMany: vi.fn() },
     organizationMembership: { updateMany: vi.fn() },
@@ -27,6 +31,11 @@ const mocks = vi.hoisted(() => ({
     tutorSpecialty: { deleteMany: vi.fn() },
     course: { updateMany: vi.fn() },
     tutor: { updateMany: vi.fn() },
+    material: { updateMany: vi.fn(), deleteMany: vi.fn() },
+    materialReport: { deleteMany: vi.fn(), updateMany: vi.fn() },
+    materialBookmark: { deleteMany: vi.fn() },
+    materialProgress: { deleteMany: vi.fn() },
+    materialSelectedStudent: { deleteMany: vi.fn() },
     enrollment: { deleteMany: vi.fn() },
     securityAuditEvent: { createMany: vi.fn() },
   },
@@ -41,9 +50,15 @@ vi.mock('svix', () => ({
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     user: { findUnique: mocks.userFindUnique, delete: mocks.userDelete },
+    material: { findMany: mocks.materialFindMany },
     $transaction: mocks.transaction,
   },
 }));
+vi.mock('@/lib/materials/storage', () => ({
+  abortPrivateMultipartUpload: mocks.abortPrivateMultipartUpload,
+  deletePrivateObject: mocks.deletePrivateObject,
+}));
+vi.mock('@/lib/rate-limit', () => ({ releaseMaterialStorage: mocks.releaseMaterialStorage }));
 vi.mock('@/lib/cloudinary', () => ({
   default: { uploader: { destroy: mocks.cloudinaryDestroy } },
 }));
@@ -82,7 +97,11 @@ describe('POST /api/webhooks/clerk user deletion', () => {
     });
     mocks.userFindUnique.mockReset().mockResolvedValue(makeUser());
     mocks.userDelete.mockReset().mockResolvedValue({});
+    mocks.materialFindMany.mockReset().mockResolvedValue([]);
     mocks.cloudinaryDestroy.mockReset().mockResolvedValue({ result: 'ok' });
+    mocks.abortPrivateMultipartUpload.mockReset().mockResolvedValue(undefined);
+    mocks.deletePrivateObject.mockReset().mockResolvedValue(undefined);
+    mocks.releaseMaterialStorage.mockReset().mockResolvedValue(undefined);
     mocks.transaction.mockReset().mockImplementation(async (callback) => callback(mocks.tx));
 
     for (const operation of [
@@ -105,6 +124,13 @@ describe('POST /api/webhooks/clerk user deletion', () => {
       mocks.tx.tutorSpecialty.deleteMany,
       mocks.tx.course.updateMany,
       mocks.tx.tutor.updateMany,
+      mocks.tx.material.updateMany,
+      mocks.tx.material.deleteMany,
+      mocks.tx.materialReport.deleteMany,
+      mocks.tx.materialReport.updateMany,
+      mocks.tx.materialBookmark.deleteMany,
+      mocks.tx.materialProgress.deleteMany,
+      mocks.tx.materialSelectedStudent.deleteMany,
       mocks.tx.enrollment.deleteMany,
       mocks.tx.securityAuditEvent.createMany,
     ]) {
@@ -192,6 +218,44 @@ describe('POST /api/webhooks/clerk user deletion', () => {
       })],
       skipDuplicates: true,
     }));
+  });
+
+  it('retains shared published materials and removes private or unapproved files and personal history', async () => {
+    vi.stubEnv('CLOUDFLARE_R2_ACCOUNT_ID', 'test-r2-account');
+    mocks.materialFindMany.mockResolvedValue([
+      {
+        id: 'shared-material', status: 'PUBLISHED', visibility: 'INSTITUTION', institutionId: 'institution-a', deletedAt: null,
+        files: [{ objectKey: 'materials/shared', multipartUploadId: null, uploadState: 'COMPLETED' }],
+      },
+      {
+        id: 'private-material', status: 'PUBLISHED', visibility: 'PRIVATE', institutionId: 'institution-a', deletedAt: null,
+        files: [{ objectKey: 'materials/private', multipartUploadId: null, uploadState: 'COMPLETED' }],
+      },
+      {
+        id: 'pending-material', status: 'PENDING_REVIEW', visibility: 'COURSE', institutionId: 'institution-a', deletedAt: null,
+        files: [{ objectKey: 'materials/pending', multipartUploadId: 'multipart-id', uploadState: 'INITIATED' }],
+      },
+    ]);
+
+    const response = await POST(new Request('https://example.test/api/webhooks/clerk', { method: 'POST', body: '{}' }));
+
+    expect(response?.status).toBe(200);
+    expect(mocks.deletePrivateObject).toHaveBeenCalledWith('materials/private');
+    expect(mocks.abortPrivateMultipartUpload).toHaveBeenCalledWith('materials/pending', 'multipart-id');
+    expect(mocks.releaseMaterialStorage).toHaveBeenCalledTimes(2);
+    const anonymizedClerkId = mocks.tx.user.updateMany.mock.calls[0][0].data.clerkId;
+    expect(mocks.tx.material.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['shared-material'] }, uploaderId: anonymizedClerkId },
+      data: { uploaderId: null },
+    });
+    expect(mocks.tx.material.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['private-material', 'pending-material'] }, uploaderId: anonymizedClerkId },
+    });
+    expect(mocks.tx.materialReport.deleteMany).toHaveBeenCalledWith({ where: { reporterId: anonymizedClerkId } });
+    expect(mocks.tx.materialReport.updateMany).toHaveBeenCalledWith({ where: { reviewerId: anonymizedClerkId }, data: { reviewerId: null } });
+    expect(mocks.tx.materialBookmark.deleteMany).toHaveBeenCalledWith({ where: { userId: anonymizedClerkId } });
+    expect(mocks.tx.materialProgress.deleteMany).toHaveBeenCalledWith({ where: { userId: anonymizedClerkId } });
+    expect(mocks.tx.materialSelectedStudent.deleteMany).toHaveBeenCalledWith({ where: { studentId: anonymizedClerkId } });
   });
 
   it('returns a retryable response and does not mutate the database when Cloudinary cleanup fails', async () => {

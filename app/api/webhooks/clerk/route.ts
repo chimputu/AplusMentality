@@ -7,6 +7,8 @@ import cloudinary from '@/lib/cloudinary';
 import { Prisma } from '@/generated/prisma/client';
 import { AppRole } from '@/lib/clerk-org';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { releaseMaterialStorage } from '@/lib/rate-limit';
+import { abortPrivateMultipartUpload, deletePrivateObject } from '@/lib/materials/storage';
 
 // SECURITY: Only allow these roles to be synced from Clerk org memberships.
 // ADMIN and SUPER_ADMIN must be granted server-side only (via promote endpoint).
@@ -196,6 +198,35 @@ export async function POST(req: Request) {
           : []),
       ]);
 
+      const ownedMaterials = await prisma.material.findMany({
+        where: { uploaderId: data.id },
+        select: {
+          id: true,
+          status: true,
+          visibility: true,
+          institutionId: true,
+          deletedAt: true,
+          files: { select: { objectKey: true, multipartUploadId: true, uploadState: true } },
+        },
+      });
+      const retainedMaterials = ownedMaterials.filter((material) =>
+        material.status === 'PUBLISHED' && material.visibility !== 'PRIVATE' && material.deletedAt === null,
+      );
+      const materialsToDelete = ownedMaterials.filter((material) => !retainedMaterials.includes(material));
+      const r2AccountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID;
+      for (const material of materialsToDelete) {
+        for (const file of material.files) {
+          if (file.uploadState === 'INITIATED' && file.multipartUploadId) {
+            await abortPrivateMultipartUpload(file.objectKey, file.multipartUploadId);
+          } else if (file.uploadState === 'COMPLETED') {
+            await deletePrivateObject(file.objectKey);
+          }
+          if (r2AccountId && file.uploadState !== 'ABORTED') {
+            await releaseMaterialStorage(r2AccountId, file.objectKey);
+          }
+        }
+      }
+
       const anonymizedId = randomUUID();
       const anonymizedClerkId = `deleted_${anonymizedId}`;
       const anonymizedEmail = `deleted+${anonymizedId}@account-deleted.invalid`;
@@ -227,6 +258,34 @@ export async function POST(req: Request) {
         });
 
         if (anonymized.count === 0) return;
+
+        const retainedIds = retainedMaterials.map((material) => material.id);
+        const deletedIds = materialsToDelete.map((material) => material.id);
+        if (retainedIds.length > 0) {
+          await transaction.material.updateMany({
+            where: { id: { in: retainedIds }, uploaderId: anonymizedClerkId },
+            data: { uploaderId: null },
+          });
+        }
+        if (deletedIds.length > 0) {
+          await transaction.material.deleteMany({ where: { id: { in: deletedIds }, uploaderId: anonymizedClerkId } });
+          for (const material of materialsToDelete) {
+            await writeSecurityAuditEvent(transaction, {
+              actorId: 'system:clerk-webhook',
+              tenantId: material.institutionId,
+              action: 'material.deleted',
+              entityType: 'material',
+              entityId: material.id,
+              requestId: req.headers.get('svix-id') ?? req.headers.get('x-request-id'),
+            });
+          }
+        }
+        await transaction.material.updateMany({ where: { reviewedById: anonymizedClerkId }, data: { reviewedById: null } });
+        await transaction.materialReport.deleteMany({ where: { reporterId: anonymizedClerkId } });
+        await transaction.materialReport.updateMany({ where: { reviewerId: anonymizedClerkId }, data: { reviewerId: null } });
+        await transaction.materialBookmark.deleteMany({ where: { userId: anonymizedClerkId } });
+        await transaction.materialProgress.deleteMany({ where: { userId: anonymizedClerkId } });
+        await transaction.materialSelectedStudent.deleteMany({ where: { studentId: anonymizedClerkId } });
 
         await transaction.organizationMembership.updateMany({
           where: { userId: user.id, status: 'active' },

@@ -1,11 +1,12 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 import { NextRequest, NextResponse } from 'next/server';
+import type { NextFetchEvent } from 'next/server';
 
 // Public routes that don't require authentication
 // SECURITY: Admin routes are NOT public — they require auth in their handlers
 // SECURITY: /api/user/role and /api/users/me are NOT public — they require auth
 // NOTE: /api/chat is public for the landing page — it has rate limiting and message limits
-const isPublicRoute = createRouteMatcher([
+const isPublicRouteMatcher = createRouteMatcher([
   '/',
   '/about(.*)',
   '/features(.*)',
@@ -25,6 +26,23 @@ const isPublicRoute = createRouteMatcher([
   '/api/user/role(.*)',
   '/api/users/me(.*)',
 ]);
+
+const PRIVATE_MATERIAL_PAGE_PATHS = new Set(['/materials/contribute', '/materials/my-uploads']);
+const PRIVATE_MATERIAL_API_SEGMENTS = new Set(['bulk', 'categories', 'moderation', 'reports', 'upload-intents']);
+
+function isPublicRoute(request: NextRequest): boolean {
+  const pathname = request.nextUrl.pathname;
+  const isMaterialPage = pathname === '/materials' || /^\/materials\/[^/]+$/.test(pathname);
+  const materialApiDetail = /^\/api\/materials\/([^/]+)$/.exec(pathname);
+  const isPublicMaterialApiRead = request.method === 'GET' && (
+    pathname === '/api/materials' ||
+    (materialApiDetail !== null && !PRIVATE_MATERIAL_API_SEGMENTS.has(materialApiDetail[1]))
+  );
+
+  return isPublicRouteMatcher(request) ||
+    (isMaterialPage && !PRIVATE_MATERIAL_PAGE_PATHS.has(pathname)) ||
+    isPublicMaterialApiRead;
+}
 
 // Onboarding route — accessible without org, but requires auth
 const isOnboardingRoute = createRouteMatcher(['/onboarding(.*)']);
@@ -109,7 +127,7 @@ function createPageResponse(request: NextRequest): NextResponse {
   return response;
 }
 
-export const proxy = clerkMiddleware(async (auth, request) => {
+const clerkProxy = clerkMiddleware(async (auth, request) => {
   const pathname = request.nextUrl.pathname;
 
 
@@ -216,6 +234,16 @@ export const proxy = clerkMiddleware(async (auth, request) => {
 
   return createPageResponse(request);
 });
+
+export const proxy = process.env.NODE_ENV === 'development' && process.env.MATERIALS_E2E === '1'
+  ? (request: NextRequest, event: NextFetchEvent) => {
+    const pathname = request.nextUrl.pathname;
+    const isPublicMaterialPage = (
+      pathname === '/materials' || /^\/materials\/[^/]+$/.test(pathname)
+    ) && !PRIVATE_MATERIAL_PAGE_PATHS.has(pathname);
+    return isPublicMaterialPage ? NextResponse.next() : clerkProxy(request, event);
+  }
+  : clerkProxy;
 
 export const config = {
   matcher: [

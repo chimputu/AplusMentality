@@ -67,6 +67,69 @@ export const materialProgressSchema = z.object({
   positionSeconds: z.number().int().min(0).max(86_400).nullable().optional(),
 }).strict().refine((value) => value.pageNumber !== undefined || value.positionSeconds !== undefined);
 
+export const materialReportSchema = z.object({
+  reason: z.enum(['COPYRIGHT', 'MALWARE', 'INCORRECT', 'INAPPROPRIATE', 'DUPLICATE', 'OTHER']),
+  details: z.string().trim().max(1000).optional().nullable(),
+}).strict();
+
+export const materialModerationQuerySchema = z.object({
+  status: z.enum(['PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'UNPUBLISHED', 'ARCHIVED']).default('PENDING_REVIEW'),
+  scope: z.enum(['global', 'institution']).optional(),
+  institutionId: z.string().trim().min(1).max(64).optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(25),
+}).strict();
+
+export const materialReportQuerySchema = z.object({
+  status: z.enum(['OPEN', 'REVIEWED', 'DISMISSED', 'ACTIONED']).default('OPEN'),
+  scope: z.enum(['global', 'institution']).optional(),
+  institutionId: z.string().trim().min(1).max(64).optional(),
+  page: z.coerce.number().int().min(1).max(1000).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(25),
+}).strict();
+
+export const materialCategoryQuerySchema = z.object({
+  scope: z.enum(['global', 'institution']).optional(),
+  institutionId: z.string().trim().min(1).max(64).optional(),
+}).strict();
+
+export const materialModerationActionSchema = z.object({
+  action: z.enum(['APPROVE', 'REJECT', 'UNPUBLISH', 'DELETE', 'CHANGE_VISIBILITY']),
+  reason: z.string().trim().min(1).max(500).optional(),
+  visibility: z.enum(MATERIAL_VISIBILITIES).optional(),
+}).strict().superRefine((value, context) => {
+  if (value.action === 'REJECT' && !value.reason) {
+    context.addIssue({ code: 'custom', path: ['reason'], message: 'A rejection reason is required.' });
+  }
+  if (value.action === 'CHANGE_VISIBILITY' && !value.visibility) {
+    context.addIssue({ code: 'custom', path: ['visibility'], message: 'A visibility is required.' });
+  }
+  if (value.action !== 'CHANGE_VISIBILITY' && value.visibility) {
+    context.addIssue({ code: 'custom', path: ['visibility'], message: 'Visibility is only valid for a visibility change.' });
+  }
+});
+
+export const materialBulkModerationSchema = z.object({
+  ids: z.array(z.string().trim().min(1).max(64)).min(1).max(50),
+  action: z.enum(['APPROVE', 'REJECT', 'UNPUBLISH', 'DELETE']),
+  reason: z.string().trim().min(1).max(500).optional(),
+}).strict().superRefine((value, context) => {
+  if (new Set(value.ids).size !== value.ids.length) {
+    context.addIssue({ code: 'custom', path: ['ids'], message: 'Duplicate material IDs are not allowed.' });
+  }
+  if (value.action === 'REJECT' && !value.reason) {
+    context.addIssue({ code: 'custom', path: ['reason'], message: 'A rejection reason is required.' });
+  }
+});
+
+export const materialReportReviewSchema = z.object({
+  status: z.enum(['REVIEWED', 'DISMISSED', 'ACTIONED']),
+}).strict();
+
+export const materialCategorySchema = z.object({
+  name: z.string().trim().min(2).max(48),
+}).strict();
+
 export function getAllowlistedEmbedUrl(value: string): string | null {
   try {
     const url = new URL(value);

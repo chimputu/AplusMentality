@@ -50,6 +50,43 @@ describe('proxy authorization bypass protection', () => {
     expect(response.headers.get('Content-Security-Policy-Report-Only')).toBeNull();
   });
 
+  it('allows public library/detail pages but still protects contribution and personal-upload pages', async () => {
+    for (const [pathname, method] of [
+      ['/materials', 'GET'],
+      ['/materials/material-id', 'GET'],
+      ['/api/materials', 'GET'],
+      ['/api/materials/material-id', 'GET'],
+    ]) {
+      const request = new NextRequest(`http://localhost${pathname}`, { method });
+      const auth = vi.fn();
+
+      const response = await runProxy(auth, request);
+
+      expect(response.status).toBe(200);
+      expect(auth).not.toHaveBeenCalled();
+    }
+
+    for (const [pathname, method] of [
+      ['/materials/contribute', 'GET'],
+      ['/materials/my-uploads', 'GET'],
+      ['/api/materials', 'POST'],
+      ['/api/materials/moderation', 'GET'],
+      ['/api/materials/upload-intents', 'POST'],
+    ]) {
+      const request = new NextRequest(`http://localhost${pathname}`, { method });
+      const auth = vi.fn().mockResolvedValue({
+        userId: null,
+        orgId: null,
+        redirectToSignIn: () => NextResponse.redirect(new URL('/sign-in', request.url)),
+      });
+
+      const response = await runProxy(auth, request);
+
+      expect(response.status).toBe(307);
+      expect(auth).toHaveBeenCalledOnce();
+    }
+  });
+
   it('passes a fresh nonce and report-only script policy to rendered public pages', async () => {
     const request = new NextRequest('http://localhost/sign-in');
     const auth = vi.fn();
