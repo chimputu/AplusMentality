@@ -6,6 +6,10 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { AIAssistantWrapper } from '@/components/ai/ai-assistant-wrapper';
 
 export default async function MaterialsLayout({ children }: { children: ReactNode }) {
+  if (process.env.NODE_ENV === 'development' && process.env.MATERIALS_E2E === '1') {
+    return <div className="min-h-screen bg-gray-50 dark:bg-gray-950">{children}</div>;
+  }
+
   const auth = await getAuthUser(['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
   if (!auth) return <div className="min-h-screen bg-gray-50 dark:bg-gray-950">{children}</div>;
 

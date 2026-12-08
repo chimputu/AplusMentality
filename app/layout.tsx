@@ -59,6 +59,29 @@ export default async function RootLayout({
 }) {
   await headers();
 
+  const content = (
+    <html lang="en" suppressHydrationWarning className="font-inter">
+      <body className="font-sans antialiased bg-white dark:bg-[#0a0a0a] text-gray-900 dark:text-white">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 z-[100] bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium"
+        >
+          Skip to main content
+        </a>
+        <Providers>
+          <div id="main-content">{children}</div>
+          <Toaster />
+          <CookieConsentModal />
+          <DownloadBanner />
+          <Analytics />
+          <SpeedInsights />
+        </Providers>
+      </body>
+    </html>
+  );
+
+  if (process.env.NODE_ENV === 'development' && process.env.MATERIALS_E2E === '1') return content;
+
   return (
     <ClerkProvider
       signInUrl="/sign-in"
@@ -67,24 +90,7 @@ export default async function RootLayout({
         variables: { colorPrimary: '#2563eb' },
       }}
     >
-      <html lang="en" suppressHydrationWarning className="font-inter">
-        <body className="font-sans antialiased bg-white dark:bg-[#0a0a0a] text-gray-900 dark:text-white">
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 z-[100] bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium"
-          >
-            Skip to main content
-          </a>
-          <Providers>
-            <div id="main-content">{children}</div>
-            <Toaster />
-            <CookieConsentModal />
-            <DownloadBanner />
-            <Analytics />
-            <SpeedInsights />
-          </Providers>
-        </body>
-      </html>
+      {content}
     </ClerkProvider>
   );
 }

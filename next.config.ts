@@ -1,15 +1,17 @@
 /** @type {import('next').NextConfig} */
+import type { NextConfig } from 'next';
 
 // Sentry build-time config — wraps nextConfig with source map upload and instrumentation
-const { withSentryConfig } = require('@sentry/nextjs/config');
+import { withSentryConfig } from '@sentry/nextjs/config';
 // Serwist PWA — replaces next-pwa (incompatible with Next.js 16)
-const withSerwistInit = require('@serwist/next').default;
+import withSerwistInit from '@serwist/next';
 const withSerwist = withSerwistInit({
   swSrc: 'app/sw.ts',
   swDest: 'public/sw.js',
+  disable: process.env.NODE_ENV !== 'production',
 });
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: '6mb',
@@ -30,15 +32,15 @@ const nextConfig = {
             value: [
               "default-src 'self'",
               "manifest-src 'self'",
-              "img-src 'self' https://res.cloudinary.com https://img.clerk.com data: blob:",
+              "img-src 'self' https://res.cloudinary.com https://img.clerk.com https://*.r2.cloudflarestorage.com data: blob:",
               // 'unsafe-inline' required for Clerk and Next.js dynamic styles
               // 'unsafe-eval' required for Clerk — document why if removing breaks auth
               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://js.sentry-cdn.com https://browser.sentry-cdn.com",
               "style-src 'self' 'unsafe-inline'",
               "font-src 'self' data:",
-              "media-src 'self' https://res.cloudinary.com https://www.youtube.com https://youtube.com",
-              "connect-src 'self' https://clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://cdn.protect.clerk.com https://api.clerk.com https://api.cloudinary.com https://*.sentry.io https://*.ingest.sentry.io https://docs.google.com https://api.emailjs.com https://openrouter.ai",
-              "frame-src 'self' https://*.clerk.accounts.dev https://www.youtube.com https://youtube.com https://docs.google.com",
+              "media-src 'self' https://res.cloudinary.com https://*.r2.cloudflarestorage.com https://www.youtube.com https://youtube.com",
+              "connect-src 'self' https://clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://cdn.protect.clerk.com https://api.clerk.com https://api.cloudinary.com https://*.r2.cloudflarestorage.com https://*.sentry.io https://*.ingest.sentry.io https://docs.google.com https://api.emailjs.com https://openrouter.ai",
+              "frame-src 'self' https://*.clerk.accounts.dev https://www.youtube.com https://youtube.com https://player.vimeo.com https://docs.google.com",
               "worker-src 'self' blob: https://bm-smrwsawvav22aok.public.bumpl.cloud",
               "frame-ancestors 'self'",
             ].join('; '),
@@ -108,14 +110,13 @@ const nextConfig = {
 };
 
 // Wrap with Serwist for PWA, then with Sentry for source map upload
-module.exports = withSentryConfig(withSerwist(nextConfig), {
-  // Disable Sentry auto-instrumentation for server components (handled by config files)
-  autoInstrumentServerComponents: true,
-  autoInstrumentAppRoutes: true,
-  autoInstrumentMiddleware: true,
-  // SECURITY: Hide source maps from public access in production
-  hideSourceMaps: true,
+export default withSentryConfig(withSerwist(nextConfig), {
+  webpack: {
+    autoInstrumentServerFunctions: true,
+    autoInstrumentAppDirectory: true,
+    autoInstrumentMiddleware: true,
+  },
   sourcemaps: {
-    disable: true, // SECURITY: Disable public source maps; Sentry uses its own upload
+    disable: true,
   },
 });

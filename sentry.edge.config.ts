@@ -7,7 +7,7 @@ import * as Sentry from "@sentry/nextjs";
 import { scrubSentryEvent } from '@/lib/security/sentry-scrub';
 
 Sentry.init({
-  dsn: "https://93dd68e98728f8986b5942f36c813441@o4512270513274880.ingest.de.sentry.io/4512270534508624",
+  dsn: process.env.SENTRY_DSN,
   beforeSend: scrubSentryEvent,
   beforeSendTransaction: scrubSentryEvent,
 
