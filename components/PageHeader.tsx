@@ -31,9 +31,9 @@ export default function PageHeader({ title, description, action, backLink }: Pag
       )}
 
       {/* Header with consistent styling */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {title}
           </h1>
           {description && (

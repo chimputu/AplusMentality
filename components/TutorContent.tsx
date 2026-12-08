@@ -43,7 +43,7 @@ export default function TutorContent({
   return (
     <div className="space-y-6">
       {/* Welcome Header */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-blue-950 via-slate-900 to-black rounded-2xl p-6">
+      <div className="relative overflow-hidden rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6">
         {/* Decorative glow effect */}
         <div className="absolute -top-20 -right-20 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl" />
         <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -56,13 +56,13 @@ export default function TutorContent({
           </div>
           <div className="flex items-center gap-2">
             {stats.isVerified && (
-              <span className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md border border-white/20 text-white px-3 py-1.5 rounded-full text-sm font-medium hover:bg-white/15 transition-colors">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10">
                 <CheckCircle className="w-4 h-4 text-green-400" />
                 Verified
               </span>
             )}
             {stats.isActive && (
-              <span className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-md border border-white/20 text-white px-3 py-1.5 rounded-full text-sm font-medium hover:bg-white/15 transition-colors">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10">
                 <Clock className="w-4 h-4 text-blue-400" />
                 Active
               </span>
@@ -101,7 +101,7 @@ export default function TutorContent({
       )}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={<MessageSquare className="w-5 h-5" />}
           label="Pending Requests"
@@ -264,7 +264,7 @@ function StatCard({ icon, label, value, color, bgColor }: {
   bgColor: string;
 }) {
   return (
-    <div className="bg-card rounded-xl border border-border p-5">
+    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground">{label}</p>

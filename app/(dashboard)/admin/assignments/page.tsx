@@ -40,19 +40,21 @@ export default async function AdminAssignmentsPage() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Assignments</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Assignments</h1>
           <p className="text-gray-600 dark:text-muted-foreground text-sm">
             Manage all assignments (Google Forms)
           </p>
         </div>
-        <Link
-          href="/admin/assignments/create"
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" /> Create Assignment
-        </Link>
+        {assignments.length > 0 && (
+          <Link
+            href="/admin/assignments/create"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white transition hover:bg-blue-700"
+          >
+            <Plus className="h-4 w-4" /> Create Assignment
+          </Link>
+        )}
       </div>
 
       {assignments.length === 0 ? (

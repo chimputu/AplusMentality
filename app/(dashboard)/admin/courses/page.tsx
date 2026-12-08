@@ -46,10 +46,10 @@ export default async function AdminCoursesPage() {
       <PageHeader
         title="Courses"
         description="Manage all your courses"
-        action={{
+        action={courses.length > 0 ? {
           label: 'Create Course',
           href: '/admin/courses/create',
-        }}
+        } : undefined}
       />
 
       <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">

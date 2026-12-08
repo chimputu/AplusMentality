@@ -49,10 +49,10 @@ export default async function AdminVideosPage() {
       <PageHeader
         title="Videos"
         description="Upload and manage videos"
-        action={{
+        action={videos.length > 0 ? {
           label: 'Upload Video',
           href: '#upload',
-        }}
+        } : undefined}
       />
 
       <div id="upload" className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6 scroll-mt-20">

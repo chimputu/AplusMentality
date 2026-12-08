@@ -40,13 +40,13 @@ export function ThemeToggle() {
   )
 
   if (!mounted) {
-    return <Button variant="ghost" size="icon" className="w-9 h-9 opacity-0" />
+    return <Button variant="ghost" size="icon" className="h-11 w-11 opacity-0" />
   }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="w-9 h-9 text-white">
+        <Button variant="ghost" size="icon" className="h-11 w-11 text-slate-600 dark:text-slate-300">
           <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
           <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
           <span className="sr-only">Toggle theme</span>

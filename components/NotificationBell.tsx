@@ -188,8 +188,8 @@ export default function NotificationBell({ role }: NotificationBellProps) {
       {/* Bell Button with Count Badge */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-full hover:bg-muted  transition"
-        aria-label="Notifications"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-muted"
+        aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}
       >
         <Bell className="w-5 h-5 text-muted-foreground" />
 
@@ -198,7 +198,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
           <span
             className={`
               absolute -top-0.5 -right-0.5 
-              min-w-[18px] h-[18px] px-1 
+              h-4 min-w-4 px-0.5
               flex items-center justify-center 
               bg-red-500 text-white text-[10px] font-bold
               rounded-full border-2 border-white dark:border-border

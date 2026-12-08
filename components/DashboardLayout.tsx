@@ -41,7 +41,6 @@ import NotificationBell from './NotificationBell';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import MobileTabBar from './mobile-tab-bar';
 import { OfflineDetector } from './offline-detector';
-import { LiquidGlass } from '@/components/ui/liquid-glass';
 import { Logo } from '@/components/Logo';
 import { StickyBanner } from '@/components/ui/sticky-banner';
 import type { Role } from '@/generated/prisma/client';
@@ -71,6 +70,17 @@ interface NavItem {
   roles?: string[];
 }
 
+function roleLabel(role: string) {
+  const labels: Record<string, string> = {
+    SUPER_ADMIN: 'Platform Owner',
+    ADMIN: 'Admin',
+    LECTURER: 'Lecturer',
+    TUTOR: 'Tutor',
+    STUDENT: 'Student',
+  };
+  return labels[role] ?? role;
+}
+
 export default function DashboardLayout({ 
   children, 
   role,
@@ -91,6 +101,28 @@ export default function DashboardLayout({
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsMobileMenuOpen(false);
+    };
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+
+    window.addEventListener('keydown', closeOnEscape);
+    desktopQuery.addEventListener('change', closeOnDesktop);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+      desktopQuery.removeEventListener('change', closeOnDesktop);
+    };
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     setLocalSearch(searchQuery);
@@ -583,18 +615,6 @@ export default function DashboardLayout({
     },
   ];
 
-  // Format raw role enum values to human-readable labels
-  const roleLabel = (r: string) => {
-    const labels: Record<string, string> = {
-      SUPER_ADMIN: 'Platform Owner',
-      ADMIN: 'Admin',
-      LECTURER: 'Lecturer',
-      TUTOR: 'Tutor',
-      STUDENT: 'Student',
-    };
-    return labels[r] ?? r;
-  };
-
   let navItems: NavItem[];
   if (role === 'ADMIN' || role === 'SUPER_ADMIN') {
     navItems = adminNavItems;
@@ -651,32 +671,47 @@ export default function DashboardLayout({
   const totalResults = searchResults.length;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen w-full bg-slate-50/70 dark:bg-slate-950">
       {/* Offline Detection Banner */}
       <OfflineDetector />
 
-      {/* Top Navbar — liquid glass on mobile, fixed on desktop */}
-      <header className="fixed top-0 left-0 right-0 z-50 h-16 flex items-center" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-        <LiquidGlass radius={24} bevelDepth={10} scale={28} tint={0.35} className="w-full liquid-glass-fallback shadow-[0_4px_20px_rgb(0_0_0/0.08),inset_0_1px_0_rgb(255_255_255/0.6)]">
-          <div className="flex items-center justify-between px-4 lg:px-6 h-16">
+      <DashboardSidebar
+        groupedNavItems={groupedNavItems}
+        role={role}
+        pathname={pathname}
+        collapsed={isCollapsed}
+        onToggleCollapsed={() => setIsCollapsed((collapsed) => !collapsed)}
+        userName={userName}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+
+      {/* In-flow sticky header stays within the content column on desktop. */}
+      <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 dark:border-slate-800 dark:bg-slate-950">
+          <div className="flex h-full min-w-0 w-full items-center justify-between gap-3">
         {/* Left Section - Logo & Hamburger (mobile only) */}
-        <div className="flex items-center space-x-3 md:space-x-4">
+        <div className="flex min-w-0 items-center gap-2.5">
           <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-muted transition"
-            aria-label="Toggle mobile menu"
+            onClick={() => {
+              setIsSearchFocused(false);
+              setIsMobileMenuOpen((open) => !open);
+            }}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100 lg:hidden dark:hover:bg-slate-900"
+            aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-dashboard-navigation"
           >
-            <Menu className="w-5 h-5 text-muted-foreground" />
+            {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-          <Logo />
-          <div className="h-6 w-px border-border bg-border hidden lg:block" />
-          <h1 className="text-sm md:text-lg font-semibold text-foreground hidden lg:block truncate max-w-[200px]">
+          <Logo className="shrink-0 lg:hidden" />
+          <div className="hidden h-6 w-px bg-slate-200 lg:block dark:bg-slate-800" />
+          <h1 className="hidden max-w-[200px] truncate text-lg font-semibold text-slate-900 lg:block dark:text-slate-100">
             {navItems.find(item => item.href === pathname || (item.href.includes('#') && pathname === item.href.split('#')[0]))?.label || 'Dashboard'}
           </h1>
         </div>
 
         {/* Center Section - Search (hidden on mobile) */}
-        <div className="hidden md:flex items-center flex-1 max-w-2xl mx-6 relative" ref={searchRef}>
+        <div className="relative mx-3 hidden min-w-0 max-w-2xl flex-1 items-center md:flex lg:mx-6" ref={searchRef}>
           <form onSubmit={handleSearchSubmit} className="relative w-full flex items-center">
             <div className="relative flex-1">
               <input
@@ -1004,13 +1039,13 @@ export default function DashboardLayout({
         </div>
 
         {/* Right Section — Profile icon visible on mobile, full controls on desktop */}
-        <div className="flex items-center space-x-1 md:space-x-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <ThemeToggle />
           <NotificationBell role={role} />
           <span className="text-xs md:text-sm text-muted-foreground hidden md:block">
             {roleLabel(role)}
           </span>
-          <div className="min-w-[44px] min-h-[44px] flex items-center justify-center">
+          <div className="flex h-11 w-11 items-center justify-center">
             <UserButton
               appearance={{
                 variables: {
@@ -1022,8 +1057,7 @@ export default function DashboardLayout({
             />
           </div>
           </div>
-          </div>
-        </LiquidGlass>
+        </div>
       </header>
 
       {/* Mobile Search Overlay */}
@@ -1157,146 +1191,10 @@ export default function DashboardLayout({
         </div>
       )}
 
-      {/* Sidebar — liquid glass on desktop, hidden on mobile */}
-      <aside
-        className={`
-          fixed top-16 left-0 z-40 h-[calc(100vh-4rem)]
-          transition-all duration-300 ease-in-out
-          hidden md:block
-          ${isCollapsed ? 'md:w-16' : 'md:w-64'}
-        `}
-      >
-        <LiquidGlass radius={0} bevelDepth={6} scale={20} tint={0.5} className="h-full liquid-glass-fallback">
-          <div className="flex flex-col h-full">
-          {/* Role Badge */}
-          <div className={`px-4 py-4 border-b border-border ${isCollapsed ? 'flex justify-center' : ''}`}>
-            <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
-              {!isCollapsed && <span className="text-xs font-medium text-muted-foreground">Role</span>}
-              <span className={`text-xs font-semibold px-3 py-1 rounded-full bg-muted text-foreground ${isCollapsed ? 'text-[10px] px-2' : ''}`}>
-                {roleLabel(role)}
-              </span>
-            </div>
-          </div>
-
-          {/* Organization Switcher - Visible to all authenticated users */}
-          {!isCollapsed && (
-            <div className="px-3 py-3 border-b border-border">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-                Organization
-              </div>
-              <OrganizationSwitcher
-                hidePersonal={true}
-                createOrganizationUrl={role === 'SUPER_ADMIN' ? '/admin/organizations' : ''}
-                appearance={{
-                  elements: {
-                    OrganizationSwitcherTrigger: 'w-full',
-                    OrganizationSwitcherOrganizationIcon: 'w-6 h-6',
-                    // Hide "Create organization" button for non-super-admins
-                    'organizationSwitcherPopoverActionButton__createOrganization':
-                      role === 'SUPER_ADMIN' ? undefined : { display: 'none' },
-                    'organizationSwitcherPopoverActionButton__createOrganization__iconBox':
-                      role === 'SUPER_ADMIN' ? undefined : { display: 'none' },
-                  },
-                }}
-              />
-            </div>
-          )}
-
-          {/* Navigation */}
-          <nav className="flex-1 px-2 py-4 overflow-y-auto">
-            {Object.entries(groupedNavItems).map(([section, items]) => (
-              <div key={section} className="mb-4">
-                {!isCollapsed && (
-                  <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    {section}
-                  </div>
-                )}
-                <div className="space-y-0.5">
-                  {items.map((item) => {
-                    const isActive = pathname === item.href || 
-                                    (item.href.includes('#') && pathname === item.href.split('#')[0]);
-                    const Icon = item.icon;
-                    
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={`
-                          flex items-center space-x-3 px-3 py-2.5 rounded-lg transition-all duration-200
-                          ${isCollapsed ? 'justify-center px-2' : ''}
-                          ${isActive 
-                            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium' 
-                            : 'text-muted-foreground hover:bg-muted hover:text-foreground dark:hover:text-foreground'
-                          }
-                          group relative
-                        `}
-                        title={isCollapsed ? item.label : ''}
-                      >
-                        <Icon className={`
-                          transition-all duration-200 flex-shrink-0
-                          ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground group-hover:text-foreground dark:group-hover:text-foreground'}
-                          ${isCollapsed ? 'w-6 h-6' : 'w-5 h-5'}
-                        `} />
-                        {!isCollapsed && <span className="text-sm">{item.label}</span>}
-                        {isCollapsed && (
-                          <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-foreground text-background text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-                            {item.label}
-                          </div>
-                        )}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
-
-          {/* Bottom Section */}
-          <div className="px-2 py-3 border-t border-border">
-            <button
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className={`
-                flex items-center w-full px-3 py-2 rounded-lg hover:bg-muted transition
-                ${isCollapsed ? 'justify-center' : 'justify-between'}
-              `}
-            >
-              {!isCollapsed && <span className="text-xs text-muted-foreground">Collapse</span>}
-              {isCollapsed ? (
-                <ChevronRight className="w-5 h-5 text-muted-foreground" />
-              ) : (
-                <ChevronLeft className="w-5 h-5 text-muted-foreground" />
-              )}
-            </button>
-          </div>
-
-          {/* User Info */}
-          <div className={`px-2 py-4 border-t border-border ${isCollapsed ? 'flex justify-center' : ''}`}>
-            <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'space-x-3'}`}>
-              <UserButton
-                appearance={{
-                  variables: {
-                    colorPrimary: 'var(--primary)',
-                    colorBackground: 'var(--card)',
-                    colorForeground: 'var(--foreground)',
-                  },
-                }}
-              />
-              {!isCollapsed && (
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{userName}</p>
-                  <p className="text-xs text-muted-foreground truncate">{role}</p>
-                </div>
-              )}
-            </div>
-          </div>
-          </div>
-        </LiquidGlass>
-      </aside>
-
       {/* Sticky Banner — only renders when a GLOBAL announcement exists */}
       {announcement && (
         <StickyBanner
-          className={`${getBannerVariantBg(announcement.variant)} border-b ${getBannerVariantBorder(announcement.variant)}`}
+          className={`top-16 z-20 ${getBannerVariantBg(announcement.variant)} border-b ${getBannerVariantBorder(announcement.variant)}`}
         >
           <div className="max-w-4xl w-full flex items-center justify-center gap-3 text-sm text-white">
             {announcement.title && (
@@ -1319,66 +1217,196 @@ export default function DashboardLayout({
         </StickyBanner>
       )}
 
-      {/* Main Content — solid background so glass sidebar has something to blur against */}
-      <div className="pb-28 md:pb-0 transition-all duration-300 md:ml-64 bg-gray-50 dark:bg-[#0a0a0a]">
-        <main className="p-4 lg:p-8">
-          {children}
-        </main>
+      <main className="dashboard-content min-h-[calc(100vh-4rem)] flex-1 bg-slate-50/70 px-4 py-6 pb-28 sm:px-6 lg:pb-6 dark:bg-slate-950">
+        {children}
+      </main>
       </div>
 
       {/* Mobile Bottom Tab Bar */}
-      <MobileTabBar />
+      {!isMobileMenuOpen && role === 'STUDENT' && <MobileTabBar />}
 
       {/* Mobile Navigation Drawer Overlay */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div
-            className="absolute inset-0 bg-black/40 dark:bg-black/60"
+        <>
+          <button
+            type="button"
+            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden"
+            aria-label="Close navigation menu"
             onClick={() => setIsMobileMenuOpen(false)}
           />
-          <div className="absolute top-16 left-0 bottom-0 w-64 max-w-[80vw] bg-card border-r border-border overflow-y-auto shadow-2xl">
-            {/* Role Badge */}
-            <div className="px-4 py-3 border-b border-border">
-              <span className="text-xs font-semibold px-3 py-1 rounded-full bg-muted text-foreground">
-                {roleLabel(role)}
-              </span>
-            </div>
-            {/* Mobile Nav Items */}
-            <nav className="p-2 space-y-1">
-              {Object.entries(groupedNavItems).map(([section, items]) => (
-                <div key={section} className="mb-3">
-                  <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    {section}
-                  </div>
-                  {items.map((item) => {
-                    const isActive = pathname === item.href ||
-                                    (item.href.includes('#') && pathname === item.href.split('#')[0]);
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className={`
-                          flex items-center space-x-3 px-3 py-2.5 rounded-lg transition-all min-h-[44px]
-                          ${isActive
-                            ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium'
-                            : 'text-muted-foreground hover:bg-muted hover:text-foreground dark:hover:text-foreground'
-                          }
-                        `}
-                      >
-                        <Icon className={`w-5 h-5 flex-shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground'}`} />
-                        <span className="text-sm">{item.label}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ))}
-            </nav>
-          </div>
-        </div>
+          <DashboardSidebar
+            groupedNavItems={groupedNavItems}
+            role={role}
+            pathname={pathname}
+            collapsed={false}
+            mobile
+            onClose={() => setIsMobileMenuOpen(false)}
+            userName={userName}
+          />
+        </>
       )}
     </div>
+  );
+}
+
+interface DashboardSidebarProps {
+  groupedNavItems: Record<string, NavItem[]>;
+  role: Role;
+  pathname: string;
+  collapsed: boolean;
+  mobile?: boolean;
+  userName: string;
+  onToggleCollapsed?: () => void;
+  onClose?: () => void;
+}
+
+function DashboardSidebar({
+  groupedNavItems,
+  role,
+  pathname,
+  collapsed,
+  mobile = false,
+  userName,
+  onToggleCollapsed,
+  onClose,
+}: DashboardSidebarProps) {
+  const expanded = mobile || !collapsed;
+
+  return (
+    <aside
+      id={mobile ? 'mobile-dashboard-navigation' : undefined}
+      aria-label={`${roleLabel(role)} navigation`}
+      aria-modal={mobile ? true : undefined}
+      role={mobile ? 'dialog' : undefined}
+      className={mobile
+        ? 'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-xl lg:hidden dark:border-slate-800 dark:bg-slate-900'
+        : `sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-200 lg:flex dark:border-slate-800 dark:bg-slate-900 ${collapsed ? 'w-20' : 'w-64'}`}
+    >
+      <div className={`flex h-16 shrink-0 items-center border-b border-slate-200 px-4 dark:border-slate-800 ${expanded ? 'justify-between' : 'justify-center'}`}>
+        <Logo showText={expanded} />
+        {mobile && (
+          <button
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+            aria-label="Close navigation menu"
+            onClick={onClose}
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+
+      <div className={`shrink-0 border-b border-slate-200 px-4 py-3 dark:border-slate-800 ${expanded ? '' : 'text-center'}`}>
+        {expanded && <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">Role</p>}
+        <span className="inline-flex max-w-full items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+          {roleLabel(role)}
+        </span>
+      </div>
+
+      {expanded ? (
+        <div className="shrink-0 border-b border-slate-200 px-3 py-3 dark:border-slate-800">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Organization</p>
+          <div className="min-w-0 overflow-hidden">
+            <OrganizationSwitcher
+              hidePersonal={true}
+              createOrganizationUrl={role === 'SUPER_ADMIN' ? '/admin/organizations' : ''}
+              appearance={{
+                elements: {
+                  OrganizationSwitcherTrigger: 'w-full min-w-0',
+                  OrganizationSwitcherOrganizationIcon: 'h-6 w-6 shrink-0',
+                  organizationPreviewText: 'min-w-0 truncate',
+                  organizationPreviewMainIdentifier: 'truncate',
+                  'organizationSwitcherPopoverActionButton__createOrganization':
+                    role === 'SUPER_ADMIN' ? undefined : { display: 'none' },
+                  'organizationSwitcherPopoverActionButton__createOrganization__iconBox':
+                    role === 'SUPER_ADMIN' ? undefined : { display: 'none' },
+                },
+              }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="flex shrink-0 justify-center border-b border-slate-200 py-3 dark:border-slate-800" title="Organization">
+          <Building2 className="h-5 w-5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+        </div>
+      )}
+
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Dashboard sections">
+        {Object.entries(groupedNavItems).map(([section, items]) => (
+          <div key={section}>
+            {expanded && (
+              <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {section}
+              </p>
+            )}
+            <div className="space-y-0.5">
+              {items.map((item) => {
+                const isActive = pathname === item.href ||
+                  (item.href.includes('#') && pathname === item.href.split('#')[0]);
+                const Icon = item.icon;
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={mobile ? onClose : undefined}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={expanded ? undefined : item.label}
+                    className={`group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                      expanded ? '' : 'justify-center px-2'
+                    } ${isActive
+                      ? 'bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                    }`}
+                  >
+                    <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-300' : ''}`} aria-hidden="true" />
+                    {expanded && <span className="min-w-0 truncate">{item.label}</span>}
+                    {!expanded && (
+                      <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
+                        {item.label}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="shrink-0 border-t border-slate-200 p-3 dark:border-slate-800">
+        {!mobile && (
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className={`mb-2 flex min-h-10 w-full items-center rounded-lg px-3 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${collapsed ? 'justify-center' : 'justify-between'}`}
+          >
+            {!collapsed && <span>Collapse</span>}
+            {collapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
+          </button>
+        )}
+        <div className={`flex min-w-0 items-center gap-3 ${collapsed && !mobile ? 'justify-center' : ''}`}>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+            <UserButton
+              appearance={{
+                variables: {
+                  colorPrimary: 'var(--primary)',
+                  colorBackground: 'var(--card)',
+                  colorForeground: 'var(--foreground)',
+                },
+              }}
+            />
+          </div>
+          {expanded && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">{userName}</p>
+              <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{roleLabel(role)}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </aside>
   );
 }
 

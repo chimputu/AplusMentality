@@ -62,6 +62,14 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.dashboard-content :is([class~="border"], [class*="border-"])[class*="shadow-"] {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dashboard-content :is([class~="border"], [class*="border-"])[class*="hover:shadow-"]:hover {
+  transform: translateY(-1px);
+}
+
 /* Mobile-safe input font-size: prevents iOS zoom on input focus */
 /* iOS zooms when font-size < 16px on focus; revert to 14px on larger screens */
 input, textarea, select {

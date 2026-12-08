@@ -120,7 +120,7 @@ export default function AdminContent({
       <BannerCarousel placement="DASHBOARD" institutionId={institutionId} />
 
       {/* Welcome Section */}
-      <div id="dashboard" className="bg-gradient-to-r from-gray-800 to-gray-900 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-8 text-white shadow-lg scroll-mt-20">
+      <div id="dashboard" className="scroll-mt-20 rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6 dark:bg-slate-900">
         <div className="flex items-center space-x-3 mb-2">
           <h1 className="text-2xl font-bold">Welcome back, {displayName}! </h1>
         </div>
@@ -128,19 +128,19 @@ export default function AdminContent({
           Manage announcements, upload videos, and keep your students engaged.
         </p>
         <div className="flex gap-4 mt-4 flex-wrap">
-          <div className="bg-card/10 rounded-lg px-4 py-2">
+          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
             <span className="text-sm text-white">Announcements</span>
             <p className="text-xl font-bold text-white">{announcements.length}</p>
           </div>
-          <div className="bg-card/10 rounded-lg px-4 py-2">
+          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
             <span className="text-sm text-white">Videos</span>
             <p className="text-xl font-bold text-white">{videos.length}</p>
           </div>
-          <div className="bg-card/10 rounded-lg px-4 py-2">
+          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
             <span className="text-sm text-white">Users</span>
             <p className="text-xl font-bold text-white">{users.length}</p>
           </div>
-          <div className="bg-card/10 rounded-lg px-4 py-2">
+          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
             <span className="text-sm text-white">Courses</span>
             <p className="text-xl font-bold text-white">{courses.length}</p>
           </div>
@@ -148,8 +148,8 @@ export default function AdminContent({
       </div>
 
       {/* Quick Stats - Courses Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-card rounded-xl shadow-sm border border-border p-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
             <BookOpen className="w-5 h-5 text-blue-500" />
             <div>
@@ -158,7 +158,7 @@ export default function AdminContent({
             </div>
           </div>
         </div>
-        <div className="bg-card rounded-xl shadow-sm border border-border p-4">
+        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
             <FileText className="w-5 h-5 text-green-500" />
             <div>
@@ -167,7 +167,7 @@ export default function AdminContent({
             </div>
           </div>
         </div>
-        <div className="bg-card rounded-xl shadow-sm border border-border p-4">
+        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
             <Video className="w-5 h-5 text-red-500" />
             <div>
@@ -176,7 +176,7 @@ export default function AdminContent({
             </div>
           </div>
         </div>
-        <div className="bg-card rounded-xl shadow-sm border border-border p-4">
+        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
             <GraduationCap className="w-5 h-5 text-purple-500" />
             <div>

@@ -1,6 +1,5 @@
 export const dynamic = 'force-dynamic';
 
-import { Suspense } from 'react';
 import Link from 'next/link';
 import { Plus, Edit, Eye, Trash2, ToggleLeft, ToggleRight } from 'lucide-react';
 import { BannerScope } from '@/generated/prisma/client';
@@ -8,23 +7,6 @@ import { deleteBanner, listBanners, toggleBannerActive } from '@/lib/actions/ban
 import { formatDate } from '@/lib/date-format';
 
 type BannerListItem = Awaited<ReturnType<typeof listBanners>>[number];
-
-function BannersSkeleton() {
-  return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
-      <div className="p-4 space-y-3">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-16 bg-muted rounded animate-pulse" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-async function BannersContent({ scopeFilter }: { scopeFilter?: BannerScope }) {
-  const serializedBanners = await listBanners({ scope: scopeFilter });
-  return <BannersTable banners={serializedBanners} />;
-}
 
 export default async function AdminBannersPage({
   searchParams,
@@ -36,23 +18,26 @@ export default async function AdminBannersPage({
   const scopeFilter = Object.values(BannerScope).includes(params.scope as BannerScope)
     ? params.scope as BannerScope
     : undefined;
+  const banners = await listBanners({ scope: scopeFilter });
 
   return (
     <div className="max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Banners</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Banners</h1>
           <p className="text-gray-600 dark:text-muted-foreground text-sm">
             Post announcements to the homepage and dashboard
           </p>
         </div>
-        <Link
-          href="/admin/banners/new"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition"
-        >
-          <Plus className="w-4 h-4" />
-          New Banner
-        </Link>
+        {banners.length > 0 && (
+          <Link
+            href="/admin/banners/new"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+          >
+            <Plus className="h-4 w-4" />
+            New Banner
+          </Link>
+        )}
       </div>
 
       {/* Filters */}
@@ -80,9 +65,7 @@ export default async function AdminBannersPage({
         </div>
       </div>
 
-      <Suspense fallback={<BannersSkeleton />}>
-        <BannersContent scopeFilter={scopeFilter} />
-      </Suspense>
+      <BannersTable banners={banners} />
     </div>
   );
 }

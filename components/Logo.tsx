@@ -12,11 +12,11 @@ export function Logo({ className = "", showText = true, variant = "default" }: L
 
   return (
     <Link href="/" className={`flex items-center gap-2.5 ${className}`}>
-      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500 text-white font-bold text-sm shadow-sm">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white">
         A+
       </div>
       {showText && (
-        <span className={`text-xl font-bold tracking-tight ${textColor}`}>
+        <span className={`whitespace-nowrap text-xl font-bold tracking-tight ${textColor}`}>
           Mentality
         </span>
       )}
