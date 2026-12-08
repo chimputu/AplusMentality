@@ -11,10 +11,14 @@ import {
   getPrivateObjectPrefix,
   getPrivateObjectSize,
 } from '@/lib/materials/storage';
+import { isMaterialScannerConfigured } from '@/lib/materials/scanner';
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await getAuthUser(['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
   if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isMaterialScannerConfigured()) {
+    return NextResponse.json({ error: 'Secure file scanning is not configured.' }, { status: 503 });
+  }
 
   let body: unknown;
   try {
@@ -50,7 +54,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: 'Upload not found.' }, { status: 404 });
     }
     if (file.uploadState === 'COMPLETED' && file.fileState === 'QUARANTINED') {
-      return NextResponse.json({ status: 'QUARANTINED', scannerConfigured: false }, { status: 202 });
+      return NextResponse.json({ status: 'QUARANTINED', scannerConfigured: isMaterialScannerConfigured() }, { status: 202 });
     }
     if (file.uploadState !== 'INITIATED' || !file.multipartUploadId) {
       return NextResponse.json({ error: 'Upload cannot be completed.' }, { status: 409 });
@@ -122,7 +126,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       });
     });
 
-    return NextResponse.json({ status: 'QUARANTINED', scannerConfigured: false }, { status: 202 });
+    return NextResponse.json({ status: 'QUARANTINED', scannerConfigured: isMaterialScannerConfigured() }, { status: 202 });
   } catch {
     return NextResponse.json({ error: 'Upload could not be verified. The file remains unavailable.' }, { status: 503 });
   }

@@ -8,6 +8,7 @@ import { authorizeMaterialUpload } from '@/lib/materials/permissions';
 import { getMaterialDailyQuota, getMaterialStorageHeadroom } from '@/lib/materials/quota';
 import { sanitizeMaterialFileName, uploadIntentSchema } from '@/lib/materials/schemas';
 import { abortPrivateMultipartUpload, createPrivateMultipartUpload } from '@/lib/materials/storage';
+import { isMaterialScannerConfigured } from '@/lib/materials/scanner';
 
 const intentLimiter = createRateLimit({ maxRequests: 10, windowMs: 60_000, prefix: 'material-intent' });
 const UPLOAD_INTENT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -15,6 +16,9 @@ const UPLOAD_INTENT_TTL_MS = 24 * 60 * 60 * 1000;
 export async function POST(request: NextRequest) {
   const auth = await getAuthUser(['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
   if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isMaterialScannerConfigured()) {
+    return NextResponse.json({ error: 'Secure file scanning is not configured.' }, { status: 503 });
+  }
 
   let quotaReserved = false;
   let storageReserved = false;

@@ -7,7 +7,9 @@ import { canAutoPublishMaterial, type MaterialPublicationCandidate } from '@/lib
 const MAX_WEBHOOK_AGE_SECONDS = 5 * 60;
 
 export function isMaterialScannerConfigured(): boolean {
-  return Boolean(process.env.MATERIAL_SCAN_PROVIDER && process.env.MATERIAL_SCAN_WEBHOOK_SECRET);
+  return process.env.MATERIAL_SCAN_PIPELINE_READY === 'true'
+    && Boolean(process.env.MATERIAL_SCAN_PROVIDER?.trim())
+    && Boolean(process.env.MATERIAL_SCAN_WEBHOOK_SECRET?.trim());
 }
 
 export function verifyMaterialScanSignature(

@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   createPrivateMultipartUpload: vi.fn(),
   abortPrivateMultipartUpload: vi.fn(),
   storageHeadroom: vi.fn(),
+  scannerConfigured: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', () => ({ getAuthUser: mocks.getAuthUser }));
@@ -51,6 +52,7 @@ vi.mock('@/lib/materials/storage', () => ({
   abortPrivateMultipartUpload: mocks.abortPrivateMultipartUpload,
   createPrivateMultipartUpload: mocks.createPrivateMultipartUpload,
 }));
+vi.mock('@/lib/materials/scanner', () => ({ isMaterialScannerConfigured: mocks.scannerConfigured }));
 
 import { POST } from './route';
 
@@ -82,6 +84,7 @@ describe('POST /api/materials/upload-intents', () => {
     mocks.createPrivateMultipartUpload.mockReset().mockResolvedValue('multipart-id');
     mocks.abortPrivateMultipartUpload.mockReset().mockResolvedValue(undefined);
     mocks.storageHeadroom.mockReset().mockReturnValue(10 * 1024 * 1024);
+    mocks.scannerConfigured.mockReset().mockReturnValue(true);
     mocks.transaction.materialCreate.mockReset().mockResolvedValue({ id: 'material-id' });
     mocks.transaction.materialUpdateMany.mockReset().mockResolvedValue({ count: 1 });
     mocks.transaction.materialFileCreate.mockReset().mockResolvedValue({ id: 'file-id' });
@@ -111,6 +114,20 @@ describe('POST /api/materials/upload-intents', () => {
 
   it('does not reserve quotas or create storage uploads when free-tier headroom is unknown', async () => {
     mocks.storageHeadroom.mockImplementation(() => { throw new Error('headroom unavailable'); });
+
+    const response = await POST(new NextRequest('http://localhost/api/materials/upload-intents', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }));
+
+    expect(response.status).toBe(503);
+    expect(mocks.reserveDailyQuota).not.toHaveBeenCalled();
+    expect(mocks.reserveMaterialStorage).not.toHaveBeenCalled();
+    expect(mocks.createPrivateMultipartUpload).not.toHaveBeenCalled();
+  });
+
+  it('does not create upload intents when the scanner pipeline is not ready', async () => {
+    mocks.scannerConfigured.mockReturnValue(false);
 
     const response = await POST(new NextRequest('http://localhost/api/materials/upload-intents', {
       method: 'POST',

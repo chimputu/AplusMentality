@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   materialFileFindUnique: vi.fn(),
@@ -19,9 +19,11 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
-import { applyMaterialScanResult, verifyMaterialScanSignature } from './scanner';
+import { applyMaterialScanResult, isMaterialScannerConfigured, verifyMaterialScanSignature } from './scanner';
 
 describe('material scanner callbacks', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
     vi.stubEnv('MATERIAL_SCAN_PROVIDER', 'verified-free-provider');
     mocks.materialFileFindUnique.mockReset();
@@ -41,6 +43,22 @@ describe('material scanner callbacks', () => {
     mocks.transaction.tutor.findFirst.mockReset().mockResolvedValue(null);
     mocks.transaction.securityAuditEvent.createMany.mockReset().mockResolvedValue({ count: 1 });
     mocks.prismaTransaction.mockReset().mockImplementation((callback) => callback(mocks.transaction));
+  });
+
+  it('requires an explicit ready signal, provider, and webhook secret', () => {
+    vi.stubEnv('MATERIAL_SCAN_PROVIDER', 'verified-free-provider');
+    vi.stubEnv('MATERIAL_SCAN_WEBHOOK_SECRET', '');
+    vi.stubEnv('MATERIAL_SCAN_PIPELINE_READY', '');
+    expect(isMaterialScannerConfigured()).toBe(false);
+
+    vi.stubEnv('MATERIAL_SCAN_PIPELINE_READY', 'true');
+    expect(isMaterialScannerConfigured()).toBe(false);
+
+    vi.stubEnv('MATERIAL_SCAN_WEBHOOK_SECRET', 'scanner-secret');
+    expect(isMaterialScannerConfigured()).toBe(true);
+
+    vi.stubEnv('MATERIAL_SCAN_PROVIDER', '');
+    expect(isMaterialScannerConfigured()).toBe(false);
   });
 
   it('verifies a timestamped HMAC signature and rejects stale or modified payloads', () => {

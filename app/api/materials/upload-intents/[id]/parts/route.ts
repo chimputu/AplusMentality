@@ -4,12 +4,16 @@ import { prisma } from '@/lib/prisma';
 import { createRateLimit } from '@/lib/rate-limit';
 import { uploadPartSchema } from '@/lib/materials/schemas';
 import { createPrivatePartUrl, expectedUploadPartCount, expectedUploadPartSize } from '@/lib/materials/storage';
+import { isMaterialScannerConfigured } from '@/lib/materials/scanner';
 
 const partLimiter = createRateLimit({ maxRequests: 120, windowMs: 60_000, prefix: 'material-part' });
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await getAuthUser(['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
   if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isMaterialScannerConfigured()) {
+    return NextResponse.json({ error: 'Secure file scanning is not configured.' }, { status: 503 });
+  }
 
   try {
     const rateLimit = await partLimiter(auth.user.clerkId);
