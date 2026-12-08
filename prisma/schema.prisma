@@ -1708,7 +1708,7 @@ model Material {
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 
-  @@index([institutionId, status, visibility, courseId, type, createdAt])
+  @@index([institutionId, status, visibility, courseId, type, createdAt], map: "Material_institutionId_status_visibility_courseId_type_createdA")
   @@index([uploaderId, status, createdAt])
   @@index([deletedAt])
 }

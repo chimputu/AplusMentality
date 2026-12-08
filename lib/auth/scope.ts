@@ -1,4 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
+import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
 /**
@@ -19,6 +20,10 @@ export interface ScopeContext {
   mode: 'OWN' | 'EXPLORING' | 'ADMIN';
   readOnly: boolean;
 }
+
+type CourseResourceWhere = {
+  course?: Prisma.CourseWhereInput;
+};
 
 /**
  * Resolve the current user's academic scope.
@@ -87,7 +92,7 @@ export async function getScopeContext(): Promise<ScopeContext> {
  * Super admins get an empty where clause; institution admins are filtered by institution.
  * Students get filtered by institution (via programme), year, and period.
  */
-export function buildCourseScopeWhere(scope: ScopeContext) {
+export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereInput {
   if (scope.role === 'SUPER_ADMIN') {
     return {};
   }
@@ -98,7 +103,7 @@ export function buildCourseScopeWhere(scope: ScopeContext) {
       : { id: { in: [] } };
   }
 
-  const where: Record<string, any> = { isPublished: true };
+  const where: Prisma.CourseWhereInput = { isPublished: true };
 
   // Scope by canonical institution via programme
   if (scope.institutionId) {
@@ -126,7 +131,7 @@ export function buildCourseScopeWhere(scope: ScopeContext) {
  * only see resources from their own institution's courses for their current
  * academic period.
  */
-export function buildCourseResourceScopeWhere(scope: ScopeContext) {
+export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResourceWhere {
   if (scope.role === 'SUPER_ADMIN') {
     return {};
   }
@@ -137,7 +142,7 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext) {
       : { course: { programme: { institutionId: { in: [] } } } };
   }
 
-  const where: Record<string, any> = {};
+  const where: CourseResourceWhere = {};
 
   if (scope.institutionId) {
     where.course = {
@@ -174,7 +179,7 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext) {
  */
 export function buildCourseResourceScopeWhereFromUser(
   user: { role?: string; institutionId?: string | null; year?: number | null; period?: string | null } | null
-) {
+): CourseResourceWhere {
   if (!user) {
     return { course: { programme: { institutionId: { in: [] } } } };
   }
@@ -189,7 +194,7 @@ export function buildCourseResourceScopeWhereFromUser(
       : { course: { programme: { institutionId: { in: [] } } } };
   }
 
-  const where: Record<string, any> = {};
+  const where: CourseResourceWhere = {};
 
   if (user.institutionId) {
     where.course = {
