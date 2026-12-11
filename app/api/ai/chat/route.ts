@@ -12,6 +12,11 @@ import { PUBLIC_PROMPT } from '@/lib/ai/prompts/public';
 import { LOGGED_IN_PROMPT } from '@/lib/ai/prompts/logged-in';
 import { PLATFORM_FACTS } from '@/lib/ai/platform-facts';
 import { validateAIResponse } from '@/lib/ai/validate-response';
+import { createRateLimit } from '@/lib/rate-limit';
+import { getTrustedClientIp } from '@/lib/security/client-ip';
+
+const aiChatLimiter = createRateLimit({ maxRequests: 20, windowMs: 60_000, prefix: 'ai-chat' });
+const MAX_AI_BODY_BYTES = 100_000;
 
 export const dynamic = 'force-dynamic';
 
@@ -85,7 +90,18 @@ IF ASKED about something NOT in this block:
 
 export async function POST(req: Request) {
   try {
+    const contentLength = Number(req.headers.get('content-length') ?? '0');
+    if (contentLength > MAX_AI_BODY_BYTES) {
+      return NextResponse.json({ error: 'Request payload too large' }, { status: 413 });
+    }
+
     const { userId } = await auth();
+    const rateKey = userId ?? `ip:${getTrustedClientIp(req.headers)}`;
+    const rate = await aiChatLimiter(rateKey);
+    if (!rate.allowed) {
+      return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 });
+    }
+
     const body = await req.json();
     const { messages, conversationId } = body;
 

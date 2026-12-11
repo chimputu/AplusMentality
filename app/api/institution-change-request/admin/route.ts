@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 
 // GET: Admin fetches all change requests with filters
 export async function GET(req: Request) {
@@ -19,9 +20,13 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
 
+    const scopedInstitutionId = assertTenantScope(adminUser);
     const where: any = {};
     if (status && status !== 'ALL') {
       where.status = status;
+    }
+    if (scopedInstitutionId) {
+      where.currentInstitutionId = scopedInstitutionId;
     }
 
     const requests = await prisma.institutionChangeRequest.findMany({
@@ -95,6 +100,19 @@ export async function PATCH(req: Request) {
 
     if (request.status !== 'PENDING') {
       return NextResponse.json({ error: `Request has already been ${request.status.toLowerCase()}` }, { status: 409 });
+    }
+
+    // SECURITY (C4): Only SUPER_ADMIN can approve cross-institution transfers;
+    // tenant ADMINs are strictly scoped to their own institution.
+    const isCrossInstitutionTransfer = request.newInstitutionId !== request.currentInstitutionId;
+    if (adminUser.role !== 'SUPER_ADMIN') {
+      assertTenantScope(adminUser, request.currentInstitutionId);
+      if (isCrossInstitutionTransfer && newStatus === 'APPROVED') {
+        return NextResponse.json(
+          { error: 'Forbidden: Only SUPER_ADMIN can approve cross-institution transfers.' },
+          { status: 403 }
+        );
+      }
     }
 
     const updatedRequest = await prisma.$transaction(async (transaction) => {

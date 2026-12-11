@@ -1,44 +1,43 @@
-import { requireAuth } from '@/lib/auth';
-import { getOrgScope } from '@/lib/auth/org-scope';
+import { getAuthUser } from '@/lib/auth';
+import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 export async function GET() {
   try {
-    const { role, userId } = await requireAuth(['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR']);
-  if (!['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR'].includes(role)) {
-    return new Response('Unauthorized', { status: 403 });
-  }
-
-  let scope: any = null;
-  try {
-    scope = await getOrgScope();
-  } catch {
-    const user = await prisma.user.findUnique({
-      where: { clerkId: userId },
-      select: { institutionId: true, institution: { select: { name: true, shortName: true } } },
-    });
-    if (!user?.institutionId) {
-      return new Response('No institution found for this user', { status: 400 });
+    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR']);
+    if (!auth) {
+      return new Response('Forbidden', { status: 403 });
     }
-    scope = {
-      institutionId: user.institutionId,
-      institutionName: user.institution?.name || 'Unknown',
-      shortName: user.institution?.shortName || 'UNI',
+    const { role, user } = auth;
+
+    let scopedInstitutionId: string | null;
+    try {
+      scopedInstitutionId = assertTenantScope(user);
+    } catch (err) {
+      if (err instanceof TenantScopeError) {
+        return new Response(err.message, { status: 403 });
+      }
+      throw err;
+    }
+
+    const scope = {
+      institutionId: scopedInstitutionId,
+      institutionName: user.institution?.name || (role === 'SUPER_ADMIN' ? 'All Institutions' : 'Unknown'),
+      shortName: user.institution?.shortName || (role === 'SUPER_ADMIN' ? 'ALL' : 'UNI'),
       isSuperAdmin: role === 'SUPER_ADMIN',
     };
-  }
 
-  // Fetch institution shortName
-  let shortName = scope.shortName;
-  if (!shortName) {
-    const inst = await prisma.university.findUnique({
-      where: { id: scope.institutionId },
-      select: { shortName: true, name: true },
-    });
-    shortName = inst?.shortName || inst?.name || 'UNI';
-  }
+    // Fetch institution shortName
+    let shortName = scope.shortName;
+    if (!shortName && scope.institutionId) {
+      const inst = await prisma.university.findUnique({
+        where: { id: scope.institutionId },
+        select: { shortName: true, name: true },
+      });
+      shortName = inst?.shortName || inst?.name || 'UNI';
+    }
 
   // For Tutor model, we need to map institutionId to universityId
   // The Tutor uses institutionId which links to University model
@@ -59,7 +58,7 @@ export async function GET() {
     // Tutors have institutionId, match by institution
     tutors = await prisma.tutor.findMany({
       where: {
-        institutionId: scope.institutionId,
+        institutionId: scope.institutionId!,
       },
       include: {
         specialties: { include: { course: { select: { code: true, title: true } } } },

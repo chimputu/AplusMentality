@@ -4,6 +4,7 @@ import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { computeAttemptPolicy } from '@/lib/attempt-policy';
 import { stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
+import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 
 // POST — start or resume an assessment attempt
 export async function POST(
@@ -31,6 +32,12 @@ export async function POST(
     const assessment = await prisma.assessment.findUnique({
       where: { id },
       include: {
+        course: {
+          select: {
+            id: true,
+            programme: { select: { institutionId: true } },
+          },
+        },
         questions: {
           orderBy: { order: 'asc' },
           select: {
@@ -67,6 +74,11 @@ export async function POST(
       return NextResponse.json({ error: 'Assessment not found' }, { status: 404 });
     }
 
+    // SECURITY (H5): Enforce tenant isolation when course relation is present
+    if (assessment.course) {
+      assertTenantScope(student, assessment.course.programme?.institutionId ?? null);
+    }
+
     if (assessment.mode !== 'NATIVE') {
       return NextResponse.json(
         { error: 'This assessment is a Google Form. Open it directly.' },
@@ -93,6 +105,13 @@ export async function POST(
     if (assessment.closeAt && now > assessment.closeAt) {
       return NextResponse.json(
         { error: 'This assessment has closed.' },
+        { status: 403 }
+      );
+    }
+
+    if (assessment.dueDate && now > assessment.dueDate) {
+      return NextResponse.json(
+        { error: 'The due date for this assessment has passed.' },
         { status: 403 }
       );
     }
@@ -171,7 +190,10 @@ export async function POST(
       },
       policy,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof TenantScopeError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error('[student/assessments/[id]/start POST] Error');
     return NextResponse.json(
       { error: 'Failed to start assessment' },

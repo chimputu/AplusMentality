@@ -10,7 +10,10 @@ declare global {
     }
 }
 
-declare const self: WorkerGlobalScope;
+declare const self: WorkerGlobalScope & {
+    caches: CacheStorage;
+    addEventListener: (type: 'message', listener: (event: { data?: { type?: string }; waitUntil?: (p: Promise<unknown>) => void }) => void) => void;
+};
 
 const serwist = new Serwist({
     precacheEntries: self.__SW_MANIFEST,
@@ -18,8 +21,12 @@ const serwist = new Serwist({
     clientsClaim: true,
     navigationPreload: true,
     runtimeCaching: [
+        // SECURITY (M7): Never cache authenticated API or Clerk auth proxy responses
         {
-            matcher: ({ url }) => shouldNetworkOnlyMaterialRequest(url),
+            matcher: ({ url }) =>
+                url.pathname.startsWith('/api/') ||
+                url.pathname.startsWith('/__clerk') ||
+                shouldNetworkOnlyMaterialRequest(url),
             handler: new NetworkOnly(),
         } satisfies RuntimeCaching,
         ...defaultCache,
@@ -27,3 +34,13 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+// SECURITY (M7): Allow client to purge all runtime caches on sign-out
+self.addEventListener('message', (event) => {
+    if (event.data?.type === 'CLEAR_CACHES') {
+        const clearPromise = self.caches.keys().then((keys) =>
+            Promise.all(keys.map((key) => self.caches.delete(key)))
+        );
+        event.waitUntil?.(clearPromise);
+    }
+});

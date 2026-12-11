@@ -2,12 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { chatWithAI } from '@/lib/ai/openrouter';
+import { createRateLimit } from '@/lib/rate-limit';
+
+const insightsLimiter = createRateLimit({ maxRequests: 10, windowMs: 60_000, prefix: 'ai-insights' });
 
 export async function POST(req: NextRequest) {
   try {
     const { userId } = await auth();
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rate = await insightsLimiter(userId);
+    if (!rate.allowed) {
+      return NextResponse.json({ error: 'Too many insight requests. Try again shortly.' }, { status: 429 });
     }
 
     const student = await prisma.user.findUnique({

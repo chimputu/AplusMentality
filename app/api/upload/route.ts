@@ -4,6 +4,7 @@ import { auth } from '@clerk/nextjs/server';
 import cloudinary from '@/lib/cloudinary';
 import { prisma } from '@/lib/prisma';
 import { createRateLimit } from '@/lib/rate-limit';
+import { matchesFileMagicBytes } from '@/lib/security/file-signature';
 
 // SECURITY: Server-side upload limits
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
@@ -89,6 +90,14 @@ export async function POST(req: NextRequest) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+
+    // SECURITY (M6): Verify actual file magic bytes match declared MIME type
+    if (!matchesFileMagicBytes(buffer, file.type)) {
+      return NextResponse.json(
+        { error: 'File contents do not match the declared file type' },
+        { status: 400 }
+      );
+    }
 
     const result = await new Promise<any>((resolve, reject) => {
       cloudinary.uploader

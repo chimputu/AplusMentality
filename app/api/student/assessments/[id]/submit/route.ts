@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { gradeAssessment } from '@/lib/grade-assessment';
+import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
+
+// Grace window in seconds for network latency on timed exam submissions
+const TIME_LIMIT_GRACE_SECONDS = 60;
 
 // POST — submit an assessment attempt
 export async function POST(
@@ -62,10 +66,16 @@ export async function POST(
       );
     }
 
-    // Get assessment with questions
+    // Get assessment with questions and tenant scope
     const assessment = await prisma.assessment.findUnique({
       where: { id },
       include: {
+        course: {
+          select: {
+            id: true,
+            programme: { select: { institutionId: true } },
+          },
+        },
         questions: { orderBy: { order: 'asc' } },
       },
     });
@@ -74,6 +84,34 @@ export async function POST(
       return NextResponse.json({ error: 'Assessment not found' }, { status: 404 });
     }
 
+    // SECURITY (H5): Enforce tenant isolation and server-side deadline/timeLimit checks
+    if (assessment.course) {
+      assertTenantScope(student, assessment.course.programme?.institutionId ?? null);
+    }
+
+    const submittedAt = new Date();
+    if (assessment.openAt && submittedAt < assessment.openAt) {
+      return NextResponse.json({ error: 'This assessment has not opened yet.' }, { status: 403 });
+    }
+    if (assessment.closeAt && submittedAt.getTime() > assessment.closeAt.getTime() + TIME_LIMIT_GRACE_SECONDS * 1000) {
+      return NextResponse.json({ error: 'This assessment has closed.' }, { status: 403 });
+    }
+    if (assessment.dueDate && submittedAt.getTime() > assessment.dueDate.getTime() + TIME_LIMIT_GRACE_SECONDS * 1000) {
+      return NextResponse.json({ error: 'The due date for this assessment has passed.' }, { status: 403 });
+    }
+    if (assessment.timeLimit && assessment.timeLimit > 0 && attempt.startedAt) {
+      const elapsedSeconds = Math.floor((submittedAt.getTime() - new Date(attempt.startedAt).getTime()) / 1000);
+      const maxAllowedSeconds = assessment.timeLimit * 60 + TIME_LIMIT_GRACE_SECONDS;
+      if (elapsedSeconds > maxAllowedSeconds) {
+        return NextResponse.json({ error: 'Time limit exceeded for this attempt.' }, { status: 403 });
+      }
+    }
+
+    // Compute authoritative server-side elapsed time instead of trusting client timeSpent
+    const serverTimeSpent = attempt.startedAt
+      ? Math.max(0, Math.floor((submittedAt.getTime() - new Date(attempt.startedAt).getTime()) / 1000))
+      : timeSpent;
+
     // Grade the attempt
     const gradeResult = gradeAssessment({
       questions: assessment.questions,
@@ -81,7 +119,6 @@ export async function POST(
       passingScore: assessment.passingScore,
     });
 
-    const submittedAt = new Date();
     const submission = await prisma.$transaction(async (transaction) => {
       const claimed = await transaction.assessmentAttempt.updateMany({
         where: {
@@ -94,7 +131,7 @@ export async function POST(
         data: {
           answers,
           submittedAt,
-          timeSpent,
+          timeSpent: serverTimeSpent,
           tabSwitches: tabSwitches ?? 0,
           fullscreenExits: fullscreenExits ?? 0,
           copyAttempts: copyAttempts ?? 0,
@@ -173,9 +210,12 @@ export async function POST(
       grade: gradeResult,
     });
   } catch (error: unknown) {
-    console.error('[student/assessments/[id]/submit POST] Error:', error);
+    if (error instanceof TenantScopeError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('[student/assessments/[id]/submit POST] Error');
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to submit assessment' },
+      { error: 'Failed to submit assessment' },
       { status: 500 }
     );
   }

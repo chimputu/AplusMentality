@@ -83,6 +83,21 @@ function getRouteRoleRequirement(pathname: string): string[] | null {
   return null;
 }
 
+function getClerkFrontendOrigin(): string | null {
+  const pk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  if (!pk) return null;
+  const encoded = pk.replace(/^pk_(test|live)_/, '');
+  try {
+    const decoded = Buffer.from(encoded, 'base64').toString('utf8').replace(/\$$/, '').trim();
+    if (/^[a-z0-9.-]+$/i.test(decoded) && decoded.includes('.')) {
+      return `https://${decoded}`;
+    }
+  } catch {
+    // Ignore malformed key
+  }
+  return null;
+}
+
 function createPageResponse(request: NextRequest): NextResponse {
   const pathname = request.nextUrl.pathname;
   const requestId = crypto.randomUUID();
@@ -100,17 +115,22 @@ function createPageResponse(request: NextRequest): NextResponse {
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const isDev = process.env.NODE_ENV === 'development';
+  const clerkOrigin = getClerkFrontendOrigin();
+  const clerkHosts = clerkOrigin ? `${clerkOrigin} ` : '';
+
+  // Unified nonce CSP — shipped as Report-Only first for browser verification before enforcement.
+  // Dead/server-only hosts removed (api.emailjs.com, openrouter.ai, api.clerk.com, bumpl.cloud).
   const cspHeader = [
     "default-src 'self'",
     "manifest-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''} https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://js.sentry-cdn.com https://browser.sentry-cdn.com`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''} ${clerkHosts}https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://va.vercel-scripts.com`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' https://res.cloudinary.com https://img.clerk.com data: blob:",
+    "img-src 'self' https://res.cloudinary.com https://img.clerk.com https://*.r2.cloudflarestorage.com https://images.unsplash.com https://img.youtube.com https://covers.openlibrary.org https://encrypted-tbn0.gstatic.com data: blob:",
     "font-src 'self' data:",
-    "media-src 'self' https://res.cloudinary.com https://www.youtube.com https://youtube.com",
-    "connect-src 'self' https://clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://cdn.protect.clerk.com https://api.clerk.com https://api.cloudinary.com https://*.sentry.io https://*.ingest.sentry.io https://docs.google.com https://api.emailjs.com https://openrouter.ai",
-    "frame-src 'self' https://*.clerk.accounts.dev https://www.youtube.com https://youtube.com https://docs.google.com",
-    "worker-src 'self' blob: https://bm-smrwsawvav22aok.public.bumpl.cloud",
+    "media-src 'self' https://res.cloudinary.com https://*.r2.cloudflarestorage.com https://www.youtube.com https://youtube.com blob:",
+    `connect-src 'self' ${clerkHosts}https://clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://cdn.protect.clerk.com https://challenges.cloudflare.com https://api.cloudinary.com https://*.r2.cloudflarestorage.com https://*.sentry.io https://*.ingest.sentry.io https://docs.google.com https://vitals.vercel-insights.com`,
+    `frame-src 'self' ${clerkHosts}https://*.clerk.accounts.dev https://challenges.cloudflare.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://docs.google.com`,
+    "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

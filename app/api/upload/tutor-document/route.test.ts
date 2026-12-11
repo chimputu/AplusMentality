@@ -16,12 +16,19 @@ vi.mock('@/lib/rate-limit', () => ({ createRateLimit: () => mocks.rateLimit }));
 
 import { POST } from './route';
 
-function makeUpload(documentType?: string, fileType = 'image/png', fileName = 'nrc-front.png') {
+const PNG_HEADER = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0]).buffer;
+
+function makeUpload(
+  documentType?: string,
+  fileType = 'image/png',
+  fileName = 'nrc-front.png',
+  bytes: ArrayBuffer = PNG_HEADER,
+) {
   const file = {
     name: fileName,
     type: fileType,
-    size: 16,
-    arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(16)),
+    size: bytes.byteLength,
+    arrayBuffer: vi.fn().mockResolvedValue(bytes),
   } as unknown as File;
   const fields = new Map<string, FormDataEntryValue>([['file', file]]);
   if (documentType) fields.set('documentType', documentType);
@@ -69,6 +76,13 @@ describe('private tutor document uploads', () => {
 
   it('rejects NRC PDFs', async () => {
     const response = await POST(makeUpload('nrc-front', 'application/pdf', 'nrc.pdf'));
+
+    expect(response.status).toBe(400);
+    expect(mocks.uploadStream).not.toHaveBeenCalled();
+  });
+
+  it('rejects files whose magic bytes do not match declared MIME type (M6)', async () => {
+    const response = await POST(makeUpload('nrc-front', 'image/png', 'fake.png', new ArrayBuffer(16)));
 
     expect(response.status).toBe(400);
     expect(mocks.uploadStream).not.toHaveBeenCalled();

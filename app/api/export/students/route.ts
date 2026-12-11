@@ -1,39 +1,37 @@
-import { requireAuth } from '@/lib/auth';
-import { getOrgScope } from '@/lib/auth/org-scope';
+import { getAuthUser } from '@/lib/auth';
+import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 export async function GET() {
   try {
-    const { role, userId } = await requireAuth(['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR']);
-    if (!['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR'].includes(role)) {
-      return new Response('Unauthorized', { status: 403 });
+    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR']);
+    if (!auth) {
+      return new Response('Forbidden', { status: 403 });
+    }
+    const { role, user } = auth;
+
+    let scopedInstitutionId: string | null;
+    try {
+      scopedInstitutionId = assertTenantScope(user);
+    } catch (err) {
+      if (err instanceof TenantScopeError) {
+        return new Response(err.message, { status: 403 });
+      }
+      throw err;
     }
 
-    let scope: any = null;
-    try {
-      scope = await getOrgScope();
-    } catch {
-      // If no org scope, fall back to user's institution
-      const user = await prisma.user.findUnique({
-        where: { clerkId: userId },
-        select: { institutionId: true, institution: { select: { name: true, shortName: true } } },
-      });
-      if (!user?.institutionId) {
-        return new Response('No institution found for this user', { status: 400 });
-      }
-      scope = {
-        institutionId: user.institutionId,
-        institutionName: user.institution?.name || 'Unknown',
-        shortName: user.institution?.shortName || 'UNI',
-        isSuperAdmin: role === 'SUPER_ADMIN',
-      };
-    }
+    const scope = {
+      institutionId: scopedInstitutionId,
+      institutionName: user.institution?.name || (role === 'SUPER_ADMIN' ? 'All Institutions' : 'Unknown'),
+      shortName: user.institution?.shortName || (role === 'SUPER_ADMIN' ? 'ALL' : 'UNI'),
+      isSuperAdmin: role === 'SUPER_ADMIN',
+    };
 
     // Fetch institution shortName if not already available
     let shortName = scope.shortName;
-    if (!shortName) {
+    if (!shortName && scope.institutionId) {
       const inst = await prisma.university.findUnique({
         where: { id: scope.institutionId },
         select: { shortName: true, name: true },

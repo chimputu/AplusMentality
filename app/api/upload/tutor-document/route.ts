@@ -4,6 +4,7 @@ import { getAuthUser } from '@/lib/auth';
 import cloudinary from '@/lib/cloudinary';
 import { createRateLimit } from '@/lib/rate-limit';
 import { PRIVATE_TUTOR_DOCUMENTS, isPrivateTutorDocumentType } from '@/lib/tutor-documents';
+import { matchesFileMagicBytes } from '@/lib/security/file-signature';
 
 // SECURITY: Server-side upload limits for tutor documents
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
@@ -69,6 +70,14 @@ export async function POST(req: NextRequest) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+
+    // SECURITY (M6): Verify file magic bytes match declared MIME type
+    if (!matchesFileMagicBytes(buffer, file.type)) {
+      return NextResponse.json(
+        { error: 'File contents do not match the declared file type' },
+        { status: 400 }
+      );
+    }
 
     const result = await new Promise<{ secure_url: string; public_id: string; format: string }>((resolve, reject) => {
       cloudinary.uploader

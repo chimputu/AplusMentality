@@ -1,15 +1,16 @@
-import { requireAuth } from '@/lib/auth';
-import { getOrgScope } from '@/lib/auth/org-scope';
+import { getAuthUser } from '@/lib/auth';
+import { assertTenantScope, isUserAuthorizedForCourse, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 export async function GET(request: Request) {
   try {
-    const { role, userId } = await requireAuth(['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR']);
-  if (!['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR'].includes(role)) {
-    return new Response('Unauthorized', { status: 403 });
-  }
+    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR']);
+    if (!auth) {
+      return new Response('Forbidden', { status: 403 });
+    }
+    const { role, user } = auth;
 
   const { searchParams } = new URL(request.url);
   const assignmentId = searchParams.get('assignmentId');
@@ -28,6 +29,9 @@ export async function GET(request: Request) {
           code: true,
           title: true,
           tutorId: true,
+          createdBy: true,
+          year: true,
+          period: true,
           programme: { select: { institutionId: true } },
         },
       },
@@ -38,43 +42,20 @@ export async function GET(request: Request) {
     return new Response('Assignment not found', { status: 404 });
   }
 
-  // Ownership checks
-  if (role === 'TUTOR') {
-    // Tutors can only export gradebooks for assignments in courses they teach
-    if (!assignment.course?.tutorId) {
-      return new Response('Unauthorized: No tutor assigned to this course', { status: 403 });
+  // SECURITY (H3): Enforce tenant scope and fix Tutor.id vs User.id ownership check
+  try {
+    assertTenantScope(user, assignment.course?.programme?.institutionId ?? null);
+  } catch (err) {
+    if (err instanceof TenantScopeError) {
+      return new Response(err.message, { status: 403 });
     }
-    // Check if the tutor is assigned to this course
-    const tutor = await prisma.tutor.findFirst({
-      where: { userId: assignment.course.tutorId },
-    });
-    if (!tutor) {
-      return new Response('Unauthorized: You do not teach this course', { status: 403 });
-    }
-  } else if (role === 'ADMIN' || role === 'LECTURER') {
-    // ADMIN and LECTURER need institution scope
-    try {
-      const scope = await getOrgScope();
-      if (!scope.isSuperAdmin) {
-        // Check if the assignment's course belongs to this institution
-        const course = assignment.course;
-        if (course) {
-          const courseFull = await prisma.course.findUnique({
-            where: { id: course.id },
-            select: { programme: { select: { institutionId: true } } },
-          });
-          // For ADMIN/LECTURER, verify the course is in their institution
-          // by checking if the institution matches
-          if (courseFull?.programme?.institutionId) {
-            // If course institution doesn't match scope institution, block access
-            if (courseFull.programme.institutionId !== scope.institutionId) {
-              return new Response('Unauthorized: This assignment is not in your institution', { status: 403 });
-            }
-          }
-        }
-      }
-    } catch {
-      return new Response('Unauthorized: Could not verify institution access', { status: 403 });
+    throw err;
+  }
+
+  if (role === 'TUTOR' || role === 'LECTURER') {
+    const authorized = await isUserAuthorizedForCourse(user, assignment.course);
+    if (!authorized) {
+      return new Response('Forbidden: You are not assigned to this course', { status: 403 });
     }
   }
 

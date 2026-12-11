@@ -296,8 +296,28 @@ export async function reassignUserAcademic(id: string, rawInput: unknown) {
 
   const input = reassignUserAcademicSchema.parse(rawInput);
 
+  // SECURITY (C4): Only SUPER_ADMIN can transfer a user between institutions
+  if (
+    input.institutionId !== undefined &&
+    input.institutionId !== targetUser.institutionId &&
+    adminUser.role !== 'SUPER_ADMIN'
+  ) {
+    throw new Error('Unauthorized: Only SUPER_ADMIN can move a user to a different institution.');
+  }
+
   const data: any = {};
-  if (input.institutionId !== undefined) data.institutionId = input.institutionId || null;
+  if (input.institutionId !== undefined) {
+    data.institutionId = input.institutionId || null;
+    if (input.institutionId && input.institutionId !== targetUser.institutionId) {
+      const targetInst = await prisma.university.findUnique({
+        where: { id: input.institutionId },
+        select: { clerkOrgId: true },
+      });
+      data.clerkOrgId = targetInst?.clerkOrgId ?? null;
+      if (input.programmeId === undefined) data.programmeId = null;
+      if (input.branchId === undefined) data.branchId = null;
+    }
+  }
   if (input.facultyId !== undefined) data.programmeId = input.programmeId || null;
   if (input.programmeId !== undefined) data.programmeId = input.programmeId || null;
   if (input.levelId !== undefined) {
