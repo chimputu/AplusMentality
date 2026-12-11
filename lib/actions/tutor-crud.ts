@@ -320,16 +320,20 @@ export async function deleteTutor(id: string) {
 // ============================================
 
 export async function listInstitutions() {
+  const admin = await requireAdmin();
   return prisma.university.findMany({
+    where: admin.role === 'SUPER_ADMIN' ? undefined : { id: admin.institutionId! },
     select: { id: true, name: true, slug: true },
     orderBy: { name: 'asc' },
   });
 }
 
 export async function listProgrammes(institutionId?: string) {
+  const admin = await requireAdmin();
+  const scopedInstitutionId = admin.role === 'SUPER_ADMIN' ? institutionId : admin.institutionId!;
   const where: any = {};
-  if (institutionId) {
-    where.institutionId = institutionId;
+  if (scopedInstitutionId) {
+    where.institutionId = scopedInstitutionId;
   }
   return prisma.programme.findMany({
     where,
@@ -339,17 +343,23 @@ export async function listProgrammes(institutionId?: string) {
 }
 
 export async function listBranches(programmeId: string) {
+  const admin = await requireAdmin();
   return prisma.branch.findMany({
-    where: { programmeId },
+    where: {
+      programmeId,
+      ...(admin.role !== 'SUPER_ADMIN' && { programme: { institutionId: admin.institutionId! } }),
+    },
     select: { id: true, name: true },
     orderBy: { name: 'asc' },
   });
 }
 
 export async function listCourses(institutionId?: string) {
+  const admin = await requireAdmin();
+  const scopedInstitutionId = admin.role === 'SUPER_ADMIN' ? institutionId : admin.institutionId!;
   const where: any = { isPublished: true };
-  if (institutionId) {
-    where.programme = { institutionId };
+  if (scopedInstitutionId) {
+    where.programme = { institutionId: scopedInstitutionId };
   }
   return prisma.course.findMany({
     where,

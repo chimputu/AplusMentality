@@ -3,7 +3,7 @@
 // Free plan: 300 emails/day, no custom domain required
 // Uses @getbrevo/brevo v6 SDK with BrevoClient API
 
-'use server';
+import 'server-only';
 
 import * as Sentry from '@sentry/nextjs';
 import { BrevoClient } from '@getbrevo/brevo';

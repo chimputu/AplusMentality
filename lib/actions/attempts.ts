@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { gradeAttempt } from '@/lib/assessment/grader';
+import { canRevealAnswers, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
 
 // ============================================
 // Internal Helpers
@@ -276,6 +277,13 @@ export async function getAttemptResult(attemptId: string) {
   if (!attempt) throw new Error('Attempt not found');
   if (!attempt.submittedAt) throw new Error('Attempt not yet submitted');
 
+  const showAnswers = canRevealAnswers(attempt.assessment);
+  const questions = showAnswers
+    ? attempt.assessment.questions
+    : attempt.assessment.questions.map((q) =>
+        stripQuestionAnswerKey(q as unknown as Record<string, unknown>)
+      );
+
   return {
     attempt: {
       id: attempt.id,
@@ -286,9 +294,12 @@ export async function getAttemptResult(attemptId: string) {
       timeSpent: attempt.timeSpent,
       submittedAt: attempt.submittedAt,
     },
-    assessment: attempt.assessment,
+    assessment: {
+      ...attempt.assessment,
+      questions,
+    },
     answers: attempt.answers as Record<string, any> || {},
-    showAnswers: attempt.assessment.showAnswersAfter === 'IMMEDIATELY',
+    showAnswers,
   };
 }
 

@@ -1,6 +1,52 @@
 'use server';
 
+import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
+
+const STAFF_ROLES = new Set(['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR']);
+
+async function requireSignedInUser() {
+  const { userId } = await auth();
+  if (!userId) {
+    throw new Error('Unauthorized');
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { clerkId: userId },
+    select: { id: true, role: true, institutionId: true },
+  });
+  if (!user) {
+    throw new Error('User not found');
+  }
+  return user;
+}
+
+async function requireStaffUser() {
+  const user = await requireSignedInUser();
+  if (!STAFF_ROLES.has(user.role)) {
+    throw new Error('Forbidden');
+  }
+  if (user.role !== 'SUPER_ADMIN' && !user.institutionId) {
+    throw new Error('User must be assigned to an institution');
+  }
+  return user;
+}
+
+function resolveTenantInstitutionId(
+  user: { role: string; institutionId: string | null },
+  requestedInstitutionId?: string
+): string | undefined {
+  if (user.role === 'SUPER_ADMIN') {
+    return requestedInstitutionId;
+  }
+  if (!user.institutionId) {
+    throw new Error('User must be assigned to an institution');
+  }
+  if (requestedInstitutionId && requestedInstitutionId !== user.institutionId) {
+    throw new Error('Forbidden: cross-institution access denied');
+  }
+  return user.institutionId;
+}
 
 /**
  * Single source of truth for all dropdown data fetchers.
@@ -9,6 +55,7 @@ import { prisma } from '@/lib/prisma';
  */
 
 export async function fetchInstitutionsForDropdown() {
+  await requireSignedInUser();
   return prisma.university.findMany({
     where: { isActive: true },
     select: {
@@ -29,6 +76,7 @@ export async function fetchInstitutionsForDropdown() {
  * show actual universities — not regulatory bodies, colleges, or polytechnics.
  */
 export async function fetchStrictUniversitiesForDropdown() {
+  await requireSignedInUser();
   return prisma.university.findMany({
     where: {
       isActive: true,
@@ -48,9 +96,12 @@ export async function fetchStrictUniversitiesForDropdown() {
 }
 
 export async function fetchProgrammesForDropdown(institutionId?: string) {
+  const user = await requireSignedInUser();
+  const scopedInstitutionId = resolveTenantInstitutionId(user, institutionId);
+
   return prisma.programme.findMany({
     where: {
-      ...(institutionId && { institutionId }),
+      ...(scopedInstitutionId && { institutionId: scopedInstitutionId }),
     },
     select: {
       id: true,
@@ -67,9 +118,12 @@ export async function fetchProgrammesForDropdown(institutionId?: string) {
 }
 
 export async function fetchFacultiesForDropdown(institutionId?: string) {
+  const user = await requireSignedInUser();
+  const scopedInstitutionId = resolveTenantInstitutionId(user, institutionId);
+
   return prisma.faculty.findMany({
     where: {
-      ...(institutionId && { institutionId }),
+      ...(scopedInstitutionId && { institutionId: scopedInstitutionId }),
     },
     select: {
       id: true,
@@ -82,9 +136,13 @@ export async function fetchFacultiesForDropdown(institutionId?: string) {
 }
 
 export async function fetchCoursesForDropdown(programmeId?: string) {
+  const user = await requireSignedInUser();
+  const scopedInstitutionId = resolveTenantInstitutionId(user);
+
   return prisma.course.findMany({
     where: {
       ...(programmeId && { programmeId }),
+      ...(scopedInstitutionId && { programme: { institutionId: scopedInstitutionId } }),
     },
     select: {
       id: true,
@@ -102,9 +160,12 @@ export async function fetchCoursesForDropdown(programmeId?: string) {
 }
 
 export async function fetchLevelsForDropdown(institutionId?: string) {
+  const user = await requireSignedInUser();
+  const scopedInstitutionId = resolveTenantInstitutionId(user, institutionId);
+
   return prisma.academicLevel.findMany({
     where: {
-      ...(institutionId && { institutionId }),
+      ...(scopedInstitutionId && { institutionId: scopedInstitutionId }),
     },
     select: {
       id: true,
@@ -117,9 +178,12 @@ export async function fetchLevelsForDropdown(institutionId?: string) {
 }
 
 export async function fetchPeriodsForDropdown(institutionId?: string) {
+  const user = await requireSignedInUser();
+  const scopedInstitutionId = resolveTenantInstitutionId(user, institutionId);
+
   return prisma.academicPeriod.findMany({
     where: {
-      ...(institutionId && { institutionId }),
+      ...(scopedInstitutionId && { institutionId: scopedInstitutionId }),
     },
     select: {
       id: true,
@@ -132,11 +196,14 @@ export async function fetchPeriodsForDropdown(institutionId?: string) {
 }
 
 export async function fetchTutorsForDropdown(institutionId?: string) {
+  const user = await requireStaffUser();
+  const scopedInstitutionId = resolveTenantInstitutionId(user, institutionId);
+
   return prisma.user.findMany({
     where: {
       role: { in: ['LECTURER', 'ADMIN'] },
       isVerifiedTutor: true,
-      ...(institutionId && { institutionId }),
+      ...(scopedInstitutionId && { institutionId: scopedInstitutionId }),
     },
     select: {
       id: true,
@@ -151,10 +218,13 @@ export async function fetchTutorsForDropdown(institutionId?: string) {
 }
 
 export async function fetchStudentsForDropdown(institutionId?: string) {
+  const user = await requireStaffUser();
+  const scopedInstitutionId = resolveTenantInstitutionId(user, institutionId);
+
   return prisma.user.findMany({
     where: {
       role: 'STUDENT',
-      ...(institutionId && { institutionId }),
+      ...(scopedInstitutionId && { institutionId: scopedInstitutionId }),
     },
     select: {
       id: true,
@@ -167,9 +237,13 @@ export async function fetchStudentsForDropdown(institutionId?: string) {
 }
 
 export async function fetchBranchesForDropdown(programmeId?: string) {
+  const user = await requireSignedInUser();
+  const scopedInstitutionId = resolveTenantInstitutionId(user);
+
   return prisma.branch.findMany({
     where: {
       ...(programmeId && { programmeId }),
+      ...(scopedInstitutionId && { programme: { institutionId: scopedInstitutionId } }),
     },
     select: {
       id: true,
@@ -181,9 +255,15 @@ export async function fetchBranchesForDropdown(programmeId?: string) {
 }
 
 export async function fetchQuestionsForDropdown(courseId?: string) {
+  const user = await requireStaffUser();
+  const scopedInstitutionId = resolveTenantInstitutionId(user);
+
   return prisma.question.findMany({
     where: {
       ...(courseId && { courseId }),
+      ...(scopedInstitutionId && {
+        assessment: { course: { programme: { institutionId: scopedInstitutionId } } },
+      }),
     },
     select: {
       id: true,

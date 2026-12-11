@@ -1,9 +1,45 @@
+import { auth as clerkAuth } from '@clerk/nextjs/server';
+import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 
-// GET: Analytics data for admin dashboard
+// GET: Analytics data for admin dashboard (ADMIN tenant-scoped, SUPER_ADMIN global)
 export async function GET() {
   try {
+    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    if (!auth) {
+      const { userId } = await clerkAuth();
+      return NextResponse.json(
+        { error: userId ? 'Forbidden' : 'Unauthorized' },
+        { status: userId ? 403 : 401 }
+      );
+    }
+
+    const isSuperAdmin = auth.role === 'SUPER_ADMIN';
+    const institutionId = auth.user.institutionId;
+
+    // SECURITY: Fail closed — tenant admins without an assigned institution get zero data
+    if (!isSuperAdmin && !institutionId) {
+      return NextResponse.json(
+        { error: 'Admin must be assigned to an institution' },
+        { status: 403 }
+      );
+    }
+
+    const userScopeWhere = isSuperAdmin ? {} : { institutionId: institutionId! };
+    const institutionScopeWhere = isSuperAdmin
+      ? { isActive: true }
+      : { id: institutionId!, isActive: true };
+    const courseScopeWhere = isSuperAdmin
+      ? {}
+      : { programme: { institutionId: institutionId! } };
+    const enrollmentScopeWhere = isSuperAdmin
+      ? {}
+      : { course: { programme: { institutionId: institutionId! } } };
+    const assessmentScopeWhere = isSuperAdmin
+      ? {}
+      : { course: { programme: { institutionId: institutionId! } } };
+
     const now = new Date();
     const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -18,21 +54,23 @@ export async function GET() {
       recentUsers,
       // Time-series: user signups by date (last 7 days)
       userGrowth,
-      // Time-series: enrollments by date (last 7 days)
+      // Time-series: enrollments by date (last 30 days)
       enrollmentActivity,
       // Top courses by enrollment count
       topCourses,
     ] = await Promise.all([
-      prisma.user.count(),
+      prisma.user.count({ where: userScopeWhere }),
       prisma.user.groupBy({
         by: ['role'],
         _count: { role: true },
+        where: userScopeWhere,
       }),
-      prisma.university.count({ where: { isActive: true } }),
-      prisma.course.count(),
-      prisma.enrollment.count(),
-      prisma.assessment.count(),
+      prisma.university.count({ where: institutionScopeWhere }),
+      prisma.course.count({ where: courseScopeWhere }),
+      prisma.enrollment.count({ where: enrollmentScopeWhere }),
+      prisma.assessment.count({ where: assessmentScopeWhere }),
       prisma.user.findMany({
+        where: userScopeWhere,
         orderBy: { createdAt: 'desc' },
         take: 10,
         select: {
@@ -48,16 +86,17 @@ export async function GET() {
       prisma.user.groupBy({
         by: ['createdAt'],
         _count: { createdAt: true },
-        where: { createdAt: { gte: last7Days } },
+        where: { ...userScopeWhere, createdAt: { gte: last7Days } },
       }),
       // Enrollments grouped by date
       prisma.enrollment.groupBy({
         by: ['enrolledAt'],
         _count: { enrolledAt: true },
-        where: { enrolledAt: { gte: last30Days } },
+        where: { ...enrollmentScopeWhere, enrolledAt: { gte: last30Days } },
       }),
       // Top courses by enrollment count
       prisma.course.findMany({
+        where: courseScopeWhere,
         take: 5,
         orderBy: { enrollments: { _count: 'desc' } },
         select: {
@@ -107,10 +146,10 @@ export async function GET() {
       enrollmentActivity: enrollmentActivityChart,
       topCourses: topCoursesChart,
     });
-  } catch (error: any) {
-    console.error('GET /api/analytics error:', error);
+  } catch {
+    console.error('GET /api/analytics error');
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch analytics' },
+      { error: 'Failed to fetch analytics' },
       { status: 500 }
     );
   }

@@ -153,7 +153,7 @@ describe('listInstitutions', () => {
 });
 
 describe('listCourses', () => {
-  it('returns only published courses', async () => {
+  it('returns only published courses scoped to admin institution', async () => {
     (prisma.course.findMany as any).mockResolvedValue([]);
 
     const { listCourses } = await import('@/lib/actions/tutor-crud');
@@ -161,7 +161,7 @@ describe('listCourses', () => {
 
     expect(prisma.course.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { isPublished: true },
+        where: { isPublished: true, programme: { institutionId: 'test-institution' } },
         take: 100,
       })
     );

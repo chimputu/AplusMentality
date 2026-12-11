@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { computeAttemptPolicy } from '@/lib/attempt-policy';
+import { stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
 
 // POST — start or resume an assessment attempt
 export async function POST(
@@ -26,11 +27,32 @@ export async function POST(
       return NextResponse.json({ error: 'User profile not found' }, { status: 404 });
     }
 
-    // Get assessment
+    // Get assessment — SECURITY: explicit select on questions to never fetch/leak answer keys
     const assessment = await prisma.assessment.findUnique({
       where: { id },
       include: {
-        questions: { orderBy: { order: 'asc' } },
+        questions: {
+          orderBy: { order: 'asc' },
+          select: {
+            id: true,
+            assessmentId: true,
+            order: true,
+            type: true,
+            prompt: true,
+            imageUrl: true,
+            options: true,
+            points: true,
+            difficulty: true,
+            questionOptions: {
+              orderBy: { order: 'asc' },
+              select: {
+                id: true,
+                text: true,
+                order: true,
+              },
+            },
+          },
+        },
         attempts: {
           where: { userId: student.clerkId },
           orderBy: { startedAt: 'desc' },
@@ -100,6 +122,13 @@ export async function POST(
       );
     }
 
+    // Strip any answer-key metadata (defense-in-depth) and omit internal overrides from client payload
+    const { overrides: _overrides, ...assessmentWithoutOverrides } = assessment;
+    void _overrides;
+    const safeQuestions = assessment.questions.map((q) =>
+      stripQuestionAnswerKey(q as unknown as Record<string, unknown>)
+    );
+
     // Check for existing unsubmitted attempt
     const activeAttempt = assessment.attempts.find(
       a => !a.submittedAt
@@ -109,7 +138,10 @@ export async function POST(
       // Resume existing attempt
       return NextResponse.json({
         attempt: activeAttempt,
-        assessment,
+        assessment: {
+          ...assessmentWithoutOverrides,
+          questions: safeQuestions,
+        },
         policy,
       });
     }
@@ -126,7 +158,7 @@ export async function POST(
     });
 
     // Prepare questions (shuffle if needed)
-    let questions = assessment.questions;
+    let questions = safeQuestions;
     if (assessment.shuffleQs) {
       questions = [...questions].sort(() => Math.random() - 0.5);
     }
@@ -134,15 +166,15 @@ export async function POST(
     return NextResponse.json({
       attempt,
       assessment: {
-        ...assessment,
+        ...assessmentWithoutOverrides,
         questions,
       },
       policy,
     });
-  } catch (error: unknown) {
-    console.error('[student/assessments/[id]/start POST] Error:', error);
+  } catch {
+    console.error('[student/assessments/[id]/start POST] Error');
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to start assessment' },
+      { error: 'Failed to start assessment' },
       { status: 500 }
     );
   }

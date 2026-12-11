@@ -139,7 +139,7 @@ export default async function AssessmentResultPage({
                       <span className="text-green-600 dark:text-green-400">{q.correctText}</span>
                     </div>
                   )}
-                  {q.explanation && (
+                  {showAnswers && q.explanation && (
                     <div className="text-xs text-gray-500 dark:text-gray-400 mt-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded">
                       💡 {q.explanation}
                     </div>

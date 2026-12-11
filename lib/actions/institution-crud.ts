@@ -318,8 +318,12 @@ export async function listInstitutions(filters?: {
   search?: string;
   isActive?: boolean;
 }) {
+  const adminUser = await requireAdmin();
   const where: any = {};
 
+  if (adminUser.role !== 'SUPER_ADMIN') {
+    where.id = adminUser.institutionId!;
+  }
   if (filters?.type) {
     where.type = filters.type;
   }
@@ -354,6 +358,11 @@ export async function listInstitutions(filters?: {
 }
 
 export async function getInstitution(id: string) {
+  const adminUser = await requireAdmin();
+  if (adminUser.role !== 'SUPER_ADMIN' && id !== adminUser.institutionId) {
+    throw new Error('Unauthorized: You can only view your own university.');
+  }
+
   const institution = await prisma.university.findUnique({
     where: { id },
     include: {
