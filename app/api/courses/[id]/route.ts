@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { getAuthUser } from '@/lib/auth';
+import { assertPermission, PermissionError } from '@/lib/auth/permissions';
+import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }  // ✅ Promise
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAuth();
-    const { id } = await params;  // ✅ Await
+    const auth = await getAuthUser();
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    assertPermission(auth, 'courses:read');
+
+    const { id } = await params;
 
     const course = await prisma.course.findUnique({
       where: { id },
@@ -23,7 +30,7 @@ export async function GET(
           select: { name: true },
         },
         programme: {
-          select: { institution: { select: { name: true } } },
+          select: { institutionId: true, institution: { select: { name: true } } },
         },
       },
     });
@@ -35,9 +42,14 @@ export async function GET(
       );
     }
 
+    assertTenantScope(auth.user, course.programme?.institutionId ?? null);
+
     return NextResponse.json(course);
   } catch (error) {
-    console.error('Error fetching course:', error);
+    if (error instanceof PermissionError || error instanceof TenantScopeError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('Error fetching course');
     return NextResponse.json(
       { error: 'Failed to fetch course' },
       { status: 500 }

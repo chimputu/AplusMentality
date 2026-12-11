@@ -277,7 +277,7 @@ export async function getAttemptResult(attemptId: string) {
   if (!attempt) throw new Error('Attempt not found');
   if (!attempt.submittedAt) throw new Error('Attempt not yet submitted');
 
-  const showAnswers = canRevealAnswers(attempt.assessment);
+  const showAnswers = canRevealAnswers(attempt.assessment, attempt);
   const questions = showAnswers
     ? attempt.assessment.questions
     : attempt.assessment.questions.map((q) =>

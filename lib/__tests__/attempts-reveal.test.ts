@@ -42,21 +42,28 @@ describe('C3 answer-key reveal gating', () => {
     mocks.userFindUnique.mockResolvedValue({ id: 'u1', clerkId: 'clerk-student-1' });
   });
 
-  it('evaluates ResultReveal policies accurately', () => {
+  it('evaluates ResultReveal policies accurately and always requires a submitted attempt', () => {
     const now = new Date('2026-12-11T10:00:00Z');
-    expect(canRevealAnswers({ showAnswersAfter: 'IMMEDIATELY' }, now)).toBe(true);
-    expect(canRevealAnswers({ showAnswersAfter: 'NEVER' }, now)).toBe(false);
+    const submitted = { submittedAt: new Date('2026-12-11T09:30:00Z') };
+    const unsubmitted = { submittedAt: null };
+
+    // Unsubmitted attempt MUST NEVER reveal answers even when showAnswersAfter is IMMEDIATELY
+    expect(canRevealAnswers({ showAnswersAfter: 'IMMEDIATELY' }, unsubmitted, now)).toBe(false);
+    expect(canRevealAnswers({ showAnswersAfter: 'IMMEDIATELY' }, null, now)).toBe(false);
+
+    expect(canRevealAnswers({ showAnswersAfter: 'IMMEDIATELY' }, submitted, now)).toBe(true);
+    expect(canRevealAnswers({ showAnswersAfter: 'NEVER' }, submitted, now)).toBe(false);
     expect(
-      canRevealAnswers({ showAnswersAfter: 'AFTER_CLOSE', closeAt: new Date('2026-12-12T00:00:00Z') }, now)
+      canRevealAnswers({ showAnswersAfter: 'AFTER_CLOSE', closeAt: new Date('2026-12-12T00:00:00Z') }, submitted, now)
     ).toBe(false);
     expect(
-      canRevealAnswers({ showAnswersAfter: 'AFTER_CLOSE', closeAt: new Date('2026-12-10T00:00:00Z') }, now)
+      canRevealAnswers({ showAnswersAfter: 'AFTER_CLOSE', closeAt: new Date('2026-12-10T00:00:00Z') }, submitted, now)
     ).toBe(true);
     expect(
-      canRevealAnswers({ showAnswersAfter: 'AFTER_MANUAL', resultsReleasedAt: null }, now)
+      canRevealAnswers({ showAnswersAfter: 'AFTER_MANUAL', resultsReleasedAt: null }, submitted, now)
     ).toBe(false);
     expect(
-      canRevealAnswers({ showAnswersAfter: 'AFTER_MANUAL', resultsReleasedAt: new Date('2026-12-10T00:00:00Z') }, now)
+      canRevealAnswers({ showAnswersAfter: 'AFTER_MANUAL', resultsReleasedAt: new Date('2026-12-10T00:00:00Z') }, submitted, now)
     ).toBe(true);
   });
 

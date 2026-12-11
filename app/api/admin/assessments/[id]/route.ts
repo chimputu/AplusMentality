@@ -1,9 +1,11 @@
 // app/api/admin/assessments/[id]/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
+import { assertPermission, PermissionError } from '@/lib/auth/permissions';
+import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 
-// GET — single assessment (admin only)
+// GET — single assessment (admin only, tenant-scoped)
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -13,6 +15,7 @@ export async function GET(
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    assertPermission(auth, 'assessments:manage');
 
     const { id } = await params;
 
@@ -24,6 +27,7 @@ export async function GET(
             id: true,
             code: true,
             title: true,
+            programme: { select: { institutionId: true } },
           },
         },
         questions: { orderBy: { order: 'asc' } },
@@ -40,9 +44,14 @@ export async function GET(
       return NextResponse.json({ error: 'Assessment not found' }, { status: 404 });
     }
 
+    assertTenantScope(auth.user, assessment.course.programme?.institutionId ?? null);
+
     return NextResponse.json(assessment);
   } catch (error) {
-    console.error('[admin/assessments/[id] GET] Error:', error);
+    if (error instanceof PermissionError || error instanceof TenantScopeError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('[admin/assessments/[id] GET] Error');
     return NextResponse.json(
       { error: 'Failed to fetch assessment' },
       { status: 500 }
@@ -50,7 +59,7 @@ export async function GET(
   }
 }
 
-// PUT — update an assessment (admin only)
+// PUT — update an assessment (admin only, tenant-scoped)
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -60,34 +69,38 @@ export async function PUT(
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    assertPermission(auth, 'assessments:manage');
 
     const { id } = await params;
     const body = await req.json();
 
     const assessment = await prisma.assessment.findUnique({
       where: { id },
-      include: { questions: true },
+      include: {
+        course: { select: { programme: { select: { institutionId: true } } } },
+        questions: true,
+      },
     });
 
     if (!assessment) {
       return NextResponse.json({ error: 'Assessment not found' }, { status: 404 });
     }
 
+    assertTenantScope(auth.user, assessment.course.programme?.institutionId ?? null);
+
     const { questions, ...updateData } = body;
 
     // Build update data with proper date parsing
-    const data: any = { ...updateData };
-    if (data.openAt) data.openAt = new Date(data.openAt);
-    if (data.closeAt) data.closeAt = new Date(data.closeAt);
-    if (data.dueDate) data.dueDate = new Date(data.dueDate);
-    if (data.resultsReleasedAt) data.resultsReleasedAt = new Date(data.resultsReleasedAt);
+    const data: Record<string, unknown> = { ...updateData };
+    if (data.openAt) data.openAt = new Date(data.openAt as string);
+    if (data.closeAt) data.closeAt = new Date(data.closeAt as string);
+    if (data.dueDate) data.dueDate = new Date(data.dueDate as string);
+    if (data.resultsReleasedAt) data.resultsReleasedAt = new Date(data.resultsReleasedAt as string);
 
     // Handle questions update if provided
     if (questions !== undefined) {
-      // Delete existing questions
       await prisma.question.deleteMany({ where: { assessmentId: id } });
 
-      // Create new questions
       for (const q of questions) {
         await prisma.question.create({
           data: {
@@ -122,8 +135,11 @@ export async function PUT(
     });
 
     return NextResponse.json(updated);
-  } catch (error: any) {
-    console.error('[admin/assessments/[id] PUT] Error:', error);
+  } catch (error) {
+    if (error instanceof PermissionError || error instanceof TenantScopeError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('[admin/assessments/[id] PUT] Error');
     return NextResponse.json(
       { error: 'Failed to update assessment' },
       { status: 500 }
@@ -131,7 +147,7 @@ export async function PUT(
   }
 }
 
-// DELETE — delete an assessment (admin only)
+// DELETE — delete an assessment (admin only, tenant-scoped)
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -141,8 +157,22 @@ export async function DELETE(
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    assertPermission(auth, 'assessments:manage');
 
     const { id } = await params;
+
+    const existing = await prisma.assessment.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        course: { select: { programme: { select: { institutionId: true } } } },
+      },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: 'Assessment not found' }, { status: 404 });
+    }
+
+    assertTenantScope(auth.user, existing.course.programme?.institutionId ?? null);
 
     await prisma.assessment.delete({
       where: { id },
@@ -150,7 +180,10 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('[admin/assessments/[id] DELETE] Error:', error);
+    if (error instanceof PermissionError || error instanceof TenantScopeError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('[admin/assessments/[id] DELETE] Error');
     return NextResponse.json(
       { error: 'Failed to delete assessment' },
       { status: 500 }

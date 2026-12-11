@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   headers: vi.fn(),
   verify: vi.fn(),
   userFindUnique: vi.fn(),
+  userCreate: vi.fn(),
+  userUpdate: vi.fn(),
   userDelete: vi.fn(),
   materialFindMany: vi.fn(),
   transaction: vi.fn(),
@@ -12,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   deletePrivateObject: vi.fn(),
   releaseMaterialStorage: vi.fn(),
   tx: {
-    user: { updateMany: vi.fn() },
+    user: { update: vi.fn(), updateMany: vi.fn() },
     organizationMembership: { updateMany: vi.fn() },
     notification: { deleteMany: vi.fn() },
     savedBook: { deleteMany: vi.fn() },
@@ -49,7 +51,12 @@ vi.mock('svix', () => ({
 }));
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    user: { findUnique: mocks.userFindUnique, delete: mocks.userDelete },
+    user: {
+      findUnique: mocks.userFindUnique,
+      create: mocks.userCreate,
+      update: mocks.userUpdate,
+      delete: mocks.userDelete,
+    },
     material: { findMany: mocks.materialFindMany },
     $transaction: mocks.transaction,
   },
@@ -96,7 +103,10 @@ describe('POST /api/webhooks/clerk user deletion', () => {
       data: { id: 'user_deleted_test' },
     });
     mocks.userFindUnique.mockReset().mockResolvedValue(makeUser());
+    mocks.userCreate.mockReset().mockResolvedValue({});
+    mocks.userUpdate.mockReset().mockResolvedValue({});
     mocks.userDelete.mockReset().mockResolvedValue({});
+    mocks.tx.user.update.mockReset().mockResolvedValue({});
     mocks.materialFindMany.mockReset().mockResolvedValue([]);
     mocks.cloudinaryDestroy.mockReset().mockResolvedValue({ result: 'ok' });
     mocks.abortPrivateMultipartUpload.mockReset().mockResolvedValue(undefined);
@@ -293,5 +303,121 @@ describe('POST /api/webhooks/clerk user deletion', () => {
     expect(response?.status).toBe(200);
     expect(mocks.tx.chatConversation.deleteMany).not.toHaveBeenCalled();
     expect(mocks.tx.enrollment.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/webhooks/clerk C5 email verification & ADMIN protection', () => {
+  beforeEach(() => {
+    vi.stubEnv('CLERK_WEBHOOK_SECRET', 'test-webhook-secret');
+    mocks.headers.mockReset().mockResolvedValue(new Headers({
+      'svix-id': 'test-c5-event',
+      'svix-timestamp': '1234567890',
+      'svix-signature': 'test-signature',
+    }));
+    mocks.userFindUnique.mockReset();
+    mocks.userCreate.mockReset().mockResolvedValue({});
+    mocks.userUpdate.mockReset().mockResolvedValue({});
+    mocks.tx.user.update.mockReset().mockResolvedValue({});
+    mocks.tx.organizationMembership.updateMany.mockReset().mockResolvedValue({ count: 1 });
+    mocks.tx.securityAuditEvent.createMany.mockReset().mockResolvedValue({ count: 1 });
+    mocks.transaction.mockReset().mockImplementation(async (callback) => callback(mocks.tx));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('skips provisioning when primary email is not verified by Clerk (C5)', async () => {
+    mocks.verify.mockReturnValue({
+      type: 'user.created',
+      data: {
+        id: 'user_unverified',
+        primary_email_address_id: 'em_1',
+        email_addresses: [{ id: 'em_1', email_address: 'new@example.test', verification: { status: 'unverified' } }],
+        username: 'newuser',
+        first_name: 'New',
+        last_name: 'User',
+        image_url: null,
+      },
+    });
+
+    const res = await POST(new Request('https://example.test/api/webhooks/clerk', { method: 'POST', body: '{}' }));
+    expect(res.status).toBe(200);
+    expect(mocks.userCreate).not.toHaveBeenCalled();
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+  });
+
+  it('blocks email-based linking onto non-STUDENT accounts (C5)', async () => {
+    mocks.verify.mockReturnValue({
+      type: 'user.created',
+      data: {
+        id: 'user_attacker',
+        primary_email_address_id: 'em_1',
+        email_addresses: [{ id: 'em_1', email_address: 'admin@example.test', verification: { status: 'verified' } }],
+        username: 'attacker',
+        first_name: 'Att',
+        last_name: 'Acker',
+        image_url: null,
+      },
+    });
+    mocks.userFindUnique
+      .mockResolvedValueOnce(null) // by clerkId
+      .mockResolvedValueOnce({ id: 'db-admin', role: 'ADMIN' }); // by email
+
+    const res = await POST(new Request('https://example.test/api/webhooks/clerk', { method: 'POST', body: '{}' }));
+    expect(res.status).toBe(200);
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+    expect(mocks.userCreate).not.toHaveBeenCalled();
+  });
+
+  it('allows verified email linking onto existing STUDENT accounts only (C5)', async () => {
+    mocks.verify.mockReturnValue({
+      type: 'user.created',
+      data: {
+        id: 'user_student_relinked',
+        primary_email_address_id: 'em_1',
+        email_addresses: [{ id: 'em_1', email_address: 'student@example.test', verification: { status: 'verified' } }],
+        username: 'student1',
+        first_name: 'Stu',
+        last_name: 'Dent',
+        image_url: null,
+      },
+    });
+    mocks.userFindUnique
+      .mockResolvedValueOnce(null) // by clerkId
+      .mockResolvedValueOnce({ id: 'db-student', role: 'STUDENT' }); // by email
+
+    const res = await POST(new Request('https://example.test/api/webhooks/clerk', { method: 'POST', body: '{}' }));
+    expect(res.status).toBe(200);
+    expect(mocks.userUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'db-student' },
+      data: expect.objectContaining({ clerkId: 'user_student_relinked' }),
+    }));
+  });
+
+  it('never downgrades an existing ADMIN via Clerk org membership webhook', async () => {
+    mocks.verify.mockReturnValue({
+      type: 'organizationMembership.updated',
+      data: {
+        organization: { id: 'org_1', slug: 'unza' },
+        public_user_data: { user_id: 'clerk-admin' },
+        role: 'org:member',
+      },
+    });
+    mocks.userFindUnique.mockResolvedValueOnce({
+      id: 'db-admin',
+      clerkId: 'clerk-admin',
+      role: 'ADMIN',
+      institutionId: 'inst-1',
+    });
+
+    const res = await POST(new Request('https://example.test/api/webhooks/clerk', { method: 'POST', body: '{}' }));
+    expect(res.status).toBe(200);
+    expect(mocks.tx.user.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'db-admin' },
+      data: expect.objectContaining({ role: 'ADMIN' }),
+    }));
   });
 });

@@ -19,8 +19,8 @@ const ALLOWED_CLERK_SYNC_ROLES: Set<AppRole> = new Set(['STUDENT', 'TUTOR', 'LEC
  * from Clerk — those must be granted server-side only.
  */
 function safeClerkToAppRole(clerkRole: string, currentRole: AppRole): AppRole {
-  // Never override SUPER_ADMIN
-  if (currentRole === 'SUPER_ADMIN') return 'SUPER_ADMIN';
+  // Never override DB-authoritative ADMIN or SUPER_ADMIN roles from Clerk webhooks
+  if (currentRole === 'SUPER_ADMIN' || currentRole === 'ADMIN') return currentRole;
 
   const mapped: Record<string, AppRole> = {
     'org:super_admin': 'SUPER_ADMIN',
@@ -101,14 +101,19 @@ export async function POST(req: Request) {
       image_url,
     } = data;
 
-    // Prefer the primary email; fall back to the first one
-    const primaryEmail =
-      email_addresses.find(
-        (e) => e.id === primary_email_address_id
-      )?.email_address ?? email_addresses[0]?.email_address;
+    // SECURITY (C5): Require a Clerk-verified email address before provisioning/linking
+    const primaryEmailObj =
+      email_addresses.find((e) => e.id === primary_email_address_id) ?? email_addresses[0];
+    const primaryEmail = primaryEmailObj?.email_address;
+    const isEmailVerified = primaryEmailObj?.verification?.status === 'verified';
 
     if (!primaryEmail) {
       return new Response('No email found', { status: 400 });
+    }
+
+    if (!isEmailVerified) {
+      console.warn('[Webhook] Skipping user sync for unverified email address');
+      return new Response('Webhook received', { status: 200 });
     }
 
     const fullName =
@@ -120,27 +125,63 @@ export async function POST(req: Request) {
       : primaryEmail;
 
     try {
-      await prisma.user.upsert({
+      const existingByClerkId = await prisma.user.findUnique({
         where: { clerkId: id },
-        update: {
-          email: primaryEmail,
-          username: normalizedUsername,
-          firstName: first_name || null,
-          lastName: last_name || null,
-          name: fullName,
-          imageUrl: image_url || null,
-        },
-        create: {
-          clerkId: id,
-          email: primaryEmail,
-          username: normalizedUsername,
-          firstName: first_name || null,
-          lastName: last_name || null,
-          name: fullName,
-          imageUrl: image_url || null,
-          role: 'STUDENT',
-        },
+        select: { id: true },
       });
+
+      if (existingByClerkId) {
+        await prisma.user.update({
+          where: { clerkId: id },
+          data: {
+            email: primaryEmail,
+            username: normalizedUsername,
+            firstName: first_name || null,
+            lastName: last_name || null,
+            name: fullName,
+            imageUrl: image_url || null,
+          },
+        });
+      } else {
+        // SECURITY (C5): Email-based account linking is restricted to STUDENT accounts only.
+        // Never allow email matching to link or take over TUTOR, LECTURER, ADMIN, or SUPER_ADMIN accounts.
+        const existingByEmail = await prisma.user.findUnique({
+          where: { email: primaryEmail },
+          select: { id: true, role: true },
+        });
+
+        if (existingByEmail) {
+          if (existingByEmail.role !== 'STUDENT') {
+            console.warn('[Webhook] Blocked email-based account linking for non-STUDENT role');
+            return new Response('Webhook received', { status: 200 });
+          }
+
+          await prisma.user.update({
+            where: { id: existingByEmail.id },
+            data: {
+              clerkId: id,
+              username: normalizedUsername,
+              firstName: first_name || null,
+              lastName: last_name || null,
+              name: fullName,
+              imageUrl: image_url || null,
+            },
+          });
+        } else {
+          await prisma.user.create({
+            data: {
+              clerkId: id,
+              email: primaryEmail,
+              username: normalizedUsername,
+              firstName: first_name || null,
+              lastName: last_name || null,
+              name: fullName,
+              imageUrl: image_url || null,
+              role: 'STUDENT',
+            },
+          });
+        }
+      }
 
       // User synced successfully
     } catch {

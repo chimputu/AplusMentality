@@ -1,14 +1,16 @@
-import { requireAuth } from '@/lib/auth';
+import { getAuthUser } from '@/lib/auth';
+import { assertPermission } from '@/lib/auth/permissions';
 import { prisma } from '@/lib/prisma';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
 export async function GET() {
   try {
-    const { role } = await requireAuth(['SUPER_ADMIN']);
-  if (role !== 'SUPER_ADMIN') {
-    return new Response('Unauthorized', { status: 403 });
-  }
+    const auth = await getAuthUser(['SUPER_ADMIN']);
+    if (!auth) {
+      return new Response('Forbidden', { status: 403 });
+    }
+    assertPermission(auth, 'export:all_institutions');
 
   const institutions = await prisma.university.findMany({
     select: {

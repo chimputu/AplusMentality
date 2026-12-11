@@ -25,6 +25,43 @@ type CourseResourceWhere = {
   course?: Prisma.CourseWhereInput;
 };
 
+export class TenantScopeError extends Error {
+  readonly status = 403;
+  constructor(message: string) {
+    super(message);
+    this.name = 'TenantScopeError';
+  }
+}
+
+/**
+ * Single source of truth for tenant scope enforcement.
+ * - SUPER_ADMIN: permitted globally (returns targetInstitutionId ?? actor.institutionId ?? null).
+ * - All non-SUPER_ADMIN roles: MUST have a non-null `institutionId` (fails closed)
+ *   and if `targetInstitutionId` is provided, it MUST match `actor.institutionId`.
+ */
+export function assertTenantScope(
+  actor: { role?: string | null; institutionId?: string | null } | null | undefined,
+  targetInstitutionId?: string | null,
+): string | null {
+  if (!actor?.role) {
+    throw new TenantScopeError('Unauthorized');
+  }
+
+  if (actor.role === 'SUPER_ADMIN') {
+    return targetInstitutionId ?? actor.institutionId ?? null;
+  }
+
+  if (!actor.institutionId) {
+    throw new TenantScopeError('User must be assigned to an institution.');
+  }
+
+  if (targetInstitutionId !== undefined && targetInstitutionId !== actor.institutionId) {
+    throw new TenantScopeError('Forbidden: cross-institution access denied.');
+  }
+
+  return actor.institutionId;
+}
+
 /**
  * Resolve the current user's academic scope.
  *
@@ -97,20 +134,21 @@ export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereIn
     return {};
   }
 
+  // SECURITY: Fail closed — every non-SUPER_ADMIN role must belong to an institution
+  if (!scope.institutionId) {
+    return { id: { in: [] } };
+  }
+
   if (scope.role === 'ADMIN') {
-    return scope.institutionId
-      ? { programme: { institutionId: scope.institutionId } }
-      : { id: { in: [] } };
+    return { programme: { institutionId: scope.institutionId } };
   }
 
-  const where: Prisma.CourseWhereInput = { isPublished: true };
-
-  // Scope by canonical institution via programme
-  if (scope.institutionId) {
-    where.programme = {
+  const where: Prisma.CourseWhereInput = {
+    isPublished: true,
+    programme: {
       institutionId: scope.institutionId,
-    };
-  }
+    },
+  };
 
   if (scope.year !== null && scope.year !== undefined) {
     where.year = scope.year;
@@ -136,22 +174,22 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResour
     return {};
   }
 
-  if (scope.role === 'ADMIN') {
-    return scope.institutionId
-      ? { course: { programme: { institutionId: scope.institutionId } } }
-      : { course: { programme: { institutionId: { in: [] } } } };
+  // SECURITY: Fail closed when institutionId is null for any non-SUPER_ADMIN role
+  if (!scope.institutionId) {
+    return { course: { programme: { institutionId: { in: [] } } } };
   }
 
-  const where: CourseResourceWhere = {};
+  if (scope.role === 'ADMIN') {
+    return { course: { programme: { institutionId: scope.institutionId } } };
+  }
 
-  if (scope.institutionId) {
-    where.course = {
-      ...where.course,
+  const where: CourseResourceWhere = {
+    course: {
       programme: {
         institutionId: scope.institutionId,
       },
-    };
-  }
+    },
+  };
 
   if (scope.year !== null && scope.year !== undefined) {
     where.course = {
@@ -175,7 +213,7 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResour
  * (from `getAuthUser()` or `requireAuth()`). This avoids an extra DB call since
  * the user object already contains institutionId, year, and period.
  *
- * Super admins get no filter; institution admins are scoped to their university.
+ * Super admins get no filter; all other roles fail closed when institutionId is null.
  */
 export function buildCourseResourceScopeWhereFromUser(
   user: { role?: string; institutionId?: string | null; year?: number | null; period?: string | null } | null
@@ -188,22 +226,21 @@ export function buildCourseResourceScopeWhereFromUser(
     return {};
   }
 
-  if (user.role === 'ADMIN') {
-    return user.institutionId
-      ? { course: { programme: { institutionId: user.institutionId } } }
-      : { course: { programme: { institutionId: { in: [] } } } };
+  if (!user.institutionId) {
+    return { course: { programme: { institutionId: { in: [] } } } };
   }
 
-  const where: CourseResourceWhere = {};
+  if (user.role === 'ADMIN') {
+    return { course: { programme: { institutionId: user.institutionId } } };
+  }
 
-  if (user.institutionId) {
-    where.course = {
-      ...where.course,
+  const where: CourseResourceWhere = {
+    course: {
       programme: {
         institutionId: user.institutionId,
       },
-    };
-  }
+    },
+  };
 
   if (user.year !== null && user.year !== undefined) {
     where.course = {
@@ -261,11 +298,9 @@ export function isResourceInFullScope(
   course: { programme?: { institutionId?: string | null } | null; year?: number | null; period?: string | null } | null
 ): boolean {
   if (scope.role === 'SUPER_ADMIN') return true;
-  if (!course) return false;
-  if (scope.role === 'ADMIN') {
-    return Boolean(scope.institutionId && course.programme?.institutionId === scope.institutionId);
-  }
-  if (scope.institutionId && course.programme?.institutionId !== scope.institutionId) return false;
+  if (!course || !scope.institutionId) return false;
+  if (course.programme?.institutionId !== scope.institutionId) return false;
+  if (scope.role === 'ADMIN') return true;
   if (scope.year !== null && scope.year !== undefined && course.year !== scope.year) return false;
   if (scope.period !== null && scope.period !== undefined && course.period !== scope.period) return false;
   return true;
@@ -274,7 +309,7 @@ export function isResourceInFullScope(
 /**
  * Full-scope IDOR check using a raw user object (from `getAuthUser()`).
  * Verifies that a course matches the user's institution (via programme),
- * year, AND period.
+ * year, AND period. Fails closed when institutionId is null for non-SUPER_ADMIN.
  */
 export function isResourceInFullScopeFromUser(
   user: { role?: string; institutionId?: string | null; year?: number | null; period?: string | null } | null,
@@ -282,11 +317,9 @@ export function isResourceInFullScopeFromUser(
 ): boolean {
   if (!user) return false;
   if (user.role === 'SUPER_ADMIN') return true;
-  if (!course) return false;
-  if (user.role === 'ADMIN') {
-    return Boolean(user.institutionId && course.programme?.institutionId === user.institutionId);
-  }
-  if (user.institutionId && course.programme?.institutionId !== user.institutionId) return false;
+  if (!course || !user.institutionId) return false;
+  if (course.programme?.institutionId !== user.institutionId) return false;
+  if (user.role === 'ADMIN') return true;
   if (user.year !== null && user.year !== undefined && course.year !== user.year) return false;
   if (user.period !== null && user.period !== undefined && course.period !== user.period) return false;
   return true;
@@ -333,12 +366,10 @@ export async function isUserAuthorizedForCourse(
   if (!user || !course) return false;
 
   if (user.role === 'SUPER_ADMIN') return true;
-  if (user.role === 'ADMIN') {
-    return Boolean(user.institutionId && course.programme?.institutionId === user.institutionId);
-  }
+  if (!user.institutionId || course.programme?.institutionId !== user.institutionId) return false;
+  if (user.role === 'ADMIN') return true;
 
-  // First check basic scope (institution, year, period)
-  if (user.institutionId && course.programme?.institutionId !== user.institutionId) return false;
+  // Check year/period scope for non-admin roles
   if (user.year !== null && user.year !== undefined && course.year !== user.year) return false;
   if (user.period !== null && user.period !== undefined && course.period !== user.period) return false;
 

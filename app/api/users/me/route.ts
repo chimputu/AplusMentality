@@ -18,15 +18,15 @@ export async function PATCH(req: Request) {
 
     const body = await req.json();
 
-    if (user.role === 'STUDENT' && user.onboarded && body.onboarded === false) {
+    if (user.role !== 'SUPER_ADMIN' && user.onboarded && body.onboarded === false) {
       return NextResponse.json(
         { error: 'Onboarding cannot be reset by the account owner.' },
         { status: 403 }
       );
     }
 
-    // Block students from changing institution after onboarding
-    if (user.onboarded && user.role === 'STUDENT') {
+    // SECURITY (C4): Lock tenant/academic affiliation post-onboarding for all non-SUPER_ADMIN roles
+    if (user.onboarded && user.role !== 'SUPER_ADMIN') {
       const blockedFields = ['institutionId', 'programmeId', 'branchId'];
       for (const field of blockedFields) {
         if (body[field] !== undefined) {

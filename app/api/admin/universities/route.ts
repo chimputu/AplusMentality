@@ -61,12 +61,12 @@ export async function GET() {
   }
 }
 
-// POST — create a university (admin only)
+// POST — create a university (SUPER_ADMIN only)
 export async function POST(req: NextRequest) {
   try {
-    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(['SUPER_ADMIN']);
     if (!auth) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Forbidden: SUPER_ADMIN required' }, { status: 403 });
     }
 
     const body = await req.json();
@@ -89,10 +89,10 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(university, { status: 201 });
-  } catch (error: any) {
-    console.error('[admin/universities POST] Error:', error);
+  } catch {
+    console.error('[admin/universities POST] Error');
     return NextResponse.json(
-      { error: error?.message || 'Failed to create university' },
+      { error: 'Failed to create university' },
       { status: 500 }
     );
   }

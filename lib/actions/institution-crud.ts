@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { InstitutionType, LevelType, PeriodType } from '../../generated/prisma/client';
 import { createClerkOrg } from '@/lib/clerk-org';
+import { assertPermission } from '@/lib/auth/permissions';
 
 // ============================================
 // Internal Helpers
@@ -293,15 +294,11 @@ export async function toggleInstitutionActive(id: string) {
 }
 
 export async function toggleInstitutionVerified(id: string) {
-  const adminUser = await requireAdmin();
+  const superAdmin = await requireSuperAdmin();
+  assertPermission(superAdmin, 'institution:verify');
 
   const institution = await prisma.university.findUnique({ where: { id } });
   if (!institution) throw new Error('Institution not found');
-
-  // Tenant isolation: ADMIN can only verify their own institution
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId && institution.id !== adminUser.institutionId) {
-    throw new Error('Unauthorized: You can only manage your own university.');
-  }
 
   const updated = await prisma.university.update({
     where: { id },
@@ -446,15 +443,11 @@ export async function updateUniversityJoinSlug(universityId: string, joinSlug: s
 }
 
 export async function inviteAdmin(institutionId: string, emailAddress?: string) {
-  const adminUser = await requireAdmin();
+  const superAdmin = await requireSuperAdmin();
+  assertPermission(superAdmin, 'admin:invite');
 
   const institution = await prisma.university.findUnique({ where: { id: institutionId } });
   if (!institution) throw new Error('Institution not found');
-
-  // Tenant isolation: ADMIN can only invite to their own institution
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId && institutionId !== adminUser.institutionId) {
-    throw new Error('Unauthorized: You can only invite users to your own university.');
-  }
 
   // Auto-create Clerk org if missing
   let orgId = institution.clerkOrgId;

@@ -6,14 +6,26 @@ export interface RevealPolicyAssessment {
   resultsReleasedAt?: Date | null;
 }
 
+export interface RevealPolicyAttempt {
+  submittedAt?: Date | string | null;
+}
+
 /**
  * Determine whether answer keys and explanations may be revealed to a student
  * based on the assessment's `showAnswersAfter` policy.
+ *
+ * SECURITY: Always requires a submitted attempt (`attempt.submittedAt` non-null)
+ * so answer keys can never be revealed for an in-progress attempt.
  */
 export function canRevealAnswers(
   assessment: RevealPolicyAssessment,
+  attempt: RevealPolicyAttempt | null | undefined,
   now: Date = new Date(),
 ): boolean {
+  if (!attempt?.submittedAt) {
+    return false;
+  }
+
   switch (assessment.showAnswersAfter) {
     case 'IMMEDIATELY':
       return true;

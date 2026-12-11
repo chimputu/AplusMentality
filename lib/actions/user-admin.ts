@@ -519,23 +519,33 @@ export async function joinUniversity(rawInput: unknown) {
   });
 
   if (!user) {
-    // User doesn't exist in Prisma yet — create a minimal record
+    // User doesn't exist in Prisma yet — require verified Clerk email (C5)
     const clerkUser = await (await clerkClient()).users.getUser(clerkUserId);
+    const primaryEmailObj = clerkUser.primaryEmailAddress;
+    if (!primaryEmailObj?.emailAddress || primaryEmailObj.verification?.status !== 'verified') {
+      return { error: 'Please verify your email address before joining an institution.' };
+    }
     user = await prisma.user.create({
       data: {
         clerkId: clerkUserId,
-        email: clerkUser.primaryEmailAddress?.emailAddress || clerkUser.id,
+        email: primaryEmailObj.emailAddress,
         firstName: clerkUser.firstName,
         lastName: clerkUser.lastName,
         name: clerkUser.fullName,
         imageUrl: clerkUser.imageUrl,
+        role: 'STUDENT',
       },
     });
   }
 
-  // Build the Prisma update data
+  // SECURITY (C4): Prevent post-onboarding institution switching for all non-SUPER_ADMIN roles
+  if (user.onboarded && user.role !== 'SUPER_ADMIN') {
+    return { error: 'Your institution is already locked after onboarding. Submit an institution change request instead.' };
+  }
+
+  // Build the Prisma update data — never downgrade privileged roles
   const updateData: any = {
-    role: 'STUDENT',
+    role: user.role === 'STUDENT' ? 'STUDENT' : user.role,
     onboarded: true,
   };
 
@@ -618,21 +628,31 @@ export async function completeOnboarding(rawInput: unknown) {
 
   if (!user) {
     const clerkUser = await (await clerkClient()).users.getUser(clerkUserId);
+    const primaryEmailObj = clerkUser.primaryEmailAddress;
+    if (!primaryEmailObj?.emailAddress || primaryEmailObj.verification?.status !== 'verified') {
+      return { error: 'Please verify your email address before completing onboarding.' };
+    }
     user = await prisma.user.create({
       data: {
         clerkId: clerkUserId,
-        email: clerkUser.primaryEmailAddress?.emailAddress || clerkUser.id,
+        email: primaryEmailObj.emailAddress,
         firstName: clerkUser.firstName,
         lastName: clerkUser.lastName,
         name: clerkUser.fullName,
         imageUrl: clerkUser.imageUrl,
+        role: 'STUDENT',
       },
     });
   }
 
-  // Build the Prisma update data
+  // SECURITY (C4): Prevent post-onboarding institution switching for all non-SUPER_ADMIN roles
+  if (user.onboarded && user.role !== 'SUPER_ADMIN') {
+    return { error: 'Onboarding is already complete. Submit an institution change request to change universities.' };
+  }
+
+  // Build the Prisma update data — never downgrade privileged roles
   const updateData: any = {
-    role: 'STUDENT',
+    role: user.role === 'STUDENT' ? 'STUDENT' : user.role,
     onboarded: true,
     institutionId: institution.id,
   };
