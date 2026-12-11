@@ -21,7 +21,7 @@ import {
   createRejectedEmail,
 } from '@/lib/email';
 import { updateUserClerkOrgRole } from '@/lib/clerk-org';
-import { getOrgScope } from '@/lib/auth/org-scope';
+import type { OrgScope } from '@/lib/auth/org-scope';
 import {
   createPrivateTutorDocumentUrls,
   isOwnedPrivateTutorDocument,
@@ -57,10 +57,43 @@ async function requireAdmin() {
   return user;
 }
 
-async function requireAdminWithOrg() {
+async function requireAdminWithOrg(): Promise<{
+  admin: Awaited<ReturnType<typeof requireAdmin>>;
+  scope: OrgScope;
+}> {
   const admin = await requireAdmin();
-  const scope = await getOrgScope();
-  return { admin, scope };
+  if (admin.role === 'SUPER_ADMIN') {
+    return {
+      admin,
+      scope: {
+        userId: admin.id,
+        clerkUserId: admin.clerkId,
+        clerkOrgId: '',
+        institutionId: '',
+        institutionName: '',
+        orgRole: '',
+        appRole: 'SUPER_ADMIN',
+        isSuperAdmin: true,
+        year: null,
+        period: null,
+      },
+    };
+  }
+  return {
+    admin,
+    scope: {
+      userId: admin.id,
+      clerkUserId: admin.clerkId,
+      clerkOrgId: admin.clerkOrgId ?? '',
+      institutionId: admin.institutionId!,
+      institutionName: '',
+      orgRole: admin.clerkOrgRole ?? 'org:admin',
+      appRole: 'ADMIN',
+      isSuperAdmin: false,
+      year: admin.year,
+      period: admin.period,
+    },
+  };
 }
 
 // ============================================
@@ -491,8 +524,8 @@ export async function approveTutorApplication(rawInput: unknown) {
 
   if (!application) throw new Error('Application not found');
 
-  // Multi-tenant isolation: only allow approving applications from the admin's institution
-  if (application.institutionId !== scope.institutionId) {
+  // Multi-tenant isolation: only allow approving applications from the admin's institution (SUPER_ADMIN has global access)
+  if (!scope.isSuperAdmin && application.institutionId !== scope.institutionId) {
     throw new Error('Application not found');
   }
 
@@ -644,8 +677,8 @@ export async function rejectTutorApplication(rawInput: unknown) {
 
   if (!application) throw new Error('Application not found');
 
-  // Multi-tenant isolation: only allow rejecting applications from the admin's institution
-  if (application.institutionId !== scope.institutionId) {
+  // Multi-tenant isolation: only allow rejecting applications from the admin's institution (SUPER_ADMIN has global access)
+  if (!scope.isSuperAdmin && application.institutionId !== scope.institutionId) {
     throw new Error('Application not found');
   }
 
@@ -703,8 +736,8 @@ export async function requestMoreInfo(rawInput: unknown) {
 
   if (!application) throw new Error('Application not found');
 
-  // Multi-tenant isolation: only allow requesting info from the admin's institution
-  if (application.institutionId !== scope.institutionId) {
+  // Multi-tenant isolation: only allow requesting info from the admin's institution (SUPER_ADMIN has global access)
+  if (!scope.isSuperAdmin && application.institutionId !== scope.institutionId) {
     throw new Error('Application not found');
   }
 
@@ -740,7 +773,7 @@ export async function getApplicationStats() {
   const { scope } = await requireAdminWithOrg();
 
   const counts = await prisma.tutorApplication.groupBy({
-    where: { institutionId: scope.institutionId },
+    where: scope.isSuperAdmin ? {} : { institutionId: scope.institutionId },
     by: ['status'],
     _count: { status: true },
   });

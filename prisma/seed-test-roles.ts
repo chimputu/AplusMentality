@@ -154,18 +154,19 @@ async function main() {
           adminClerkId = clerkId;
         }
 
+        const isSuperAdmin = spec.role === 'SUPER_ADMIN';
         await prisma.user.upsert({
           where: { clerkId },
           update: {
             email,
             username,
             role: spec.role,
-            institutionId: university.id,
-            clerkOrgId: inst.clerkOrgId,
-            clerkOrgRole: spec.clerkRole,
+            institutionId: isSuperAdmin ? null : university.id,
+            clerkOrgId: isSuperAdmin ? null : inst.clerkOrgId,
+            clerkOrgRole: isSuperAdmin ? null : spec.clerkRole,
             onboarded: true,
-            year: 1,
-            period: 'Semester 1',
+            year: isSuperAdmin ? null : 1,
+            period: isSuperAdmin ? null : 'Semester 1',
           },
           create: {
             clerkId,
@@ -175,12 +176,12 @@ async function main() {
             lastName: spec.role,
             name: `${inst.shortName} ${spec.role}`,
             role: spec.role,
-            institutionId: university.id,
-            clerkOrgId: inst.clerkOrgId,
-            clerkOrgRole: spec.clerkRole,
+            institutionId: isSuperAdmin ? null : university.id,
+            clerkOrgId: isSuperAdmin ? null : inst.clerkOrgId,
+            clerkOrgRole: isSuperAdmin ? null : spec.clerkRole,
             onboarded: true,
-            year: 1,
-            period: 'Semester 1',
+            year: isSuperAdmin ? null : 1,
+            period: isSuperAdmin ? null : 'Semester 1',
           },
         });
       }

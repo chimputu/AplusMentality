@@ -29,14 +29,15 @@ async function requireAdmin() {
 }
 
 async function requireSuperAdmin() {
-  const { userId, orgRole } = await auth();
+  const { userId } = await auth();
   if (!userId) throw new Error('Unauthorized');
 
   const user = await prisma.user.findUnique({ where: { clerkId: userId } });
   if (!user) throw new Error('User not found');
 
-  if (user.role !== 'SUPER_ADMIN' || orgRole !== 'org:super_admin') {
-    throw new Error('Unauthorized: Only the Platform Super Admin can create Universities.');
+  // SUPER_ADMIN belongs to no Clerk organization; authorize strictly from DB role.
+  if (user.role !== 'SUPER_ADMIN') {
+    throw new Error('Unauthorized: Only the Platform Super Admin can perform this action.');
   }
   return user;
 }

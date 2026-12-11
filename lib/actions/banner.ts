@@ -5,7 +5,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { z, ZodError } from 'zod';
 import { BannerVariant, BannerPlacement, BannerScope, type Prisma } from '../../generated/prisma/client';
-import { getOrgScope } from '@/lib/auth/org-scope';
+import type { OrgScope } from '@/lib/auth/org-scope';
 
 // ============================================
 // Internal Helpers
@@ -24,52 +24,56 @@ async function requireAdmin() {
   return user;
 }
 
-async function requireAdminWithOrg() {
+async function requireAdminWithOrgFallback(): Promise<{
+  admin: Awaited<ReturnType<typeof requireAdmin>>;
+  scope: OrgScope;
+}> {
   const admin = await requireAdmin();
-  const scope = await getOrgScope();
-  return { admin, scope };
-}
 
-/**
- * Like requireAdminWithOrg, but falls back to a minimal scope when the
- * user's Clerk org is not linked to a University record.
- *
- * This allows SUPER_ADMIN to create GLOBAL/ALL banners even when their
- * Clerk org has no matching institution row — the exact scenario that
- * caused the 500 error: "Institution not found for Clerk org ...".
- *
- * For non-super-admins, the org lookup is mandatory (they need their
- * institution scope for data isolation), so we re-throw.
- */
-async function requireAdminWithOrgFallback() {
-  const admin = await requireAdmin();
-  try {
-    const scope = await getOrgScope();
-    return { admin, scope };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (admin.role === 'SUPER_ADMIN' && message.includes('Institution not found')) {
-      // Return a minimal scope — institutionId is empty so the admin
-      // cannot accidentally target a specific institution.
-      const { userId: clerkUserId, orgId, orgRole } = await import('@clerk/nextjs/server').then(m => m.auth());
-      return {
-        admin,
-        scope: {
-          userId: admin.id,
-          clerkUserId: clerkUserId || '',
-          clerkOrgId: orgId || '',
-          institutionId: '',
-          institutionName: '',
-          orgRole: orgRole || 'org:admin',
-          appRole: 'SUPER_ADMIN',
-          isSuperAdmin: true,
-          year: null,
-          period: null,
-        },
-      };
-    }
-    throw err;
+  // SUPER_ADMIN has institutionId = null and belongs to no Clerk organization.
+  if (admin.role === 'SUPER_ADMIN') {
+    return {
+      admin,
+      scope: {
+        userId: admin.id,
+        clerkUserId: admin.clerkId,
+        clerkOrgId: '',
+        institutionId: '',
+        institutionName: '',
+        orgRole: '',
+        appRole: 'SUPER_ADMIN',
+        isSuperAdmin: true,
+        year: null,
+        period: null,
+      },
+    };
   }
+
+  // ADMIN is strictly scoped to their DB institutionId (missing Clerk orgId never blocks).
+  if (!admin.institutionId) {
+    throw new Error('Admin must be assigned to an institution.');
+  }
+
+  const inst = await prisma.university.findUnique({
+    where: { id: admin.institutionId },
+    select: { id: true, name: true, clerkOrgId: true },
+  });
+
+  return {
+    admin,
+    scope: {
+      userId: admin.id,
+      clerkUserId: admin.clerkId,
+      clerkOrgId: inst?.clerkOrgId ?? admin.clerkOrgId ?? '',
+      institutionId: admin.institutionId,
+      institutionName: inst?.name ?? '',
+      orgRole: admin.clerkOrgRole ?? 'org:admin',
+      appRole: 'ADMIN',
+      isSuperAdmin: false,
+      year: admin.year,
+      period: admin.period,
+    },
+  };
 }
 
 // ============================================
@@ -274,16 +278,7 @@ export async function createBanner(rawInput: unknown) {
 
     const input = createBannerSchema.parse(rawInput);
 
-    // If SUPER_ADMIN falls back (no institution linked), they can ONLY create
-    // GLOBAL or ALL banners — not SPECIFIC, because there's no institutionId.
-    if (scope.isSuperAdmin && !scope.institutionId && input.scope === 'SPECIFIC') {
-      return {
-        success: false,
-        error: 'Your university profile is not fully synced. Create a GLOBAL or ALL banner, or contact support to link your institution.',
-      };
-    }
-
-    // ADMIN can only target their own institution; SUPER_ADMIN can target any
+    // ADMIN can only target their own institution; SUPER_ADMIN (whose institutionId is null) can target any explicit institutionIds.
     if (!scope.isSuperAdmin && input.scope === 'SPECIFIC') {
       const allowedIds = input.institutionIds.filter((id) => id === scope.institutionId);
       if (allowedIds.length === 0) {

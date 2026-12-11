@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
       role = authResult.role;
     }
 
-    const where: any = role === 'ADMIN' ? {} : { isPublished: true };
+    const where: any = role === 'ADMIN' || role === 'SUPER_ADMIN' ? {} : { isPublished: true };
 
     // Tenant isolation: ADMIN can only query their own institution
     if (hasFilters && role === 'ADMIN' && adminUser) {
