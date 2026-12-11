@@ -23,6 +23,13 @@ enum Role {
   TUTOR
 }
 
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
 enum FormType {
   QUIZ
   TEST
@@ -216,11 +223,16 @@ model User {
   id             String         @id @default(cuid())
   clerkId        String         @unique
   email          String         @unique
+  emailVerified  Boolean        @default(false)
+  phone          String?
   username       String?        @unique
   firstName      String?
   lastName       String?
   name           String?
   imageUrl       String?
+  banned         Boolean        @default(false)
+  locked         Boolean        @default(false)
+  lastSyncedAt   DateTime?
   role           Role           @default(STUDENT)
   /// @deprecated Use role === 'SUPER_ADMIN' instead. This field is kept for backward compatibility and will be removed in a future release.
   isSuperAdmin   Boolean        @default(false)
@@ -287,6 +299,9 @@ model User {
 
   // Exploration tracking
   explorationLogs            ExplorationLog[]
+
+  // Invitations sent by this user
+  invitationsSent            Invitation[]               @relation("UserInvitationsSent")
 
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
@@ -857,6 +872,11 @@ model University {
   clerkOrgId     String?   @unique
   clerkOrgSlug   String?
   joinSlug       String?   @unique  // e.g. "unza-2024" for magic join links
+  archivedAt     DateTime?
+  lastSyncedAt   DateTime?
+
+  // Invitations scoped to this institution
+  invitations    Invitation[]
 
   // Tutor applications
   tutorApplications   TutorApplication[]
@@ -882,6 +902,7 @@ model University {
   @@index([type])
   @@index([isActive, isVerified])
   @@index([city])
+  @@index([archivedAt])
   @@map("Institution")
 }
 
@@ -1671,6 +1692,40 @@ model SecurityAuditEvent {
   @@index([entityType, entityId, createdAt])
   @@index([action, createdAt])
   @@unique([requestId, action, entityType, entityId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  targetType String
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([createdAt])
+}
+
+model Invitation {
+  id                String           @id @default(cuid())
+  clerkInvitationId String           @unique
+  email             String
+  role              Role
+  institutionId     String?
+  institution       University?      @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  invitedById       String
+  invitedBy         User             @relation("UserInvitationsSent", fields: [invitedById], references: [id], onDelete: Cascade)
+  status            InvitationStatus @default(PENDING)
+  expiresAt         DateTime
+  createdAt         DateTime         @default(now())
+  acceptedAt        DateTime?
+
+  @@index([email, status])
+  @@index([institutionId, status])
+  @@index([invitedById])
 }
 
 model Material {
