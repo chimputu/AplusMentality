@@ -39,6 +39,38 @@ export function assertSafeLocalSeedEnv(env: NodeJS.ProcessEnv = process.env): st
   return rawUrl;
 }
 
+/**
+ * Clerk Development instance (`ins_3GOp1PsbkrPLRUl30Q1HOiX2ado`) test user IDs
+ * for Test Alpha University (primary E2E role accounts).
+ */
+export const DEV_CLERK_ROLE_USERS: Record<Role, { clerkId: string; email: string; username: string }> = {
+  SUPER_ADMIN: {
+    clerkId: 'user_3NK8TnjDZ43nKRtB3OuGARZuGU4',
+    email: 'e2e-super-admin+clerk_test@example.com',
+    username: 'e2e_super_admin',
+  },
+  ADMIN: {
+    clerkId: 'user_3NK8Tv4JA7MncNKJhRpSifYeIqh',
+    email: 'e2e-admin+clerk_test@example.com',
+    username: 'e2e_admin',
+  },
+  LECTURER: {
+    clerkId: 'user_3NK8TzeACiAb3olFCi9DvPAqAnO',
+    email: 'e2e-lecturer+clerk_test@example.com',
+    username: 'e2e_lecturer',
+  },
+  TUTOR: {
+    clerkId: 'user_3NK8UDdyUJGUb5lHJ91kfZTrcwT',
+    email: 'e2e-tutor+clerk_test@example.com',
+    username: 'e2e_tutor',
+  },
+  STUDENT: {
+    clerkId: 'user_3NK8UIkJXOmvcxiF1DPR76kFE9G',
+    email: 'e2e-student+clerk_test@example.com',
+    username: 'e2e_student',
+  },
+};
+
 const TEST_INSTITUTIONS = [
   {
     id: 'test-inst-alpha',
@@ -47,6 +79,10 @@ const TEST_INSTITUTIONS = [
     shortName: 'TAU',
     city: 'Lusaka',
     clerkOrgId: 'org_test_alpha_local',
+    programmeId: 'test-prog-alpha',
+    courseId: 'test-course-alpha',
+    assessmentId: 'test-assessment-alpha',
+    useDevClerkUsers: true,
   },
   {
     id: 'test-inst-beta',
@@ -55,6 +91,10 @@ const TEST_INSTITUTIONS = [
     shortName: 'TBU',
     city: 'Kabwe',
     clerkOrgId: 'org_test_beta_local',
+    programmeId: 'test-prog-beta',
+    courseId: 'test-course-beta',
+    assessmentId: 'test-assessment-beta',
+    useDevClerkUsers: false,
   },
 ] as const;
 
@@ -102,15 +142,23 @@ async function main() {
       });
 
       const university = await prisma.university.findUniqueOrThrow({ where: { slug: inst.slug } });
+      let adminClerkId = '';
 
       for (const spec of TEST_ROLES) {
-        const clerkId = `user_test_${inst.shortName.toLowerCase()}_${spec.slug}`;
-        const email = `${spec.slug}@${inst.slug}.local.test`;
+        const devUser = inst.useDevClerkUsers ? DEV_CLERK_ROLE_USERS[spec.role] : null;
+        const clerkId = devUser ? devUser.clerkId : `user_test_${inst.shortName.toLowerCase()}_${spec.slug}`;
+        const email = devUser ? devUser.email : `${spec.slug}@${inst.slug}.local.test`;
+        const username = devUser ? devUser.username : `${inst.shortName.toLowerCase()}_${spec.slug.replace('-', '_')}`;
+
+        if (spec.role === 'ADMIN') {
+          adminClerkId = clerkId;
+        }
 
         await prisma.user.upsert({
           where: { clerkId },
           update: {
             email,
+            username,
             role: spec.role,
             institutionId: university.id,
             clerkOrgId: inst.clerkOrgId,
@@ -122,7 +170,7 @@ async function main() {
           create: {
             clerkId,
             email,
-            username: `${inst.shortName.toLowerCase()}_${spec.slug.replace('-', '_')}`,
+            username,
             firstName: inst.shortName,
             lastName: spec.role,
             name: `${inst.shortName} ${spec.role}`,
@@ -136,9 +184,65 @@ async function main() {
           },
         });
       }
+
+      // Seed one Programme, one Course, and one Assessment per institution for cross-tenant E2E tests
+      await prisma.programme.upsert({
+        where: { id: inst.programmeId },
+        update: {
+          name: `${inst.shortName} Computer Science`,
+          code: `${inst.shortName}-CS`,
+          institutionId: university.id,
+        },
+        create: {
+          id: inst.programmeId,
+          name: `${inst.shortName} Computer Science`,
+          code: `${inst.shortName}-CS`,
+          institutionId: university.id,
+        },
+      });
+
+      await prisma.course.upsert({
+        where: { id: inst.courseId },
+        update: {
+          title: `${inst.shortName} Intro to CS`,
+          code: `${inst.shortName}101`,
+          programmeId: inst.programmeId,
+          year: 1,
+          period: 'Semester 1',
+          isPublished: true,
+        },
+        create: {
+          id: inst.courseId,
+          title: `${inst.shortName} Intro to CS`,
+          code: `${inst.shortName}101`,
+          programmeId: inst.programmeId,
+          year: 1,
+          period: 'Semester 1',
+          isPublished: true,
+          createdBy: adminClerkId,
+        },
+      });
+
+      await prisma.assessment.upsert({
+        where: { id: inst.assessmentId },
+        update: {
+          title: `${inst.shortName} Midterm Assessment`,
+          courseId: inst.courseId,
+          isPublished: true,
+        },
+        create: {
+          id: inst.assessmentId,
+          title: `${inst.shortName} Midterm Assessment`,
+          type: 'QUIZ',
+          mode: 'NATIVE',
+          courseId: inst.courseId,
+          isPublished: true,
+          createdBy: adminClerkId,
+        },
+      });
     }
 
-    console.log('Seeded 2 test institutions × 5 roles (10 test accounts) on localhost database.');
+    console.log('Seeded 2 test institutions × 5 roles + programmes/courses/assessments on localhost database.');
   } finally {
     await prisma.$disconnect();
   }
