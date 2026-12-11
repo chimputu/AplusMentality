@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   mirrorUserRoleMetadataToClerk: vi.fn(),
   tx: {
     user: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-    invitation: { update: vi.fn() },
+    invitation: { update: vi.fn(), updateMany: vi.fn() },
     auditLog: { create: vi.fn() },
     organizationMembership: { upsert: vi.fn(), updateMany: vi.fn() },
     notification: { deleteMany: vi.fn() },
@@ -340,6 +340,7 @@ describe('POST /api/webhooks/clerk C5 email verification & ADMIN protection', ()
     }));
     mocks.tx.user.update.mockReset().mockResolvedValue({});
     mocks.tx.invitation.update.mockReset().mockResolvedValue({});
+    mocks.tx.invitation.updateMany.mockReset().mockResolvedValue({ count: 1 });
     mocks.tx.auditLog.create.mockReset().mockResolvedValue({});
     mocks.tx.organizationMembership.upsert.mockReset().mockResolvedValue({});
     mocks.tx.organizationMembership.updateMany.mockReset().mockResolvedValue({ count: 1 });
@@ -436,8 +437,12 @@ describe('POST /api/webhooks/clerk C5 email verification & ADMIN protection', ()
         onboarded: true,
       }),
     }));
-    expect(mocks.tx.invitation.update).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'inv-pending-1' },
+    expect(mocks.tx.invitation.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        id: 'inv-pending-1',
+        status: 'PENDING',
+        expiresAt: expect.objectContaining({ gt: expect.any(Date) }),
+      }),
       data: expect.objectContaining({ status: 'ACCEPTED' }),
     }));
     expect(mocks.mirrorUserRoleMetadataToClerk).toHaveBeenCalledWith('user_invited_admin', 'ADMIN', 'inst-a');

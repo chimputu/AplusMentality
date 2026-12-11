@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
     },
     invitation: {
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     auditLog: {
       create: vi.fn(),
@@ -312,9 +313,7 @@ describe('Stage 2.4 & 2.5: University <-> Clerk Organization sync and User ident
         onboarded: true,
         lastSyncedAt: new Date('2026-12-11T10:00:00Z'),
       });
-      mocks.prisma.invitation.findFirst.mockResolvedValueOnce(null);
-
-      // Out-of-order older event -> ignored
+      // Out-of-order older event -> ignored (returns before invitation.findFirst)
       const stale = await syncUserFromClerkWebhook(
         {
           id: 'user_1',
@@ -379,6 +378,7 @@ describe('Stage 2.4 & 2.5: University <-> Clerk Organization sync and User ident
       });
 
       // Exact duplicate replay -> skipped_unchanged (idempotent)
+      mocks.prisma.__tx.user.update.mockClear();
       mocks.prisma.user.findUnique.mockResolvedValueOnce({
         id: 'u-1',
         clerkId: 'user_1',
@@ -398,7 +398,6 @@ describe('Stage 2.4 & 2.5: University <-> Clerk Organization sync and User ident
         lastSyncedAt: new Date('2026-12-11T11:00:00Z'),
       });
       mocks.prisma.invitation.findFirst.mockResolvedValueOnce(null);
-      vi.clearAllMocks();
 
       const dup = await syncUserFromClerkWebhook({
         id: 'user_1',
@@ -437,6 +436,81 @@ describe('Stage 2.4 & 2.5: University <-> Clerk Organization sync and User ident
           onboarded: false,
         }),
       });
+    });
+
+    it('duplicate Svix delivery cannot grant an invitation role twice (atomic PENDING check in same transaction)', async () => {
+      const pendingInv = {
+        id: 'inv-race-1',
+        email: 'admin.race@uni-a.edu',
+        role: 'ADMIN' as const,
+        institutionId: 'inst-a',
+        status: 'PENDING' as const,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      };
+      const existingUser = {
+        id: 'u-race-1',
+        clerkId: 'user_race_1',
+        email: 'admin.race@uni-a.edu',
+        emailVerified: true,
+        phone: null,
+        username: 'adminrace',
+        firstName: 'Race',
+        lastName: 'Admin',
+        name: 'Race Admin',
+        imageUrl: null,
+        banned: false,
+        locked: false,
+        role: 'STUDENT' as const,
+        institutionId: 'inst-a',
+        onboarded: true,
+        lastSyncedAt: new Date('2026-12-11T10:00:00Z'),
+      };
+      const payload = {
+        id: 'user_race_1',
+        primary_email_address_id: 'e1',
+        email_addresses: [{ id: 'e1', email_address: 'admin.race@uni-a.edu', verification: { status: 'verified' } }],
+        username: 'adminrace',
+        first_name: 'Race',
+        last_name: 'Admin',
+        updated_at: new Date('2026-12-11T11:00:00Z').getTime(),
+      };
+
+      // Delivery 1: atomic updateMany where status='PENDING' succeeds (count: 1) -> grants ADMIN
+      mocks.prisma.user.findUnique.mockResolvedValueOnce(existingUser);
+      mocks.prisma.invitation.findFirst.mockResolvedValueOnce(pendingInv);
+      mocks.prisma.__tx.invitation.updateMany.mockResolvedValueOnce({ count: 1 });
+      mocks.prisma.__tx.user.update.mockResolvedValueOnce({ ...existingUser, role: 'ADMIN' });
+
+      const first = await syncUserFromClerkWebhook(payload);
+      expect(first.role).toBe('ADMIN');
+      expect(first.invitationAcceptedId).toBe('inv-race-1');
+      expect(mocks.prisma.__tx.invitation.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'inv-race-1',
+            status: 'PENDING',
+          }),
+          data: expect.objectContaining({ status: 'ACCEPTED' }),
+        }),
+      );
+
+      // Delivery 2 (concurrent duplicate Svix delivery seeing same pre-read PENDING row):
+      // atomic updateMany returns count: 0 -> does NOT grant role or log invitation.accepted again!
+      vi.clearAllMocks();
+      mocks.prisma.user.findUnique.mockResolvedValueOnce(existingUser);
+      mocks.prisma.invitation.findFirst.mockResolvedValueOnce(pendingInv);
+      mocks.prisma.__tx.invitation.updateMany.mockResolvedValueOnce({ count: 0 });
+      mocks.prisma.__tx.user.update.mockResolvedValueOnce(existingUser);
+
+      const second = await syncUserFromClerkWebhook(payload);
+      expect(second.invitationAcceptedId).toBeUndefined();
+      expect(mocks.prisma.__tx.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'u-race-1' },
+          data: expect.not.objectContaining({ role: 'ADMIN' }),
+        }),
+      );
+      expect(mocks.prisma.__tx.auditLog.create).not.toHaveBeenCalled();
     });
   });
 

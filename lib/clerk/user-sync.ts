@@ -217,14 +217,30 @@ export async function syncUserFromClerkWebhook(
     }
 
     const updatedResult = await prisma.$transaction(async (tx) => {
-      const roleData = pendingInvitation
-        ? {
-            role: pendingInvitation.role,
-            institutionId:
-              pendingInvitation.role === 'SUPER_ADMIN' ? null : pendingInvitation.institutionId,
-            onboarded: true,
-          }
-        : {};
+      // Atomically claim the invitation inside the same transaction with a PENDING + unexpired check
+      // so concurrent duplicate Svix webhook deliveries cannot grant the role twice.
+      let claimedInvitation = false;
+      if (pendingInvitation) {
+        const claimed = await tx.invitation.updateMany({
+          where: {
+            id: pendingInvitation.id,
+            status: 'PENDING',
+            expiresAt: { gt: now },
+          },
+          data: { status: 'ACCEPTED', acceptedAt: now },
+        });
+        claimedInvitation = claimed.count === 1;
+      }
+
+      const roleData =
+        claimedInvitation && pendingInvitation
+          ? {
+              role: pendingInvitation.role,
+              institutionId:
+                pendingInvitation.role === 'SUPER_ADMIN' ? null : pendingInvitation.institutionId,
+              onboarded: true,
+            }
+          : {};
 
       const updated = await tx.user.update({
         where: { id: existingByClerkId.id },
@@ -244,11 +260,7 @@ export async function syncUserFromClerkWebhook(
         },
       });
 
-      if (pendingInvitation) {
-        await tx.invitation.update({
-          where: { id: pendingInvitation.id },
-          data: { status: 'ACCEPTED', acceptedAt: now },
-        });
+      if (claimedInvitation && pendingInvitation) {
         await writeAuditLog(tx, {
           actorId: 'system:clerk-webhook',
           action: 'invitation.accepted',
@@ -294,21 +306,23 @@ export async function syncUserFromClerkWebhook(
         }
       }
 
-      return updated;
+      return { updated, claimedInvitation };
     });
 
-    if (pendingInvitation) {
+    if (updatedResult.claimedInvitation && pendingInvitation) {
       await mirrorUserRoleMetadataToClerk(
         identity.clerkId,
-        updatedResult.role,
-        updatedResult.institutionId,
+        updatedResult.updated.role,
+        updatedResult.updated.institutionId,
       );
     }
 
     return {
       status: 'updated',
-      role: updatedResult.role,
-      ...(pendingInvitation ? { invitationAcceptedId: pendingInvitation.id } : {}),
+      role: updatedResult.updated.role,
+      ...(updatedResult.claimedInvitation && pendingInvitation
+        ? { invitationAcceptedId: pendingInvitation.id }
+        : {}),
     };
   }
 
@@ -333,14 +347,32 @@ export async function syncUserFromClerkWebhook(
     return { status: 'blocked_email_collision' };
   }
 
-  const assignedRole: Role = pendingInvitation ? pendingInvitation.role : 'STUDENT';
-  const assignedInstitutionId: string | null =
-    assignedRole === 'SUPER_ADMIN'
-      ? null
-      : (pendingInvitation?.institutionId ?? null);
-  const assignedOnboarded = Boolean(pendingInvitation);
+  const createdResult = await prisma.$transaction(async (tx) => {
+    // Atomically claim the invitation inside the same transaction with a PENDING + unexpired check
+    // so concurrent duplicate Svix deliveries cannot grant the role twice.
+    let claimedInvitation = false;
+    if (pendingInvitation) {
+      const claimed = await tx.invitation.updateMany({
+        where: {
+          id: pendingInvitation.id,
+          status: 'PENDING',
+          expiresAt: { gt: now },
+        },
+        data: { status: 'ACCEPTED', acceptedAt: now },
+      });
+      claimedInvitation = claimed.count === 1;
+    }
 
-  const created = await prisma.$transaction(async (tx) => {
+    const assignedRole: Role =
+      claimedInvitation && pendingInvitation ? pendingInvitation.role : 'STUDENT';
+    const assignedInstitutionId: string | null =
+      assignedRole === 'SUPER_ADMIN'
+        ? null
+        : claimedInvitation && pendingInvitation
+          ? pendingInvitation.institutionId
+          : null;
+    const assignedOnboarded = Boolean(claimedInvitation && pendingInvitation);
+
     const user = await tx.user.create({
       data: {
         clerkId: identity.clerkId,
@@ -361,11 +393,7 @@ export async function syncUserFromClerkWebhook(
       },
     });
 
-    if (pendingInvitation) {
-      await tx.invitation.update({
-        where: { id: pendingInvitation.id },
-        data: { status: 'ACCEPTED', acceptedAt: now },
-      });
+    if (claimedInvitation && pendingInvitation) {
       await writeAuditLog(tx, {
         actorId: 'system:clerk-webhook',
         action: 'invitation.accepted',
@@ -389,18 +417,20 @@ export async function syncUserFromClerkWebhook(
       });
     }
 
-    return user;
+    return { user, claimedInvitation };
   });
 
   await mirrorUserRoleMetadataToClerk(
     identity.clerkId,
-    created.role,
-    created.institutionId,
+    createdResult.user.role,
+    createdResult.user.institutionId,
   );
 
   return {
     status: 'created',
-    role: created.role,
-    ...(pendingInvitation ? { invitationAcceptedId: pendingInvitation.id } : {}),
+    role: createdResult.user.role,
+    ...(createdResult.claimedInvitation && pendingInvitation
+      ? { invitationAcceptedId: pendingInvitation.id }
+      : {}),
   };
 }
