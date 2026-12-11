@@ -129,20 +129,23 @@ export default function CookieConsentModal() {
 
   return (
     <ClientPortal>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 z-[9998] backdrop-blur-sm"
-        aria-hidden="true"
-      />
+      {/* Only render a modal scrim when expanded preferences dialog is open (no full-screen blur over pages) */}
+      {showPreferences && (
+        <div
+          className="fixed inset-0 bg-black/50 z-[9998]"
+          aria-hidden="true"
+        />
+      )}
 
       {/* Modal */}
       <div
-        className="fixed bottom-0 right-0 left-0 md:bottom-4 md:right-4 md:left-auto md:w-[480px] z-[9999] p-4 md:p-0"
+        className="fixed bottom-0 right-0 left-0 md:bottom-4 md:right-4 md:left-auto md:w-[460px] z-[9999] p-3 sm:p-4 md:p-0"
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
         role="dialog"
-        aria-modal="true"
+        aria-modal={showPreferences ? 'true' : undefined}
         aria-labelledby="cookie-consent-title"
       >
-        <div className="bg-card rounded-2xl shadow-2xl border border-border max-h-[80vh] overflow-y-auto">
+        <div className="bg-card rounded-2xl shadow-2xl border border-border max-h-[80dvh] overflow-y-auto">
           {/* Header */}
           <div className="flex items-start justify-between p-6 pb-4">
             <div className="flex items-center gap-3">
@@ -171,7 +174,7 @@ export default function CookieConsentModal() {
                   handleRejectAll();
                 }
               }}
-              className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted dark:hover:bg-card text-muted-foreground hover:text-muted-foreground dark:hover:text-foreground transition"
+              className="h-11 w-11 shrink-0 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition"
               aria-label={showPreferences ? 'Close preferences' : 'Dismiss cookie notice'}
             >
               <X className="w-4 h-4" />

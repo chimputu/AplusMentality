@@ -148,6 +148,7 @@ export default function AdminTestSubmissionsPage() {
         </div>
       ) : (
         <div className="bg-card rounded-xl shadow-sm border overflow-hidden">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 dark:bg-muted/50 border-b">
               <tr>
@@ -215,6 +216,7 @@ export default function AdminTestSubmissionsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

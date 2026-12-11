@@ -127,21 +127,21 @@ export function UploadForm({ role, courses, programmes, maxFileBytes, maxDailyFi
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200 md:col-span-2">
           Title <span aria-hidden="true" className="text-rose-600">*</span>
-          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} required className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} required className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
         </label>
         <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200 md:col-span-2">
           Description
-          <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} rows={3} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+          <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} rows={3} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
         </label>
         <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
           Material type
-          <select value={type} onChange={(event) => setType(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+          <select value={type} onChange={(event) => setType(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
             {typeOptions.map((option) => <option key={option} value={option}>{TYPE_LABELS[option] ?? option}</option>)}
           </select>
         </label>
         <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
           Who can access it?
-          <select value={visibility} onChange={(event) => setVisibility(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+          <select value={visibility} onChange={(event) => setVisibility(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
             {visibilityOptions.map((option) => <option key={option} value={option}>{VISIBILITY_LABELS[option]}</option>)}
           </select>
         </label>
@@ -168,15 +168,15 @@ export function UploadForm({ role, courses, programmes, maxFileBytes, maxDailyFi
 
         <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
           Academic year <span className="font-normal text-gray-500">(optional)</span>
-          <input type="number" min={1900} max={2100} value={year} onChange={(event) => setYear(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+          <input type="number" inputMode="numeric" min={1900} max={2100} value={year} onChange={(event) => setYear(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
         </label>
         <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
           Week <span className="font-normal text-gray-500">(optional)</span>
-          <input type="number" min={1} max={60} value={week} onChange={(event) => setWeek(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+          <input type="number" inputMode="numeric" min={1} max={60} value={week} onChange={(event) => setWeek(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
         </label>
         <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200 md:col-span-2">
           Tags <span className="font-normal text-gray-500">(comma-separated, up to 10)</span>
-          <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} maxLength={500} placeholder="e.g. revision, calculus" className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+          <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} maxLength={500} placeholder="e.g. revision, calculus" className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
         </label>
         {visibility === 'SELECTED_STUDENTS' && (
           <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200 md:col-span-2">
@@ -193,8 +193,8 @@ export function UploadForm({ role, courses, programmes, maxFileBytes, maxDailyFi
         <p className="mt-1">Uploads are private and quarantined; no file is available until scanning marks it clean.</p>
       </div>
 
-      <label className="flex min-h-11 items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-200">
-        <input type="checkbox" checked={rightsToShare} onChange={(event) => setRightsToShare(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+      <label className="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 p-3 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-200 cursor-pointer">
+        <input type="checkbox" checked={rightsToShare} onChange={(event) => setRightsToShare(event.target.checked)} className="h-5 w-5 shrink-0 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
         <span>I have the right to share this material. <span aria-hidden="true" className="text-rose-600">*</span></span>
       </label>
 

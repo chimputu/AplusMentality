@@ -1,90 +1,255 @@
 /**
- * Official Clerk `appearance` configurations using `variables` and `elements`
- * (zero brittle `.cl-internal-*` structural CSS overrides).
+ * Official Clerk v7 `appearance` configurations (`theme: 'simple'`, `options`,
+ * `variables`, and `elements` using Clerk `CSSObject` styles) with zero
+ * `.cl-internal-*` CSS overrides.
  *
- * All surface & text colors bind to CSS custom properties in `app/globals.css`,
- * so Light/Dark mode, WCAG AA contrast, `prefers-reduced-transparency: reduce`,
- * and `prefers-reduced-motion: reduce` work automatically across all Clerk UI.
+ * - Disables Clerk "Development mode" warnings globally via
+ *   `options.unsafe_disableDevelopmentModeWarnings: true`.
+ * - Uses `CSSObject` on interactive controls so Clerk's runtime stylesheet
+ *   always renders crisp visible borders (`var(--control-border)`), >= 44px
+ *   touch targets, standard 8px (`0.5rem`) corners, and zero double-card shadows.
  */
 
 export const clerkProviderAppearance = {
+  theme: 'simple' as const,
+  options: {
+    unsafe_disableDevelopmentModeWarnings: true,
+  },
   variables: {
-    colorPrimary: 'var(--primary)',
+    colorPrimary: '#2563eb',
     colorBackground: 'var(--card)',
-    colorText: 'var(--foreground)',
-    colorTextSecondary: 'var(--muted-foreground)',
     colorForeground: 'var(--foreground)',
+    colorNeutral: '#64748b',
+    colorMuted: 'var(--muted)',
     colorMutedForeground: 'var(--muted-foreground)',
-    colorInputBackground: 'var(--input)',
-    colorInputText: 'var(--foreground)',
     colorInput: 'var(--input)',
     colorInputForeground: 'var(--foreground)',
-    colorBorder: 'var(--border)',
-    colorMuted: 'var(--muted)',
+    colorBorder: 'var(--control-border)',
     colorDanger: 'var(--destructive)',
-    borderRadius: '0.75rem',
-  },
-  elements: {
-    userButtonPopoverCard:
-      'bg-card text-foreground border border-border shadow-xl rounded-xl',
-    userButtonPopoverActionButton:
-      'text-foreground hover:bg-muted',
-    userButtonPopoverActionButtonText:
-      'text-foreground',
-    userButtonPopoverFooter:
-      'border-t border-border bg-card',
-    organizationSwitcherPopoverCard:
-      'bg-card text-foreground border border-border shadow-xl rounded-xl',
-  },
-};
-
-export const liquidGlassAuthAppearance = {
-  variables: {
-    colorPrimary: 'var(--primary)',
-    colorBackground: 'var(--glass-surface-strong)',
-    colorText: 'var(--foreground)',
-    colorTextSecondary: 'var(--muted-foreground)',
-    colorForeground: 'var(--foreground)',
-    colorMutedForeground: 'var(--muted-foreground)',
-    colorInputBackground: 'var(--input)',
-    colorInputText: 'var(--foreground)',
-    colorInput: 'var(--input)',
-    colorInputForeground: 'var(--foreground)',
-    colorBorder: 'var(--border)',
-    colorMuted: 'var(--muted)',
-    colorDanger: 'var(--destructive)',
-    borderRadius: '1rem',
+    borderRadius: '0.5rem',
     fontFamily: 'var(--font-sans)',
   },
   elements: {
-    rootBox: 'w-full max-w-md mx-auto',
-    cardBox:
-      'w-full rounded-2xl liquid-glass-auth-card border border-[var(--glass-border)] shadow-2xl overflow-hidden',
-    card: 'bg-transparent shadow-none border-0 p-6 sm:p-8',
-    headerTitle: 'text-2xl font-semibold tracking-tight text-foreground',
-    headerSubtitle: 'text-sm text-muted-foreground',
-    socialButtonsBlockButton:
-      'bg-card/90 hover:bg-muted text-foreground border border-border rounded-xl font-medium transition-colors',
-    socialButtonsBlockButtonText: 'text-foreground font-medium',
-    dividerLine: 'bg-border',
-    dividerText: 'text-xs font-medium uppercase tracking-wider text-muted-foreground',
-    formFieldLabel: 'text-sm font-medium text-foreground',
-    formFieldInput:
-      'bg-input text-foreground border border-border rounded-xl focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground',
-    formFieldInputShowPasswordButton:
-      'text-muted-foreground hover:text-foreground',
-    formFieldHintText: 'text-xs text-muted-foreground',
-    formFieldErrorText: 'text-xs font-medium text-destructive',
-    formButtonPrimary:
-      'bg-primary hover:bg-primary-hover text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition-colors',
-    formResendCodeLink: 'text-primary hover:text-primary-hover font-medium',
-    identityPreviewText: 'text-foreground font-medium',
-    identityPreviewEditButton: 'text-primary hover:text-primary-hover',
-    otpCodeFieldInput:
-      'bg-input text-foreground border border-border rounded-xl focus:border-primary',
-    alertText: 'text-sm text-foreground',
-    footer: 'bg-transparent border-t border-border/70',
-    footerActionText: 'text-sm text-muted-foreground',
-    footerActionLink: 'text-sm font-semibold text-primary hover:text-primary-hover',
+    userButtonPopoverCard: {
+      backgroundColor: 'var(--card)',
+      color: 'var(--foreground)',
+      border: '1px solid var(--border)',
+      borderRadius: '0.75rem',
+      boxShadow: '0 20px 40px rgba(15, 23, 42, 0.16)',
+    },
+    userButtonPopoverActionButton: {
+      minHeight: '44px',
+      color: 'var(--foreground)',
+      '&:hover': {
+        backgroundColor: 'var(--muted)',
+      },
+    },
+    userButtonPopoverActionButtonText: {
+      color: 'var(--foreground)',
+    },
+    userButtonPopoverFooter: {
+      display: 'none',
+    },
+    organizationSwitcherPopoverCard: {
+      backgroundColor: 'var(--card)',
+      color: 'var(--foreground)',
+      border: '1px solid var(--border)',
+      borderRadius: '0.75rem',
+      boxShadow: '0 20px 40px rgba(15, 23, 42, 0.16)',
+    },
+    organizationSwitcherPopoverFooter: {
+      display: 'none',
+    },
   },
 };
+
+export const authCardAppearance = {
+  theme: 'simple' as const,
+  options: {
+    unsafe_disableDevelopmentModeWarnings: true,
+    logoPlacement: 'none' as const,
+    elevation: 'flush' as const,
+    socialButtonsPlacement: 'top' as const,
+    socialButtonsVariant: 'blockButton' as const,
+  },
+  variables: {
+    colorPrimary: '#2563eb',
+    colorBackground: 'var(--card)',
+    colorForeground: 'var(--foreground)',
+    colorNeutral: '#64748b',
+    colorMuted: 'var(--muted)',
+    colorMutedForeground: 'var(--muted-foreground)',
+    colorInput: 'var(--input)',
+    colorInputForeground: 'var(--foreground)',
+    colorBorder: 'var(--control-border)',
+    colorDanger: 'var(--destructive)',
+    borderRadius: '0.5rem',
+    fontSize: '0.9375rem',
+    fontFamily: 'var(--font-sans)',
+  },
+  elements: {
+    rootBox: {
+      width: '100%',
+    },
+    cardBox: {
+      width: '100%',
+      backgroundColor: 'transparent',
+      boxShadow: 'none',
+      border: '0',
+      borderRadius: '0',
+    },
+    card: {
+      width: '100%',
+      backgroundColor: 'transparent',
+      boxShadow: 'none',
+      border: '0',
+      padding: '1.75rem',
+    },
+    logoBox: {
+      display: 'none',
+    },
+    header: {
+      alignItems: 'flex-start',
+      textAlign: 'left',
+    },
+    headerTitle: {
+      fontSize: '1.375rem',
+      fontWeight: 600,
+      letterSpacing: '-0.02em',
+      color: 'var(--foreground)',
+      textAlign: 'left',
+    },
+    headerSubtitle: {
+      fontSize: '0.875rem',
+      color: 'var(--muted-foreground)',
+      textAlign: 'left',
+      marginTop: '0.25rem',
+    },
+    socialButtonsBlockButton: {
+      minHeight: '44px',
+      borderRadius: '0.5rem',
+      border: '1px solid var(--control-border)',
+      backgroundColor: 'var(--card)',
+      color: 'var(--foreground)',
+      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+      transition: 'background-color 150ms ease, border-color 150ms ease',
+      '&:hover': {
+        backgroundColor: 'var(--muted)',
+      },
+    },
+    socialButtonsBlockButtonText: {
+      fontSize: '0.875rem',
+      fontWeight: 500,
+      color: 'var(--foreground)',
+    },
+    dividerLine: {
+      backgroundColor: 'var(--border)',
+    },
+    dividerText: {
+      fontSize: '0.75rem',
+      fontWeight: 500,
+      textTransform: 'uppercase',
+      letterSpacing: '0.05em',
+      color: 'var(--muted-foreground)',
+    },
+    formFieldLabel: {
+      fontSize: '0.875rem',
+      fontWeight: 500,
+      color: 'var(--foreground)',
+      marginBottom: '0.375rem',
+    },
+    formFieldInput: {
+      minHeight: '44px',
+      borderRadius: '0.5rem',
+      border: '1px solid var(--control-border)',
+      backgroundColor: 'var(--input)',
+      color: 'var(--foreground)',
+      padding: '0.625rem 0.875rem',
+      boxShadow: 'none',
+      outline: 'none',
+      '&:focus': {
+        borderColor: 'var(--primary)',
+        boxShadow: '0 0 0 3px rgba(37, 99, 235, 0.16)',
+      },
+    },
+    formFieldInputShowPasswordButton: {
+      minHeight: '44px',
+      minWidth: '44px',
+      color: 'var(--muted-foreground)',
+      '&:hover': {
+        color: 'var(--foreground)',
+      },
+    },
+    formFieldHintText: {
+      fontSize: '0.75rem',
+      color: 'var(--muted-foreground)',
+    },
+    formFieldErrorText: {
+      fontSize: '0.75rem',
+      fontWeight: 500,
+      color: 'var(--destructive)',
+      marginTop: '0.25rem',
+    },
+    formButtonPrimary: {
+      minHeight: '44px',
+      borderRadius: '0.5rem',
+      backgroundColor: 'var(--primary)',
+      color: '#ffffff',
+      fontSize: '0.875rem',
+      fontWeight: 600,
+      boxShadow: '0 1px 2px rgba(37, 99, 235, 0.2)',
+      '&:hover': {
+        backgroundColor: 'var(--primary-hover)',
+      },
+    },
+    formResendCodeLink: {
+      color: 'var(--primary)',
+      fontWeight: 500,
+    },
+    identityPreviewText: {
+      color: 'var(--foreground)',
+      fontWeight: 500,
+    },
+    identityPreviewEditButton: {
+      color: 'var(--primary)',
+    },
+    otpCodeFieldInput: {
+      minHeight: '48px',
+      borderRadius: '0.5rem',
+      border: '1px solid var(--control-border)',
+      backgroundColor: 'var(--input)',
+      color: 'var(--foreground)',
+      boxShadow: 'none',
+      '&:focus': {
+        borderColor: 'var(--primary)',
+        boxShadow: '0 0 0 3px rgba(37, 99, 235, 0.16)',
+      },
+    },
+    alertText: {
+      fontSize: '0.875rem',
+      color: 'var(--foreground)',
+    },
+    footer: {
+      backgroundColor: 'var(--muted)',
+      borderTop: '1px solid var(--border)',
+      padding: '1rem 1.75rem',
+    },
+    footerAction: {
+      width: '100%',
+      justifyContent: 'center',
+      padding: '0',
+    },
+    footerActionText: {
+      fontSize: '0.875rem',
+      color: 'var(--muted-foreground)',
+    },
+    footerActionLink: {
+      fontSize: '0.875rem',
+      fontWeight: 600,
+      color: 'var(--primary)',
+    },
+  },
+};
+
+/** Backwards-compatible alias */
+export const liquidGlassAuthAppearance = authCardAppearance;

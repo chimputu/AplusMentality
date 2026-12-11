@@ -281,7 +281,7 @@ export function AIAssistantPage({
     : 'Ask about features…';
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] max-w-4xl mx-auto w-full">
+    <div className="flex flex-col h-[calc(100dvh-4rem)] max-w-4xl mx-auto w-full">
       {/* Header */}
       <div className="p-4 border-b border-border bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-t-xl flex items-center justify-between flex-shrink-0">
         <div>

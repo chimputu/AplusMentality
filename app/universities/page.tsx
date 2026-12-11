@@ -41,7 +41,7 @@ export default async function UniversitiesPage() {
   const universities = await getUniversities();
 
   return (
-    <div className="min-h-screen bg-white dark:bg-neutral-950">
+    <div className="min-h-[100dvh] bg-white dark:bg-neutral-950">
       {/* Header */}
       <section className="px-4 py-16 sm:py-24 text-center">
         <h1 className="text-3xl sm:text-5xl font-bold text-gray-900 dark:text-white tracking-tight">

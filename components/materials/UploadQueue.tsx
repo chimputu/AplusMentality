@@ -346,17 +346,17 @@ export function UploadQueue({ metadata, maxFileBytes, maxFiles, metadataValid }:
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   {item.status === 'ERROR' && (
-                    <button type="button" onClick={() => void retryItem(item.id)} disabled={isRunning || !metadataValid} className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-300 dark:hover:bg-blue-950/40">
+                    <button type="button" onClick={() => void retryItem(item.id)} disabled={isRunning || !metadataValid} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-300 dark:hover:bg-blue-950/40">
                       <RotateCw className="h-4 w-4" aria-hidden="true" /> Retry
                     </button>
                   )}
                   {item.status === 'UPLOADING' && (
-                    <button type="button" onClick={() => void cancelItem(item)} className="min-h-10 rounded-lg px-2 text-sm font-medium text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40">
+                    <button type="button" onClick={() => void cancelItem(item)} className="min-h-11 rounded-lg px-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40">
                       Cancel
                     </button>
                   )}
                   {item.status !== 'UPLOADING' && (
-                    <button type="button" onClick={() => void removeItem(item)} aria-label={`Remove ${item.file.name}`} className="grid h-10 w-10 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-gray-800">
+                    <button type="button" onClick={() => void removeItem(item)} aria-label={`Remove ${item.file.name}`} className="grid h-11 w-11 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-gray-800">
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
@@ -368,16 +368,18 @@ export function UploadQueue({ metadata, maxFileBytes, maxFiles, metadataValid }:
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => void uploadAll()}
-        disabled={!canStart || isRunning}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-      >
-        {isRunning ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
-        {isRunning ? 'Uploading…' : 'Upload selected files'}
-      </button>
-      {!metadata.rightsToShare && <p className="text-sm text-rose-700 dark:text-rose-300">Confirm your right to share before uploading.</p>}
+      <div className="sticky bottom-0 z-10 -mx-4 border-t border-gray-200 bg-white/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-gray-800 dark:bg-gray-950/95">
+        <button
+          type="button"
+          onClick={() => void uploadAll()}
+          disabled={!canStart || isRunning}
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        >
+          {isRunning ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
+          {isRunning ? 'Uploading…' : 'Upload selected files'}
+        </button>
+        {!metadata.rightsToShare && <p className="mt-2 text-sm text-rose-700 dark:text-rose-300">Confirm your right to share before uploading.</p>}
+      </div>
     </section>
   );
 }

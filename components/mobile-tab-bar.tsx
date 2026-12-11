@@ -2,25 +2,82 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, PlayCircle, GraduationCap, Search, User } from 'lucide-react';
+import {
+  Activity,
+  Award,
+  BarChart3,
+  Building2,
+  Briefcase,
+  FileCheck,
+  FileQuestion,
+  GraduationCap,
+  Home,
+  MessageSquare,
+  PlayCircle,
+  Search,
+  Settings,
+  User,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { LiquidGlass } from '@/components/ui/liquid-glass';
 import { motion, useReducedMotion } from 'motion/react';
+import type { Role } from '@/generated/prisma/client';
 
-const tabs = [
-  { href: '/student', label: 'Home', icon: Home },
-  { href: '/student/videos', label: 'Videos', icon: PlayCircle },
-  { href: '/student/courses', label: 'Course', icon: GraduationCap },
-  { href: '/search', label: 'Search', icon: Search },
-  { href: '/student/profile', label: 'Profile', icon: User },
-];
+interface TabItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
 
-export default function MobileTabBar() {
+const ROLE_TABS: Record<string, TabItem[]> = {
+  STUDENT: [
+    { href: '/student', label: 'Home', icon: Home },
+    { href: '/student/videos', label: 'Videos', icon: PlayCircle },
+    { href: '/student/courses', label: 'Courses', icon: GraduationCap },
+    { href: '/search', label: 'Search', icon: Search },
+    { href: '/student/profile', label: 'Profile', icon: User },
+  ],
+  TUTOR: [
+    { href: '/tutor', label: 'Home', icon: Home },
+    { href: '/tutor/courses', label: 'Courses', icon: GraduationCap },
+    { href: '/tutor/requests', label: 'Requests', icon: MessageSquare },
+    { href: '/tutor/offerings', label: 'Offerings', icon: Briefcase },
+    { href: '/tutor/settings', label: 'Settings', icon: Settings },
+  ],
+  LECTURER: [
+    { href: '/lecturer', label: 'Home', icon: Home },
+    { href: '/lecturer/courses', label: 'Courses', icon: GraduationCap },
+    { href: '/lecturer/quizzes', label: 'Quizzes', icon: FileQuestion },
+    { href: '/lecturer/grades', label: 'Grades', icon: Award },
+    { href: '/lecturer/settings', label: 'Settings', icon: Settings },
+  ],
+  ADMIN: [
+    { href: '/admin', label: 'Home', icon: Home },
+    { href: '/admin/courses', label: 'Courses', icon: GraduationCap },
+    { href: '/admin/users', label: 'Users', icon: Users },
+    { href: '/admin/assessments', label: 'Exams', icon: FileCheck },
+    { href: '/admin/settings', label: 'Settings', icon: Settings },
+  ],
+  SUPER_ADMIN: [
+    { href: '/admin', label: 'Home', icon: Home },
+    { href: '/admin/institutions', label: 'Unis', icon: Building2 },
+    { href: '/admin/users', label: 'Users', icon: Users },
+    { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+    { href: '/admin/system-health', label: 'Health', icon: Activity },
+  ],
+};
+
+const ROOT_DASHBOARD_PATHS = new Set(['/student', '/tutor', '/lecturer', '/admin']);
+
+export default function MobileTabBar({ role = 'STUDENT' }: { role?: Role | string }) {
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
+  const tabs = ROLE_TABS[role] ?? ROLE_TABS.STUDENT;
 
   const isActive = (href: string) => {
-    if (href === '/student') {
-      return pathname === '/student' || pathname === '/student/';
+    if (ROOT_DASHBOARD_PATHS.has(href)) {
+      return pathname === href || pathname === `${href}/`;
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
@@ -28,21 +85,20 @@ export default function MobileTabBar() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed bottom-4 left-4 right-4 z-[60] md:hidden"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      data-role-nav={role}
+      className="fixed left-3 right-3 z-[60] lg:hidden"
+      style={{ bottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
     >
       <LiquidGlass
         variant="adaptive"
+        disableRefraction
         radius={999}
         bevelDepth={10}
-        scale={24}
-        aberration={2}
-        className="shadow-xl"
+        scale={20}
+        aberration={1}
+        className="mx-auto max-w-md shadow-xl"
       >
-        <div
-          className="flex items-center justify-around"
-          style={{ height: 'max(3.5rem, calc(3.5rem + env(safe-area-inset-bottom, 0px)))' }}
-        >
+        <div className="flex h-14 items-center justify-around px-1">
           {tabs.map((tab) => {
             const active = isActive(tab.href);
             const Icon = tab.icon;
@@ -51,16 +107,16 @@ export default function MobileTabBar() {
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex flex-col items-center justify-center gap-0.5 w-full h-full min-h-[48px] min-w-[48px] transition-colors ${
+                className={`relative flex h-full w-full min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${
                   active
-                    ? 'text-slate-950 dark:text-white font-semibold'
-                    : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white'
+                    ? 'font-semibold text-slate-950 dark:text-white'
+                    : 'text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
-                    layoutId={reduceMotion ? undefined : 'liquid-glass-tab'}
-                    className="absolute inset-1 bg-blue-600/15 dark:bg-white/15 rounded-full"
+                    layoutId={reduceMotion ? undefined : `liquid-glass-tab-${role}`}
+                    className="absolute inset-1 rounded-full bg-blue-600/15 dark:bg-white/15"
                     transition={
                       reduceMotion
                         ? { duration: 0 }
@@ -69,9 +125,11 @@ export default function MobileTabBar() {
                   />
                 )}
                 <span className="relative z-10">
-                  <Icon className="w-5 h-5" />
+                  <Icon className="h-5 w-5" />
                 </span>
-                <span className="relative z-10 text-xs">{tab.label}</span>
+                <span className="relative z-10 truncate max-w-[64px] text-[11px] leading-tight">
+                  {tab.label}
+                </span>
               </Link>
             );
           })}

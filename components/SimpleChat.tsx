@@ -210,7 +210,7 @@ export default function SimpleChat() {
       {/* Chat Window — full screen on mobile, fixed panel on desktop */}
       {isOpen && (
         <div
-          className="fixed inset-0 sm:inherit sm:bottom-20 sm:right-6 sm:left-auto sm:w-[420px] md:w-[460px] sm:max-h-[calc(100vh-100px)] z-[9998] bg-card sm:rounded-2xl shadow-2xl sm:border sm:border-border dark:sm:border-border flex flex-col overflow-hidden"
+          className="fixed inset-0 sm:inherit sm:bottom-20 sm:right-6 sm:left-auto sm:w-[420px] md:w-[460px] sm:max-h-[calc(100dvh-100px)] z-[9998] bg-card sm:rounded-2xl shadow-2xl sm:border sm:border-border dark:sm:border-border flex flex-col overflow-hidden"
           style={{ animation: 'chatSlideUp 0.25s ease-out' }}
         >
           {/* Header */}

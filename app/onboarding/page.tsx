@@ -28,7 +28,7 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
     console.error('[Onboarding] Failed to find user:', message);
     // Show inline error on /onboarding — NEVER redirect to /sign-in while signed in
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
+      <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
         <div role="alert" className="text-center max-w-md bg-white dark:bg-gray-800 border border-rose-200 dark:border-rose-800 rounded-2xl p-6 shadow-lg">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
             Unable to load your profile
@@ -116,7 +116,7 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
+    <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
       <div className="max-w-2xl w-full">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">

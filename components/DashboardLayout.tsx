@@ -671,7 +671,7 @@ export default function DashboardLayout({
   const totalResults = searchResults.length;
 
   return (
-    <div className="flex min-h-screen w-full bg-slate-50/70 dark:bg-slate-950">
+    <div className="flex min-h-[100dvh] w-full overflow-x-clip bg-slate-50/70 dark:bg-slate-950">
       {/* Offline Detection Banner */}
       <OfflineDetector />
 
@@ -1039,8 +1039,16 @@ export default function DashboardLayout({
         </div>
 
         {/* Right Section — Profile icon visible on mobile, full controls on desktop */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          <ThemeToggle />
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={() => setIsSearchFocused(true)}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground md:hidden"
+            aria-label="Open search"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+          <ThemeToggle className="flex h-11 w-11 items-center justify-center" />
           <NotificationBell role={role} />
           <span className="text-xs md:text-sm text-muted-foreground hidden md:block">
             {roleLabel(role)}
@@ -1094,7 +1102,7 @@ export default function DashboardLayout({
                   <button
                     type="button"
                     onClick={handleClearSearch}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center text-muted-foreground hover:text-foreground"
                     aria-label="Clear search"
                   >
                     <XCircle className="w-5 h-5" />
@@ -1107,7 +1115,7 @@ export default function DashboardLayout({
                   setIsSearchFocused(false);
                   setLocalSearch('');
                 }}
-                className="p-2 text-muted-foreground text-muted-foreground hover:text-foreground"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Close search"
               >
                 <X className="w-6 h-6" />
@@ -1217,13 +1225,16 @@ export default function DashboardLayout({
         </StickyBanner>
       )}
 
-      <main className="dashboard-content min-h-[calc(100vh-4rem)] flex-1 bg-slate-50/70 px-4 py-6 pb-28 sm:px-6 lg:pb-6 dark:bg-slate-950">
+      <main
+        className="dashboard-content min-h-[calc(100dvh-4rem)] min-w-0 flex-1 bg-slate-50/70 px-4 py-6 sm:px-6 lg:pb-6 dark:bg-slate-950"
+        style={{ paddingBottom: 'calc(6.25rem + env(safe-area-inset-bottom, 0px))' }}
+      >
         {children}
       </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar */}
-      {!isMobileMenuOpen && role === 'STUDENT' && <MobileTabBar />}
+      {/* Role-Specific Mobile Bottom Tab Bar */}
+      {!isMobileMenuOpen && <MobileTabBar role={role} />}
 
       {/* Mobile Navigation Drawer Overlay */}
       {isMobileMenuOpen && (
@@ -1279,8 +1290,8 @@ function DashboardSidebar({
       aria-modal={mobile ? true : undefined}
       role={mobile ? 'dialog' : undefined}
       className={mobile
-        ? 'fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-xl lg:hidden dark:border-slate-800 dark:bg-slate-900'
-        : `sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-200 lg:flex dark:border-slate-800 dark:bg-slate-900 ${collapsed ? 'w-20' : 'w-64'}`}
+        ? 'fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-xl lg:hidden dark:border-slate-800 dark:bg-slate-900'
+        : `sticky top-0 hidden h-[100dvh] shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-200 lg:flex dark:border-slate-800 dark:bg-slate-900 ${collapsed ? 'w-20' : 'w-64'}`}
     >
       <div className={`flex h-16 shrink-0 items-center border-b border-slate-200 px-4 dark:border-slate-800 ${expanded ? 'justify-between' : 'justify-center'}`}>
         <Logo showText={expanded} />
@@ -1374,13 +1385,16 @@ function DashboardSidebar({
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-slate-200 p-3 dark:border-slate-800">
+      <div
+        className="shrink-0 border-t border-slate-200 p-3 dark:border-slate-800"
+        style={mobile ? { paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' } : undefined}
+      >
         {!mobile && (
           <button
             type="button"
             onClick={onToggleCollapsed}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className={`mb-2 flex min-h-10 w-full items-center rounded-lg px-3 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${collapsed ? 'justify-center' : 'justify-between'}`}
+            className={`mb-2 flex min-h-11 w-full items-center rounded-lg px-3 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${collapsed ? 'justify-center' : 'justify-between'}`}
           >
             {!collapsed && <span>Collapse</span>}
             {collapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}

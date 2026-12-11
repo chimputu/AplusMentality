@@ -674,7 +674,7 @@ export default function HomePageClient() {
   ];
 
   return (
-    <div className="min-h-screen bg-muted overflow-x-hidden">
+    <div className="min-h-[100dvh] bg-muted overflow-x-hidden">
       {/* ===== BANNERS — MUST BE FIRST so they appear above the navbar ===== */}
       <BannerCarouselLazy placement="HOMEPAGE" institutionId={institutionId} />
 
@@ -1273,7 +1273,7 @@ export default function HomePageClient() {
             <div>
               <Logo variant="dark" />
               <p className="mt-4 text-sm text-gray-400">
-                Empowering Zambian lifelong learners through curated content, mentorship, and community support.
+                Academic learning platform offering curated course materials, assessments, and verified tutoring.
               </p>
               <div className="mt-4 flex space-x-4">
                 <a href="#" className="text-gray-400 hover:text-blue-500 transition" aria-label="Share"><Share2 className="w-5 h-5" /></a>

@@ -35,7 +35,7 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
   // Check if assessment is accessible
   if (!assessment.isPublished || assessment.liveStatus !== 'OPEN') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-[100dvh] flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
             Assessment Not Available
@@ -55,7 +55,7 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-[100dvh] flex flex-col">
       {/* Header */}
       <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">

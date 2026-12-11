@@ -155,23 +155,31 @@ export default function NotificationBell({ role }: NotificationBellProps) {
     }
   };
 
+  const rolePrefix =
+    role === 'ADMIN' || role === 'SUPER_ADMIN'
+      ? '/admin'
+      : role === 'LECTURER'
+        ? '/lecturer'
+        : role === 'TUTOR'
+          ? '/tutor'
+          : '/student';
+
   const getHref = (n: Notification) => {
-    const prefix = role === 'ADMIN' ? '/admin' : '/student';
     switch (n.type) {
       case 'announcement':
-        return `${prefix}/announcements`;
+        return `${rolePrefix}/announcements`;
       case 'test':
-        return `${prefix}/tests`;
+        return `${rolePrefix}/tests`;
       case 'quiz':
-        return `${prefix}/quizzes`;
+        return `${rolePrefix}/quizzes`;
       case 'assignment':
-        return `${prefix}/assignments`;
+        return `${rolePrefix}/assignments`;
       case 'institution_change':
-        return '/student/profile';
+        return rolePrefix === '/admin' ? '/admin/change-requests' : '/student/profile';
       case 'tutor_application':
-        return '/student/profile';
+        return rolePrefix === '/admin' ? '/admin/tutor-applications' : '/student/profile';
       default:
-        return prefix;
+        return rolePrefix;
     }
   };
 
@@ -210,11 +218,11 @@ export default function NotificationBell({ role }: NotificationBellProps) {
         )}
       </button>
 
-      {/* Dropdown */}
+      {/* Dropdown — viewport-safe on 360px/390px mobile, anchored popover on sm+ */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-card border border-border rounded-xl shadow-2xl z-50 max-h-[80vh] overflow-hidden flex flex-col">
+        <div className="fixed inset-x-3 top-[4.25rem] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 bg-card border border-border rounded-xl shadow-2xl z-50 max-h-[min(78dvh,32rem)] overflow-hidden flex flex-col">
           {/* Header */}
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-shrink-0">
+          <div className="px-4 py-2.5 border-b border-border flex items-center justify-between flex-shrink-0 min-h-[48px]">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-muted-foreground" />
               <h3 className="font-semibold text-sm text-foreground">
@@ -230,7 +238,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
               <button
                 onClick={markAllSeen}
                 disabled={marking}
-                className="text-xs text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 disabled:opacity-50"
+                className="min-h-[40px] px-2 text-xs text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 disabled:opacity-50"
               >
                 {marking ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -319,11 +327,11 @@ export default function NotificationBell({ role }: NotificationBellProps) {
 
           {/* Footer */}
           {items.length > 0 && (
-            <div className="p-2 border-t border-border bg-muted dark:bg-background/50 text-center flex-shrink-0">
+            <div className="border-t border-border bg-muted dark:bg-background/50 text-center flex-shrink-0">
               <Link
-                href={role === 'ADMIN' ? '/admin' : '/student'}
+                href={rolePrefix}
                 onClick={() => setIsOpen(false)}
-                className="text-xs text-muted-foreground hover:text-foreground dark:hover:text-foreground"
+                className="flex min-h-[44px] items-center justify-center px-3 text-xs font-medium text-muted-foreground hover:text-foreground dark:hover:text-foreground"
               >
                 View all in dashboard
               </Link>

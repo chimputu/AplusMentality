@@ -96,7 +96,7 @@ export default function PricingClient() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-neutral-950">
+    <div className="min-h-[100dvh] bg-white dark:bg-neutral-950">
       {/* ===== HERO SECTION ===== */}
       <section className="px-4 py-16 sm:py-24 text-center">
         <div className="max-w-3xl mx-auto">

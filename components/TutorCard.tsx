@@ -98,7 +98,7 @@ export default function TutorCard({ tutor }: TutorCardProps) {
       {/* Book Session Button */}
       <Link
         href={`/student/tutor-request?tutorId=${tutor.id}`}
-        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors"
+        className="w-full inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors"
       >
         <MessageSquare className="w-4 h-4" />
         Book Session

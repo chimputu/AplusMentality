@@ -264,6 +264,7 @@ export default function AdminUploadsPage() {
             <p className="text-sm">No uploads yet. Drop some files above to get started.</p>
           </div>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-muted">
               <tr>
@@ -366,6 +367,7 @@ export default function AdminUploadsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

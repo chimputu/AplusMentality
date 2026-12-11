@@ -18,6 +18,7 @@
   --accent: #f1f5f9;
   --destructive: #dc2626;
   --destructive-hover: #b91c1c;
+  --control-border: #cbd5e1;
   /* Liquid Glass surface tokens (light mode) */
   --glass-surface: rgba(255, 255, 255, 0.84);
   --glass-surface-strong: rgba(255, 255, 255, 0.9);
@@ -43,6 +44,7 @@
   --accent: #1e1e1e;
   --destructive: #ef4444;
   --destructive-hover: #f87171;
+  --control-border: #404040;
   /* Liquid Glass surface tokens (dark mode) */
   --glass-surface: rgba(18, 22, 32, 0.84);
   --glass-surface-strong: rgba(18, 22, 32, 0.9);
@@ -632,5 +634,21 @@ select:focus {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ===== Part C Mobile Hardening ===== */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Prevent iOS Safari auto-zoom on form input focus (requires >= 16px font-size) */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }

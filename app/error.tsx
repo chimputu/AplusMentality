@@ -31,7 +31,7 @@ export default function Error({
   }, [unstable_retry]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-6 text-center bg-gray-50">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 p-6 text-center bg-gray-50">
       <AlertTriangle className="h-16 w-16 text-blue-500" />
       <div className="space-y-2">
         <h1 className="text-2xl font-bold text-gray-900">Loading...</h1>

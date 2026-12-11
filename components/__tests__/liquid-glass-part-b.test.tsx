@@ -115,19 +115,25 @@ describe('Stage 3 (Part B): Liquid Glass, reduced-transparency, portals, and Cle
     expect(document.body.contains(tooltip)).toBe(true);
   });
 
-  it('AuthGlassShell wraps embedded Clerk sign-in / sign-up inside our branded Liquid Glass layout', () => {
+  it('AuthGlassShell wraps embedded Clerk sign-in / sign-up inside a clean enterprise layout without dev-mode or Zambia banners', () => {
     stubMatchMedia({});
-    render(
+    const { container } = render(
       <AuthGlassShell mode="sign-in">
         <div data-testid="clerk-embed">Clerk SignIn Widget</div>
       </AuthGlassShell>,
     );
 
-    expect(screen.getByText('Welcome back to A+ Mentality')).toBeTruthy();
     expect(screen.getByTestId('clerk-embed')).toBeTruthy();
-    expect(liquidGlassAuthAppearance.variables.colorBackground).toBe('var(--glass-surface-strong)');
-    expect(liquidGlassAuthAppearance.elements.cardBox).toContain('liquid-glass-auth-card');
-    expect(clerkProviderAppearance.variables.colorText).toBe('var(--foreground)');
+    expect(container.textContent).not.toContain('Zambian University Learning Platform');
+    expect(container.textContent).not.toContain('🇿🇲');
+    expect(liquidGlassAuthAppearance.theme).toBe('simple');
+    expect(liquidGlassAuthAppearance.options.unsafe_disableDevelopmentModeWarnings).toBe(true);
+    expect(liquidGlassAuthAppearance.options.logoPlacement).toBe('none');
+    expect(liquidGlassAuthAppearance.options.elevation).toBe('flush');
+    expect(clerkProviderAppearance.options.unsafe_disableDevelopmentModeWarnings).toBe(true);
+    expect(
+      fs.existsSync(path.join(process.cwd(), 'public', 'mmst-grad-group.png')),
+    ).toBe(false);
   });
 
   it('globals.css enforces reduced-transparency & reduced-motion fallbacks and removes brittle .cl-internal-* rules', () => {

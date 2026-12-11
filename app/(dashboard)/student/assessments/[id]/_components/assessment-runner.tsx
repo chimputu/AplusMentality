@@ -156,21 +156,26 @@ export default function AssessmentRunner({
   const isLast = currentIndex === questions.length - 1;
 
   return (
-    <div className="max-w-3xl mx-auto">
-      {/* Header */}
-      <div className="sticky top-0 z-10 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 mb-6">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100 text-sm truncate">
+    <div className="max-w-3xl mx-auto pb-4">
+      {/* Sticky Exam Header & Timer */}
+      <div
+        data-testid="sticky-exam-timer"
+        className="sticky top-16 z-20 -mx-4 sm:mx-0 sm:rounded-xl bg-white/95 dark:bg-gray-900/95 border-b sm:border border-gray-200 dark:border-gray-700 px-4 py-3 mb-4 shadow-xs"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base truncate">
             {assessment.title}
           </h2>
           {secondsLeft !== null && (
             <div
-              className={`flex items-center gap-1 text-sm font-mono ${
+              role="timer"
+              aria-label="Time remaining"
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-mono font-semibold ${
                 secondsLeft < 300
-                  ? 'text-red-600 dark:text-red-400'
+                  ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300'
                   : secondsLeft < 600
-                    ? 'text-blue-600 dark:text-blue-400'
-                    : 'text-gray-700 dark:text-gray-300'
+                    ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                    : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200'
               }`}
             >
               <Clock className="w-4 h-4" />
@@ -179,7 +184,7 @@ export default function AssessmentRunner({
           )}
         </div>
         {/* Progress bar */}
-        <div className="mt-2 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+        <div className="mt-2.5 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
           <div
             className="h-full bg-blue-600 rounded-full transition-all"
             style={{ width: `${progress}%` }}
@@ -187,18 +192,25 @@ export default function AssessmentRunner({
         </div>
       </div>
 
-      {/* Question navigator */}
-      <div className="flex flex-wrap gap-1 mb-6">
+      {/* Thumb-friendly Question Navigator (>= 44x44px touch targets) */}
+      <div
+        role="navigation"
+        aria-label="Question navigator"
+        className="flex gap-2 overflow-x-auto pb-2 mb-4"
+      >
         {questions.map((q, i) => (
           <button
             key={q.id}
+            type="button"
             onClick={() => setCurrentIndex(i)}
-            className={`w-8 h-8 rounded-lg text-xs font-medium transition ${
+            aria-label={`Question ${i + 1}`}
+            aria-current={i === currentIndex ? 'step' : undefined}
+            className={`min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl text-sm font-semibold transition ${
               i === currentIndex
-                ? 'bg-blue-600 text-white'
+                ? 'bg-blue-600 text-white shadow-xs'
                 : answers[q.id]
-                  ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800'
-                  : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
+                  ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800'
+                  : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
             }`}
           >
             {i + 1}
@@ -225,11 +237,11 @@ export default function AssessmentRunner({
         {/* Render answer input based on type */}
         <div className="space-y-3">
           {(currentQuestion.type === 'MULTIPLE_CHOICE' || currentQuestion.type === 'TRUE_FALSE') && (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {['A', 'B', 'C', 'D', 'E', 'F'].map((label, i) => (
                 <label
                   key={i}
-                  className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition ${
+                  className={`flex min-h-[48px] items-center gap-3.5 p-3.5 rounded-xl border cursor-pointer transition ${
                     answers[currentQuestion.id]?.selectedOptionId === `opt-${i}`
                       ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
                       : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50'
@@ -240,9 +252,9 @@ export default function AssessmentRunner({
                     name={`answer-${currentQuestion.id}`}
                     checked={answers[currentQuestion.id]?.selectedOptionId === `opt-${i}`}
                     onChange={() => handleAnswer('selectedOptionId', `opt-${i}`)}
-                    className="text-blue-600"
+                    className="h-5 w-5 shrink-0 text-blue-600"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">
+                  <span className="text-sm sm:text-base text-gray-800 dark:text-gray-200">
                     {label}. (Option {label})
                   </span>
                 </label>
@@ -256,20 +268,21 @@ export default function AssessmentRunner({
             <textarea
               value={answers[currentQuestion.id]?.textAnswer || ''}
               onChange={(e) => handleAnswer('textAnswer', e.target.value)}
-              rows={currentQuestion.type === 'ESSAY' ? 6 : 2}
+              rows={currentQuestion.type === 'ESSAY' ? 6 : 3}
               placeholder="Type your answer..."
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full scroll-mb-32 px-3.5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base sm:text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           )}
 
           {currentQuestion.type === 'NUMERIC' && (
             <input
               type="number"
+              inputMode="decimal"
               step="any"
               value={answers[currentQuestion.id]?.numericAnswer ?? ''}
               onChange={(e) => handleAnswer('numericAnswer', parseFloat(e.target.value))}
               placeholder="Enter a number..."
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="min-h-[48px] w-full scroll-mb-32 px-3.5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base sm:text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           )}
 
@@ -282,12 +295,13 @@ export default function AssessmentRunner({
         </div>
       </div>
 
-      {/* Navigation */}
-      <div className="flex items-center justify-between">
+      {/* Sticky One-Handed Navigation Bar (remains visible above mobile keyboard) */}
+      <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-between gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-gray-700 dark:bg-gray-900/95">
         <button
+          type="button"
           onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
           disabled={currentIndex === 0}
-          className="inline-flex items-center gap-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition disabled:opacity-50"
+          className="inline-flex min-h-[48px] items-center justify-center gap-1.5 px-5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition disabled:opacity-50"
         >
           <ChevronLeft className="w-4 h-4" />
           Previous
@@ -295,17 +309,19 @@ export default function AssessmentRunner({
 
         {isLast ? (
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className="inline-flex items-center gap-2 px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition disabled:opacity-50"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition disabled:opacity-50"
           >
             <CheckCircle className="w-4 h-4" />
             {submitting ? 'Submitting...' : 'Submit'}
           </button>
         ) : (
           <button
+            type="button"
             onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
-            className="inline-flex items-center gap-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition"
+            className="inline-flex min-h-[48px] items-center justify-center gap-1.5 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition"
           >
             Next
             <ChevronRight className="w-4 h-4" />

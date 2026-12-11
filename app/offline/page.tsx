@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 export default function OfflinePage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-6">
+    <div className="min-h-[100dvh] flex items-center justify-center bg-background p-6">
       <div className="text-center max-w-md">
         {/* Icon */}
         <div className="w-24 h-24 mx-auto mb-6 bg-red-50 dark:bg-red-950/30 rounded-full flex items-center justify-center">

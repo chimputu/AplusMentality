@@ -39,7 +39,7 @@ const values = [
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-950">
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
         <div className="max-w-4xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
@@ -56,7 +56,7 @@ export default function AboutPage() {
             <h1 className="text-3xl sm:text-4xl font-bold">About A+ Mentality</h1>
           </div>
           <p className="text-blue-100 text-lg">
-            Empowering Zambian lifelong learners through education
+            Curated academic resources, assessments, and university tutoring
           </p>
         </div>
       </div>

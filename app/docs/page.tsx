@@ -59,7 +59,7 @@ function SectionIcon({ role }: { role: 'student' | 'tutor' | 'admin' }) {
 
 export default function DocsPage() {
   return (
-    <div className="min-h-screen bg-white dark:bg-neutral-950">
+    <div className="min-h-[100dvh] bg-white dark:bg-neutral-950">
       {/* Header */}
       <section className="border-b border-gray-200 dark:border-neutral-800">
         <div className="max-w-6xl mx-auto px-4 py-12 sm:py-16">

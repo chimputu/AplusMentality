@@ -7,11 +7,11 @@ import { AIAssistantWrapper } from '@/components/ai/ai-assistant-wrapper';
 
 export default async function MaterialsLayout({ children }: { children: ReactNode }) {
   if (process.env.NODE_ENV === 'development' && process.env.MATERIALS_E2E === '1') {
-    return <div className="min-h-screen bg-gray-50 dark:bg-gray-950">{children}</div>;
+    return <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-950">{children}</div>;
   }
 
   const auth = await getAuthUser(['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
-  if (!auth) return <div className="min-h-screen bg-gray-50 dark:bg-gray-950">{children}</div>;
+  if (!auth) return <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-950">{children}</div>;
 
   const { role, user } = auth;
   if (role === 'STUDENT' && !user.onboarded && !(user.institutionId && user.programmeId && user.year)) {
