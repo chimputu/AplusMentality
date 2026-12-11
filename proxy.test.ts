@@ -119,12 +119,54 @@ describe('proxy authorization bypass protection', () => {
     const request = new NextRequest('http://localhost/student');
     const auth = vi.fn().mockResolvedValue({ userId: 'clerk-student-id', orgId: null });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ onboarded: true }), { status: 200 })
+      new Response(
+        JSON.stringify({ exists: true, role: 'STUDENT', hasInstitution: true, onboarded: true }),
+        { status: 200 },
+      ),
     ));
 
     const response = await runProxy(auth, request);
 
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Security-Policy-Report-Only')).toContain("'nonce-");
+  });
+
+  it('never redirects /onboarding to /student even when Clerk orgId is active (regression: ping-pong loop)', async () => {
+    const onboardingReq = new NextRequest('http://localhost/onboarding');
+    const auth = vi.fn().mockResolvedValue({
+      userId: 'user_3GP18NLcAQ3lM8t6PE3xm1s8XKr',
+      orgId: 'org_active_clerk_org',
+    });
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const onboardingRes = await runProxy(auth, onboardingReq);
+
+    expect(onboardingRes.status).toBe(200);
+    expect(onboardingRes.headers.get('location')).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('redirects unonboarded user from /student to /onboarding in one hop even when Clerk orgId is set', async () => {
+    const auth = vi.fn().mockResolvedValue({
+      userId: 'user_3GP18NLcAQ3lM8t6PE3xm1s8XKr',
+      orgId: 'org_active_clerk_org',
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ exists: true, role: 'STUDENT', hasInstitution: false, onboarded: false }),
+        { status: 200 },
+      ),
+    ));
+
+    // Hop 1: /student -> /onboarding
+    const studentRes = await runProxy(auth, new NextRequest('http://localhost/student'));
+    expect(studentRes.status).toBe(307);
+    expect(studentRes.headers.get('location')).toBe('http://localhost/onboarding');
+
+    // Hop 2: /onboarding -> 200 (terminates; no bounce back to /student)
+    const onboardingRes = await runProxy(auth, new NextRequest('http://localhost/onboarding'));
+    expect(onboardingRes.status).toBe(200);
+    expect(onboardingRes.headers.get('location')).toBeNull();
   });
 });

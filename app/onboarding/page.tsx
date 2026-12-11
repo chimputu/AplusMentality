@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { withRetry } from '@/lib/retry';
+import { getDefaultDashboardForRole } from '@/lib/auth/permissions';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import OnboardingForm from './_components/onboarding-form';
@@ -25,36 +26,50 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error('[Onboarding] Failed to find user:', message);
-    // Don't redirect to sign-in on DB error — show a fallback so the page isn't blank
+    // Show inline error on /onboarding — NEVER redirect to /sign-in while signed in
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
-        <div className="text-center max-w-md">
+        <div role="alert" className="text-center max-w-md bg-white dark:bg-gray-800 border border-rose-200 dark:border-rose-800 rounded-2xl p-6 shadow-lg">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
-            Something went wrong
+            Unable to load your profile
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mb-6">
-            We couldn&apos;t load your profile. Please try signing in again.
+            A temporary database error prevented loading onboarding. Please retry in a moment.
           </p>
           <Link
-            href="/sign-in"
+            href="/onboarding"
             className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 transition font-medium"
           >
-            Sign in again
+            Try again
           </Link>
         </div>
       </div>
     );
   }
-  if (!user) {
-    console.warn('[Onboarding] User not found in DB for clerkId=%s, redirecting to sign-in', userId);
-    redirect('/sign-in');
+
+  // Only redirect away from /onboarding when the target dashboard layout will accept the user
+  // without redirecting back to /onboarding:
+  // - SUPER_ADMIN never requires an institution
+  // - Non-student staff with an institutionId go to their role dashboard
+  // - Onboarded students go to /student (matches StudentLayout's `!hasInstitutionProfile && !user.onboarded` gate)
+  if (user) {
+    if (user.role === 'SUPER_ADMIN') {
+      redirect('/admin');
+    }
+    if (user.onboarded || (user.role !== 'STUDENT' && Boolean(user.institutionId))) {
+      redirect(getDefaultDashboardForRole(user.role));
+    }
   }
 
-  // If already onboarded, redirect to dashboard
-  if (user.onboarded) {
-    const role = user.role || 'STUDENT';
-    redirect((role === 'ADMIN' || role === 'SUPER_ADMIN') ? '/admin' : '/student');
-  }
+  // If `!user` in Postgres yet (e.g. local dev before Clerk webhook fires), do NOT redirect
+  // to /sign-in (which bounces signed-in users right back to /onboarding). Render the form with
+  // a provisional user shell; completeOnboarding() provisions the DB record from Clerk.
+  const formUser = user ?? {
+    id: '',
+    clerkId: userId,
+    email: '',
+    role: 'STUDENT',
+  };
 
   // Read join link params from search params
   const params = await searchParams;
@@ -121,7 +136,7 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
         )}
 
         <OnboardingForm
-          user={user}
+          user={formUser}
           lockedInstitutionId={lockedInstitutionId}
           lockedInstitutionName={lockedInstitutionName}
           lockedInstitutionDetails={lockedInstitutionDetails}

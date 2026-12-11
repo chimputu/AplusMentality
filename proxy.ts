@@ -167,76 +167,59 @@ const clerkProxy = clerkMiddleware(async (auth, request) => {
   }
 
   const authObj = await auth();
-  const { userId, orgId } = authObj;
-
+  const { userId } = authObj;
 
   // 2. If not logged in, redirect to sign-in
   if (!userId) {
     return authObj.redirectToSignIn();
   }
 
-  // 3. If logged in but NO organization, force them to onboarding
-  if (userId && !orgId) {
-    // CRITICAL: If they are ALREADY on onboarding, let them stay there!
-    if (isOnboardingRoute(request)) {
-      return createPageResponse(request);
-    }
-
-    // Check if the user is already onboarded in Prisma. If so, let them through
-    // even without an active org session — this breaks the redirect loop on mobile
-    // where the Clerk org may not be activated in the session after onboarding.
-    try {
-      const baseUrl = request.nextUrl.origin;
-      const cookieHeader = request.headers.get('cookie') || '';
-      const roleRes = await fetch(`${baseUrl}/api/user/role`, {
-        headers: { cookie: cookieHeader },
-        cache: 'no-store',
-      });
-      if (roleRes.ok) {
-        const roleData = await roleRes.json();
-        if (roleData?.onboarded === true) {
-          // User is onboarded but has no active org in session — allow through
-          // The role check at step 5 will still enforce proper route access
-          return createPageResponse(request);
-        }
-      }
-    } catch {
-      console.error('[Proxy] Onboarded check failed');
-    }
-
-    const onboardingUrl = new URL('/onboarding', request.url);
-    return NextResponse.redirect(onboardingUrl);
+  // 3. Always allow authenticated users to render /onboarding.
+  //    NEVER redirect /onboarding -> /student based on Clerk `orgId`: a user can
+  //    have an active Clerk org in their JWT while `User.onboarded === false` in
+  //    Postgres, which previously caused an infinite /onboarding <-> /student 307 loop.
+  //    OnboardingPage itself redirects away ONLY when the DB profile is complete.
+  if (isOnboardingRoute(request)) {
+    return createPageResponse(request);
   }
 
-  // 4. If logged in AND has org, they shouldn't be on onboarding anymore
-  if (userId && orgId && isOnboardingRoute(request)) {
-    const dashboardUrl = new URL('/student', request.url);
-    return NextResponse.redirect(dashboardUrl);
+  // 4. Resolve DB onboarding & role status once for non-public, non-onboarding routes
+  let roleData: {
+    exists?: boolean;
+    role?: string | null;
+    hasInstitution?: boolean;
+    onboarded?: boolean;
+  } | null = null;
+
+  try {
+    const baseUrl = request.nextUrl.origin;
+    const cookieHeader = request.headers.get('cookie') || '';
+    const roleRes = await fetch(`${baseUrl}/api/user/role`, {
+      headers: { cookie: cookieHeader },
+      cache: 'no-store',
+    });
+    if (roleRes.ok) {
+      roleData = await roleRes.json();
+    }
+  } catch {
+    console.error('[Proxy] DB role/onboarding lookup failed');
+  }
+
+  // If the DB lookup succeeded and shows the user is not yet provisioned or not onboarded
+  // (excluding SUPER_ADMIN, whose institutionId is intentionally null), send them to /onboarding.
+  if (roleData && roleData.role !== 'SUPER_ADMIN') {
+    const isProvisioned = roleData.exists !== false;
+    const isOnboarded = roleData.onboarded === true || (roleData.role !== 'STUDENT' && roleData.hasInstitution === true);
+    if (!isProvisioned || !isOnboarded) {
+      return NextResponse.redirect(new URL('/onboarding', request.url));
+    }
   }
 
   // 5. Prisma-first role check for protected routes
-  // SECURITY: Fail closed — if role lookup fails, deny access rather than redirecting
+  // SECURITY: Fail closed — if role lookup fails, deny access rather than redirecting to /onboarding
   if (isProtectedRoute(request)) {
-    let appRole: string | null = null;
-    try {
-      const baseUrl = request.nextUrl.origin;
-      const cookieHeader = request.headers.get('cookie') || '';
-      const dbRoleRes = await fetch(`${baseUrl}/api/user/role`, {
-        headers: { cookie: cookieHeader },
-        cache: 'no-store',
-      });
-      if (dbRoleRes.ok) {
-        const dbRoleData = await dbRoleRes.json();
-        if (dbRoleData?.role) {
-          appRole = dbRoleData.role;
-        }
-      }
-    } catch {
-      console.error('[Proxy] DB role lookup failed');
-    }
+    const appRole = roleData?.role ?? null;
 
-    // SECURITY: Fail closed — if we cannot determine the role, deny access
-    // Do not redirect to onboarding, as that would grant access to the protected route
     if (!appRole) {
       console.warn('[Proxy] Denying access: role could not be determined');
       return NextResponse.redirect(new URL('/unauthorized', request.url));

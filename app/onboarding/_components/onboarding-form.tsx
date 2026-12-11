@@ -65,6 +65,7 @@ export default function OnboardingForm({
   const [periods, setPeriods] = useState<AcademicPeriod[]>([]);
   const [hasBranches, setHasBranches] = useState(false);
   const [loadingMeta, setLoadingMeta] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const isLocked = !!lockedInstitutionId;
 
@@ -118,22 +119,29 @@ export default function OnboardingForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage(null);
+
+    if (!institutionId) {
+      setErrorMessage('Please select your institution before continuing.');
+      return;
+    }
 
     startTransition(async () => {
       try {
-        const data: any = {
+        const data: Record<string, unknown> = {
           institutionId,
         };
 
         if (programmeId) data.programmeId = programmeId;
         if (branchId) data.branchId = branchId;
-        if (year) data.year = parseInt(year);
+        if (year) data.year = parseInt(year, 10);
         if (period) data.period = period;
 
         const result = await completeOnboarding(data);
 
         if (result.error) {
-          throw new Error(result.error);
+          setErrorMessage(result.error);
+          return;
         }
 
         // Activate the Clerk org in the session so the middleware sees orgId
@@ -147,19 +155,36 @@ export default function OnboardingForm({
           }
         }
 
-        // Redirect based on role
+        // Redirect based on role (never back to /onboarding)
         const role = user.role || 'STUDENT';
+        const destination =
+          role === 'ADMIN' || role === 'SUPER_ADMIN'
+            ? '/admin'
+            : role === 'LECTURER'
+              ? '/lecturer'
+              : role === 'TUTOR'
+                ? '/tutor'
+                : '/student';
         router.refresh();
-        window.location.href = (role === 'ADMIN' || role === 'SUPER_ADMIN') ? '/admin' : '/student';
-      } catch (err: any) {
-        console.error('Onboarding error:', err.message);
-        alert(err.message || 'Failed to complete onboarding. Please try again.');
+        window.location.href = destination;
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Failed to complete onboarding. Please try again.';
+        console.error('Onboarding error:', message);
+        setErrorMessage(message);
       }
     });
   };
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-8">
+      {errorMessage && (
+        <div
+          role="alert"
+          className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          {errorMessage}
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Institution */}
         {isLocked ? (

@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { isPlaceholderEmail } from '@/lib/auth/email-utils';
 import { z } from 'zod';
 import { Role } from '../../generated/prisma/client';
 import { clerkClient } from '@clerk/nextjs/server';
@@ -533,29 +534,49 @@ export async function joinUniversity(rawInput: unknown) {
     return { error: 'Organization not found. The join link may be invalid.' };
   }
 
-  // Find or create the Prisma user record
+  // Find or create the Prisma user record, healing placeholder emails from Clerk
   let user = await prisma.user.findUnique({
     where: { clerkId: clerkUserId },
   });
 
-  if (!user) {
-    // User doesn't exist in Prisma yet — require verified Clerk email (C5)
-    const clerkUser = await (await clerkClient()).users.getUser(clerkUserId);
-    const primaryEmailObj = clerkUser.primaryEmailAddress;
+  let resolvedVerifiedEmail: string | null = null;
+  let clerkProfilePatch: Record<string, string | null> = {};
+
+  if (!user || isPlaceholderEmail(user.email)) {
+    let clerkUser;
+    try {
+      clerkUser = await (await clerkClient()).users.getUser(clerkUserId);
+    } catch {
+      return { error: 'Unable to verify your Clerk account profile right now. Please try again.' };
+    }
+    const primaryEmailObj =
+      clerkUser.emailAddresses?.find((e) => e.id === clerkUser.primaryEmailAddressId) ??
+      clerkUser.primaryEmailAddress ??
+      clerkUser.emailAddresses?.[0];
     if (!primaryEmailObj?.emailAddress || primaryEmailObj.verification?.status !== 'verified') {
       return { error: 'Please verify your email address before joining an institution.' };
     }
-    user = await prisma.user.create({
-      data: {
-        clerkId: clerkUserId,
-        email: primaryEmailObj.emailAddress,
-        firstName: clerkUser.firstName,
-        lastName: clerkUser.lastName,
-        name: clerkUser.fullName,
-        imageUrl: clerkUser.imageUrl,
-        role: 'STUDENT',
-      },
-    });
+    resolvedVerifiedEmail = primaryEmailObj.emailAddress;
+    clerkProfilePatch = {
+      ...(user?.firstName ? {} : { firstName: clerkUser.firstName ?? null }),
+      ...(user?.lastName ? {} : { lastName: clerkUser.lastName ?? null }),
+      ...(user?.name ? {} : { name: clerkUser.fullName ?? null }),
+      ...(user?.imageUrl ? {} : { imageUrl: clerkUser.imageUrl ?? null }),
+    };
+
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          clerkId: clerkUserId,
+          email: resolvedVerifiedEmail,
+          firstName: clerkUser.firstName,
+          lastName: clerkUser.lastName,
+          name: clerkUser.fullName,
+          imageUrl: clerkUser.imageUrl,
+          role: 'STUDENT',
+        },
+      });
+    }
   }
 
   // SECURITY (C4): Prevent post-onboarding institution switching for all non-SUPER_ADMIN roles
@@ -563,10 +584,13 @@ export async function joinUniversity(rawInput: unknown) {
     return { error: 'Your institution is already locked after onboarding. Submit an institution change request instead.' };
   }
 
-  // Build the Prisma update data — never downgrade privileged roles
+  // Build the Prisma update data — never downgrade privileged roles, and heal placeholder email
   const updateData: any = {
     role: user.role === 'STUDENT' ? 'STUDENT' : user.role,
     onboarded: true,
+    ...(resolvedVerifiedEmail && isPlaceholderEmail(user.email)
+      ? { email: resolvedVerifiedEmail, ...clerkProfilePatch }
+      : {}),
   };
 
   // Always use the canonical institution field
@@ -641,28 +665,49 @@ export async function completeOnboarding(rawInput: unknown) {
     return { error: 'Institution not found.' };
   }
 
-  // Find or create the Prisma user record
+  // Find or create the Prisma user record, healing placeholder emails from Clerk
   let user = await prisma.user.findUnique({
     where: { clerkId: clerkUserId },
   });
 
-  if (!user) {
-    const clerkUser = await (await clerkClient()).users.getUser(clerkUserId);
-    const primaryEmailObj = clerkUser.primaryEmailAddress;
+  let resolvedVerifiedEmail: string | null = null;
+  let clerkProfilePatch: Record<string, string | null> = {};
+
+  if (!user || isPlaceholderEmail(user.email)) {
+    let clerkUser;
+    try {
+      clerkUser = await (await clerkClient()).users.getUser(clerkUserId);
+    } catch {
+      return { error: 'Unable to verify your Clerk account profile right now. Please try again.' };
+    }
+    const primaryEmailObj =
+      clerkUser.emailAddresses?.find((e) => e.id === clerkUser.primaryEmailAddressId) ??
+      clerkUser.primaryEmailAddress ??
+      clerkUser.emailAddresses?.[0];
     if (!primaryEmailObj?.emailAddress || primaryEmailObj.verification?.status !== 'verified') {
       return { error: 'Please verify your email address before completing onboarding.' };
     }
-    user = await prisma.user.create({
-      data: {
-        clerkId: clerkUserId,
-        email: primaryEmailObj.emailAddress,
-        firstName: clerkUser.firstName,
-        lastName: clerkUser.lastName,
-        name: clerkUser.fullName,
-        imageUrl: clerkUser.imageUrl,
-        role: 'STUDENT',
-      },
-    });
+    resolvedVerifiedEmail = primaryEmailObj.emailAddress;
+    clerkProfilePatch = {
+      ...(user?.firstName ? {} : { firstName: clerkUser.firstName ?? null }),
+      ...(user?.lastName ? {} : { lastName: clerkUser.lastName ?? null }),
+      ...(user?.name ? {} : { name: clerkUser.fullName ?? null }),
+      ...(user?.imageUrl ? {} : { imageUrl: clerkUser.imageUrl ?? null }),
+    };
+
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          clerkId: clerkUserId,
+          email: resolvedVerifiedEmail,
+          firstName: clerkUser.firstName,
+          lastName: clerkUser.lastName,
+          name: clerkUser.fullName,
+          imageUrl: clerkUser.imageUrl,
+          role: 'STUDENT',
+        },
+      });
+    }
   }
 
   // SECURITY (C4): Prevent post-onboarding institution switching for all non-SUPER_ADMIN roles
@@ -670,11 +715,14 @@ export async function completeOnboarding(rawInput: unknown) {
     return { error: 'Onboarding is already complete. Submit an institution change request to change universities.' };
   }
 
-  // Build the Prisma update data — never downgrade privileged roles
+  // Build the Prisma update data — never downgrade privileged roles, and heal placeholder email
   const updateData: any = {
     role: user.role === 'STUDENT' ? 'STUDENT' : user.role,
     onboarded: true,
     institutionId: institution.id,
+    ...(resolvedVerifiedEmail && isPlaceholderEmail(user.email)
+      ? { email: resolvedVerifiedEmail, ...clerkProfilePatch }
+      : {}),
   };
 
   if (input.programmeId) updateData.programmeId = input.programmeId;
