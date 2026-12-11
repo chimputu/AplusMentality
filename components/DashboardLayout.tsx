@@ -33,7 +33,6 @@ import {
   Building2,
   Compass,
   Star,
-  User,
   Download,
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
@@ -327,12 +326,6 @@ export default function DashboardLayout({
       href: '/student', 
       label: 'Dashboard', 
       icon: LayoutDashboard,
-      section: 'Overview'
-    },
-    { 
-      href: '/student/profile', 
-      label: 'My Profile', 
-      icon: User,
       section: 'Overview'
     },
     { 
