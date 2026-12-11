@@ -120,7 +120,7 @@ export default function AboutPage() {
         </div>
 
         {/* Contact Section */}
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8 mb-8">
+        <div id="contact" className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8 mb-8">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
             Get in Touch
           </h2>
@@ -157,14 +157,12 @@ export default function AboutPage() {
           >
             Back to Home
           </Link>
-          <a
-            href="https://smartcorp.example.com"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/universities"
             className="flex-1 text-center px-4 py-3 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition text-sm font-medium"
           >
-            Visit SmartCorp →
-          </a>
+            Explore Universities →
+          </Link>
         </div>
       </div>
     </div>

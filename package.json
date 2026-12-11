@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && next build --webpack",
     "start": "next start -p ${PORT:-3000}",
     "lint": "eslint",
     "postinstall": "prisma generate",
@@ -67,6 +67,7 @@
     "recharts": "^3.10.1",
     "remark-gfm": "^4.0.1",
     "resend": "^6.35.0",
+    "server-only": "^0.0.1",
     "sonner": "^2.0.8",
     "svix": "^2.9.1",
     "tinyglobby": "^0.2.17",
@@ -74,7 +75,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@serwist/next": "^9.5.13",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
@@ -97,7 +98,7 @@
     "tsx": "^4.19.3",
     "typescript": "~5.9",
     "vite": "^8.4.1",
-    "vitest": "^5.0.3",
+    "vitest": "^5.1.2",
     "webpack-cli": "^7.3.1"
   },
   "overrides": {
@@ -113,5 +114,10 @@
     "*.{ts,tsx}": [
       "sh -c 'eslint --fix --quiet \"$@\" || true' --"
     ]
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "prisma@7.10.1": true,
+    "unrs-resolver@1.12.2": true
   }
 }

@@ -189,7 +189,7 @@ export function UploadForm({ role, courses, programmes, maxFileBytes, maxDailyFi
 
       <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-100">
         <p className="font-semibold">Copyright and takedown notice</p>
-        <p className="mt-1">Only share material you created or have permission to share. Valid copyright takedown notices can be sent to <a className="underline underline-offset-2" href="mailto:legal@aplusmentality.onrender.com">legal@aplusmentality.onrender.com</a>.</p>
+        <p className="mt-1">Only share material you created or have permission to share. Valid copyright takedown notices can be sent to <a className="underline underline-offset-2" href="mailto:legal@aplusmentality.com">legal@aplusmentality.com</a>.</p>
         <p className="mt-1">Uploads are private and quarantined; no file is available until scanning marks it clean.</p>
       </div>
 

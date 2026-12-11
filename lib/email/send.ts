@@ -10,19 +10,11 @@ import { BrevoClient } from '@getbrevo/brevo';
 
 let brevoClient: BrevoClient | null = null;
 
-function getBrevoClient() {
+function getBrevoClient(apiKey: string) {
   if (brevoClient) return brevoClient;
-  const apiKey = process.env.BREVO_API_KEY;
-  if (!apiKey) {
-    console.warn('[Brevo] BREVO_API_KEY not set — email sends will fail');
-  }
-  brevoClient = new BrevoClient({ apiKey: apiKey ?? '' });
+  brevoClient = new BrevoClient({ apiKey });
   return brevoClient;
 }
-
-const EMAIL_FROM = process.env.EMAIL_FROM ?? 'kafiswegchimputu@gmail.com';
-const EMAIL_FROM_NAME = process.env.EMAIL_FROM_NAME ?? 'A+ Mentality';
-const EMAIL_REPLY_TO = process.env.EMAIL_REPLY_TO ?? 'kafiswegchimputu@gmail.com';
 
 /**
  * Options for sending an email via Brevo.
@@ -38,7 +30,7 @@ interface SendEmailOptions {
 /**
  * Send an email via Brevo transactional API.
  * Uses BrevoClient v6 SDK: client.transactionalEmails.sendTransacEmail({ ... })
- * Falls back to console logging if BREVO_API_KEY is not configured.
+ * Fails gracefully when BREVO_API_KEY or EMAIL_FROM is not configured.
  */
 export async function sendEmail({
   to,
@@ -46,26 +38,35 @@ export async function sendEmail({
   html,
   replyTo,
 }: SendEmailOptions) {
-  // If no API key, log and return gracefully — never crash the caller
-  if (!process.env.BREVO_API_KEY) {
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  if (!apiKey) {
     console.warn('[email] BREVO_API_KEY missing. Skipping send.');
     return { success: false, error: 'BREVO_API_KEY missing' };
   }
 
+  const emailFrom = process.env.EMAIL_FROM?.trim();
+  if (!emailFrom) {
+    console.warn('[email] EMAIL_FROM missing. Skipping send.');
+    return { success: false, error: 'EMAIL_FROM missing' };
+  }
+
+  const emailFromName = process.env.EMAIL_FROM_NAME?.trim() || 'A+ Mentality';
+  const resolvedReplyTo = replyTo?.trim() || process.env.EMAIL_REPLY_TO?.trim() || emailFrom;
+
   try {
-    const client = getBrevoClient();
+    const client = getBrevoClient(apiKey);
 
     const result = await client.transactionalEmails.sendTransacEmail({
       sender: {
-        name: EMAIL_FROM_NAME,
-        email: EMAIL_FROM,
+        name: emailFromName,
+        email: emailFrom,
       },
       to: (Array.isArray(to) ? to : [to]).map((email) => ({ email })),
       subject,
       htmlContent: html,
       replyTo: {
-        email: replyTo ?? EMAIL_REPLY_TO,
-        name: EMAIL_FROM_NAME,
+        email: resolvedReplyTo,
+        name: emailFromName,
       },
     });
 

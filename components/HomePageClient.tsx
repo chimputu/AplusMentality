@@ -1285,8 +1285,8 @@ export default function HomePageClient() {
             <div>
               <h4 className="text-white font-semibold mb-4">Quick Links</h4>
               <ul className="space-y-2 text-sm">
-                <li><Link href="https://smartcorp.example.com" className="text-gray-400 hover:text-white transition">About Us</Link></li>
-                <li><Link href="https://smartcorp.example.com/contact" className="text-gray-400 hover:text-white transition">Contact</Link></li>
+                <li><Link href="/about" className="text-gray-400 hover:text-white transition">About Us</Link></li>
+                <li><Link href="/about#contact" className="text-gray-400 hover:text-white transition">Contact</Link></li>
                 <li><Link href="/download" className="text-gray-400 hover:text-white transition inline-flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Download App</Link></li>
                 <li><Link href="/docs" className="text-gray-400 hover:text-white transition">Documentation</Link></li>
               </ul>

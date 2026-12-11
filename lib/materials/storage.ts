@@ -36,12 +36,21 @@ function getR2Config(): R2Config {
   };
 }
 
+let cachedR2Client: { key: string; client: S3Client } | null = null;
+
 function getR2Client(config: R2Config): S3Client {
-  return new S3Client({
+  const key = `${config.accountId}:${config.accessKeyId}:${config.secretAccessKey}`;
+  if (cachedR2Client && cachedR2Client.key === key) {
+    return cachedR2Client.client;
+  }
+
+  const client = new S3Client({
     region: 'auto',
     endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
     credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
   });
+  cachedR2Client = { key, client };
+  return client;
 }
 
 export async function createPrivateMultipartUpload(objectKey: string, mimeType: string) {

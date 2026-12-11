@@ -1,6 +1,6 @@
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY!;
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 const OPENROUTER_MODEL = 'openrouter/free';
+const OPENROUTER_TIMEOUT_MS = 30_000;
 
 export async function chatWithAI({
   systemPrompt,
@@ -11,12 +11,17 @@ export async function chatWithAI({
   messages: { role: string; content: string }[];
   maxTokens?: number;
 }) {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) {
+    throw new Error('OPENROUTER_API_KEY is not configured');
+  }
+
   const res = await fetch(`${OPENROUTER_BASE_URL}/chat/completions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-      'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL ?? '',
+      Authorization: `Bearer ${apiKey}`,
+      'HTTP-Referer': process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
       'X-Title': 'A+ Mentality',
     },
     body: JSON.stringify({
@@ -28,11 +33,11 @@ export async function chatWithAI({
       temperature: 0.7,
       max_tokens: maxTokens,
     }),
+    signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS),
   });
 
   if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`OpenRouter error ${res.status}: ${errText}`);
+    throw new Error(`OpenRouter request failed with status ${res.status}`);
   }
 
   const data = await res.json();

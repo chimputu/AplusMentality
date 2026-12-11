@@ -1,3 +1,5 @@
+import { getRedisClient } from './cache';
+
 /** Rate limit result returned by the limiter function */
 export interface RateLimitResult {
   allowed: boolean;
@@ -6,24 +8,8 @@ export interface RateLimitResult {
 }
 
 // ---------------------------------------------------------------------------
-// Redis-backed rate limiter (multi-instance safe)
+// Redis-backed rate limiter (multi-instance safe, shared Redis singleton)
 // ---------------------------------------------------------------------------
-
-let redisClient: { incr: (key: string) => Promise<number>; expire: (key: string, ttl: number) => Promise<number> } | null = null;
-
-try {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (url && token) {
-    // Dynamic import to avoid crashing at module load if the package is missing
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { Redis } = require('@upstash/redis');
-    redisClient = new Redis({ url, token });
-  }
-} catch {
-  // Keep the backend unavailable; production requests must fail closed.
-  redisClient = null;
-}
 
 function createRedisRateLimit({
   maxRequests = 10,
@@ -35,6 +21,7 @@ function createRedisRateLimit({
   prefix?: string;
 }) {
   return async function redisRateLimit(identifier: string): Promise<RateLimitResult> {
+    const redisClient = getRedisClient();
     if (!redisClient) {
       throw new Error('Redis-backed rate limiting is required in production');
     }
@@ -104,7 +91,7 @@ export function createRateLimit({
   windowMs?: number;
   prefix?: string;
 } = {}) {
-  if (redisClient) {
+  if (getRedisClient()) {
     return createRedisRateLimit({ maxRequests, windowMs, prefix });
   }
 
@@ -138,23 +125,6 @@ export function canReserveDailyQuota(
     && addBytes > 0
     && usedBytes + addBytes <= limits.maxBytes
     && usedFiles + 1 <= limits.maxFiles;
-}
-
-interface DailyQuotaRedis {
-  eval: <T>(script: string, keys: string[], args: (string | number)[]) => Promise<T>;
-}
-
-let dailyQuotaRedis: DailyQuotaRedis | null = null;
-try {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (url && token) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { Redis } = require('@upstash/redis');
-    dailyQuotaRedis = new Redis({ url, token }) as DailyQuotaRedis;
-  }
-} catch {
-  dailyQuotaRedis = null;
 }
 
 const dailyQuotaScript = `
@@ -226,8 +196,9 @@ export async function reserveDailyQuota(
   }
 
   const date = now.toISOString().slice(0, 10);
+  const dailyQuotaRedis = getRedisClient();
   if (dailyQuotaRedis) {
-    const result = await dailyQuotaRedis.eval<number[]>(dailyQuotaScript, [
+    const result = await dailyQuotaRedis.eval<(string | number)[], number[]>(dailyQuotaScript, [
       `material-quota:${identifier}:${date}:bytes`,
       `material-quota:${identifier}:${date}:files`,
     ], [addBytes, limits.maxBytes, limits.maxFiles, resetIn]);
@@ -253,6 +224,7 @@ export async function reserveDailyQuota(
 export async function releaseDailyQuota(identifier: string, releasedBytes: number, now = new Date()): Promise<void> {
   if (!Number.isSafeInteger(releasedBytes) || releasedBytes < 1) return;
   const date = now.toISOString().slice(0, 10);
+  const dailyQuotaRedis = getRedisClient();
   if (dailyQuotaRedis) {
     await dailyQuotaRedis.eval(releaseDailyQuotaScript, [
       `material-quota:${identifier}:${date}:bytes`,
@@ -285,8 +257,9 @@ export async function reserveMaterialStorage(
   const headroomVersion = process.env.MATERIALS_R2_HEADROOM_VERSION ?? 'initial';
   const totalKey = `material-storage:${accountId}:${headroomVersion}:reserved-bytes`;
   const reservationKey = `material-storage:${accountId}:${headroomVersion}:reservation:${uploadReservationId}`;
+  const dailyQuotaRedis = getRedisClient();
   if (dailyQuotaRedis) {
-    const result = await dailyQuotaRedis.eval<number[]>(storageReservationScript, [totalKey, reservationKey], [addBytes, headroomBytes]);
+    const result = await dailyQuotaRedis.eval<(string | number)[], number[]>(storageReservationScript, [totalKey, reservationKey], [addBytes, headroomBytes]);
     return result[0] === 1;
   }
 
@@ -307,6 +280,7 @@ export async function releaseMaterialStorage(accountId: string, uploadReservatio
   const headroomVersion = process.env.MATERIALS_R2_HEADROOM_VERSION ?? 'initial';
   const totalKey = `material-storage:${accountId}:${headroomVersion}:reserved-bytes`;
   const reservationKey = `material-storage:${accountId}:${headroomVersion}:reservation:${uploadReservationId}`;
+  const dailyQuotaRedis = getRedisClient();
   if (dailyQuotaRedis) {
     await dailyQuotaRedis.eval(releaseStorageReservationScript, [totalKey, reservationKey], []);
     return;
