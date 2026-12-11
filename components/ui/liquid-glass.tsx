@@ -5,10 +5,11 @@ import {
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type HTMLAttributes,
 } from "react";
 import { cn } from "@/lib/utils";
+
+export type LiquidGlassVariant = "adaptive" | "dark" | "light";
 
 export type LiquidGlassProps = HTMLAttributes<HTMLDivElement> & {
   contentClassName?: string;
@@ -22,15 +23,23 @@ export type LiquidGlassProps = HTMLAttributes<HTMLDivElement> & {
   aberration?: number;
   /** Extra blur after refraction, in px. */
   frost?: number;
-  /** White body tint 0–1. */
+  /** White/dark tint opacity 0–1 (clamped to preserve contrast). */
   tint?: number;
+  /** Surface contrast theme: adaptive (follows light/dark), dark (for photo/hero scrims), or light. */
+  variant?: LiquidGlassVariant;
+  /** Disable dynamic SVG refraction (recommended for static forms or larger surfaces). */
+  disableRefraction?: boolean;
 };
 
 /**
  * Liquid glass surface. A Snell's-law displacement map bends whatever sits
  * behind the element through an SVG filter used as `backdrop-filter`.
- * Chromium refracts; Safari, Firefox and reduced-transparency fall back to
- * frosted glass.
+ *
+ * Accessibility & performance fallbacks:
+ * - `prefers-reduced-transparency: reduce` -> solid opaque high-contrast surface, no blur.
+ * - `prefers-reduced-motion: reduce`, Safari/Firefox, or `disableRefraction` ->
+ *   static frosted glass (high-opacity tint + standard backdrop blur, zero canvas/SVG overhead).
+ * - Avoid using this on large scrolling content containers; reserve for compact chrome/bars/pills.
  */
 export function LiquidGlass({
   children,
@@ -42,6 +51,8 @@ export function LiquidGlass({
   aberration = 4,
   frost = 0.4,
   tint = 0.12,
+  variant = "adaptive",
+  disableRefraction = false,
   style,
   ...rest
 }: LiquidGlassProps) {
@@ -52,16 +63,48 @@ export function LiquidGlass({
   const [filter, setFilter] = useState<{ id: string; svg: string } | null>(
     null,
   );
-  const [mode, setMode] = useState<"pending" | "simple" | "opaque">("pending");
+  const [mode, setMode] = useState<"pending" | "simple" | "opaque">(
+    disableRefraction ? "simple" : "pending",
+  );
 
   useEffect(() => {
-    if (prefersReducedTransparency()) setMode("opaque");
-    else if (isSafariLike() || !supportsUrlBackdropFilter()) setMode("simple");
-  }, []);
+    if (typeof window === "undefined" || !window.matchMedia) return;
+
+    const transparencyMq = window.matchMedia("(prefers-reduced-transparency: reduce)");
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const updateMode = () => {
+      if (transparencyMq.matches) {
+        setMode("opaque");
+      } else if (
+        disableRefraction ||
+        motionMq.matches ||
+        isSafariLike() ||
+        !supportsUrlBackdropFilter()
+      ) {
+        setMode("simple");
+      } else {
+        setMode("pending");
+      }
+    };
+
+    updateMode();
+    transparencyMq.addEventListener?.("change", updateMode);
+    motionMq.addEventListener?.("change", updateMode);
+
+    return () => {
+      transparencyMq.removeEventListener?.("change", updateMode);
+      motionMq.removeEventListener?.("change", updateMode);
+    };
+  }, [disableRefraction]);
 
   useEffect(() => {
     const el = rootRef.current;
     if (!el || mode !== "pending") return;
+    if (typeof ResizeObserver === "undefined") {
+      setMode((prev) => (prev === "opaque" ? "opaque" : "simple"));
+      return;
+    }
     const ro = new ResizeObserver(([entry]) => {
       if (!entry) return;
       // Border box, so the map matches the backdrop-filter layer.
@@ -82,40 +125,46 @@ export function LiquidGlass({
     let cancelled = false;
 
     (async () => {
-      const mapUrl = await generateDisplacementBlobUrl({
-        width: size.w,
-        height: size.h,
-        radius: Math.min(radius, size.w / 2, size.h / 2),
-        bevelDepth: Math.min(bevelDepth, Math.min(size.w, size.h) / 2),
-        dpr: Math.min(window.devicePixelRatio || 1, 2),
-      });
-      // Decode the map before the filter attaches.
-      await new Promise<void>((resolve) => {
-        const img = new Image();
-        img.onload = img.onerror = () => resolve();
-        img.src = mapUrl;
-      });
-      if (cancelled) {
-        URL.revokeObjectURL(mapUrl);
-        return;
-      }
-      if (blobRef.current) URL.revokeObjectURL(blobRef.current);
-      blobRef.current = mapUrl;
-
-      // Fresh id each rebuild, because browsers cache filter output by id.
-      const id = `lg-${reactId}-${size.w}x${size.h}-${Date.now().toString(36)}`;
-      setFilter({
-        id,
-        svg: buildFilterSvg({
-          id,
-          mapUrl,
+      try {
+        const mapUrl = await generateDisplacementBlobUrl({
           width: size.w,
           height: size.h,
-          scale,
-          aberration,
-          frost,
-        }),
-      });
+          radius: Math.min(radius, size.w / 2, size.h / 2),
+          bevelDepth: Math.min(bevelDepth, Math.min(size.w, size.h) / 2),
+          dpr: Math.min(window.devicePixelRatio || 1, 2),
+        });
+        // Decode the map before the filter attaches.
+        await new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = img.onerror = () => resolve();
+          img.src = mapUrl;
+        });
+        if (cancelled) {
+          URL.revokeObjectURL(mapUrl);
+          return;
+        }
+        if (blobRef.current) URL.revokeObjectURL(blobRef.current);
+        blobRef.current = mapUrl;
+
+        // Fresh id each rebuild, because browsers cache filter output by id.
+        const id = `lg-${reactId}-${size.w}x${size.h}-${Date.now().toString(36)}`;
+        setFilter({
+          id,
+          svg: buildFilterSvg({
+            id,
+            mapUrl,
+            width: size.w,
+            height: size.h,
+            scale,
+            aberration,
+            frost,
+          }),
+        });
+      } catch {
+        if (!cancelled) {
+          setMode((prev) => (prev === "opaque" ? "opaque" : "simple"));
+        }
+      }
     })();
 
     return () => {
@@ -134,32 +183,50 @@ export function LiquidGlass({
     mode === "opaque"
       ? "none"
       : mode === "simple"
-        ? "blur(20px) saturate(1.4)"
+        ? "blur(16px) saturate(1.4)"
         : filter
-          ? `url(#${filter.id}) blur(0.5px) saturate(1.85) brightness(1.02)`
-          : "blur(10px) saturate(1.6) brightness(1.04)";
+          ? `url(#${filter.id}) blur(0.5px) saturate(1.7) brightness(1.02)`
+          : "blur(12px) saturate(1.5)";
+
+  const surfaceClasses =
+    variant === "dark"
+      ? mode === "opaque"
+        ? "bg-slate-900 border border-white/20 text-white"
+        : "bg-slate-950/60 border border-white/25 text-white"
+      : variant === "light"
+        ? mode === "opaque"
+          ? "bg-white border border-slate-200 text-slate-950"
+          : "bg-white/85 border border-white/60 text-slate-950"
+        : mode === "opaque"
+          ? "bg-card border border-border text-foreground"
+          : "bg-white/84 dark:bg-neutral-900/84 border border-slate-200/80 dark:border-white/15 text-foreground";
+
+  const inlineTintBackground =
+    mode === "pending" && variant === "dark"
+      ? `rgb(15 23 42 / ${Math.max(0.52, tint)})`
+      : undefined;
 
   return (
     <div
       ref={rootRef}
+      data-liquid-glass="true"
+      data-glass-mode={mode}
       data-refract={mode === "pending" && filter ? "true" : "false"}
       className={cn(
         "relative overflow-hidden",
-        mode === "simple" && "bg-white/70 dark:bg-neutral-900/60",
-        mode === "opaque" && "bg-white dark:bg-neutral-900",
+        surfaceClasses,
         className,
       )}
       style={{
         borderRadius: radius,
-        backgroundColor:
-          mode === "pending" ? `rgb(255 255 255 / ${tint})` : undefined,
+        ...(inlineTintBackground ? { backgroundColor: inlineTintBackground } : {}),
         backdropFilter: backdrop,
         WebkitBackdropFilter: backdrop,
         ...style,
       }}
       {...rest}
     >
-      {filter ? (
+      {mode === "pending" && filter ? (
         <span
           key={filter.id}
           aria-hidden
@@ -182,11 +249,6 @@ function supportsUrlBackdropFilter() {
     CSS.supports("backdrop-filter", "url(#x)") ||
     CSS.supports("-webkit-backdrop-filter", "url(#x)")
   );
-}
-
-function prefersReducedTransparency() {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  return window.matchMedia("(prefers-reduced-transparency: reduce)").matches;
 }
 
 function isSafariLike() {

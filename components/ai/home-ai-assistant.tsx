@@ -11,7 +11,7 @@ import { createConversation, getConversation } from '@/lib/actions/chat';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { LiquidGlass } from '@/components/ui/liquid-glass';
+import { ClientPortal } from '@/components/ui/portal';
 
 interface Message {
   id: string;
@@ -225,16 +225,20 @@ export function HomeAIAssistant() {
         )}
       </button>
 
-      {/* Chat panel */}
+      {/* Chat panel — portaled & solid-backed (no blur over large scrolling messages area for 60fps & WCAG AA contrast) */}
       {open && (
-        <>
+        <ClientPortal>
           {/* Backdrop for mobile */}
           <div
-            className="fixed inset-0 bg-black/40 z-40 md:hidden"
+            className="fixed inset-0 bg-black/40 z-[9998] md:hidden"
             onClick={() => setOpen(false)}
           />
 
-          <LiquidGlass radius={24} bevelDepth={10} scale={28} tint={0.6} className="fixed z-40 flex flex-col bottom-20 right-0 left-0 md:right-6 md:left-auto md:bottom-24 md:w-96 md:h-[500px] h-[calc(100dvh-180px)] rounded-t-2xl md:rounded-xl liquid-glass-fallback shadow-2xl">
+          <div
+            role="dialog"
+            aria-label="A+ Mentality Assistant"
+            className="fixed z-[9999] flex flex-col bottom-20 right-0 left-0 md:right-6 md:left-auto md:bottom-24 md:w-96 md:h-[500px] h-[calc(100dvh-180px)] rounded-t-2xl md:rounded-2xl bg-card text-foreground border border-border shadow-2xl overflow-hidden"
+          >
             {/* Header — blue-500 */}
             <div className="p-4 border-b border-border bg-blue-500 text-white rounded-t-2xl md:rounded-t-xl flex items-center justify-between flex-shrink-0">
               <div>
@@ -368,8 +372,8 @@ export function HomeAIAssistant() {
                 <Send className="w-4 h-4" />
               </button>
             </div>
-          </LiquidGlass>
-        </>
+          </div>
+        </ClientPortal>
       )}
 
       {/* Support contact card — shown when chat is open */}

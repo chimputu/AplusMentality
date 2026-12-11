@@ -5,24 +5,31 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
   --primary-light: #eff6ff;
   --border: #e2e8f0;
   --card: #ffffff;
   --card-hover: #f1f5f9;
   --input: #ffffff;
   --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  /* WCAG AA >= 7.0:1 on white / frosted light surfaces */
+  --muted-foreground: #475569;
   --accent: #f1f5f9;
-  --destructive: #ef4444;
-  --destructive-hover: #dc2626;
+  --destructive: #dc2626;
+  --destructive-hover: #b91c1c;
+  /* Liquid Glass surface tokens (light mode) */
+  --glass-surface: rgba(255, 255, 255, 0.84);
+  --glass-surface-strong: rgba(255, 255, 255, 0.9);
+  --glass-border: rgba(148, 163, 184, 0.38);
+  --glass-highlight: rgba(255, 255, 255, 0.72);
+  --glass-shadow: 0 20px 50px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 /* Dark Theme Variables — Premium Palette */
 .dark {
   --background: #0a0a0a;
-  --foreground: #f1f5f9;
+  --foreground: #f8fafc;
   --primary: #3b82f6;
   --primary-hover: #60a5fa;
   --primary-light: #1a1a1a;
@@ -31,10 +38,17 @@
   --card-hover: #1e1e1e;
   --input: #0e0e0e;
   --muted: #1a1a1a;
-  --muted-foreground: #737373;
+  /* WCAG AA >= 7.3:1 on #121212 card and dark frosted surfaces */
+  --muted-foreground: #a3a3a3;
   --accent: #1e1e1e;
   --destructive: #ef4444;
   --destructive-hover: #f87171;
+  /* Liquid Glass surface tokens (dark mode) */
+  --glass-surface: rgba(18, 22, 32, 0.84);
+  --glass-surface-strong: rgba(18, 22, 32, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 @theme inline {
@@ -557,120 +571,66 @@ select:focus {
   background: #2563eb !important; /* unchanged — brand color */
 }
 
-/* ===== Clerk Dark Mode Overrides ===== */
+/* ===== Liquid Glass Surfaces & Accessibility Fallbacks ===== */
+/* Clerk styling is handled exclusively via the official `appearance` prop
+   (lib/clerk/appearance.ts) rather than brittle internal class overrides. */
 
-/* Clerk root container */
-.dark .cl-rootBox {
-  --clerk-accent: var(--primary) !important;
-  --clerk-accent-hover: var(--primary-hover) !important;
-}
-
-.dark .cl-cardBox {
-  background: var(--card) !important;
-  border-color: var(--border) !important;
-}
-
-.dark .cl-formButtonPrimary {
-  background: var(--primary) !important;
-  color: white !important;
-}
-
-.dark .cl-formButtonPrimary:hover {
-  background: var(--primary-hover) !important;
-}
-
-.dark .cl-headerTitle,
-.dark .cl-headerSubtitle,
-.dark .cl-formFieldLabel,
-.dark .cl-formFieldSuccessDescription__Text,
-.dark .cl-formFieldSuccessDescription__Text-icon,
-.dark .cl-formFieldInfoMessage,
-.dark .cl-formFieldInfoMessage__message,
-.dark .cl-formFieldHint,
-.dark .cl-formResendCodeLink,
-.dark .cl-internal-ze6f7c,
-.dark .cl-internal-10xqz7g,
-.dark .cl-internal-31e1j9e,
-.dark .cl-internal-1sdb418,
-.dark .cl-internal-1hp5nsl,
-.dark .cl-internal-1hw7g03,
-.dark .cl-internal-14rvdl5,
-.dark .cl-internal-17utx6c,
-.dark .cl-internal-14ci9cq,
-.dark .cl-internal-1e89x6m,
-.dark .cl-internal-12q3nl8,
-.dark .cl-internal-1yxi48e,
-.dark .cl-internal-1v7d1n5,
-.dark .cl-internal-115s6qg,
-.dark .cl-internal-14i9t3b,
-.dark .cl-internal-1m89v6j,
-.dark .cl-internal-1yxi48e,
-.dark .cl-internal-1hw7g03,
-.dark .cl-socialButtonsBlockButton,
-.dark .cl-socialButtonsBlockButton__instagram,
-.dark .cl-socialButtonsBlockButton__facebook,
-.dark .cl-socialButtonsBlockButton__apple,
-.dark .cl-socialButtonsBlockButton__google,
-.dark .cl-dividerText,
-.dark .cl-formLink,
-.dark .cl-userPreviewText {
-  color: var(--foreground) !important;
-}
-
-.dark .cl-formFieldInput {
-  background: var(--input) !important;
-  color: var(--foreground) !important;
-  border-color: var(--border) !important;
-}
-
-.dark .cl-formFieldInput::placeholder {
-  color: var(--muted-foreground) !important;
-}
-
-.dark .cl-dividerLine {
-  background: var(--border) !important;
-}
-
-.dark .cl-internal-20iw7qj {
-  background: var(--card) !important;
-}
-
-.dark .cl-modalBackdrop {
-  background: rgba(0, 0, 0, 0.6) !important;
-}
-
-.dark .cl-userButtonBox {
-  background: var(--card) !important;
-}
-
-.dark .cl-userButtonOuterIdentifier,
-.dark .cl-userButtonTrigger {
-  background: var(--card) !important;
-}
-
-/* Clerk popover/menu */
-.dark .cl-internal-14vq61t {
-  background: var(--card) !important;
-  border-color: var(--border) !important;
-}
-
-/* ===== Liquid Glass Fallback ===== */
-/* For browsers that do not support backdrop-filter, provide a frosted-glass fallback */
+.liquid-glass-surface,
 .liquid-glass-fallback {
-  background: rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
 }
 
-.dark .liquid-glass-fallback {
-  background: rgba(18, 18, 18, 0.6);
+.liquid-glass-auth-card {
+  background: var(--glass-surface-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
 }
 
-@supports (backdrop-filter: blur(1px)) {
-  .liquid-glass-fallback {
-    background: rgba(255, 255, 255, 0.15);
+/* Respect prefers-reduced-transparency with high-contrast solid fallbacks */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-surface: var(--card);
+    --glass-surface-strong: var(--card);
+    --glass-border: var(--border);
+    --glass-highlight: transparent;
   }
-  .dark .liquid-glass-fallback {
-    background: rgba(18, 18, 18, 0.3);
+
+  .dark {
+    --glass-surface: var(--card);
+    --glass-surface-strong: var(--card);
+    --glass-border: var(--border);
+    --glass-highlight: transparent;
+  }
+
+  .liquid-glass-surface,
+  .liquid-glass-fallback,
+  .liquid-glass-auth-card,
+  [data-liquid-glass="true"] {
+    background: var(--card) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* Respect prefers-reduced-motion across all transitions and animations */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

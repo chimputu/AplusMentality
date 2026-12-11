@@ -533,9 +533,9 @@ export default function InstitutionTable({ institutions, role }: { institutions:
         );
       })()}
 
-      {/* Delete Confirmation Dialog */}
-      {deleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+      {/* Archive / Delete Confirmation Dialog (portaled) */}
+      {deleteId && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <div className="bg-card rounded-xl shadow-2xl max-w-lg w-full mx-4 p-6 border border-border">
             <div className="flex items-start gap-4">
               <div className="flex-shrink-0 w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
@@ -583,7 +583,8 @@ export default function InstitutionTable({ institutions, role }: { institutions:
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

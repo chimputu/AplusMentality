@@ -40,7 +40,8 @@ export default function LiquidGlassHeroDemo() {
 
       {/* ---- Liquid Glass Navbar ---- */}
       <LiquidGlass
-        tint={0.1}
+        variant="dark"
+        tint={0.56}
         scale={32}
         bevelDepth={12}
         className={`mx-auto mt-4 w-full max-w-4xl ${GLASS_SHADOW}`}
@@ -50,12 +51,12 @@ export default function LiquidGlassHeroDemo() {
         <Logo variant="dark" />
 
         {/* Center links — hidden on mobile */}
-        <nav className="hidden items-center gap-7 text-sm text-white/80 lg:flex">
+        <nav className="hidden items-center gap-7 text-sm font-medium text-white/95 lg:flex">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.label}
               href={link.href}
-              className="hover:text-white"
+              className="hover:text-white underline-offset-4 hover:underline"
             >
               {link.label}
             </Link>
@@ -66,23 +67,23 @@ export default function LiquidGlassHeroDemo() {
         <div className="flex items-center gap-2">
           <Link
             href="/download"
-            className="hidden px-3 text-sm text-white/80 hover:text-white md:block"
+            className="hidden px-3 text-sm font-medium text-white/95 hover:text-white md:block"
           >
             Download
           </Link>
           <Link
             href="/sign-in"
-            className="hidden px-3 text-sm text-white/80 hover:text-white sm:block"
+            className="hidden px-3 text-sm font-medium text-white/95 hover:text-white sm:block"
           >
             Sign in
           </Link>
           <div className="hidden sm:block">
-            <ThemeToggle />
+            <ThemeToggle className="text-white hover:bg-white/15 hover:text-white" />
           </div>
           <motion.a
             {...interaction}
             href="/sign-up"
-            className="rounded-full bg-white px-4 py-2 text-sm font-medium text-neutral-900"
+            className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-950"
           >
             Get Started
           </motion.a>
@@ -91,8 +92,9 @@ export default function LiquidGlassHeroDemo() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="ml-1 p-1 text-white/80 lg:hidden"
+            className="ml-1 p-1 text-white lg:hidden"
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? (
               <IconX className="size-5" />
@@ -107,50 +109,52 @@ export default function LiquidGlassHeroDemo() {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2 }}
             className="mx-auto mt-2 w-full max-w-4xl lg:hidden"
           >
             <LiquidGlass
-              tint={0.15}
+              variant="dark"
+              radius={24}
+              tint={0.72}
               scale={20}
               bevelDepth={8}
               className={GLASS_SHADOW}
-              contentClassName="flex flex-col gap-1 p-4 text-sm text-white/80"
+              contentClassName="flex flex-col gap-1 p-4 text-sm font-medium text-white"
             >
               {NAV_LINKS.map((link) => (
                 <Link
                   key={link.label}
                   href={link.href}
-                  className="rounded-lg px-3 py-2 hover:bg-white/10 hover:text-white"
+                  className="rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {link.label}
                 </Link>
               ))}
-              <div className="my-1 border-t border-white/10" />
+              <div className="my-1 border-t border-white/15" />
               <Link
                 href="/download"
-                className="rounded-lg px-3 py-2 hover:bg-white/10 hover:text-white"
+                className="rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Download
               </Link>
               <Link
                 href="/sign-in"
-                className="rounded-lg px-3 py-2 hover:bg-white/10 hover:text-white"
+                className="rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Sign in
               </Link>
               <div className="rounded-lg px-3 py-2">
-                <ThemeToggle />
+                <ThemeToggle className="text-white hover:bg-white/15 hover:text-white" />
               </div>
               <Link
                 href="/sign-up"
-                className="mt-1 rounded-full bg-white px-4 py-2 text-center text-sm font-medium text-neutral-900"
+                className="mt-1 rounded-full bg-white px-4 py-2 text-center text-sm font-semibold text-slate-950"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Get Started
@@ -163,52 +167,55 @@ export default function LiquidGlassHeroDemo() {
       {/* ---- Hero Content ---- */}
       <div className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center py-20 text-center">
         {/* Badge pill */}
-        <a href="#" className="rounded-full">
+        <Link href="/universities" className="rounded-full">
           <LiquidGlass
-            tint={0.12}
+            variant="dark"
+            tint={0.58}
             scale={24}
             bevelDepth={10}
             aberration={2}
             className={GLASS_SHADOW}
             contentClassName="flex items-center gap-2 py-1.5 pr-3 pl-1.5 text-sm"
           >
-            <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-neutral-900">
+            <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-slate-950">
               🇿🇲
             </span>
-            <span className="text-white/90">Empowering Zambian Students</span>
-            <IconArrowRight className="size-3.5 text-white/70" />
+            <span className="font-medium text-white">Empowering Zambian Students</span>
+            <IconArrowRight className="size-3.5 text-white/90" />
           </LiquidGlass>
-        </a>
+        </Link>
 
         {/* Main headline */}
-        <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance [text-shadow:0_2px_16px_rgb(0_0_0/0.25)] md:text-6xl lg:text-7xl">
+        <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance [text-shadow:0_2px_16px_rgb(0_0_0/0.35)] md:text-6xl lg:text-7xl">
           Your Goal. Our Tools. Your A+ Result.
         </h1>
 
         {/* Subheadline */}
-        <p className="mt-5 max-w-xl text-lg text-pretty text-white/80 [text-shadow:0_1px_8px_rgb(0_0_0/0.3)]">
+        <p className="mt-5 max-w-xl text-lg text-pretty text-white/95 [text-shadow:0_1px_10px_rgb(0_0_0/0.45)]">
           Access curated past papers, connect with expert tutors, and elevate
           your academic journey across Zambian universities.
         </p>
 
         {/* CTA buttons */}
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          <motion.button {...interaction} className="rounded-full">
+          <motion.a {...interaction} href="#features" className="rounded-full">
             <LiquidGlass
-              tint={0.2}
+              variant="dark"
+              tint={0.62}
               className={GLASS_SHADOW}
-              contentClassName="flex items-center gap-2 px-7 py-3.5 font-medium [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]"
+              contentClassName="flex items-center gap-2 px-7 py-3.5 font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.35)]"
             >
               Explore Features
               <IconArrowRight className="size-4" />
             </LiquidGlass>
-          </motion.button>
-          <motion.button
+          </motion.a>
+          <motion.a
             {...interaction}
-            className="rounded-full bg-white px-7 py-3.5 font-medium text-neutral-900 shadow-lg"
+            href="/sign-up"
+            className="rounded-full bg-white px-7 py-3.5 font-semibold text-slate-950 shadow-lg"
           >
             Join for Free
-          </motion.button>
+          </motion.a>
         </div>
       </div>
     </section>

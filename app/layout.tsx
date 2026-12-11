@@ -9,6 +9,7 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import { Providers } from './providers';
 import { ClerkProvider } from '@clerk/nextjs';
+import { clerkProviderAppearance } from '@/lib/clerk/appearance';
 import { Toaster } from 'sonner';
 import CookieConsentModal from '@/components/CookieConsentModal';
 import DownloadBanner from '@/components/DownloadBanner';
@@ -87,9 +88,7 @@ export default async function RootLayout({
     <ClerkProvider
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
-      appearance={{
-        variables: { colorPrimary: '#2563eb' },
-      }}
+      appearance={clerkProviderAppearance}
     >
       {content}
     </ClerkProvider>

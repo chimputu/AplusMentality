@@ -27,6 +27,7 @@ import { formatDate } from '@/lib/formatDate';
 import { toast } from 'sonner';
 import type { Role } from '@/generated/prisma/client';
 import ConfirmModal from '@/components/ui/confirm-modal';
+import { ClientPortal } from '@/components/ui/portal';
 import { AcademicSelector, AcademicProfile } from '@/components/ui/academic-selector';
 
 interface User {
@@ -880,10 +881,11 @@ export default function UserManagement({
         </div>
       )}
 
-      {/* Edit Modal */}
+      {/* Edit Modal (portaled so ancestor overflow/blur never clips) */}
       {editingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => { setEditingUser(null); setAcademicProfile(null); }}>
-          <div className="bg-card rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <ClientPortal>
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4" onClick={() => { setEditingUser(null); setAcademicProfile(null); }}>
+            <div className="bg-card rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto border border-border" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-foreground">Edit User</h2>
               <button
@@ -964,7 +966,8 @@ export default function UserManagement({
               </button>
             </div>
           </div>
-        </div>
+          </div>
+        </ClientPortal>
       )}
 
       {/* Role Change Confirmation Modal */}
@@ -1002,16 +1005,17 @@ export default function UserManagement({
         onConfirm={handleDeleteUserConfirm}
       />
 
-      {/* Invite / Direct Add User Modal */}
+      {/* Invite / Direct Add User Modal (portaled so ancestor overflow/blur never clips) */}
       {showInviteModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setShowInviteModal(false)}
-        >
+        <ClientPortal>
           <div
-            className="bg-card rounded-xl shadow-xl max-w-md w-full p-6"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
+            onClick={() => setShowInviteModal(false)}
           >
+            <div
+              className="bg-card rounded-xl shadow-xl max-w-md w-full p-6 border border-border"
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold text-foreground">
                 {adminRole === 'SUPER_ADMIN' && inviteMode === 'direct' ? 'Add User Directly' : 'Invite User'}
@@ -1167,7 +1171,8 @@ export default function UserManagement({
               </button>
             </div>
           </div>
-        </div>
+          </div>
+        </ClientPortal>
       )}
     </div>
   );

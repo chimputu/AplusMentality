@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { X, Check, Shield, Settings, Cookie } from 'lucide-react';
+import { ClientPortal } from '@/components/ui/portal';
 
 type CookieCategory = {
   id: string;
@@ -127,7 +128,7 @@ export default function CookieConsentModal() {
   if (!showModal) return null;
 
   return (
-    <>
+    <ClientPortal>
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 z-[9998] backdrop-blur-sm"
@@ -223,13 +224,13 @@ export default function CookieConsentModal() {
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-foreground bg-blue-600 hover:bg-blue-700 rounded-xl transition"
+                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition"
                 >
                   Accept All
                 </button>
                 <button
                   onClick={handleSavePreferences}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-foreground bg-green-600 hover:bg-green-700 rounded-xl transition flex items-center justify-center gap-1.5"
+                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-green-700 hover:bg-green-800 rounded-xl transition flex items-center justify-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   Save
@@ -263,7 +264,7 @@ export default function CookieConsentModal() {
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-foreground bg-blue-600 hover:bg-blue-700 rounded-xl transition flex items-center justify-center gap-1.5"
+                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition flex items-center justify-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   Accept All
@@ -291,6 +292,6 @@ export default function CookieConsentModal() {
           )}
         </div>
       </div>
-    </>
+    </ClientPortal>
   );
 }
