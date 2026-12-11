@@ -4,7 +4,7 @@ import { auth } from '@clerk/nextjs/server';
 import { revalidatePath, updateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { z, ZodError } from 'zod';
-import { BannerVariant, BannerPlacement, BannerScope } from '../../generated/prisma/client';
+import { BannerVariant, BannerPlacement, BannerScope, type Prisma } from '../../generated/prisma/client';
 import { getOrgScope } from '@/lib/auth/org-scope';
 
 // ============================================
@@ -184,17 +184,15 @@ export async function getActiveBanners(
 ) {
   const now = new Date();
 
-  const where: any = {
+  const where: Prisma.BannerWhereInput = {
     AND: [
       { isActive: true },
       { startsAt: { lte: now } },
       {
-        endsAt: {
-          or: [
-            { equals: null },
-            { gte: now },
-          ],
-        },
+        OR: [
+          { endsAt: null },
+          { endsAt: { gte: now } },
+        ],
       },
       {
         OR: [
@@ -206,9 +204,10 @@ export async function getActiveBanners(
   };
 
   // Scope-based filtering
+  const andClauses = where.AND as Prisma.BannerWhereInput[];
   if (institutionId) {
     // Logged-in user — show GLOBAL, ALL, and SPECIFIC matching their institution
-    where.AND.push({
+    andClauses.push({
       OR: [
         { scope: 'GLOBAL' },
         { scope: 'ALL' },
@@ -220,7 +219,7 @@ export async function getActiveBanners(
     });
   } else {
     // Logged-out user — show GLOBAL and ALL banners (not SPECIFIC)
-    where.AND.push({
+    andClauses.push({
       OR: [
         { scope: 'GLOBAL' },
         { scope: 'ALL' },
@@ -549,19 +548,23 @@ export async function getActiveGlobalAnnouncement() {
   try {
     const now = new Date();
 
-    const where: any = {
+    const where: Prisma.BannerWhereInput = {
       scope: 'GLOBAL',
       isActive: true,
       startsAt: { lte: now },
-      endsAt: {
-        or: [
-          { equals: null },
-          { gte: now },
-        ],
-      },
-      OR: [
-        { placement: 'DASHBOARD' },
-        { placement: 'BOTH' },
+      AND: [
+        {
+          OR: [
+            { endsAt: null },
+            { endsAt: { gte: now } },
+          ],
+        },
+        {
+          OR: [
+            { placement: 'DASHBOARD' },
+            { placement: 'BOTH' },
+          ],
+        },
       ],
     };
 
