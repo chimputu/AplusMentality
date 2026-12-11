@@ -40,8 +40,9 @@ export async function GET(
         where: { clerkId: userId },
         select: { institutionId: true },
       });
-      if (targetUser && adminUser && targetUser.institutionId && adminUser.institutionId
-        && targetUser.institutionId !== adminUser.institutionId) {
+      // Fail closed: an ADMIN without an institution (or a target without one) is not in-scope.
+      if (!adminUser?.institutionId || !targetUser?.institutionId
+        || targetUser.institutionId !== adminUser.institutionId) {
         return NextResponse.json(
           { error: 'Unauthorized: You can only manage users in your own university.' },
           { status: 403 }
@@ -113,7 +114,7 @@ export async function PUT(
     const [targetUser, actorUser] = await Promise.all([
       prisma.user.findUnique({
         where: { clerkId: id },
-        select: { id: true, role: true, institutionId: true },
+        select: { id: true, role: true, institutionId: true, onboarded: true, programmeId: true, branchId: true, year: true, period: true },
       }),
       prisma.user.findUnique({
         where: { clerkId: userId },
@@ -124,10 +125,34 @@ export async function PUT(
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Data isolation: University admins can only edit users in their own institution
+    const TENANT_FIELDS = ['institutionId', 'facultyId', 'programmeId', 'branchId'] as const;
+    const touchesTenantFields = TENANT_FIELDS.some((f) => body[f] !== undefined);
+
+    // SECURITY: tenant affiliation is not self-service mutable (mirrors /api/users/me F-07 fix).
+    // Non-admins may never change it; ADMINs may only assign their own institution;
+    // only SUPER_ADMIN may move a user across institutions.
+    if (touchesTenantFields && !isAdmin) {
+      return NextResponse.json(
+        { error: 'Institution, faculty, programme and branch can only be changed by an admin.' },
+        { status: 403 }
+      );
+    }
+    if (touchesTenantFields && role === 'ADMIN') {
+      if (!actorUser.institutionId) {
+        return NextResponse.json({ error: 'Admin must be assigned to an institution.' }, { status: 403 });
+      }
+      if (body.institutionId !== undefined && body.institutionId !== actorUser.institutionId) {
+        return NextResponse.json(
+          { error: 'Admins can only assign users to their own institution.' },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Data isolation: University admins can only edit users in their own institution (fail closed)
     if (role === 'ADMIN') {
-      if (targetUser.institutionId && actorUser.institutionId
-        && targetUser.institutionId !== actorUser.institutionId) {
+      if (!actorUser.institutionId || !targetUser.institutionId
+        || targetUser.institutionId !== actorUser.institutionId) {
         return NextResponse.json(
           { error: 'Unauthorized: You can only manage users in your own university.' },
           { status: 403 }
@@ -159,7 +184,7 @@ export async function PUT(
       updateData.clerkOrgId = null;
       updateData.clerkOrgRole = null;
     }
-    if (body.facultyId !== undefined) updateData.facultyId = body.facultyId || null;
+    // NOTE: User has no facultyId column — faculty is derived via programme; never write it.
     if (body.programmeId !== undefined) updateData.programmeId = body.programmeId || null;
     if (body.branchId !== undefined) updateData.branchId = body.branchId || null;
     if (body.year !== undefined) updateData.year = body.year ?? null;
@@ -169,6 +194,25 @@ export async function PUT(
       updateData.institutionId !== undefined ? updateData.institutionId : targetUser.institutionId;
     if (body.role !== undefined || body.institutionId !== undefined) {
       assertRoleInstitutionInvariant(nextRole, effectiveInstitutionId, true);
+    }
+
+    // Pairing validation: programme/branch/faculty must belong to the effective institution/programme.
+    const effectiveProgrammeId =
+      updateData.programmeId !== undefined ? updateData.programmeId : targetUser.programmeId;
+    if (effectiveInstitutionId) {
+      if (effectiveProgrammeId) {
+        const prog = await prisma.programme.findUnique({ where: { id: effectiveProgrammeId }, select: { institutionId: true } });
+        if (!prog || prog.institutionId !== effectiveInstitutionId) {
+          return NextResponse.json({ error: 'Programme does not belong to the selected institution.' }, { status: 400 });
+        }
+      }
+      const effectiveBranchId = updateData.branchId !== undefined ? updateData.branchId : targetUser.branchId;
+      if (effectiveBranchId) {
+        const br = await prisma.branch.findUnique({ where: { id: effectiveBranchId }, select: { programmeId: true } });
+        if (!br || !effectiveProgrammeId || br.programmeId !== effectiveProgrammeId) {
+          return NextResponse.json({ error: 'Branch does not belong to the selected programme.' }, { status: 400 });
+        }
+      }
     }
 
     const requestId = req.headers.get('x-request-id');
@@ -294,10 +338,10 @@ export async function DELETE(
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // Data isolation: University admins can only delete users in their own institution
+    // Data isolation: University admins can only delete users in their own institution (fail closed)
     if (role === 'ADMIN') {
-      if (targetUser.institutionId && actorUser.institutionId
-        && targetUser.institutionId !== actorUser.institutionId) {
+      if (!actorUser.institutionId || !targetUser.institutionId
+        || targetUser.institutionId !== actorUser.institutionId) {
         return NextResponse.json(
           { error: 'Unauthorized: You can only manage users in your own university.' },
           { status: 403 }

@@ -33,8 +33,21 @@ export function CourseCard({
 
   return (
     <div
-      className="group flex flex-col bg-card rounded-xl overflow-hidden border border-border shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 hover:border-blue-300 h-full cursor-pointer"
+      className="group flex flex-col bg-card rounded-xl overflow-hidden border border-border shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 hover:border-blue-300 h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       onClick={onEnroll}
+      role={onEnroll ? 'button' : undefined}
+      tabIndex={onEnroll ? 0 : undefined}
+      aria-label={onEnroll ? `Explore ${title}` : undefined}
+      onKeyDown={
+        onEnroll
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onEnroll();
+              }
+            }
+          : undefined
+      }
     >
       {/* Image area — 16:9 */}
       <div className={`relative w-full aspect-[16/9] bg-gradient-to-br ${gradientFrom} ${gradientTo} overflow-hidden`}>

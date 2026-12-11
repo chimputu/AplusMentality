@@ -297,10 +297,19 @@ export async function submitTutorApplication(rawInput: unknown) {
       }, { attempts: 3, delayMs: 500 });
     }
 
-    // Send email notification to admins (non-blocking)
+    // Send email notification to admins of the application's institution
+    // (plus SUPER_ADMINs) — never broadcast applicant PII to unrelated tenants.
+    const notifyInstitutionId = application.institutionId ?? input.institutionId;
     const admins = await withRetry(
       async () => prisma.user.findMany({
-        where: { role: 'ADMIN' },
+        where: {
+          OR: [
+            { role: 'SUPER_ADMIN' },
+            ...(notifyInstitutionId
+              ? [{ role: 'ADMIN' as const, institutionId: notifyInstitutionId }]
+              : []),
+          ],
+        },
         select: { email: true },
       }),
       { attempts: 3, delayMs: 500 }
@@ -594,10 +603,25 @@ export async function approveTutorApplication(rawInput: unknown) {
         },
       });
 
-      // Create TutorSpecialty records from the application's course offerings
-      const validOfferings = fullApplication.offerings.filter(
+      // Create TutorSpecialty records from the application's course offerings.
+      // SECURITY: only offerings whose course belongs to the application's own
+      // institution are honored — applicants cannot attach to foreign courses.
+      const appInstitutionId = fullApplication.institutionId ?? application.institutionId;
+      const candidateOfferings = fullApplication.offerings.filter(
         (offering) => offering.courseId != null
       );
+      const inScopeCourses = candidateOfferings.length
+        ? await tx.course.findMany({
+            where: { id: { in: candidateOfferings.map((o) => o.courseId!) } },
+            select: { id: true, programme: { select: { institutionId: true } } },
+          })
+        : [];
+      const inScopeCourseIds = new Set(
+        inScopeCourses
+          .filter((c) => !appInstitutionId || c.programme?.institutionId === appInstitutionId)
+          .map((c) => c.id)
+      );
+      const validOfferings = candidateOfferings.filter((o) => inScopeCourseIds.has(o.courseId!));
 
       if (validOfferings.length > 0) {
         const specialtyData = validOfferings.map((offering) => ({
@@ -617,11 +641,12 @@ export async function approveTutorApplication(rawInput: unknown) {
           skipDuplicates: true,
         });
 
-        // Auto-assign the tutor as the primary tutor for each selected course
+        // Auto-assign the tutor as the primary tutor for each selected course.
+        // Course.tutorId references Tutor.id — not User.id.
         const courseIds = validOfferings.map((o) => o.courseId!);
         await tx.course.updateMany({
           where: { id: { in: courseIds } },
-          data: { tutorId: application.userId },
+          data: { tutorId: createdTutor.id },
         });
       }
     }

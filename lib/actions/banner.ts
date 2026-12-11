@@ -84,7 +84,11 @@ const bannerBaseSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters'),
   message: z.string().min(3, 'Message must be at least 3 characters'),
   ctaLabel: z.string().optional(),
-  ctaUrl: z.string().url('Must be a valid URL').or(z.string().startsWith('/')).or(z.literal('')).optional(),
+  // Only https URLs or site-relative paths — never javascript:/data:/vbscript: (stored-XSS on click).
+  ctaUrl: z.string().refine(
+    (v) => v === '' || v.startsWith('/') || /^https:\/\/[^\s]+$/i.test(v),
+    { message: 'CTA URL must be an https URL or a site-relative path' }
+  ).optional(),
   imageUrl: z.string().optional(),
   variant: z.nativeEnum(BannerVariant),
   placement: z.nativeEnum(BannerPlacement),
@@ -278,6 +282,11 @@ export async function createBanner(rawInput: unknown) {
 
     const input = createBannerSchema.parse(rawInput);
 
+    // GLOBAL/ALL banners are platform-wide: SUPER_ADMIN only.
+    if (!scope.isSuperAdmin && (input.scope === 'GLOBAL' || input.scope === 'ALL')) {
+      return { success: false, error: 'Only super admins can create global banners' };
+    }
+
     // ADMIN can only target their own institution; SUPER_ADMIN (whose institutionId is null) can target any explicit institutionIds.
     if (!scope.isSuperAdmin && input.scope === 'SPECIFIC') {
       const allowedIds = input.institutionIds.filter((id) => id === scope.institutionId);
@@ -368,11 +377,15 @@ export async function updateBanner(id: string, rawInput: unknown) {
       return { success: false, error: 'Banner not found' };
     }
 
-    // ADMIN can only update banners for their own institution
+    // ADMIN can only update banners for their own institution. GLOBAL/ALL banners are
+    // platform-wide and SUPER_ADMIN-only — institution admins may not edit them or
+    // convert a SPECIFIC banner into one.
     if (!scope.isSuperAdmin) {
+      if (existing.scope === 'GLOBAL' || existing.scope === 'ALL'
+        || input.scope === 'GLOBAL' || input.scope === 'ALL') {
+        return { success: false, error: 'Only super admins can modify global banners' };
+      }
       const bannerTargetsOwnOrg =
-        existing.scope === 'GLOBAL' ||
-        existing.scope === 'ALL' ||
         existing.institutionId === scope.institutionId;
 
       // Also check if any target matches the admin's institution
@@ -477,11 +490,12 @@ export async function deleteBanner(id: string) {
     return { success: false, error: 'Banner not found' };
   }
 
-  // ADMIN can only delete banners for their own institution
+  // ADMIN can only delete banners for their own institution; GLOBAL/ALL are SUPER_ADMIN-only.
   if (!scope.isSuperAdmin) {
+    if (existing.scope === 'GLOBAL' || existing.scope === 'ALL') {
+      return { success: false, error: 'Only super admins can delete global banners' };
+    }
     const bannerTargetsOwnOrg =
-      existing.scope === 'GLOBAL' ||
-      existing.scope === 'ALL' ||
       existing.institutionId === scope.institutionId ||
       existing.targets?.some((t: any) => t.institutionId === scope.institutionId);
 
@@ -508,11 +522,12 @@ export async function toggleBannerActive(id: string) {
     return { success: false, error: 'Banner not found' };
   }
 
-  // ADMIN can only toggle banners for their own institution
+  // ADMIN can only toggle banners for their own institution; GLOBAL/ALL are SUPER_ADMIN-only.
   if (!scope.isSuperAdmin) {
+    if (existing.scope === 'GLOBAL' || existing.scope === 'ALL') {
+      return { success: false, error: 'Only super admins can toggle global banners' };
+    }
     const bannerTargetsOwnOrg =
-      existing.scope === 'GLOBAL' ||
-      existing.scope === 'ALL' ||
       existing.institutionId === scope.institutionId ||
       existing.targets?.some((t: any) => t.institutionId === scope.institutionId);
 

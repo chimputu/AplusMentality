@@ -52,6 +52,47 @@ async function requireAssessmentInScope(adminUser: Awaited<ReturnType<typeof req
   }
 }
 
+async function assertCourseInScope(adminUser: Awaited<ReturnType<typeof requireAdmin>>, courseId: string) {
+  if (adminUser.role === 'SUPER_ADMIN') return;
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    include: { programme: { select: { institutionId: true } } },
+  });
+  if (!course) throw new Error('Course not found');
+  if (course.programme?.institutionId !== adminUser.institutionId) {
+    throw new Error('Unauthorized: Course belongs to another university.');
+  }
+}
+
+async function assertQuestionsInScope(adminUser: Awaited<ReturnType<typeof requireAdmin>>, questionIds: string[]) {
+  if (adminUser.role === 'SUPER_ADMIN' || questionIds.length === 0) return;
+  const questions = await prisma.question.findMany({
+    where: { id: { in: questionIds } },
+    select: {
+      id: true,
+      courseId: true,
+      assessment: { select: { course: { select: { programme: { select: { institutionId: true } } } } } },
+    },
+  });
+  if (questions.length !== questionIds.length) throw new Error('Question not found');
+  // Question has a bare courseId scalar (no relation) — resolve its institution directly.
+  const courseIds = [...new Set(questions.map((q) => q.courseId).filter((id): id is string => Boolean(id)))];
+  const courses = courseIds.length
+    ? await prisma.course.findMany({
+        where: { id: { in: courseIds } },
+        select: { id: true, programme: { select: { institutionId: true } } },
+      })
+    : [];
+  const courseInstitutionById = new Map(courses.map((c) => [c.id, c.programme?.institutionId ?? null]));
+  for (const q of questions) {
+    const institutionId = (q.courseId ? courseInstitutionById.get(q.courseId) : undefined)
+      ?? q.assessment?.course?.programme?.institutionId;
+    if (institutionId !== adminUser.institutionId) {
+      throw new Error('Unauthorized: Question belongs to another university.');
+    }
+  }
+}
+
 // ============================================
 // Schemas
 // ============================================
@@ -191,8 +232,9 @@ export async function createAssessment(rawInput: unknown) {
     },
   });
 
-  // For native assessments, copy questions from the bank
+  // For native assessments, copy questions from the bank — source questions must be in-scope
   if (input.questionIds?.length && input.mode === 'NATIVE') {
+    await assertQuestionsInScope(admin, input.questionIds);
     const bankQuestions = await prisma.question.findMany({
       where: { id: { in: input.questionIds } },
     });
@@ -224,6 +266,11 @@ export async function updateAssessment(id: string, rawInput: unknown) {
 
   const existing = await prisma.assessment.findUnique({ where: { id } });
   if (!existing) throw new Error('Assessment not found');
+
+  // Destination course must be in-scope (prevents moving an assessment into another tenant)
+  if (input.courseId && input.courseId !== existing.courseId) {
+    await assertCourseInScope(adminUser, input.courseId);
+  }
 
   await prisma.assessment.update({
     where: { id },
@@ -297,7 +344,8 @@ export async function addQuestionToAssessment(assessmentId: string, questionId: 
 
   const maxOrder = assessment.questions.reduce((max, q) => Math.max(max, q.order), -1);
 
-  // Copy from bank question
+  // Copy from bank question — source question must be in-scope (answer keys included)
+  await assertQuestionsInScope(adminUser, [questionId]);
   const bankQuestion = await prisma.question.findUnique({
     where: { id: questionId },
   });

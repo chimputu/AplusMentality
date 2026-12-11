@@ -8,7 +8,6 @@ import TutorAvatar from '@/components/tutor-avatar';
 interface Tutor {
   id: string;
   fullName: string;
-  email: string;
   bio: string | null;
   avatarUrl: string | null;
   yearsExperience: number;

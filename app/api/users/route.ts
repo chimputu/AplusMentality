@@ -15,9 +15,13 @@ export async function GET(req: Request) {
 
     const where: any = {};
 
-    // Strict tenant isolation: ADMIN can only see users in their own institution
-    // SUPER_ADMIN bypasses this and sees all users globally
-    if (userRole === 'ADMIN' && adminUser.institutionId) {
+    // Strict tenant isolation: ADMIN can only see users in their own institution.
+    // Fail closed: an ADMIN with no institution sees nobody (never an unscoped global list).
+    // SUPER_ADMIN bypasses this and sees all users globally.
+    if (userRole === 'ADMIN') {
+      if (!adminUser.institutionId) {
+        return NextResponse.json({ users: [], institutions: [] });
+      }
       where.institutionId = adminUser.institutionId;
     }
     // SUPER_ADMIN: no institution filter — full global visibility

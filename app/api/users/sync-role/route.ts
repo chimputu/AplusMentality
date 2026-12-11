@@ -36,10 +36,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // SECURITY: ADMIN can only sync users in their own institution
-    if (adminUser.role === 'ADMIN' && adminUser.institutionId) {
+    // SECURITY: ADMIN can only sync users in their own institution (fail closed)
+    if (adminUser.role === 'ADMIN') {
       const targetInstId = user.institutionId;
-      if (targetInstId && targetInstId !== adminUser.institutionId) {
+      if (!adminUser.institutionId || !targetInstId || targetInstId !== adminUser.institutionId) {
         return NextResponse.json(
           { error: 'Can only sync users in your institution' },
           { status: 403 }

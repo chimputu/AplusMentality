@@ -480,11 +480,25 @@ export async function updateUniversityWithClerkOrg(
 
     if (input.logoUrl !== undefined && (input.logoUrl || null) !== (existing.logoUrl ?? null)) {
       if (input.logoUrl) {
-        const logoRes = await fetch(input.logoUrl);
+        // SSRF guard: https only, no credentials/localhost/private hosts, bounded fetch.
+        let logoUrlObj: URL;
+        try { logoUrlObj = new URL(input.logoUrl); } catch { throw new Error('Invalid logo URL.'); }
+        const host = logoUrlObj.hostname.toLowerCase();
+        const isPrivateHost = host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')
+          || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1$|\[?::1\]?$)/.test(host)
+          || host === '0.0.0.0';
+        if (logoUrlObj.protocol !== 'https:' || logoUrlObj.username || logoUrlObj.password || isPrivateHost) {
+          throw new Error('Logo URL must be a public https URL.');
+        }
+        const logoRes = await fetch(logoUrlObj, { redirect: 'error', signal: AbortSignal.timeout(10000) });
         if (!logoRes.ok) {
           throw new Error('Failed to fetch logo image for Clerk organization upload.');
         }
+        if (Number(logoRes.headers.get('content-length') ?? 0) > 5 * 1024 * 1024) {
+          throw new Error('Logo image is too large (max 5 MB).');
+        }
         const blob = await logoRes.blob();
+        if (blob.size > 5 * 1024 * 1024) throw new Error('Logo image is too large (max 5 MB).');
         await client.organizations.updateOrganizationLogo(existing.clerkOrgId, { file: blob });
         clerkUpdated = true;
       } else {

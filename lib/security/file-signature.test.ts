@@ -30,8 +30,9 @@ describe('getTrustedClientIp', () => {
     expect(getTrustedClientIp(headers)).toBe('203.0.113.10');
   });
 
-  it('falls back to x-forwarded-for and x-real-ip', () => {
-    expect(getTrustedClientIp(new Headers({ 'x-forwarded-for': '198.51.100.2, 10.0.0.1' }))).toBe('198.51.100.2');
+  it('falls back to x-forwarded-for (last/trusted hop) and x-real-ip', () => {
+    // First XFF segment is client-supplied/spoofable; proxies append — last wins.
+    expect(getTrustedClientIp(new Headers({ 'x-forwarded-for': '198.51.100.2, 10.0.0.1' }))).toBe('10.0.0.1');
     expect(getTrustedClientIp(new Headers({ 'x-real-ip': '192.0.2.5' }))).toBe('192.0.2.5');
     expect(getTrustedClientIp(new Headers())).toBe('unknown');
   });

@@ -21,12 +21,28 @@ const serwist = new Serwist({
     clientsClaim: true,
     navigationPreload: true,
     runtimeCaching: [
-        // SECURITY (M7): Never cache authenticated API or Clerk auth proxy responses
+        // SECURITY (M7): Never cache authenticated API or Clerk auth proxy responses.
+        // Also never cache authenticated dashboard HTML/RSC: the defaultCache
+        // NetworkFirst entries (24h) would otherwise serve the previous user's
+        // pages on a shared device after sign-out (offline / network timeout).
         {
-            matcher: ({ url }) =>
-                url.pathname.startsWith('/api/') ||
-                url.pathname.startsWith('/__clerk') ||
-                shouldNetworkOnlyMaterialRequest(url),
+            matcher: ({ url }) => {
+                const p = url.pathname;
+                return (
+                    p.startsWith('/api/') ||
+                    p.startsWith('/__clerk') ||
+                    shouldNetworkOnlyMaterialRequest(url) ||
+                    p.startsWith('/admin') ||
+                    p.startsWith('/student') ||
+                    p.startsWith('/tutor') ||
+                    p.startsWith('/lecturer') ||
+                    p.startsWith('/onboarding') ||
+                    p.startsWith('/dashboard') ||
+                    p.startsWith('/apply-as-tutor') ||
+                    p === '/materials/contribute' ||
+                    p === '/materials/my-uploads'
+                );
+            },
             handler: new NetworkOnly(),
         } satisfies RuntimeCaching,
         ...defaultCache,

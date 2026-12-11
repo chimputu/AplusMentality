@@ -23,6 +23,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'New institution is required' }, { status: 400 });
     }
 
+    // Pairing validation: destination programme must belong to the destination institution.
+    const destInstitution = await prisma.university.findUnique({ where: { id: newInstitutionId }, select: { id: true } });
+    if (!destInstitution) {
+      return NextResponse.json({ error: 'New institution not found' }, { status: 400 });
+    }
+    if (newProgrammeId) {
+      const prog = await prisma.programme.findUnique({ where: { id: newProgrammeId }, select: { institutionId: true } });
+      if (!prog || prog.institutionId !== newInstitutionId) {
+        return NextResponse.json({ error: 'Programme does not belong to the selected institution.' }, { status: 400 });
+      }
+    }
+
     // Check if there's already a pending request
     const existingPending = await prisma.institutionChangeRequest.findFirst({
       where: { userId: user.id, status: 'PENDING' },

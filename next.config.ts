@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: '6mb',
     },
-    optimizePackageImports: ['framer-motion', 'recharts'],
+    optimizePackageImports: ['motion', 'recharts', 'lucide-react'],
   },
   // ✅ Silence the Turbopack warning
   turbopack: {},

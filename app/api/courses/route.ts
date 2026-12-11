@@ -213,8 +213,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // LECTURER can only create courses within their own institution
-    if (user.role === 'LECTURER' && user.institutionId && programme.institutionId !== user.institutionId) {
+    // LECTURER can only create courses within their own institution (fail closed if unassigned)
+    if (user.role === 'LECTURER' && (!user.institutionId || programme.institutionId !== user.institutionId)) {
       return NextResponse.json(
           { error: 'Forbidden: You can only create courses in your own institution' },
           { status: 403 }
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
     }
 
     // ADMIN can only create courses within their own institution (SUPER_ADMIN bypasses this)
-    if (user.role === 'ADMIN' && user.institutionId && programme.institutionId !== user.institutionId) {
+    if (user.role === 'ADMIN' && (!user.institutionId || programme.institutionId !== user.institutionId)) {
       return NextResponse.json(
           { error: 'Forbidden: You can only create courses in your own institution' },
           { status: 403 }
@@ -339,15 +339,34 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    // Tenant isolation: ADMIN can only edit courses in their own institution
-    if (role === 'ADMIN' && user.institutionId) {
+    // Tenant isolation (fail closed): ADMIN can only edit courses in their own institution
+    if (role === 'ADMIN') {
       const courseInstitutionId = existingCourse.programme?.institutionId;
-      if (courseInstitutionId && courseInstitutionId !== user.institutionId) {
+      if (!user.institutionId || !courseInstitutionId || courseInstitutionId !== user.institutionId) {
         return NextResponse.json(
             { error: 'Forbidden: You can only manage courses in your own institution' },
             { status: 403 }
         );
       }
+    }
+
+    // SECURITY: destination programme must belong to the same institution — a course
+    // cannot be moved into another tenant by rewriting programmeId.
+    if (programmeId && programmeId !== undefined) {
+      const destProgramme = await prisma.programme.findUnique({
+        where: { id: programmeId },
+        select: { institutionId: true },
+      });
+      if (!destProgramme) {
+        return NextResponse.json({ error: 'Programme not found' }, { status: 404 });
+      }
+      if (role === 'ADMIN' && destProgramme.institutionId !== user.institutionId) {
+        return NextResponse.json(
+            { error: 'Forbidden: Destination programme is in another institution' },
+            { status: 403 }
+        );
+      }
+      // SUPER_ADMIN is the global operator and may move courses across programmes.
     }
 
     const course = await prisma.course.update({

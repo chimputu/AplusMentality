@@ -118,7 +118,7 @@ export default function PricingClient() {
               Get Started Free
             </Link>
             <Link
-              href="/tutors"
+              href="/student/tutors"
               className="inline-flex items-center gap-2 bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-900 dark:text-white px-8 py-3 rounded-full font-semibold transition"
             >
               Browse Tutors

@@ -175,9 +175,9 @@ export default function NotificationBell({ role }: NotificationBellProps) {
       case 'assignment':
         return `${rolePrefix}/assignments`;
       case 'institution_change':
-        return rolePrefix === '/admin' ? '/admin/change-requests' : '/student/profile';
+        return rolePrefix === '/admin' ? '/admin/change-requests' : '/student/settings';
       case 'tutor_application':
-        return rolePrefix === '/admin' ? '/admin/tutor-applications' : '/student/profile';
+        return rolePrefix === '/admin' ? '/admin/tutor-applications' : '/apply-as-tutor/status';
       default:
         return rolePrefix;
     }

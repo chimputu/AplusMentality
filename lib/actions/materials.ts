@@ -70,15 +70,14 @@ export async function getCoursesWithMaterials(
     };
   }
 
-  // Non-admins are scoped to their institution/year/period
+  // Non-admins are scoped to their institution/year/period (fail closed when unassigned)
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     courseWhere.isPublished = true;
 
-    if (user.institutionId) {
-      courseWhere.programme = {
-        institutionId: user.institutionId,
-      };
-    }
+    if (!user.institutionId) return [];
+    courseWhere.programme = {
+      institutionId: user.institutionId,
+    };
 
     if (user.year !== null && user.year !== undefined) {
       courseWhere.year = user.year;
@@ -212,8 +211,9 @@ export async function getMaterialsForCourse(category: string, courseId: string) 
   if (user.role === 'ADMIN' && course.programme?.institutionId !== user.institutionId) {
     return null;
   }
-  // Non-admins are also blocked from cross-institution access
-  if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN' && user.institutionId && course.programme?.institutionId !== user.institutionId) {
+  // Non-admins are also blocked from cross-institution access (fail closed)
+  if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN'
+    && (!user.institutionId || course.programme?.institutionId !== user.institutionId)) {
     return null;
   }
 

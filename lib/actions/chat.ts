@@ -64,7 +64,7 @@ export async function createConversation(input?: {
   return prisma.chatConversation.create({
     data: {
       userId: user.id,
-      title: input?.title ?? 'New conversation',
+      title: (input?.title ?? 'New conversation').slice(0, 200),
       mode: input?.mode ?? 'LOGGED_IN',
     },
   });
@@ -73,15 +73,17 @@ export async function createConversation(input?: {
 // ── Append messages to a conversation ──
 const appendSchema = z.object({
   conversationId: z.string(),
+  // Bounded batch: a client may only persist a reasonable turn at a time.
   messages: z.array(
     z.object({
       role: z.enum(['user', 'assistant']),
       content: z.string().min(1).max(10000),
       isError: z.boolean().optional(),
+      // tokensUsed is client-asserted and untrusted — accepted for compat, never stored.
       tokensUsed: z.number().int().optional(),
     })
-  ),
-  title: z.string().optional(),
+  ).min(1).max(50),
+  title: z.string().max(200).optional(),
 });
 
 export async function appendMessages(
@@ -104,7 +106,7 @@ export async function appendMessages(
         role: m.role,
         content: m.content,
         isError: m.isError ?? false,
-        tokensUsed: m.tokensUsed,
+        tokensUsed: undefined,
       })),
     }),
     prisma.chatConversation.update({

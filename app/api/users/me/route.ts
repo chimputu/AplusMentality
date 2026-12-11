@@ -98,6 +98,24 @@ export async function PATCH(req: Request) {
       assertRoleInstitutionInvariant(nextRole, nextInstitutionId, nextOnboarded);
     }
 
+    // Pairing validation: a supplied programme/branch must belong to the effective
+    // institution/programme (prevents corrupt cross-tenant affiliations).
+    if (nextInstitutionId) {
+      const effectiveProgrammeId = (data.programmeId as string | undefined) ?? user.programmeId;
+      if (data.programmeId) {
+        const prog = await prisma.programme.findUnique({ where: { id: effectiveProgrammeId! }, select: { institutionId: true } });
+        if (!prog || prog.institutionId !== nextInstitutionId) {
+          return NextResponse.json({ error: 'Programme does not belong to the selected institution.' }, { status: 400 });
+        }
+      }
+      if (data.branchId) {
+        const br = await prisma.branch.findUnique({ where: { id: data.branchId as string }, select: { programmeId: true } });
+        if (!br || !effectiveProgrammeId || br.programmeId !== effectiveProgrammeId) {
+          return NextResponse.json({ error: 'Branch does not belong to the selected programme.' }, { status: 400 });
+        }
+      }
+    }
+
     const requestId = req.headers.get('x-request-id');
     const updated = await prisma.$transaction(async (transaction) => {
       if (body.role !== undefined && user.role === 'SUPER_ADMIN' && nextRole !== 'SUPER_ADMIN') {

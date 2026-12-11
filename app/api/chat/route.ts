@@ -4,6 +4,8 @@ import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { auth } from '@clerk/nextjs/server';
 import { cache } from '@/lib/cache';
 import { createRateLimit } from '@/lib/rate-limit';
+import { getTrustedClientIp } from '@/lib/security/client-ip';
+import { z } from 'zod';
 
 export const maxDuration = 30;
 
@@ -269,22 +271,17 @@ export async function POST(req: Request) {
   try {
     const { userId } = await auth();
     const isSignedIn = !!userId;
-    const { message } = await req.json();
-
-    if (!message) {
-      return new Response('Message is required', { status: 400 });
+    const parsed = z.object({ message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH) }).safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return new Response('Invalid message', { status: 400 });
     }
+    const { message } = parsed.data;
 
-    // SECURITY: Rate limiting per user/IP
-    const rateLimitKey = userId || req.headers.get('x-forwarded-for') || 'anonymous';
+    // SECURITY: Rate limiting per user/IP (trusted IP — raw XFF is attacker-controlled)
+    const rateLimitKey = userId || getTrustedClientIp(req.headers);
     const rateLimitResult = await chatLimiter(rateLimitKey);
     if (!rateLimitResult.allowed) {
       return new Response('Too many requests. Please try again later.', { status: 429 });
-    }
-
-    // SECURITY: Maximum message length
-    if (message.length > MAX_MESSAGE_LENGTH) {
-      return new Response('Message too long', { status: 400 });
     }
 
     const systemPrompt = isSignedIn ? APP_PROMPT : LANDING_PROMPT;

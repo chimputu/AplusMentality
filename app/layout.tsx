@@ -15,7 +15,6 @@ import CookieConsentModal from '@/components/CookieConsentModal';
 import DownloadBanner from '@/components/DownloadBanner';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
-import { headers } from 'next/headers';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
@@ -60,7 +59,8 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await headers();
+  // NOTE: do not call headers() here — it opts every route out of static
+  // generation. Pages that need the CSP nonce (e.g. home JSON-LD) read it themselves.
 
   const content = (
     <html lang="en" suppressHydrationWarning className="font-inter">

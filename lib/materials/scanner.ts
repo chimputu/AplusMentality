@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { materialScanResultSchema } from '@/lib/materials/schemas';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { canAutoPublishMaterial, type MaterialPublicationCandidate } from '@/lib/materials/publication-policy';
+import { deletePrivateObject } from '@/lib/materials/storage';
+import { releaseMaterialStorage } from '@/lib/rate-limit';
 
 const MAX_WEBHOOK_AGE_SECONDS = 5 * 60;
 
@@ -88,6 +90,7 @@ async function applyMaterialScanOutcome(
   resultId: string,
   verdict: 'CLEAN' | 'INFECTED' | 'ERROR',
 ): Promise<void> {
+  let rejectedObjectKey: string | null = null;
   await prisma.$transaction(async (transaction) => {
     const material = await transaction.material.findUnique({
       where: { id: materialId },
@@ -98,7 +101,7 @@ async function applyMaterialScanOutcome(
         institutionId: true,
         courseId: true,
         uploaderId: true,
-        files: { where: { id: fileId }, select: { fileState: true, uploadState: true } },
+        files: { where: { id: fileId }, select: { fileState: true, uploadState: true, objectKey: true } },
         uploader: {
           select: {
             id: true,
@@ -124,6 +127,7 @@ async function applyMaterialScanOutcome(
     if (!material) return;
 
     if (verdict === 'INFECTED' || verdict === 'ERROR') {
+      rejectedObjectKey = material.files[0]?.objectKey ?? null;
       const rejected = await transaction.material.updateMany({
         where: { id: material.id, status: { in: ['DRAFT', 'PENDING_REVIEW'] } },
         data: { status: 'REJECTED', rejectionReason: 'The file did not pass security scanning.' },
@@ -198,4 +202,18 @@ async function applyMaterialScanOutcome(
       });
     }
   });
+
+  // Rejected files: delete the quarantined object and release its storage
+  // reservation so repeated infected/erroring submissions cannot exhaust R2 headroom.
+  if (rejectedObjectKey) {
+    await deletePrivateObject(rejectedObjectKey).catch((err) => {
+      console.error('[material-scan] Failed to delete rejected object', err instanceof Error ? err.message : 'unknown');
+    });
+    const accountId = process.env.CLOUDFLARE_R2_ACCOUNT_ID;
+    if (accountId) {
+      await releaseMaterialStorage(accountId, rejectedObjectKey).catch((err) => {
+        console.error('[material-scan] Failed to release storage reservation', err instanceof Error ? err.message : 'unknown');
+      });
+    }
+  }
 }

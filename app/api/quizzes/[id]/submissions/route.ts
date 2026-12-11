@@ -44,11 +44,8 @@ export async function GET(
     // quizzes from their own institution
     const quizInstitutionId = quiz.course?.programme?.institutionId;
     if (auth.role !== 'SUPER_ADMIN') {
-      if (quizInstitutionId && auth.user.institutionId && quizInstitutionId !== auth.user.institutionId) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-      // If the quiz has no course/institution and the user is not super-admin, deny access
-      if (!quizInstitutionId && auth.role !== 'ADMIN') {
+      // Fail closed: both sides must have an institution and they must match.
+      if (!quizInstitutionId || !auth.user.institutionId || quizInstitutionId !== auth.user.institutionId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }

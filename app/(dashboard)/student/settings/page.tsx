@@ -53,10 +53,70 @@ export default function StudentSettingsPage() {
   const [editYear, setEditYear] = useState('');
   const [editPeriod, setEditPeriod] = useState('');
 
+  // Institution-change request (moved here from the removed student profile page)
+  const [instOptions, setInstOptions] = useState<Array<{ id: string; name: string }>>([]);
+  const [progOptions, setProgOptions] = useState<Array<{ id: string; name: string }>>([]);
+  const [changeHistory, setChangeHistory] = useState<Array<{
+    id: string; status: string; createdAt: string;
+    newInstitution?: { name: string } | null;
+    newProgramme?: { name: string } | null;
+  }>>([]);
+  const [newInstitutionId, setNewInstitutionId] = useState('');
+  const [newProgrammeId, setNewProgrammeId] = useState('');
+  const [changeReason, setChangeReason] = useState('');
+  const [changeBusy, setChangeBusy] = useState(false);
+  const [changeMsg, setChangeMsg] = useState<string | null>(null);
+
   useEffect(() => {
     setMounted(true);
     fetchAcademicProfile();
+    fetch('/api/institutions/picker').then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (d?.data) setInstOptions(d.data);
+    }).catch(() => {});
+    fetch('/api/institution-change-request').then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (d?.requests) setChangeHistory(d.requests);
+    }).catch(() => {});
   }, []);
+
+  const loadProgrammes = async (institutionId: string) => {
+    setNewProgrammeId('');
+    setProgOptions([]);
+    if (!institutionId) return;
+    try {
+      const res = await fetch(`/api/institutions/${institutionId}/programmes`);
+      if (res.ok) {
+        const d = await res.json();
+        setProgOptions(d.data || []);
+      }
+    } catch { /* picker is best-effort */ }
+  };
+
+  const handleChangeRequest = async () => {
+    if (!newInstitutionId) { setChangeMsg('Select a new institution first.'); return; }
+    setChangeBusy(true);
+    setChangeMsg(null);
+    try {
+      const res = await fetch('/api/institution-change-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          newInstitutionId,
+          newProgrammeId: newProgrammeId || undefined,
+          reason: changeReason || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to submit request');
+      setChangeMsg('Request submitted — an admin will review it.');
+      setChangeReason('');
+      const hist = await fetch('/api/institution-change-request').then((r) => (r.ok ? r.json() : null));
+      if (hist?.requests) setChangeHistory(hist.requests);
+    } catch (err) {
+      setChangeMsg(err instanceof Error ? err.message : 'Failed to submit request');
+    } finally {
+      setChangeBusy(false);
+    }
+  };
 
   const fetchAcademicProfile = async () => {
     try {
@@ -333,6 +393,74 @@ export default function StudentSettingsPage() {
           </div>
         </section>
       )}
+
+      {/* Institution Change Request Section */}
+      <section className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4 flex items-center gap-2">
+          <GraduationCap className="w-5 h-5 text-blue-500" />
+          Change Institution
+        </h2>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+          Your institution can only be changed with admin approval. Submit a request below.
+        </p>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">New Institution</label>
+            <select
+              value={newInstitutionId}
+              onChange={(e) => { setNewInstitutionId(e.target.value); loadProgrammes(e.target.value); }}
+              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            >
+              <option value="">Select institution</option>
+              {instOptions.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">New Programme (optional)</label>
+            <select
+              value={newProgrammeId}
+              onChange={(e) => setNewProgrammeId(e.target.value)}
+              disabled={!newInstitutionId}
+              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
+            >
+              <option value="">Select programme</option>
+              {progOptions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Reason</label>
+            <textarea
+              value={changeReason}
+              onChange={(e) => setChangeReason(e.target.value)}
+              rows={3}
+              maxLength={1000}
+              placeholder="Why are you requesting this change?"
+              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            />
+          </div>
+          {changeMsg && <p className="text-sm text-gray-600 dark:text-gray-300">{changeMsg}</p>}
+          <button
+            onClick={handleChangeRequest}
+            disabled={changeBusy || !newInstitutionId}
+            className="w-full bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 disabled:opacity-50 font-medium"
+          >
+            {changeBusy ? <><Loader2 className="w-4 h-4 animate-spin" /> Submitting...</> : 'Submit Change Request'}
+          </button>
+          {changeHistory.length > 0 && (
+            <div className="border-t border-gray-100 dark:border-gray-700 pt-4">
+              <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Your requests</h3>
+              <ul className="space-y-1.5 text-sm text-gray-600 dark:text-gray-400">
+                {changeHistory.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between">
+                    <span>{r.newInstitution?.name || '—'}{r.newProgramme?.name ? ` · ${r.newProgramme.name}` : ''}</span>
+                    <span className="font-medium">{r.status}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Notifications Section */}
       <section className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">

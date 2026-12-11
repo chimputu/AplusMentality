@@ -43,10 +43,8 @@ export async function GET(
     // SECURITY: Institution scoping
     const assignmentInstitutionId = assignment.course?.programme?.institutionId;
     if (auth.role !== 'SUPER_ADMIN') {
-      if (assignmentInstitutionId && auth.user.institutionId && assignmentInstitutionId !== auth.user.institutionId) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-      if (!assignmentInstitutionId && auth.role !== 'ADMIN') {
+      // Fail closed: both sides must have an institution and they must match.
+      if (!assignmentInstitutionId || !auth.user.institutionId || assignmentInstitutionId !== auth.user.institutionId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }

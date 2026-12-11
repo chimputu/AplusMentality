@@ -50,7 +50,9 @@ export type SecurityAuditAction =
   | 'material.report.reviewed'
   | 'material.category.created'
   | 'material.category.deleted'
-  | 'account.anonymized';
+  | 'account.anonymized'
+  | 'export.students'
+  | 'export.tutors';
 
 export type SecurityAuditEntityType =
   | 'user'
@@ -65,7 +67,8 @@ export type SecurityAuditEntityType =
   | 'material'
   | 'material_file'
   | 'material_report'
-  | 'material_category';
+  | 'material_category'
+  | 'export';
 
 interface AuditTransaction {
   securityAuditEvent: {

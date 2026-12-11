@@ -199,8 +199,9 @@ export async function searchBooks(query: string, limit = 20): Promise<BookResult
 // ============================================
 
 export async function fetchGutenbergBook(id: string): Promise<BookResult | null> {
+  if (!/^\d+$/.test(id)) return null;
   try {
-    const res = await fetch(`https://gutendex.com/books/${id}`, {
+    const res = await fetch(`https://gutendex.com/books/${encodeURIComponent(id)}`, {
       next: { revalidate: 3600 },
     } as RequestInit);
     if (!res.ok) return null;
@@ -213,8 +214,9 @@ export async function fetchGutenbergBook(id: string): Promise<BookResult | null>
 }
 
 export async function fetchOpenLibraryBook(id: string): Promise<BookResult | null> {
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) return null;
   try {
-    const res = await fetch(`https://openlibrary.org/works/${id}.json`, {
+    const res = await fetch(`https://openlibrary.org/works/${encodeURIComponent(id)}.json`, {
       next: { revalidate: 3600 },
     } as RequestInit);
     if (!res.ok) return null;

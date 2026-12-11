@@ -259,8 +259,17 @@ export async function deleteProgramme(id: string) {
   return { success: true };
 }
 
+async function requireAuthenticatedUser() {
+  const { userId } = await auth();
+  if (!userId) throw new Error('Unauthorized');
+  const user = await prisma.user.findUnique({ where: { clerkId: userId }, select: { id: true } });
+  if (!user) throw new Error('User not found');
+  return user;
+}
+
 // Get all institutions for dropdown
 export async function getInstitutionsForDropdown() {
+  await requireAuthenticatedUser();
   const institutions = await prisma.university.findMany({
     where: { isActive: true },
     select: { id: true, name: true, slug: true },
@@ -271,6 +280,7 @@ export async function getInstitutionsForDropdown() {
 
 // Get faculties for a given institution
 export async function getFacultiesForInstitution(institutionId: string) {
+  await requireAuthenticatedUser();
   const faculties = await prisma.faculty.findMany({
     where: { institutionId },
     select: { id: true, name: true, code: true },

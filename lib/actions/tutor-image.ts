@@ -4,6 +4,7 @@ import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { uploadTutorPhoto, deleteTutorPhoto } from '@/lib/cloudinary';
+import { matchesFileMagicBytes } from '@/lib/security/file-signature';
 
 // ============================================
 // Internal Helpers
@@ -66,8 +67,11 @@ export async function uploadTutorImage(formData: FormData) {
     throw new Error('Tutor not found');
   }
 
-  // Convert file to buffer
+  // Convert file to buffer and verify magic bytes match the declared MIME type
   const buffer = Buffer.from(await file.arrayBuffer());
+  if (!matchesFileMagicBytes(buffer, file.type)) {
+    throw new Error('File contents do not match the declared image type');
+  }
 
   // Generate public ID
   const publicId = `tutor-${tutorId}-${Date.now()}`;

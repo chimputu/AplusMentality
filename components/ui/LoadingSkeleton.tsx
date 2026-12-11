@@ -1,5 +1,3 @@
-'use client';
-
 export function CardSkeleton({ className = '' }: { className?: string }) {
   return (
     <div className={`animate-pulse rounded-xl border border-border p-6 ${className}`}>

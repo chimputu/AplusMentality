@@ -46,15 +46,14 @@ export async function getCoursesWithVideos(
     };
   }
 
-  // Non-admins are scoped to their institution/year/period
+  // Non-admins are scoped to their institution/year/period (fail closed when unassigned)
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     where.isPublished = true;
 
-    if (user.institutionId) {
-      where.programme = {
-        institutionId: user.institutionId,
-      };
-    }
+    if (!user.institutionId) return [];
+    where.programme = {
+      institutionId: user.institutionId,
+    };
 
     if (user.year !== null && user.year !== undefined) {
       where.year = user.year;
@@ -153,8 +152,9 @@ export async function getVideosForCourse(courseId: string) {
   if (user.role === 'ADMIN' && course.programme?.institutionId !== user.institutionId) {
     return null;
   }
-  // Non-admins are also blocked from cross-institution access
-  if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN' && user.institutionId && course.programme?.institutionId !== user.institutionId) {
+  // Non-admins are also blocked from cross-institution access (fail closed)
+  if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN'
+    && (!user.institutionId || course.programme?.institutionId !== user.institutionId)) {
     return null;
   }
 

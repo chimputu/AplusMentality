@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
-  IconBell,
-  IconHeart,
-  IconHome,
-  IconSearch,
-  IconUser,
-} from "@tabler/icons-react";
+  Bell,
+  Heart,
+  Home,
+  Search,
+  User,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 
@@ -26,10 +26,10 @@ const FEED = [
 ];
 
 const TABS = [
-  { label: "Home", icon: IconHome },
-  { label: "Search", icon: IconSearch },
-  { label: "Alerts", icon: IconBell },
-  { label: "Profile", icon: IconUser },
+  { label: "Home", icon: Home },
+  { label: "Search", icon: Search },
+  { label: "Alerts", icon: Bell },
+  { label: "Profile", icon: User },
 ];
 
 export default function LiquidGlassAppChromeDemo() {
@@ -58,7 +58,7 @@ export default function LiquidGlassAppChromeDemo() {
                     </h3>
                     <p className="text-xs text-neutral-500">{item.meta}</p>
                   </div>
-                  <IconHeart className="size-5 text-neutral-400" />
+                  <Heart className="size-5 text-neutral-400" />
                 </div>
               </article>
             ))}
@@ -113,7 +113,7 @@ export default function LiquidGlassAppChromeDemo() {
                   }
                 />
               )}
-              <tab.icon className="relative size-[18px]" stroke={1.75} />
+              <tab.icon className="relative size-[18px]" strokeWidth={1.75} />
               <span className="relative">{tab.label}</span>
             </button>
           ))}

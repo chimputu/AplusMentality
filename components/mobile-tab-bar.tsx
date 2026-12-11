@@ -36,7 +36,7 @@ const ROLE_TABS: Record<string, TabItem[]> = {
     { href: '/student/videos', label: 'Videos', icon: PlayCircle },
     { href: '/student/courses', label: 'Courses', icon: GraduationCap },
     { href: '/search', label: 'Search', icon: Search },
-    { href: '/student/profile', label: 'Profile', icon: User },
+    { href: '/student/settings', label: 'Profile', icon: User },
   ],
   TUTOR: [
     { href: '/tutor', label: 'Home', icon: Home },

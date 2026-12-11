@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { AlertTriangle, X } from 'lucide-react';
 import { ClientPortal } from '@/components/ui/portal';
 

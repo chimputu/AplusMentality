@@ -135,6 +135,11 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
     if (!confirm('Are you sure you want to sign out?')) return;
 
     try {
+      // Purge service-worker caches so no authenticated content survives sign-out
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        reg?.active?.postMessage({ type: 'CLEAR_CACHES' });
+      }
       await signOut();
       router.push('/sign-in');
     } catch (error) {

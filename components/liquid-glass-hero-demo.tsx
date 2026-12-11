@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, useReducedMotion, AnimatePresence } from "motion/react";
 import {
-  IconArrowRight,
-  IconMenu2,
-  IconX,
-} from "@tabler/icons-react";
+  ArrowRight,
+  Menu,
+  X,
+} from "lucide-react";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Logo } from "@/components/Logo";
@@ -30,12 +31,21 @@ export default function LiquidGlassHeroDemo() {
 
   return (
     <section className="relative isolate flex min-h-[38rem] sm:min-h-[42rem] w-full flex-col overflow-hidden bg-[#070b14] px-4 text-white">
-      {/* Architectural dark gradient + subtle grid mesh (zero stock/graduation photos) */}
+      {/* Graduation photo backdrop under the dark gradient + subtle grid mesh */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10"
       >
+        <Image
+          src="/photos/graduation.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover opacity-50"
+        />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_50%_-10%,rgba(37,99,235,0.32),rgba(15,23,42,0.85)_60%,#070b14_100%)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#070b14]/70 via-[#070b14]/55 to-[#070b14]" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_35%,#000_40%,transparent_100%)]" />
       </div>
 
@@ -98,9 +108,9 @@ export default function LiquidGlassHeroDemo() {
             aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? (
-              <IconX className="size-5" />
+              <X className="size-5" />
             ) : (
-              <IconMenu2 className="size-5" />
+              <Menu className="size-5" />
             )}
           </button>
         </div>
@@ -178,7 +188,7 @@ export default function LiquidGlassHeroDemo() {
             contentClassName="flex min-h-[38px] items-center gap-2 px-4 py-1.5 text-xs sm:text-sm"
           >
             <span className="font-medium text-blue-200">University Learning Platform</span>
-            <IconArrowRight className="size-3.5 text-blue-200" />
+            <ArrowRight className="size-3.5 text-blue-200" />
           </LiquidGlass>
         </Link>
 
@@ -203,7 +213,7 @@ export default function LiquidGlassHeroDemo() {
               contentClassName="flex min-h-[48px] items-center justify-center gap-2 px-7 py-3 font-semibold text-white"
             >
               Explore Features
-              <IconArrowRight className="size-4" />
+              <ArrowRight className="size-4" />
             </LiquidGlass>
           </motion.a>
           <motion.a

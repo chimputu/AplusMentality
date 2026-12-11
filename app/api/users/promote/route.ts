@@ -66,11 +66,19 @@ export async function POST(req: NextRequest) {
     // Role hierarchy & SUPER_ADMIN-only checks
     assertCanAssignRole(adminUser.role, targetUser.role, newRole);
 
-    // Data isolation: ADMIN can only promote users in their own institution
-    if (adminUser.role === 'ADMIN' && adminUser.institutionId) {
-      if (targetUser.institutionId && targetUser.institutionId !== adminUser.institutionId) {
+    // Data isolation (fail closed): ADMIN can only promote users in their own institution,
+    // and may never re-tenant a user into another institution.
+    if (adminUser.role === 'ADMIN') {
+      if (!adminUser.institutionId || !targetUser.institutionId
+        || targetUser.institutionId !== adminUser.institutionId) {
         return NextResponse.json(
           { error: 'Unauthorized: You can only manage users in your own university.' },
+          { status: 403 }
+        );
+      }
+      if (requestedInstitutionId !== undefined && requestedInstitutionId !== adminUser.institutionId) {
+        return NextResponse.json(
+          { error: 'Admins can only assign users to their own institution.' },
           { status: 403 }
         );
       }

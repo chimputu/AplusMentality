@@ -5,6 +5,7 @@ import cloudinary from '@/lib/cloudinary';
 import { prisma } from '@/lib/prisma';
 import { createRateLimit } from '@/lib/rate-limit';
 import { matchesFileMagicBytes } from '@/lib/security/file-signature';
+import { getRedisClient } from '@/lib/cache';
 
 // SECURITY: Server-side upload limits
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
@@ -19,8 +20,19 @@ const ALLOWED_MIME_TYPES = [
 ];
 const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.webm'];
 
-// Server-selected folders — client cannot choose arbitrary folders
-const ALLOWED_FOLDERS = ['assessments', 'quiz-answers', 'assignment-answers', 'lecture-slides', 'past-papers', 'tutor-profile-photos'];
+// Server-selected folders — client cannot choose arbitrary folders.
+// Role matrix: shared teaching material folders are staff-only; students may
+// only submit their own answers/assessment files.
+const FOLDER_ROLES: Record<string, string[]> = {
+  assessments: ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
+  'quiz-answers': ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
+  'assignment-answers': ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
+  'lecture-slides': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
+  'past-papers': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
+  'tutor-profile-photos': ['TUTOR', 'ADMIN', 'SUPER_ADMIN'],
+};
+const ALLOWED_FOLDERS = Object.keys(FOLDER_ROLES);
+const DAILY_BYTE_QUOTA = 200 * 1024 * 1024; // 200 MB/day/user via Redis
 
 // Rate limiter: 10 uploads per minute per user
 const uploadLimiter = createRateLimit({ maxRequests: 10, windowMs: 60000 });
@@ -77,10 +89,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unsupported file extension' }, { status: 400 });
     }
 
-    // SECURITY: Server-selects the folder — reject client-controlled arbitrary folders
-    const folder = ALLOWED_FOLDERS.includes(folderParam) ? folderParam : 'assessments';
+    // SECURITY: Server-selected folder + role matrix (unknown folders rejected, not remapped)
+    if (!ALLOWED_FOLDERS.includes(folderParam)) {
+      return NextResponse.json({ error: 'Unsupported upload folder' }, { status: 400 });
+    }
+    const folder = folderParam;
+    if (!FOLDER_ROLES[folder].includes(user.role)) {
+      return NextResponse.json({ error: 'Your role cannot upload to this folder' }, { status: 403 });
+    }
     if (folder === 'tutor-profile-photos' && !file.type.startsWith('image/')) {
       return NextResponse.json({ error: 'Profile photos must be images' }, { status: 400 });
+    }
+
+    // Daily byte quota (count limiter alone permits 10 x 50MB/min indefinitely)
+    const redis = getRedisClient();
+    if (redis) {
+      const dayKey = `upload-bytes:${clerkId}:${new Date().toISOString().slice(0, 10)}`;
+      const total = await redis.incrby(dayKey, file.size);
+      if (total === file.size) await redis.expire(dayKey, 36 * 3600).catch(() => {});
+      if (total > DAILY_BYTE_QUOTA) {
+        await redis.incrby(dayKey, -file.size).catch(() => {});
+        return NextResponse.json({ error: 'Daily upload quota exceeded' }, { status: 429 });
+      }
+    } else if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json({ error: 'Upload quota service unavailable' }, { status: 503 });
     }
 
     // Detect resource type for Cloudinary

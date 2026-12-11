@@ -40,10 +40,8 @@ export async function GET(
     // SECURITY: Institution scoping
     const testInstitutionId = test.course?.programme?.institutionId;
     if (auth.role !== 'SUPER_ADMIN') {
-      if (testInstitutionId && auth.user.institutionId && testInstitutionId !== auth.user.institutionId) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-      if (!testInstitutionId && auth.role !== 'ADMIN') {
+      // Fail closed: both sides must have an institution and they must match.
+      if (!testInstitutionId || !auth.user.institutionId || testInstitutionId !== auth.user.institutionId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }

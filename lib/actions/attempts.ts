@@ -24,6 +24,32 @@ async function requireUser() {
   return user;
 }
 
+async function requireStudent() {
+  const user = await requireUser();
+  if (user.role !== 'STUDENT') throw new Error('Student access required');
+  if (!user.institutionId) throw new Error('Student must be assigned to an institution.');
+  return user;
+}
+
+type StudentUser = Awaited<ReturnType<typeof requireStudent>>;
+
+/** Fail-closed tenant + schedule-window gate for student attempt actions. */
+function assertAssessmentAccessible(user: StudentUser, assessment: {
+  isPublished: boolean;
+  openAt: Date | null;
+  closeAt: Date | null;
+  course?: { programme?: { institutionId: string | null } | null } | null;
+}) {
+  if (!assessment.isPublished) throw new Error('Assessment is not available');
+  const institutionId = assessment.course?.programme?.institutionId;
+  if (!institutionId || institutionId !== user.institutionId) {
+    throw new Error('Assessment not found');
+  }
+  const now = new Date();
+  if (assessment.openAt && now < assessment.openAt) throw new Error('Assessment is not open yet');
+  if (assessment.closeAt && now > assessment.closeAt) throw new Error('Assessment is closed');
+}
+
 // ============================================
 // Schemas
 // ============================================
@@ -45,7 +71,7 @@ const saveAnswerSchema = z.object({
 // ============================================
 
 export async function getAssessmentForStudent(assessmentId: string) {
-  const user = await requireUser();
+  const user = await requireStudent();
 
   const assessment = await prisma.assessment.findUnique({
     where: { id: assessmentId },
@@ -62,12 +88,12 @@ export async function getAssessmentForStudent(assessmentId: string) {
           order: true,
         },
       },
-      course: { select: { code: true, title: true } },
+      course: { select: { code: true, title: true, programme: { select: { institutionId: true } } } },
     },
   });
 
   if (!assessment) throw new Error('Assessment not found');
-  if (!assessment.isPublished) throw new Error('Assessment is not available');
+  assertAssessmentAccessible(user, assessment);
 
   // Check if user already has an in-progress attempt
   const existingAttempt = await prisma.assessmentAttempt.findFirst({
@@ -109,49 +135,42 @@ export async function getAssessmentForStudent(assessmentId: string) {
 }
 
 export async function startAttempt(assessmentId: string) {
-  const user = await requireUser();
+  const user = await requireStudent();
 
   const assessment = await prisma.assessment.findUnique({
     where: { id: assessmentId },
+    include: { course: { select: { programme: { select: { institutionId: true } } } } },
   });
   if (!assessment) throw new Error('Assessment not found');
-  if (!assessment.isPublished) throw new Error('Assessment is not available');
+  assertAssessmentAccessible(user, assessment);
 
-  // Check attempt count
-  const completedCount = await prisma.assessmentAttempt.count({
-    where: {
-      assessmentId,
-      userId: user.clerkId,
-      submittedAt: { not: null },
-    },
-  });
-
-  if (completedCount >= assessment.attemptsMax) {
-    throw new Error('Maximum attempts reached');
+  // Count-check + create inside a Serializable transaction so concurrent calls
+  // cannot both pass the attemptsMax check and exceed it.
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const completedCount = await tx.assessmentAttempt.count({
+        where: { assessmentId, userId: user.clerkId, submittedAt: { not: null } },
+      });
+      if (completedCount >= assessment.attemptsMax) {
+        throw new Error('Maximum attempts reached');
+      }
+      const existingAttempt = await tx.assessmentAttempt.findFirst({
+        where: { assessmentId, userId: user.clerkId, submittedAt: null },
+      });
+      if (existingAttempt) return { attemptId: existingAttempt.id };
+      const attempt = await tx.assessmentAttempt.create({
+        data: { assessmentId, userId: user.clerkId },
+      });
+      return { attemptId: attempt.id };
+    }, { isolationLevel: 'Serializable' });
+  } catch (err) {
+    // Serialization failure: a concurrent transaction won — return its in-progress attempt if any.
+    const existingAttempt = await prisma.assessmentAttempt.findFirst({
+      where: { assessmentId, userId: user.clerkId, submittedAt: null },
+    });
+    if (existingAttempt) return { attemptId: existingAttempt.id };
+    throw err;
   }
-
-  // Check for existing in-progress attempt
-  const existingAttempt = await prisma.assessmentAttempt.findFirst({
-    where: {
-      assessmentId,
-      userId: user.clerkId,
-      submittedAt: null,
-    },
-  });
-
-  if (existingAttempt) {
-    return { attemptId: existingAttempt.id };
-  }
-
-  // Create new attempt
-  const attempt = await prisma.assessmentAttempt.create({
-    data: {
-      assessmentId,
-      userId: user.clerkId,
-    },
-  });
-
-  return { attemptId: attempt.id };
 }
 
 export async function saveAnswer(rawInput: unknown) {
@@ -229,9 +248,9 @@ export async function submitAttempt(attemptId: string) {
 
   const result = gradeAttempt(items);
 
-  // Update attempt with results
-  const updatedAttempt = await prisma.assessmentAttempt.update({
-    where: { id: attemptId },
+  // Atomic claim: only the first concurrent submit transitions submittedAt null -> set.
+  const claim = await prisma.assessmentAttempt.updateMany({
+    where: { id: attemptId, userId: user.clerkId, submittedAt: null },
     data: {
       submittedAt: new Date(),
       timeSpent,
@@ -241,6 +260,8 @@ export async function submitAttempt(attemptId: string) {
       passed: result.percentage >= (attempt.assessment.passingScore || 50),
     },
   });
+  if (claim.count === 0) throw new Error('Attempt already submitted');
+  const updatedAttempt = await prisma.assessmentAttempt.findUniqueOrThrow({ where: { id: attemptId } });
 
   revalidatePath('/assessments');
   return {
@@ -304,11 +325,13 @@ export async function getAttemptResult(attemptId: string) {
 }
 
 export async function getStudentAssessments() {
-  const user = await requireUser();
+  const user = await requireStudent();
 
   const assessments = await prisma.assessment.findMany({
     where: {
       isPublished: true,
+      // Tenant-scoped: only this student's institution (fail closed above when unset)
+      course: { programme: { institutionId: user.institutionId } },
     },
     include: {
       questions: { select: { id: true, points: true } },

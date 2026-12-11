@@ -3,6 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import cloudinary from '@/lib/cloudinary';
+import { matchesFileMagicBytes } from '@/lib/security/file-signature';
+
+const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'];
 
 // GET — list all pending uploads (admin only)
 export async function GET(req: NextRequest) {
@@ -14,12 +17,16 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status');
+    const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '50', 10) || 50, 1), 100);
+    const skip = Math.max(parseInt(searchParams.get('skip') || '0', 10) || 0, 0);
 
     const where: any = {};
     if (status) where.status = status;
 
     const uploads = await prisma.pendingUpload.findMany({
       where,
+      take: limit,
+      skip,
       orderBy: { createdAt: 'desc' },
       include: {
         course: {
@@ -65,6 +72,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+      return NextResponse.json({ error: 'Unsupported file type' }, { status: 400 });
+    }
+
     // Detect resource type for Cloudinary
     const isPdf = file.type === 'application/pdf';
     const isImage = file.type.startsWith('image/');
@@ -73,6 +84,9 @@ export async function POST(req: NextRequest) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+    if (!matchesFileMagicBytes(buffer, file.type)) {
+      return NextResponse.json({ error: 'File contents do not match the declared file type' }, { status: 400 });
+    }
 
     // Extract suggested course code from filename
     const codeMatch = file.name.match(/([A-Z]{2,4}\s*\d{3})/i);

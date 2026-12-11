@@ -3,10 +3,12 @@ import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { writeSecurityAuditEvent } from '@/lib/security/audit';
 
 export async function GET() {
   try {
-    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR']);
+    // Institution-wide tutor rosters are admin-only exports.
+    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
     if (!auth) {
       return new Response('Forbidden', { status: 403 });
     }
@@ -67,6 +69,15 @@ export async function GET() {
       orderBy: { createdAt: 'desc' },
     });
   }
+
+  // Bulk PII exports must leave an audit trail.
+  await writeSecurityAuditEvent(prisma, {
+    actorId: user.id,
+    tenantId: scopedInstitutionId,
+    action: 'export.tutors',
+    entityType: 'export',
+    entityId: null,
+  }).catch(() => {});
 
   const doc = new jsPDF({ orientation: 'landscape' });
 
