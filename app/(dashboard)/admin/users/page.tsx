@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import UserManagement from '@/components/UserManagement';
+import { listInvitations } from '@/lib/invitations/service';
 
 export default async function AdminUsersPage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
@@ -11,6 +12,7 @@ export default async function AdminUsersPage() {
 
   let usersData: any[] = [];
   let institutionsData: any[] = [];
+  let invitationsData: any[] = [];
   try {
     const where: any = {};
 
@@ -69,9 +71,15 @@ export default async function AdminUsersPage() {
       },
     });
     institutionsData = await prisma.university.findMany({
-      where: { isActive: true },
+      where: { isActive: true, archivedAt: null },
       select: { id: true, name: true, shortName: true },
       orderBy: { name: 'asc' },
+    });
+    invitationsData = await listInvitations({
+      id: adminUser.id,
+      clerkId: adminUser.clerkId,
+      role: userRole,
+      institutionId: adminUser.institutionId,
     });
   } catch (err) {
     console.error('[AdminUsers] Failed to fetch users:', err);
@@ -87,6 +95,18 @@ export default async function AdminUsersPage() {
       ...enrollment,
       enrolledAt: enrollment.enrolledAt?.toISOString() ?? new Date().toISOString(),
     })),
+  }));
+
+  const invitations = (Array.isArray(invitationsData) ? invitationsData : []).map((inv) => ({
+    id: inv.id,
+    email: inv.email,
+    role: inv.role,
+    status: inv.status,
+    institutionId: inv.institutionId,
+    institutionName: inv.institution?.name ?? null,
+    expiresAt: inv.expiresAt?.toISOString() ?? new Date().toISOString(),
+    createdAt: inv.createdAt?.toISOString() ?? new Date().toISOString(),
+    acceptedAt: inv.acceptedAt?.toISOString() ?? null,
   }));
 
   return (
@@ -109,7 +129,14 @@ export default async function AdminUsersPage() {
           </a>
         </div>
       </div>
-      <UserManagement users={users} institutions={institutionsData} adminRole={userRole} showInviteButton />
+      <UserManagement
+        users={users}
+        institutions={institutionsData}
+        invitations={invitations}
+        adminRole={userRole}
+        adminInstitutionId={adminUser.institutionId}
+        showInviteButton
+      />
     </div>
   );
 }

@@ -10,9 +10,16 @@ export type SecurityAuditAction =
   | 'user.organization_membership.updated'
   | 'user.organization_membership.revoked'
   | 'user.invitation.sent'
+  | 'user.invitation.resent'
+  | 'user.invitation.revoked'
+  | 'user.invitation.accepted'
+  | 'user.created_direct'
   | 'user.deactivated'
   | 'user.reactivated'
   | 'user.deleted'
+  | 'university.created'
+  | 'university.updated'
+  | 'university.archived'
   | 'institution_change.approved'
   | 'institution_change.rejected'
   | 'institution_change.requested'
@@ -54,6 +61,7 @@ export type SecurityAuditEntityType =
   | 'institution_change'
   | 'organization_membership'
   | 'invitation'
+  | 'university'
   | 'material'
   | 'material_file'
   | 'material_report'
@@ -105,5 +113,47 @@ export async function writeSecurityAuditEvent(
       requestId,
     }],
     skipDuplicates: true,
+  });
+}
+
+export interface AuditLogInput {
+  actorId: string;
+  action: string;
+  targetType: string;
+  targetId?: string | null;
+  metadata?: Record<string, unknown> | null;
+}
+
+interface AuditLogTransaction {
+  auditLog?: {
+    create(args: {
+      data: {
+        actorId: string;
+        action: string;
+        targetType: string;
+        targetId: string | null;
+        metadata?: unknown;
+      };
+    }): Promise<unknown>;
+  };
+}
+
+/**
+ * Write a structured entry to the AuditLog table (actorId, action, targetType, targetId, metadata JSON, createdAt).
+ */
+export async function writeAuditLog(
+  transaction: unknown,
+  entry: AuditLogInput,
+): Promise<void> {
+  const tx = transaction as AuditLogTransaction;
+  if (!tx.auditLog) return;
+  await tx.auditLog.create({
+    data: {
+      actorId: entry.actorId,
+      action: entry.action,
+      targetType: entry.targetType,
+      targetId: entry.targetId ?? null,
+      ...(entry.metadata !== undefined && entry.metadata !== null ? { metadata: entry.metadata } : {}),
+    },
   });
 }

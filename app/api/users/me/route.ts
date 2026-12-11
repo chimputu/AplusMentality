@@ -1,8 +1,20 @@
-import { auth } from '@clerk/nextjs/server';
+import { auth, clerkClient } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { addUserToClerkOrg, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
-import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { writeAuditLog, writeSecurityAuditEvent } from '@/lib/security/audit';
+import {
+  assertNotLastSuperAdmin,
+  assertRoleInstitutionInvariant,
+  LastSuperAdminError,
+  RoleConstraintError,
+} from '@/lib/auth/role-guards';
+import {
+  assertSafeClerkWriteEnv,
+  mirrorUserRoleMetadataToClerk,
+  UnsafeClerkEnvironmentError,
+} from '@/lib/clerk/safety';
+import type { Role } from '@/generated/prisma/enums';
 
 export async function PATCH(req: Request) {
   try {
@@ -46,24 +58,57 @@ export async function PATCH(req: Request) {
       );
     }
 
-    // Build update data
-    const data: any = {};
-    if (body.firstName !== undefined) data.firstName = body.firstName;
-    if (body.lastName !== undefined) data.lastName = body.lastName;
+    // Clerk owns identity fields (firstName, lastName, username):
+    // Write identity edits to Clerk FIRST and let the Clerk webhook sync them back to Postgres.
+    const identityPatch: { firstName?: string; lastName?: string; username?: string } = {};
+    if (body.firstName !== undefined) identityPatch.firstName = String(body.firstName ?? '');
+    if (body.lastName !== undefined) identityPatch.lastName = String(body.lastName ?? '');
+    if (body.username !== undefined) identityPatch.username = String(body.username ?? '');
+
+    if (Object.keys(identityPatch).length > 0) {
+      assertSafeClerkWriteEnv({ allowLiveInProduction: process.env.NODE_ENV === 'production' });
+      const client = await clerkClient();
+      await client.users.updateUser(userId, identityPatch);
+    }
+
+    // Build DB-owned update data (role + academic profile live in Postgres)
+    const data: Record<string, unknown> = {};
     if (body.institutionId !== undefined) data.institutionId = body.institutionId || null;
     if (body.programmeId !== undefined) data.programmeId = body.programmeId || null;
     if (body.branchId !== undefined) data.branchId = body.branchId || null;
     if (body.year !== undefined) data.year = body.year;
     if (body.period !== undefined) data.period = body.period;
     if (body.onboarded !== undefined) data.onboarded = body.onboarded;
-    if (body.role !== undefined) data.role = body.role;
+    if (body.role !== undefined) {
+      data.role = body.role;
+      if (body.role === 'SUPER_ADMIN') {
+        data.institutionId = null;
+        data.clerkOrgId = null;
+        data.clerkOrgRole = null;
+      }
+    }
+
+    const nextRole = (data.role ?? user.role) as Role;
+    const nextInstitutionId =
+      data.institutionId !== undefined ? (data.institutionId as string | null) : user.institutionId;
+    const nextOnboarded =
+      data.onboarded !== undefined ? Boolean(data.onboarded) : user.onboarded;
+
+    if (data.role !== undefined || data.institutionId !== undefined || data.onboarded !== undefined) {
+      assertRoleInstitutionInvariant(nextRole, nextInstitutionId, nextOnboarded);
+    }
 
     const requestId = req.headers.get('x-request-id');
     const updated = await prisma.$transaction(async (transaction) => {
-      const saved = await transaction.user.update({
-        where: { clerkId: userId },
-        data,
-      });
+      if (body.role !== undefined && user.role === 'SUPER_ADMIN' && nextRole !== 'SUPER_ADMIN') {
+        await assertNotLastSuperAdmin(transaction, user, 'demote', nextRole);
+      }
+      const saved = Object.keys(data).length > 0
+        ? await transaction.user.update({
+            where: { clerkId: userId },
+            data,
+          })
+        : user;
       const auditEvent = {
         actorId: user.id,
         tenantId: saved.institutionId ?? user.institutionId,
@@ -77,8 +122,19 @@ export async function PATCH(req: Request) {
           ...auditEvent,
           action: 'user.role.changed',
         });
+        await writeAuditLog(transaction, {
+          actorId: user.id,
+          action: 'user.role.changed',
+          targetType: 'user',
+          targetId: saved.id,
+          metadata: {
+            previousRole: user.role,
+            newRole: saved.role,
+            institutionId: saved.institutionId,
+          },
+        });
       }
-      if (body.firstName !== undefined || body.lastName !== undefined) {
+      if (Object.keys(identityPatch).length > 0) {
         await writeSecurityAuditEvent(transaction, {
           ...auditEvent,
           action: 'user.profile.updated',
@@ -101,8 +157,12 @@ export async function PATCH(req: Request) {
       return saved;
     });
 
+    if (body.role !== undefined || body.institutionId !== undefined) {
+      await mirrorUserRoleMetadataToClerk(userId, updated.role, updated.institutionId);
+    }
+
     // If onboarding just completed, add the user to their institution's Clerk organization
-    if (body.onboarded === true && body.institutionId) {
+    if (body.onboarded === true && body.institutionId && updated.role !== 'SUPER_ADMIN') {
       const inst = await prisma.university.findUnique({
         where: { id: body.institutionId },
         select: { clerkOrgId: true },
@@ -120,13 +180,24 @@ export async function PATCH(req: Request) {
         addUserToClerkOrg(userId, clerkOrgId, clerkRole).catch(() => {
           console.error('[Onboarding] Failed to add user to Clerk organization');
         });
-
-        // User added to Clerk org on onboarding completion
       }
     }
 
-    return NextResponse.json({ success: true, user: updated });
-  } catch {
+    return NextResponse.json({
+      success: true,
+      user: {
+        ...updated,
+        ...identityPatch,
+      },
+    });
+  } catch (err) {
+    if (
+      err instanceof LastSuperAdminError ||
+      err instanceof RoleConstraintError ||
+      err instanceof UnsafeClerkEnvironmentError
+    ) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error('PATCH /api/users/me failed');
     return NextResponse.json(
       { error: 'Failed to update user' },

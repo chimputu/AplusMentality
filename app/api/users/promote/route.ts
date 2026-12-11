@@ -4,7 +4,16 @@ import { checkRoleHierarchy } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Role } from '@/generated/prisma/client';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
-import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { writeAuditLog, writeSecurityAuditEvent } from '@/lib/security/audit';
+import {
+  assertCanAssignRole,
+  assertNotLastSuperAdmin,
+  assertRoleInstitutionInvariant,
+  LastSuperAdminError,
+  RoleAuthorizationError,
+  RoleConstraintError,
+} from '@/lib/auth/role-guards';
+import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
 
 // POST - Promote/Demote a single user
 export async function POST(req: NextRequest) {
@@ -15,7 +24,7 @@ export async function POST(req: NextRequest) {
     const adminUser = authResult.user;
 
     const body = await req.json();
-    const { targetUserId, newRole } = body;
+    const { targetUserId, newRole, institutionId: requestedInstitutionId } = body;
 
     // Validate input
     if (!targetUserId) {
@@ -54,20 +63,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Role hierarchy check: prevent privilege escalation
-    const hierarchyCheck = checkRoleHierarchy(adminUser.role, targetUser.role, newRole);
-    if (!hierarchyCheck.allowed) {
-      console.warn('[Promote] Role change denied', {
-        actorRole: adminUser.role,
-        currentRole: targetUser.role,
-        requestedRole: newRole,
-        reason: hierarchyCheck.reason,
-      });
-      return NextResponse.json(
-        { error: hierarchyCheck.reason },
-        { status: 403 }
-      );
-    }
+    // Role hierarchy & SUPER_ADMIN-only checks
+    assertCanAssignRole(adminUser.role, targetUser.role, newRole);
 
     // Data isolation: ADMIN can only promote users in their own institution
     if (adminUser.role === 'ADMIN' && adminUser.institutionId) {
@@ -79,28 +76,57 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const nextInstitutionId =
+      newRole === 'SUPER_ADMIN'
+        ? null
+        : (requestedInstitutionId !== undefined ? requestedInstitutionId : targetUser.institutionId);
+    assertRoleInstitutionInvariant(newRole, nextInstitutionId, true);
+
     // Update user role in DB
     const updatedUser = await prisma.$transaction(async (transaction) => {
+      await assertNotLastSuperAdmin(transaction, targetUser, 'demote', newRole);
+
       const updated = await transaction.user.update({
         where: { clerkId: targetUserId },
-        data: { role: newRole },
+        data: {
+          role: newRole,
+          ...(newRole === 'SUPER_ADMIN'
+            ? { institutionId: null, clerkOrgId: null, clerkOrgRole: null }
+            : requestedInstitutionId !== undefined
+              ? { institutionId: nextInstitutionId }
+              : {}),
+        },
       });
 
       await writeSecurityAuditEvent(transaction, {
         actorId: adminUser.id,
-        tenantId: adminUser.institutionId,
+        tenantId: updated.institutionId ?? adminUser.institutionId,
         action: 'user.role.changed',
         entityType: 'user',
         entityId: targetUser.id,
         requestId: req.headers.get('x-request-id'),
       });
+      await writeAuditLog(transaction, {
+        actorId: adminUser.id,
+        action: 'user.role.changed',
+        targetType: 'user',
+        targetId: targetUser.id,
+        metadata: {
+          previousRole: targetUser.role,
+          newRole: updated.role,
+          institutionId: updated.institutionId,
+        },
+      });
 
       return updated;
     });
 
-    // Sync role change to Clerk org membership so Clerk and DB stay in sync
+    // Mirror authoritative DB role & institutionId into Clerk publicMetadata
+    await mirrorUserRoleMetadataToClerk(updatedUser.clerkId, updatedUser.role, updatedUser.institutionId);
+
+    // Sync non-SUPER_ADMIN role change to Clerk org membership for display consistency
     const clerkOrgRole = APP_ROLE_TO_CLERK[newRole];
-    if (clerkOrgRole && targetUser.clerkId) {
+    if (newRole !== 'SUPER_ADMIN' && clerkOrgRole && targetUser.clerkId) {
       if (targetUser.institution?.clerkOrgId) {
         await updateUserClerkOrgRole(targetUser.clerkId, targetUser.institution.clerkOrgId, clerkOrgRole)
           .catch(() => console.error('[Promote] Failed to sync role to Clerk'));
@@ -125,7 +151,14 @@ export async function POST(req: NextRequest) {
         role: updatedUser.role,
       },
     });
-  } catch {
+  } catch (err) {
+    if (
+      err instanceof LastSuperAdminError ||
+      err instanceof RoleAuthorizationError ||
+      err instanceof RoleConstraintError
+    ) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error('Promotion request failed');
     return NextResponse.json(
       { error: 'Failed to update user role' },

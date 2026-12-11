@@ -2,7 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, checkRoleHierarchy } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
-import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { writeAuditLog, writeSecurityAuditEvent } from '@/lib/security/audit';
+import {
+  assertCanAssignRole,
+  assertNotLastSuperAdmin,
+  assertRoleInstitutionInvariant,
+  LastSuperAdminError,
+  RoleAuthorizationError,
+  RoleConstraintError,
+} from '@/lib/auth/role-guards';
+import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
+import type { Role } from '@/generated/prisma/enums';
 
 export async function GET(
   req: NextRequest,
@@ -132,32 +142,40 @@ export async function PUT(
       }
     }
 
-    // Role hierarchy check: prevent privilege escalation
+    // Role hierarchy & SUPER_ADMIN checks
+    const nextRole = (body.role ?? targetUser.role) as Role;
     if (body.role) {
-      const hierarchyCheck = checkRoleHierarchy(role, targetUser.role, body.role);
-      if (!hierarchyCheck.allowed) {
-        return NextResponse.json(
-          { error: hierarchyCheck.reason },
-          { status: 403 }
-        );
-      }
+      assertCanAssignRole(role, targetUser.role, nextRole);
     }
 
-    const updateData: any = {
-      name: body.name,
-      role: body.role,
-    };
+    const updateData: any = {};
+    if (body.name !== undefined) updateData.name = body.name;
+    if (body.role !== undefined) updateData.role = nextRole;
 
     // Academic profile fields
     if (body.institutionId !== undefined) updateData.institutionId = body.institutionId || null;
+    if (nextRole === 'SUPER_ADMIN') {
+      updateData.institutionId = null;
+      updateData.clerkOrgId = null;
+      updateData.clerkOrgRole = null;
+    }
     if (body.facultyId !== undefined) updateData.facultyId = body.facultyId || null;
     if (body.programmeId !== undefined) updateData.programmeId = body.programmeId || null;
     if (body.branchId !== undefined) updateData.branchId = body.branchId || null;
     if (body.year !== undefined) updateData.year = body.year ?? null;
     if (body.period !== undefined) updateData.period = body.period || null;
 
+    const effectiveInstitutionId =
+      updateData.institutionId !== undefined ? updateData.institutionId : targetUser.institutionId;
+    if (body.role !== undefined || body.institutionId !== undefined) {
+      assertRoleInstitutionInvariant(nextRole, effectiveInstitutionId, true);
+    }
+
     const requestId = req.headers.get('x-request-id');
     const user = await prisma.$transaction(async (transaction) => {
+      if (body.role && targetUser.role === 'SUPER_ADMIN' && nextRole !== 'SUPER_ADMIN') {
+        await assertNotLastSuperAdmin(transaction, targetUser, 'demote', nextRole);
+      }
       const updated = await transaction.user.update({
         where: { clerkId: id },
         data: updateData,
@@ -178,6 +196,17 @@ export async function PUT(
           ...auditEvent,
           action: 'user.role.changed',
         });
+        await writeAuditLog(transaction, {
+          actorId: actorUser.id,
+          action: 'user.role.changed',
+          targetType: 'user',
+          targetId: updated.id,
+          metadata: {
+            previousRole: targetUser.role,
+            newRole: updated.role,
+            institutionId: updated.institutionId,
+          },
+        });
       }
       if (body.name !== undefined) {
         await writeSecurityAuditEvent(transaction, {
@@ -196,8 +225,13 @@ export async function PUT(
       return updated;
     });
 
-    // If role changed, sync to Clerk org membership so Clerk and DB stay in sync
-    if (body.role) {
+    // Mirror authoritative DB role & institutionId to Clerk publicMetadata
+    if (body.role || body.institutionId !== undefined) {
+      await mirrorUserRoleMetadataToClerk(user.clerkId, user.role, user.institutionId);
+    }
+
+    // If non-SUPER_ADMIN role changed, sync to Clerk org membership for display consistency
+    if (body.role && body.role !== 'SUPER_ADMIN') {
       const clerkOrgRole = APP_ROLE_TO_CLERK[body.role];
       if (clerkOrgRole && user.clerkId) {
         // Try to sync via the user's institution org
@@ -222,7 +256,14 @@ export async function PUT(
       message: 'User updated successfully',
       user: userResponse,
     });
-  } catch {
+  } catch (err) {
+    if (
+      err instanceof LastSuperAdminError ||
+      err instanceof RoleAuthorizationError ||
+      err instanceof RoleConstraintError
+    ) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error('Error updating user');
     return NextResponse.json(
       { error: 'Failed to update user' },
@@ -273,6 +314,7 @@ export async function DELETE(
     }
 
     await prisma.$transaction(async (transaction) => {
+      await assertNotLastSuperAdmin(transaction, targetUser, 'delete');
       await transaction.user.delete({ where: { clerkId: id } });
       await writeSecurityAuditEvent(transaction, {
         actorId: actorUser.id,
@@ -282,10 +324,20 @@ export async function DELETE(
         entityId: targetUser.id,
         requestId: req.headers.get('x-request-id'),
       });
+      await writeAuditLog(transaction, {
+        actorId: actorUser.id,
+        action: 'user.deleted',
+        targetType: 'user',
+        targetId: targetUser.id,
+        metadata: { clerkId: id, role: targetUser.role, institutionId: targetUser.institutionId },
+      });
     });
 
     return NextResponse.json({ message: 'User deleted successfully' });
-  } catch {
+  } catch (err) {
+    if (err instanceof LastSuperAdminError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error('Error deleting user');
     return NextResponse.json(
       { error: 'Failed to delete user' },

@@ -68,10 +68,24 @@ interface Institution {
   shortName: string;
 }
 
+interface InvitationRecord {
+  id: string;
+  email: string;
+  role: Role;
+  status: 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED';
+  institutionId: string | null;
+  institutionName: string | null;
+  expiresAt: string;
+  createdAt: string;
+  acceptedAt: string | null;
+}
+
 interface UserManagementProps {
   users: User[];
   institutions?: Institution[];
+  invitations?: InvitationRecord[];
   adminRole?: Role;
+  adminInstitutionId?: string | null;
   showInviteButton?: boolean;
 }
 
@@ -102,7 +116,14 @@ function canModifyUser(adminRole: Role | undefined, targetRole: Role): boolean {
   return adminIndex > targetIndex;
 }
 
-export default function UserManagement({ users, institutions = [], adminRole, showInviteButton }: UserManagementProps) {
+export default function UserManagement({
+  users,
+  institutions = [],
+  invitations = [],
+  adminRole,
+  adminInstitutionId = null,
+  showInviteButton,
+}: UserManagementProps) {
   const router = useRouter();
   const [updating, setUpdating] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -115,9 +136,16 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
   const [pendingDelete, setPendingDelete] = useState<{ userId: string; displayName: string } | null>(null);
   const [syncing, setSyncing] = useState<string | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteMode, setInviteMode] = useState<'link' | 'direct'>('link');
   const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteFirstName, setInviteFirstName] = useState('');
+  const [inviteLastName, setInviteLastName] = useState('');
   const [inviteRole, setInviteRole] = useState<Role>('STUDENT');
+  const [inviteInstitutionId, setInviteInstitutionId] = useState<string>(
+    adminRole === 'ADMIN' ? (adminInstitutionId ?? '') : (institutions[0]?.id ?? ''),
+  );
   const [invitePending, setInvitePending] = useState(false);
+  const [invitationActionId, setInvitationActionId] = useState<string | null>(null);
 
   const safeUsers = users ?? [];
 
@@ -204,19 +232,52 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
 
   const handleInviteUser = async () => {
     if (!inviteEmail || !inviteRole) return;
+    const effectiveMode = adminRole === 'SUPER_ADMIN' ? inviteMode : 'link';
+    const requiresInstitution = inviteRole !== 'SUPER_ADMIN';
+    const resolvedInstitutionId =
+      adminRole === 'ADMIN'
+        ? adminInstitutionId
+        : requiresInstitution
+          ? inviteInstitutionId || null
+          : null;
+
+    if (requiresInstitution && !resolvedInstitutionId) {
+      toast.error('Please select a university for this role.');
+      return;
+    }
+
     setInvitePending(true);
     try {
       const res = await fetch('/api/users/invite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: inviteEmail, role: inviteRole }),
+        body: JSON.stringify({
+          mode: effectiveMode,
+          email: inviteEmail,
+          role: inviteRole,
+          institutionId: resolvedInstitutionId,
+          ...(effectiveMode === 'direct'
+            ? {
+                firstName: inviteFirstName || undefined,
+                lastName: inviteLastName || undefined,
+              }
+            : {}),
+        }),
       });
 
       if (res.ok) {
-        toast.success('Invitation sent successfully');
+        toast.success(
+          effectiveMode === 'direct'
+            ? 'User created and confirmation invitation sent'
+            : 'Invitation sent successfully',
+        );
         setShowInviteModal(false);
         setInviteEmail('');
+        setInviteFirstName('');
+        setInviteLastName('');
         setInviteRole('STUDENT');
+        setInviteMode('link');
+        router.refresh();
       } else {
         const error = await res.json();
         toast.error(error.error || 'Failed to send invitation');
@@ -226,6 +287,42 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
       toast.error('An error occurred');
     } finally {
       setInvitePending(false);
+    }
+  };
+
+  const handleResendInvitation = async (invitationId: string) => {
+    setInvitationActionId(invitationId);
+    try {
+      const res = await fetch(`/api/users/invite/${invitationId}/resend`, { method: 'POST' });
+      if (res.ok) {
+        toast.success('Invitation resent');
+        router.refresh();
+      } else {
+        const error = await res.json();
+        toast.error(error.error || 'Failed to resend invitation');
+      }
+    } catch {
+      toast.error('An error occurred while resending invitation');
+    } finally {
+      setInvitationActionId(null);
+    }
+  };
+
+  const handleRevokeInvitation = async (invitationId: string) => {
+    setInvitationActionId(invitationId);
+    try {
+      const res = await fetch(`/api/users/invite/${invitationId}/revoke`, { method: 'POST' });
+      if (res.ok) {
+        toast.success('Invitation revoked');
+        router.refresh();
+      } else {
+        const error = await res.json();
+        toast.error(error.error || 'Failed to revoke invitation');
+      }
+    } catch {
+      toast.error('An error occurred while revoking invitation');
+    } finally {
+      setInvitationActionId(null);
     }
   };
 
@@ -710,6 +807,79 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
         </div>
       </div>
 
+      {/* Invitations Management Section */}
+      {invitations.length > 0 && (
+        <div className="mt-8 bg-card rounded-xl border border-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">Invitations</h2>
+              <p className="text-xs text-muted-foreground">
+                Role grants above Student require a pending, unexpired invitation with a verified email.
+              </p>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Role</th>
+                  <th className="px-4 py-3">Institution</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Expires</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {invitations.map((inv) => (
+                  <tr key={inv.id} className="hover:bg-muted/30">
+                    <td className="px-4 py-3 font-medium text-foreground">{inv.email}</td>
+                    <td className="px-4 py-3">{inv.role}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{inv.institutionName ?? 'Platform-wide'}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
+                          inv.status === 'PENDING'
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
+                            : inv.status === 'ACCEPTED'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300'
+                              : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
+                        }`}
+                      >
+                        {inv.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{formatDate(inv.expiresAt)}</td>
+                    <td className="px-4 py-3 text-right">
+                      {inv.status !== 'ACCEPTED' && (
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            onClick={() => handleResendInvitation(inv.id)}
+                            disabled={invitationActionId === inv.id}
+                            className="text-xs px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 rounded-md transition disabled:opacity-50"
+                          >
+                            Resend
+                          </button>
+                          {inv.status === 'PENDING' && (
+                            <button
+                              onClick={() => handleRevokeInvitation(inv.id)}
+                              disabled={invitationActionId === inv.id}
+                              className="text-xs px-2.5 py-1 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-100 rounded-md transition disabled:opacity-50"
+                            >
+                              Revoke
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Edit Modal */}
       {editingUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => { setEditingUser(null); setAcademicProfile(null); }}>
@@ -832,7 +1002,7 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
         onConfirm={handleDeleteUserConfirm}
       />
 
-      {/* Invite User Modal */}
+      {/* Invite / Direct Add User Modal */}
       {showInviteModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -842,8 +1012,10 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
             className="bg-card rounded-xl shadow-xl max-w-md w-full p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-foreground">Invite User</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-foreground">
+                {adminRole === 'SUPER_ADMIN' && inviteMode === 'direct' ? 'Add User Directly' : 'Invite User'}
+              </h2>
               <button
                 onClick={() => setShowInviteModal(false)}
                 className="p-2 hover:bg-muted rounded-lg transition"
@@ -852,6 +1024,36 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
                 <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>
+
+            {adminRole === 'SUPER_ADMIN' && (
+              <div className="grid grid-cols-2 gap-2 mb-4 p-1 bg-muted rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInviteMode('link');
+                    if (inviteRole === 'SUPER_ADMIN') setInviteRole('ADMIN');
+                  }}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition ${
+                    inviteMode === 'link'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Invite by Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInviteMode('direct')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition ${
+                    inviteMode === 'direct'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Add Directly
+                </button>
+              </div>
+            )}
 
             <div className="space-y-4">
               <div>
@@ -866,6 +1068,35 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
                   className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
+
+              {adminRole === 'SUPER_ADMIN' && inviteMode === 'direct' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                      First Name
+                    </label>
+                    <input
+                      type="text"
+                      value={inviteFirstName}
+                      onChange={(e) => setInviteFirstName(e.target.value)}
+                      placeholder="First name"
+                      className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                      Last Name
+                    </label>
+                    <input
+                      type="text"
+                      value={inviteLastName}
+                      onChange={(e) => setInviteLastName(e.target.value)}
+                      placeholder="Last name"
+                      className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
@@ -893,6 +1124,26 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
                   )}
                 </select>
               </div>
+
+              {adminRole === 'SUPER_ADMIN' && inviteRole !== 'SUPER_ADMIN' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                    University
+                  </label>
+                  <select
+                    value={inviteInstitutionId}
+                    onChange={(e) => setInviteInstitutionId(e.target.value)}
+                    className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="">Select university...</option>
+                    {institutions.map((inst) => (
+                      <option key={inst.id} value={inst.id}>
+                        {inst.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             <div className="flex gap-3 mt-6">
@@ -908,7 +1159,11 @@ export default function UserManagement({ users, institutions = [], adminRole, sh
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
               >
                 <UserPlus className="w-4 h-4" />
-                {invitePending ? 'Sending...' : 'Send Invite'}
+                {invitePending
+                  ? 'Saving...'
+                  : adminRole === 'SUPER_ADMIN' && inviteMode === 'direct'
+                    ? 'Create & Invite'
+                    : 'Send Invite'}
               </button>
             </div>
           </div>

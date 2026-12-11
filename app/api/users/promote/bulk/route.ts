@@ -3,7 +3,9 @@ import { getAuthUser, checkRoleHierarchy } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Role } from '@/generated/prisma/client';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
-import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { writeAuditLog, writeSecurityAuditEvent } from '@/lib/security/audit';
+import { assertRoleInstitutionInvariant, RoleConstraintError } from '@/lib/auth/role-guards';
+import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
 import { z } from 'zod';
 
 const bulkPromotionSchema = z.object({
@@ -73,11 +75,45 @@ export async function POST(req: NextRequest) {
         }
         const hierarchy = checkRoleHierarchy(requester.role, target.role, newRole);
         if (!hierarchy.allowed) throw new PromotionError(hierarchy.reason || 'Role change is not allowed.', 403);
+
+        const nextInstitutionId = newRole === 'SUPER_ADMIN' ? null : target.institutionId;
+        try {
+          assertRoleInstitutionInvariant(newRole, nextInstitutionId, true);
+        } catch (err) {
+          if (err instanceof RoleConstraintError) {
+            throw new PromotionError(err.message, 400);
+          }
+          throw err;
+        }
+      }
+
+      // Block bulk demotion of all remaining SUPER_ADMIN accounts
+      if (newRole !== 'SUPER_ADMIN') {
+        const superAdminsInBatch = targets.filter((t) => t.role === 'SUPER_ADMIN').length;
+        if (superAdminsInBatch > 0) {
+          const totalSuperAdmins = await tx.user.count({
+            where: {
+              role: 'SUPER_ADMIN',
+              NOT: { clerkId: { startsWith: 'deleted_' } },
+            },
+          });
+          if (totalSuperAdmins - superAdminsInBatch < 1) {
+            throw new PromotionError(
+              'Cannot demote the last active SUPER_ADMIN account.',
+              409,
+            );
+          }
+        }
       }
 
       const updated = await tx.user.updateMany({
         where: { clerkId: { in: userIds } },
-        data: { role: newRole },
+        data: {
+          role: newRole,
+          ...(newRole === 'SUPER_ADMIN'
+            ? { institutionId: null, clerkOrgId: null, clerkOrgRole: null }
+            : {}),
+        },
       });
       if (updated.count !== userIds.length) {
         throw new PromotionError('User set changed during role update. Retry the request.', 409);
@@ -93,6 +129,18 @@ export async function POST(req: NextRequest) {
           entityId: target.id,
           requestId: req.headers.get('x-request-id'),
         });
+        await writeAuditLog(tx, {
+          actorId: auth.user.id,
+          action: 'user.role.changed',
+          targetType: 'user',
+          targetId: target.id,
+          metadata: {
+            previousRole: target.role,
+            newRole,
+            institutionId: newRole === 'SUPER_ADMIN' ? null : target.institutionId,
+            bulk: true,
+          },
+        });
       }
 
       return tx.user.findMany({
@@ -104,6 +152,8 @@ export async function POST(req: NextRequest) {
     const clerkOrgRole = APP_ROLE_TO_CLERK[newRole];
     await Promise.all(updatedUsers.map(async (user) => {
       if (!user.clerkId) return;
+      await mirrorUserRoleMetadataToClerk(user.clerkId, user.role, user.institutionId);
+      if (newRole === 'SUPER_ADMIN') return;
       const orgIds = new Set([user.institution?.clerkOrgId, user.clerkOrgId].filter(Boolean));
       await Promise.all([...orgIds].map((orgId) =>
         updateUserClerkOrgRole(user.clerkId, orgId!, clerkOrgRole)

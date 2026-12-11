@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { InstitutionType, LevelType, PeriodType } from '../../generated/prisma/client';
 import { createClerkOrg } from '@/lib/clerk-org';
 import { assertPermission } from '@/lib/auth/permissions';
+import { createInvitationByLink } from '@/lib/invitations/service';
 
 // ============================================
 // Internal Helpers
@@ -449,47 +450,31 @@ export async function inviteAdmin(institutionId: string, emailAddress?: string) 
 
   const institution = await prisma.university.findUnique({ where: { id: institutionId } });
   if (!institution) throw new Error('Institution not found');
-
-  // Auto-create Clerk org if missing
-  let orgId = institution.clerkOrgId;
-  if (!orgId) {
-    const result = await createClerkOrg(institution.name, institution.slug);
-    if (!result.success) throw new Error(`Failed to create organization: ${result.error}`);
-    if (result.orgId) {
-      orgId = result.orgId;
-      await prisma.university.update({
-        where: { id: institutionId },
-        data: { clerkOrgId: orgId, clerkOrgSlug: institution.slug },
-      });
-    }
+  if (institution.archivedAt || !institution.isActive) {
+    throw new Error('Cannot invite an admin for an archived or inactive institution.');
   }
 
-  if (!orgId) throw new Error('No Clerk organization available for this institution');
-
-  const redirectUrl = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/admin`;
-
-  // If email is provided, use Clerk invitation API (sends email)
+  // If email is provided, create an invitation via Clerk Invitations API + DB Invitation record
   if (emailAddress) {
-    const response = await fetch(`https://api.clerk.com/v1/organizations/${orgId}/invitations`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}`,
-        'Content-Type': 'application/json',
+    const result = await createInvitationByLink(
+      {
+        id: superAdmin.id,
+        clerkId: superAdmin.clerkId,
+        role: superAdmin.role,
+        institutionId: superAdmin.institutionId,
       },
-      body: JSON.stringify({
-        email_address: emailAddress,
-        role: 'org:admin',
-        redirect_url: redirectUrl,
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Failed to send invitation: ${errorText}`);
-    }
-
-    const data = await response.json();
-    return { success: true, invitationUrl: data.url, emailSent: true };
+      {
+        email: emailAddress,
+        role: 'ADMIN',
+        institutionId,
+      },
+    );
+    return {
+      success: true,
+      invitationUrl: result.invitationUrl ?? '',
+      emailSent: true,
+      invitationId: result.invitation.id,
+    };
   }
 
   // No email — generate a sign-up link with org slug pre-filled

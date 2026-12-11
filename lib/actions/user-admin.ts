@@ -4,8 +4,14 @@ import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
-import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import { writeAuditLog, writeSecurityAuditEvent } from '@/lib/security/audit';
 import { isPlaceholderEmail } from '@/lib/auth/email-utils';
+import {
+  assertCanAssignRole,
+  assertNotLastSuperAdmin,
+  assertRoleInstitutionInvariant,
+} from '@/lib/auth/role-guards';
+import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
 import { z } from 'zod';
 import { Role } from '../../generated/prisma/client';
 import { clerkClient } from '@clerk/nextjs/server';
@@ -229,17 +235,24 @@ export async function updateUserRole(id: string, rawInput: unknown) {
 
   const input = updateUserRoleSchema.parse(rawInput);
 
-  // Role hierarchy check: prevent privilege escalation
-  const hierarchyCheck = checkRoleHierarchy(adminUser.role, targetUser.role, input.role);
-  if (!hierarchyCheck.allowed) {
-    throw new Error(hierarchyCheck.reason);
-  }
+  // Role hierarchy & SUPER_ADMIN-only promotion checks
+  assertCanAssignRole(adminUser.role, targetUser.role, input.role);
+
+  const nextInstitutionId = input.role === 'SUPER_ADMIN' ? null : targetUser.institutionId;
+  assertRoleInstitutionInvariant(input.role, nextInstitutionId, true);
 
   const requestId = await getRequestId();
   const user = await prisma.$transaction(async (transaction) => {
+    await assertNotLastSuperAdmin(transaction, targetUser, 'demote', input.role);
+
     const updated = await transaction.user.update({
       where: { id },
-      data: { role: input.role },
+      data: {
+        role: input.role,
+        ...(input.role === 'SUPER_ADMIN'
+          ? { institutionId: null, clerkOrgId: null, clerkOrgRole: null }
+          : {}),
+      },
       include: {
         institution: { select: { clerkOrgId: true } },
       },
@@ -248,20 +261,36 @@ export async function updateUserRole(id: string, rawInput: unknown) {
     if (targetUser.role !== updated.role) {
       await writeSecurityAuditEvent(transaction, {
         actorId: adminUser.id,
-        tenantId: targetUser.institutionId ?? adminUser.institutionId,
+        tenantId: updated.institutionId ?? targetUser.institutionId ?? adminUser.institutionId,
         action: 'user.role.changed',
         entityType: 'user',
         entityId: targetUser.id,
         requestId,
+      });
+      await writeAuditLog(transaction, {
+        actorId: adminUser.id,
+        action: 'user.role.changed',
+        targetType: 'user',
+        targetId: targetUser.id,
+        metadata: {
+          previousRole: targetUser.role,
+          newRole: updated.role,
+          institutionId: updated.institutionId,
+        },
       });
     }
 
     return updated;
   });
 
-  // Sync role change to Clerk org membership so Clerk and DB stay in sync
+  // Mirror authoritative DB role & institutionId into Clerk publicMetadata
+  if (user.clerkId) {
+    await mirrorUserRoleMetadataToClerk(user.clerkId, user.role, user.institutionId);
+  }
+
+  // Sync non-SUPER_ADMIN role change to Clerk org membership for display consistency
   const clerkOrgRole = APP_ROLE_TO_CLERK[input.role];
-  if (clerkOrgRole && user.clerkId) {
+  if (input.role !== 'SUPER_ADMIN' && clerkOrgRole && user.clerkId) {
     // Try to sync via the user's institution org
     if (user.institution?.clerkOrgId) {
       await updateUserClerkOrgRole(user.clerkId, user.institution.clerkOrgId, clerkOrgRole)
@@ -369,6 +398,9 @@ export async function deactivateUser(id: string) {
     throw new Error('Unauthorized: You do not have permission to manage this user.');
   }
 
+  // Block deactivating the last SUPER_ADMIN
+  await assertNotLastSuperAdmin(prisma, user, 'deactivate');
+
   // Ban user in Clerk (revokes sessions and prevents sign-in)
   try {
     const client = await clerkClient();
@@ -380,11 +412,15 @@ export async function deactivateUser(id: string) {
 
   const requestId = await getRequestId();
   await prisma.$transaction(async (transaction) => {
+    await assertNotLastSuperAdmin(transaction, user, 'deactivate');
     await transaction.user.update({
       where: { id },
       data: {
+        banned: true,
         onboarded: false,
-        institutionId: null,
+        ...(user.role === 'STUDENT' || user.role === 'SUPER_ADMIN'
+          ? { institutionId: null }
+          : {}),
         programmeId: null,
         branchId: null,
         year: null,
@@ -399,6 +435,13 @@ export async function deactivateUser(id: string) {
       entityType: 'user',
       entityId: user.id,
       requestId,
+    });
+    await writeAuditLog(transaction, {
+      actorId: adminUser.id,
+      action: 'user.deactivated',
+      targetType: 'user',
+      targetId: user.id,
+      metadata: { role: user.role, institutionId: user.institutionId },
     });
   });
 
@@ -461,6 +504,9 @@ export async function deleteUser(id: string) {
     throw new Error('Unauthorized: You do not have permission to manage this user.');
   }
 
+  // Block deleting the last SUPER_ADMIN before touching Clerk or DB
+  await assertNotLastSuperAdmin(prisma, user, 'delete');
+
   // Delete from Clerk
   try {
     const client = await clerkClient();
@@ -472,6 +518,7 @@ export async function deleteUser(id: string) {
 
   const requestId = await getRequestId();
   await prisma.$transaction(async (transaction) => {
+    await assertNotLastSuperAdmin(transaction, user, 'delete');
     await transaction.user.delete({ where: { id } });
     await writeSecurityAuditEvent(transaction, {
       actorId: adminUser.id,
@@ -480,6 +527,13 @@ export async function deleteUser(id: string) {
       entityType: 'user',
       entityId: user.id,
       requestId,
+    });
+    await writeAuditLog(transaction, {
+      actorId: adminUser.id,
+      action: 'user.deleted',
+      targetType: 'user',
+      targetId: user.id,
+      metadata: { clerkId: user.clerkId, role: user.role, institutionId: user.institutionId },
     });
   });
 
