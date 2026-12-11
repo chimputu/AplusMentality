@@ -23,6 +23,9 @@ export default async function JoinPage({ params }: { params: Promise<{ slug: str
   });
 
   if (institution) {
+    if (institution.archivedAt || !institution.isActive) {
+      notFound();
+    }
     // If user is authenticated, show the join form for auto-enrollment
     if (clerkUserId) {
       return (

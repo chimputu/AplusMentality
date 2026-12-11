@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { createUniversityWithClerkOrg } from '@/lib/clerk/organization-sync';
 
 // Map Institution periodType to academic system string
 function mapPeriodTypeToAcademicSystem(periodType: string | null): string {
@@ -33,6 +34,7 @@ export async function GET() {
       where: {
         type: 'UNIVERSITY',
         isActive: true,
+        archivedAt: null,
       },
       include: {
         programmes: {
@@ -80,13 +82,15 @@ export async function POST(req: NextRequest) {
     }
 
     const periodType = academicSystem === 'TRIMESTERLY' ? 'TERM' : academicSystem === 'QUARTERLY' ? 'QUARTER' : 'SEMESTER';
-    const university = await prisma.university.create({
-      data: {
+    const { institution: university } = await createUniversityWithClerkOrg(
+      {
         name,
         slug: code,
         periodType,
       },
-    });
+      { id: auth.user.id, role: auth.role },
+      req.headers.get('x-request-id'),
+    );
 
     return NextResponse.json(university, { status: 201 });
   } catch {

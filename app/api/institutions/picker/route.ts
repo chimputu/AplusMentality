@@ -6,6 +6,7 @@ export async function GET() {
     const institutions = await prisma.university.findMany({
       where: {
         isActive: true,
+        archivedAt: null,
         type: 'UNIVERSITY',
       },
       select: {

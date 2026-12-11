@@ -57,7 +57,7 @@ function resolveTenantInstitutionId(
 export async function fetchInstitutionsForDropdown() {
   await requireSignedInUser();
   return prisma.university.findMany({
-    where: { isActive: true },
+    where: { isActive: true, archivedAt: null },
     select: {
       id: true,
       name: true,
@@ -80,6 +80,7 @@ export async function fetchStrictUniversitiesForDropdown() {
   return prisma.university.findMany({
     where: {
       isActive: true,
+      archivedAt: null,
       type: 'UNIVERSITY',
     },
     select: {

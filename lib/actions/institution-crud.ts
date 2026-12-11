@@ -8,6 +8,11 @@ import { InstitutionType, LevelType, PeriodType } from '../../generated/prisma/c
 import { createClerkOrg } from '@/lib/clerk-org';
 import { assertPermission } from '@/lib/auth/permissions';
 import { createInvitationByLink } from '@/lib/invitations/service';
+import {
+  createUniversityWithClerkOrg,
+  updateUniversityWithClerkOrg,
+} from '@/lib/clerk/organization-sync';
+import { writeAuditLog } from '@/lib/security/audit';
 
 // ============================================
 // Internal Helpers
@@ -89,6 +94,7 @@ const createInstitutionSchema = z.object({
 
 const updateInstitutionSchema = z.object({
   name: z.string().min(3).optional(),
+  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens').optional(),
   shortName: z.string().optional(),
   type: z.nativeEnum(InstitutionType).optional(),
   description: z.string().optional(),
@@ -114,60 +120,16 @@ const updateInstitutionSchema = z.object({
 // ============================================
 
 export async function createInstitution(rawInput: unknown) {
-  await requireSuperAdmin();
+  const superAdmin = await requireSuperAdmin();
 
   const input = createInstitutionSchema.parse(rawInput);
 
-  // Check slug uniqueness
-  const existing = await prisma.university.findUnique({ where: { slug: input.slug } });
-  if (existing) throw new Error('Slug is already taken');
-
-  // 1. Create in Prisma first
-  const institution = await prisma.university.create({ data: input as any });
-
-  try {
-    // 2. Create in Clerk
-    const clerkResult = await createClerkOrg(institution.name, institution.slug);
-    if (!clerkResult.success) {
-      // If Clerk returns 409 (org already exists), try to find and link the existing org
-      if (clerkResult.alreadyExists || (clerkResult.error && clerkResult.error.includes('409'))) {
-        const existingOrg = await fetch(`https://api.clerk.com/v1/organizations?limit=200`, {
-          headers: {
-            Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}`,
-            'Content-Type': 'application/json',
-          },
-        });
-        const existingData = await existingOrg.json();
-        const org = existingData.data?.find((o: any) => o.slug === institution.slug);
-        if (org) {
-          await prisma.university.update({
-            where: { id: institution.id },
-            data: { clerkOrgId: org.id, clerkOrgSlug: org.slug },
-          });
-        }
-      } else {
-        // If Clerk fails for another reason, rollback the Prisma creation
-        await prisma.university.delete({ where: { id: institution.id } });
-        throw new Error(`Failed to link organization to Clerk: ${clerkResult.error}`);
-      }
-    } else if (clerkResult.orgId) {
-      // 3. Update Prisma with the new Clerk ID
-      await prisma.university.update({
-        where: { id: institution.id },
-        data: { clerkOrgId: clerkResult.orgId, clerkOrgSlug: institution.slug },
-      });
-    }
-  } catch (error) {
-    // If we haven't already rolled back, delete the orphaned Prisma record
-    const stillExists = await prisma.university.findUnique({ where: { id: institution.id } });
-    if (stillExists && !stillExists.clerkOrgId) {
-      await prisma.university.delete({ where: { id: institution.id } });
-    }
-    if (error instanceof Error && error.message.startsWith('Failed to link')) {
-      throw error;
-    }
-    throw new Error(`Error during Clerk sync: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  // Create Clerk Organization FIRST, then save University row locally.
+  // If Clerk fails, nothing is saved locally.
+  const { institution } = await createUniversityWithClerkOrg(
+    input,
+    { id: superAdmin.id, role: superAdmin.role },
+  );
 
   // Auto-generate AcademicLevels
   const levelPrefix = getLevelPrefix(input.levelType);
@@ -207,11 +169,6 @@ export async function updateInstitution(id: string, rawInput: unknown) {
   const institution = await prisma.university.findUnique({ where: { id } });
   if (!institution) throw new Error('Institution not found');
 
-  // Tenant isolation: ADMIN can only update their own institution
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId && institution.id !== adminUser.institutionId) {
-    throw new Error('Unauthorized: You can only manage your own university.');
-  }
-
   // Detect structural changes
   const structuralChanged =
     input.levelType !== undefined && input.levelType !== institution.levelType ||
@@ -219,8 +176,13 @@ export async function updateInstitution(id: string, rawInput: unknown) {
     input.periodType !== undefined && input.periodType !== institution.periodType ||
     input.numPeriods !== undefined && input.numPeriods !== institution.numPeriods;
 
-  // Update institution
-  const updated = await prisma.university.update({ where: { id }, data: input });
+  // Clerk owns name/slug/logo: writes those to Clerk first (webhook updates DB);
+  // DB-owned fields are saved locally only after Clerk succeeds.
+  const { institution: updated } = await updateUniversityWithClerkOrg(
+    id,
+    input,
+    { id: adminUser.id, role: adminUser.role, institutionId: adminUser.institutionId },
+  );
 
   // Regenerate levels/periods if structural fields changed
   if (structuralChanged) {
@@ -265,9 +227,23 @@ export async function updateInstitution(id: string, rawInput: unknown) {
 }
 
 export async function deleteInstitution(id: string) {
-  await requireSuperAdmin();
+  const superAdmin = await requireSuperAdmin();
 
-  await prisma.university.delete({ where: { id } });
+  // Soft-archive instead of hard-deleting (preserves historical academic records)
+  const archivedAt = new Date();
+  await prisma.$transaction(async (tx) => {
+    await tx.university.update({
+      where: { id },
+      data: { archivedAt, isActive: false },
+    });
+    await writeAuditLog(tx, {
+      actorId: superAdmin.id,
+      action: 'university.archived',
+      targetType: 'university',
+      targetId: id,
+      metadata: { archivedAt: archivedAt.toISOString(), source: 'admin-action' },
+    });
+  });
 
   revalidatePath('/admin/institutions');
 
@@ -388,12 +364,7 @@ export async function getInstitution(id: string) {
 }
 
 export async function updateInstitutionSlug(institutionId: string, slug: string) {
-  const adminUser = await requireAdmin();
-
-  // Tenant isolation: ADMIN can only update their own institution's slug
-  if (adminUser.role === 'ADMIN' && adminUser.institutionId && institutionId !== adminUser.institutionId) {
-    throw new Error('Unauthorized: You can only manage your own university.');
-  }
+  const superAdmin = await requireSuperAdmin();
 
   const slugSchema = z.string().min(3).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens');
   const parsed = slugSchema.parse(slug);
@@ -404,10 +375,12 @@ export async function updateInstitutionSlug(institutionId: string, slug: string)
   });
   if (existing) throw new Error('Slug is already taken by another institution');
 
-  await prisma.university.update({
-    where: { id: institutionId },
-    data: { slug: parsed },
-  });
+  // Clerk owns slug: write to Clerk first and let webhook update DB
+  await updateUniversityWithClerkOrg(
+    institutionId,
+    { slug: parsed },
+    { id: superAdmin.id, role: superAdmin.role, institutionId: superAdmin.institutionId },
+  );
 
   revalidatePath('/admin/settings');
   return { success: true };

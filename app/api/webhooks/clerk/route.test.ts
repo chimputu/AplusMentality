@@ -7,15 +7,20 @@ const mocks = vi.hoisted(() => ({
   userCreate: vi.fn(),
   userUpdate: vi.fn(),
   userDelete: vi.fn(),
+  invitationFindFirst: vi.fn(),
+  universityFindUnique: vi.fn(),
   materialFindMany: vi.fn(),
   transaction: vi.fn(),
   cloudinaryDestroy: vi.fn(),
   abortPrivateMultipartUpload: vi.fn(),
   deletePrivateObject: vi.fn(),
   releaseMaterialStorage: vi.fn(),
+  mirrorUserRoleMetadataToClerk: vi.fn(),
   tx: {
-    user: { update: vi.fn(), updateMany: vi.fn() },
-    organizationMembership: { updateMany: vi.fn() },
+    user: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+    invitation: { update: vi.fn() },
+    auditLog: { create: vi.fn() },
+    organizationMembership: { upsert: vi.fn(), updateMany: vi.fn() },
     notification: { deleteMany: vi.fn() },
     savedBook: { deleteMany: vi.fn() },
     chatConversation: { deleteMany: vi.fn() },
@@ -57,9 +62,19 @@ vi.mock('@/lib/prisma', () => ({
       update: mocks.userUpdate,
       delete: mocks.userDelete,
     },
+    invitation: {
+      findFirst: mocks.invitationFindFirst,
+    },
+    university: {
+      findUnique: mocks.universityFindUnique,
+    },
     material: { findMany: mocks.materialFindMany },
     $transaction: mocks.transaction,
   },
+}));
+vi.mock('@/lib/clerk/safety', () => ({
+  mirrorUserRoleMetadataToClerk: mocks.mirrorUserRoleMetadataToClerk,
+  assertSafeClerkWriteEnv: vi.fn(() => ({ mode: 'test', frontendHost: 'touched-hedgehog-43.clerk.accounts.dev' })),
 }));
 vi.mock('@/lib/materials/storage', () => ({
   abortPrivateMultipartUpload: mocks.abortPrivateMultipartUpload,
@@ -317,7 +332,16 @@ describe('POST /api/webhooks/clerk C5 email verification & ADMIN protection', ()
     mocks.userFindUnique.mockReset();
     mocks.userCreate.mockReset().mockResolvedValue({});
     mocks.userUpdate.mockReset().mockResolvedValue({});
+    mocks.invitationFindFirst.mockReset().mockResolvedValue(null);
+    mocks.mirrorUserRoleMetadataToClerk.mockReset().mockResolvedValue({ success: true });
+    mocks.tx.user.create.mockReset().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: 'created-user-id',
+      ...data,
+    }));
     mocks.tx.user.update.mockReset().mockResolvedValue({});
+    mocks.tx.invitation.update.mockReset().mockResolvedValue({});
+    mocks.tx.auditLog.create.mockReset().mockResolvedValue({});
+    mocks.tx.organizationMembership.upsert.mockReset().mockResolvedValue({});
     mocks.tx.organizationMembership.updateMany.mockReset().mockResolvedValue({ count: 1 });
     mocks.tx.securityAuditEvent.createMany.mockReset().mockResolvedValue({ count: 1 });
     mocks.transaction.mockReset().mockImplementation(async (callback) => callback(mocks.tx));
@@ -329,7 +353,7 @@ describe('POST /api/webhooks/clerk C5 email verification & ADMIN protection', ()
     vi.unstubAllEnvs();
   });
 
-  it('skips provisioning when primary email is not verified by Clerk (C5)', async () => {
+  it('skips provisioning when primary email is not verified by Clerk (forged-email defense)', async () => {
     mocks.verify.mockReturnValue({
       type: 'user.created',
       data: {
@@ -342,14 +366,15 @@ describe('POST /api/webhooks/clerk C5 email verification & ADMIN protection', ()
         image_url: null,
       },
     });
+    mocks.userFindUnique.mockResolvedValueOnce(null);
 
     const res = await POST(new Request('https://example.test/api/webhooks/clerk', { method: 'POST', body: '{}' }));
     expect(res.status).toBe(200);
-    expect(mocks.userCreate).not.toHaveBeenCalled();
+    expect(mocks.tx.user.create).not.toHaveBeenCalled();
     expect(mocks.userUpdate).not.toHaveBeenCalled();
   });
 
-  it('blocks email-based linking onto non-STUDENT accounts (C5)', async () => {
+  it('blocks email-based linking onto existing accounts when clerkId differs (forged-email defense)', async () => {
     mocks.verify.mockReturnValue({
       type: 'user.created',
       data: {
@@ -364,60 +389,82 @@ describe('POST /api/webhooks/clerk C5 email verification & ADMIN protection', ()
     });
     mocks.userFindUnique
       .mockResolvedValueOnce(null) // by clerkId
-      .mockResolvedValueOnce({ id: 'db-admin', role: 'ADMIN' }); // by email
+      .mockResolvedValueOnce({ id: 'db-admin', clerkId: 'real-admin-clerk', role: 'ADMIN' }); // by email
 
     const res = await POST(new Request('https://example.test/api/webhooks/clerk', { method: 'POST', body: '{}' }));
     expect(res.status).toBe(200);
     expect(mocks.userUpdate).not.toHaveBeenCalled();
-    expect(mocks.userCreate).not.toHaveBeenCalled();
+    expect(mocks.tx.user.create).not.toHaveBeenCalled();
   });
 
-  it('allows verified email linking onto existing STUDENT accounts only (C5)', async () => {
+  it('grants an elevated role ONLY from a PENDING unexpired DB Invitation with verified Clerk email', async () => {
     mocks.verify.mockReturnValue({
       type: 'user.created',
       data: {
-        id: 'user_student_relinked',
+        id: 'user_invited_admin',
         primary_email_address_id: 'em_1',
-        email_addresses: [{ id: 'em_1', email_address: 'student@example.test', verification: { status: 'verified' } }],
-        username: 'student1',
-        first_name: 'Stu',
-        last_name: 'Dent',
-        image_url: null,
+        email_addresses: [{ id: 'em_1', email_address: 'invited.admin@uni-a.edu', verification: { status: 'verified' } }],
+        username: 'invited_admin',
+        first_name: 'Ada',
+        last_name: 'Admin',
+        image_url: 'https://img.clerk.com/ada.png',
+        banned: false,
+        locked: false,
       },
     });
     mocks.userFindUnique
       .mockResolvedValueOnce(null) // by clerkId
-      .mockResolvedValueOnce({ id: 'db-student', role: 'STUDENT' }); // by email
+      .mockResolvedValueOnce(null); // by email
+    mocks.invitationFindFirst.mockResolvedValueOnce({
+      id: 'inv-pending-1',
+      email: 'invited.admin@uni-a.edu',
+      role: 'ADMIN',
+      institutionId: 'inst-a',
+      status: 'PENDING',
+      expiresAt: new Date(Date.now() + 86400_000),
+    });
 
     const res = await POST(new Request('https://example.test/api/webhooks/clerk', { method: 'POST', body: '{}' }));
     expect(res.status).toBe(200);
-    expect(mocks.userUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'db-student' },
-      data: expect.objectContaining({ clerkId: 'user_student_relinked' }),
+    expect(mocks.tx.user.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        clerkId: 'user_invited_admin',
+        email: 'invited.admin@uni-a.edu',
+        emailVerified: true,
+        role: 'ADMIN',
+        institutionId: 'inst-a',
+        onboarded: true,
+      }),
     }));
+    expect(mocks.tx.invitation.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'inv-pending-1' },
+      data: expect.objectContaining({ status: 'ACCEPTED' }),
+    }));
+    expect(mocks.mirrorUserRoleMetadataToClerk).toHaveBeenCalledWith('user_invited_admin', 'ADMIN', 'inst-a');
   });
 
-  it('never downgrades an existing ADMIN via Clerk org membership webhook', async () => {
+  it('organizationMembership events sync display membership ONLY and NEVER change User.role', async () => {
     mocks.verify.mockReturnValue({
       type: 'organizationMembership.updated',
       data: {
         organization: { id: 'org_1', slug: 'unza' },
-        public_user_data: { user_id: 'clerk-admin' },
-        role: 'org:member',
+        public_user_data: { user_id: 'clerk-student' },
+        role: 'org:admin',
       },
     });
     mocks.userFindUnique.mockResolvedValueOnce({
-      id: 'db-admin',
-      clerkId: 'clerk-admin',
-      role: 'ADMIN',
+      id: 'db-student',
+      clerkId: 'clerk-student',
+      role: 'STUDENT',
       institutionId: 'inst-1',
     });
 
     const res = await POST(new Request('https://example.test/api/webhooks/clerk', { method: 'POST', body: '{}' }));
     expect(res.status).toBe(200);
-    expect(mocks.tx.user.update).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'db-admin' },
-      data: expect.objectContaining({ role: 'ADMIN' }),
-    }));
+    expect(mocks.tx.organizationMembership.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'db-student', clerkOrgId: 'org_1' },
+      data: { role: 'org:admin' },
+    });
+    expect(mocks.tx.user.update).not.toHaveBeenCalled();
   });
 });

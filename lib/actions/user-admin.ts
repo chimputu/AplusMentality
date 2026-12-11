@@ -562,8 +562,12 @@ export async function joinUniversity(rawInput: unknown) {
   // Find the organization by slug — check Institution first, then University
   const institution = await prisma.university.findUnique({
     where: { slug: input.slug },
-    select: { id: true, name: true, clerkOrgId: true },
+    select: { id: true, name: true, clerkOrgId: true, isActive: true, archivedAt: true },
   });
+
+  if (institution && (institution.archivedAt || institution.isActive === false)) {
+    return { error: 'This institution is archived and is no longer accepting new signups.' };
+  }
 
   const university = await prisma.legacyUniversity.findUnique({
     where: { joinSlug: input.slug },
@@ -712,11 +716,15 @@ export async function completeOnboarding(rawInput: unknown) {
   // Find the institution and its Clerk org ID
   const institution = await prisma.university.findUnique({
     where: { id: input.institutionId },
-    select: { id: true, name: true, clerkOrgId: true },
+    select: { id: true, name: true, clerkOrgId: true, isActive: true, archivedAt: true },
   });
 
   if (!institution) {
     return { error: 'Institution not found.' };
+  }
+
+  if (institution.archivedAt || institution.isActive === false) {
+    return { error: 'This institution is archived and is no longer accepting new signups.' };
   }
 
   // Find or create the Prisma user record, healing placeholder emails from Clerk

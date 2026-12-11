@@ -1,0 +1,536 @@
+import { clerkClient } from '@clerk/nextjs/server';
+import type { InstitutionType, LevelType, PeriodType } from '@/generated/prisma/enums';
+import { prisma } from '@/lib/prisma';
+import { assertSafeClerkWriteEnv } from '@/lib/clerk/safety';
+import { writeAuditLog, writeSecurityAuditEvent } from '@/lib/security/audit';
+
+export interface ClerkOrganizationPayload {
+  id: string;
+  name?: string | null;
+  slug?: string | null;
+  image_url?: string | null;
+  logo_url?: string | null;
+  updated_at?: number | string | null;
+  created_at?: number | string | null;
+}
+
+export interface CreateUniversityInput {
+  name: string;
+  slug: string;
+  shortName?: string;
+  type?: InstitutionType;
+  description?: string;
+  country?: string;
+  province?: string;
+  city?: string;
+  website?: string;
+  email?: string;
+  phone?: string;
+  logoUrl?: string;
+  levelType?: LevelType;
+  numLevels?: number;
+  periodType?: PeriodType;
+  numPeriods?: number;
+  hasFaculties?: boolean;
+  hasBranches?: boolean;
+}
+
+export interface UpdateUniversityInput {
+  name?: string;
+  slug?: string;
+  shortName?: string;
+  type?: InstitutionType;
+  description?: string;
+  country?: string;
+  province?: string;
+  city?: string;
+  website?: string;
+  email?: string;
+  phone?: string;
+  logoUrl?: string;
+  levelType?: LevelType;
+  numLevels?: number;
+  periodType?: PeriodType;
+  numPeriods?: number;
+  hasFaculties?: boolean;
+  hasBranches?: boolean;
+  isActive?: boolean;
+  isVerified?: boolean;
+}
+
+export function normalizeSlug(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || `org-${Date.now()}`;
+}
+
+export function resolveEventTimestamp(
+  rawTimestamp?: number | string | Date | null,
+  fallbackMs?: number,
+): Date {
+  if (rawTimestamp instanceof Date && !Number.isNaN(rawTimestamp.getTime())) {
+    return rawTimestamp;
+  }
+  if (typeof rawTimestamp === 'number' && Number.isFinite(rawTimestamp)) {
+    // Handle both epoch seconds and epoch milliseconds
+    return new Date(rawTimestamp < 1e12 ? rawTimestamp * 1000 : rawTimestamp);
+  }
+  if (typeof rawTimestamp === 'string' && rawTimestamp.trim()) {
+    const asNumber = Number(rawTimestamp);
+    if (Number.isFinite(asNumber)) {
+      return new Date(asNumber < 1e12 ? asNumber * 1000 : asNumber);
+    }
+    const parsed = Date.parse(rawTimestamp);
+    if (!Number.isNaN(parsed)) {
+      return new Date(parsed);
+    }
+  }
+  return new Date(fallbackMs ?? Date.now());
+}
+
+function resolveLogoUrl(payload: ClerkOrganizationPayload): string | null {
+  const url = payload.image_url ?? payload.logo_url ?? null;
+  return url && url.trim() ? url.trim() : null;
+}
+
+/**
+ * Webhook: organization.created
+ * - Upserts University by clerkOrgId (name, slug, logoUrl).
+ * - New universities created from the Clerk dashboard start unverified (isVerified: false).
+ * - Ignores events older than lastSyncedAt and skips writes when nothing changed (no sync loops).
+ */
+export async function syncOrganizationCreatedFromWebhook(
+  payload: ClerkOrganizationPayload,
+  eventTimestamp: Date,
+  requestId?: string | null,
+): Promise<{ action: 'created' | 'updated' | 'linked' | 'skipped'; universityId?: string }> {
+  const clerkOrgId = payload.id;
+  const name = payload.name?.trim() || payload.slug?.trim() || clerkOrgId;
+  const slug = normalizeSlug(payload.slug?.trim() || name);
+  const logoUrl = resolveLogoUrl(payload);
+
+  const existingByOrgId = await prisma.university.findUnique({
+    where: { clerkOrgId },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      clerkOrgSlug: true,
+      logoUrl: true,
+      archivedAt: true,
+      lastSyncedAt: true,
+    },
+  });
+
+  if (existingByOrgId) {
+    if (existingByOrgId.lastSyncedAt && eventTimestamp < existingByOrgId.lastSyncedAt) {
+      return { action: 'skipped', universityId: existingByOrgId.id };
+    }
+
+    const unchanged =
+      existingByOrgId.name === name &&
+      existingByOrgId.slug === slug &&
+      existingByOrgId.clerkOrgSlug === slug &&
+      (existingByOrgId.logoUrl ?? null) === logoUrl &&
+      existingByOrgId.archivedAt === null;
+
+    if (unchanged) {
+      return { action: 'skipped', universityId: existingByOrgId.id };
+    }
+
+    await prisma.university.update({
+      where: { id: existingByOrgId.id },
+      data: {
+        name,
+        slug,
+        clerkOrgSlug: slug,
+        logoUrl,
+        archivedAt: null,
+        lastSyncedAt: eventTimestamp,
+      },
+    });
+    return { action: 'updated', universityId: existingByOrgId.id };
+  }
+
+  // Link to an existing unlinked university with matching slug if present
+  const existingBySlug = await prisma.university.findUnique({
+    where: { slug },
+    select: { id: true, clerkOrgId: true, name: true, logoUrl: true, lastSyncedAt: true },
+  });
+
+  if (existingBySlug && !existingBySlug.clerkOrgId) {
+    if (existingBySlug.lastSyncedAt && eventTimestamp < existingBySlug.lastSyncedAt) {
+      return { action: 'skipped', universityId: existingBySlug.id };
+    }
+    await prisma.university.update({
+      where: { id: existingBySlug.id },
+      data: {
+        clerkOrgId,
+        clerkOrgSlug: slug,
+        name,
+        logoUrl,
+        lastSyncedAt: eventTimestamp,
+      },
+    });
+    return { action: 'linked', universityId: existingBySlug.id };
+  }
+
+  // Brand-new university created from Clerk Dashboard: starts unverified
+  const uniqueSlug = existingBySlug ? `${slug}-${clerkOrgId.slice(-6).toLowerCase()}` : slug;
+  const created = await prisma.$transaction(async (tx) => {
+    const uni = await tx.university.create({
+      data: {
+        name,
+        slug: uniqueSlug,
+        clerkOrgId,
+        clerkOrgSlug: slug,
+        logoUrl,
+        isActive: true,
+        isVerified: false,
+        archivedAt: null,
+        lastSyncedAt: eventTimestamp,
+      },
+    });
+
+    await writeAuditLog(tx, {
+      actorId: 'system:clerk-webhook',
+      action: 'university.created',
+      targetType: 'university',
+      targetId: uni.id,
+      metadata: { clerkOrgId, name, slug: uniqueSlug, source: 'clerk-webhook' },
+    });
+    await writeSecurityAuditEvent(tx, {
+      actorId: 'system:clerk-webhook',
+      tenantId: uni.id,
+      action: 'university.created',
+      entityType: 'university',
+      entityId: uni.id,
+      requestId,
+    });
+    return uni;
+  });
+
+  return { action: 'created', universityId: created.id };
+}
+
+/**
+ * Webhook: organization.updated
+ * - Writes ONLY if Clerk-owned values (name, slug, logoUrl, clerkOrgSlug) actually differ.
+ * - Ignores events older than lastSyncedAt (order-tolerant; breaks sync loops).
+ * - If the org does not exist in DB yet (out-of-order updated before created), upserts it.
+ */
+export async function syncOrganizationUpdatedFromWebhook(
+  payload: ClerkOrganizationPayload,
+  eventTimestamp: Date,
+  requestId?: string | null,
+): Promise<{ action: 'created' | 'updated' | 'linked' | 'skipped'; universityId?: string }> {
+  const clerkOrgId = payload.id;
+  const existing = await prisma.university.findUnique({
+    where: { clerkOrgId },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      clerkOrgSlug: true,
+      logoUrl: true,
+      lastSyncedAt: true,
+    },
+  });
+
+  if (!existing) {
+    return syncOrganizationCreatedFromWebhook(payload, eventTimestamp, requestId);
+  }
+
+  if (existing.lastSyncedAt && eventTimestamp < existing.lastSyncedAt) {
+    return { action: 'skipped', universityId: existing.id };
+  }
+
+  const nextName = payload.name?.trim() || existing.name;
+  const nextSlug = payload.slug?.trim() ? normalizeSlug(payload.slug) : existing.slug;
+  const nextLogoUrl =
+    payload.image_url !== undefined || payload.logo_url !== undefined
+      ? resolveLogoUrl(payload)
+      : existing.logoUrl;
+
+  const unchanged =
+    existing.name === nextName &&
+    existing.slug === nextSlug &&
+    existing.clerkOrgSlug === nextSlug &&
+    (existing.logoUrl ?? null) === (nextLogoUrl ?? null);
+
+  if (unchanged) {
+    return { action: 'skipped', universityId: existing.id };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.university.update({
+      where: { id: existing.id },
+      data: {
+        name: nextName,
+        slug: nextSlug,
+        clerkOrgSlug: nextSlug,
+        logoUrl: nextLogoUrl,
+        lastSyncedAt: eventTimestamp,
+      },
+    });
+    await writeAuditLog(tx, {
+      actorId: 'system:clerk-webhook',
+      action: 'university.updated',
+      targetType: 'university',
+      targetId: existing.id,
+      metadata: {
+        clerkOrgId,
+        previous: { name: existing.name, slug: existing.slug, logoUrl: existing.logoUrl },
+        next: { name: nextName, slug: nextSlug, logoUrl: nextLogoUrl },
+      },
+    });
+  });
+
+  return { action: 'updated', universityId: existing.id };
+}
+
+/**
+ * Webhook: organization.deleted
+ * - Soft-archives the University (sets archivedAt + isActive = false). NEVER hard-deletes.
+ * - Revokes active OrganizationMembership records for display.
+ * - Ignores events older than lastSyncedAt and already-archived records (idempotent).
+ */
+export async function syncOrganizationDeletedFromWebhook(
+  clerkOrgId: string,
+  eventTimestamp: Date,
+  requestId?: string | null,
+): Promise<{ action: 'archived' | 'skipped'; universityId?: string }> {
+  const existing = await prisma.university.findUnique({
+    where: { clerkOrgId },
+    select: { id: true, archivedAt: true, lastSyncedAt: true },
+  });
+
+  if (!existing) {
+    // Still revoke any dangling memberships for this org
+    await prisma.organizationMembership.updateMany({
+      where: { clerkOrgId, status: 'active' },
+      data: { status: 'revoked', revokedAt: eventTimestamp },
+    });
+    return { action: 'skipped' };
+  }
+
+  if (existing.lastSyncedAt && eventTimestamp < existing.lastSyncedAt) {
+    return { action: 'skipped', universityId: existing.id };
+  }
+
+  if (existing.archivedAt !== null) {
+    return { action: 'skipped', universityId: existing.id };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.university.update({
+      where: { id: existing.id },
+      data: {
+        archivedAt: eventTimestamp,
+        isActive: false,
+        lastSyncedAt: eventTimestamp,
+      },
+    });
+    await tx.organizationMembership.updateMany({
+      where: { clerkOrgId, status: 'active' },
+      data: { status: 'revoked', revokedAt: eventTimestamp },
+    });
+    await writeAuditLog(tx, {
+      actorId: 'system:clerk-webhook',
+      action: 'university.archived',
+      targetType: 'university',
+      targetId: existing.id,
+      metadata: { clerkOrgId, archivedAt: eventTimestamp.toISOString() },
+    });
+    await writeSecurityAuditEvent(tx, {
+      actorId: 'system:clerk-webhook',
+      tenantId: existing.id,
+      action: 'university.archived',
+      entityType: 'university',
+      entityId: existing.id,
+      requestId,
+    });
+  });
+
+  return { action: 'archived', universityId: existing.id };
+}
+
+/**
+ * Server action helper (SUPER_ADMIN only):
+ * Creates the Clerk Organization FIRST, then saves the University row in Postgres.
+ * If the Clerk call fails, NOTHING is saved locally.
+ */
+export async function createUniversityWithClerkOrg(
+  input: CreateUniversityInput,
+  actor: { id: string; role: string },
+  requestId?: string | null,
+) {
+  if (actor.role !== 'SUPER_ADMIN') {
+    throw new Error('Unauthorized: Only SUPER_ADMIN can create universities.');
+  }
+
+  const slug = normalizeSlug(input.slug);
+  const existing = await prisma.university.findUnique({ where: { slug }, select: { id: true } });
+  if (existing) {
+    throw new Error('Slug is already taken.');
+  }
+
+  assertSafeClerkWriteEnv({ allowLiveInProduction: process.env.NODE_ENV === 'production' });
+  const client = await clerkClient();
+
+  // 1. Create Clerk Organization FIRST — if this throws, save nothing locally
+  const clerkOrg = await client.organizations.createOrganization({
+    name: input.name.trim(),
+    slug,
+  });
+
+  const syncedAt = resolveEventTimestamp(clerkOrg.updatedAt ?? clerkOrg.createdAt ?? Date.now());
+
+  // 2. Persist University in Postgres linked to clerkOrg.id
+  const institution = await prisma.$transaction(async (tx) => {
+    const created = await tx.university.create({
+      data: {
+        ...input,
+        name: clerkOrg.name ?? input.name.trim(),
+        slug: clerkOrg.slug ?? slug,
+        logoUrl: clerkOrg.imageUrl ?? input.logoUrl ?? null,
+        clerkOrgId: clerkOrg.id,
+        clerkOrgSlug: clerkOrg.slug ?? slug,
+        archivedAt: null,
+        lastSyncedAt: syncedAt,
+      },
+    });
+
+    await writeAuditLog(tx, {
+      actorId: actor.id,
+      action: 'university.created',
+      targetType: 'university',
+      targetId: created.id,
+      metadata: { clerkOrgId: clerkOrg.id, name: created.name, slug: created.slug },
+    });
+    await writeSecurityAuditEvent(tx, {
+      actorId: actor.id,
+      tenantId: created.id,
+      action: 'university.created',
+      entityType: 'university',
+      entityId: created.id,
+      requestId,
+    });
+
+    return created;
+  });
+
+  return { institution, clerkOrg };
+}
+
+/**
+ * Server action helper:
+ * Clerk owns `name`, `slug`, and `logo` (`logoUrl`).
+ * Writes name/slug/logo changes to Clerk FIRST and lets the Clerk webhook update those fields in Postgres.
+ * If the Clerk call fails, saves NOTHING locally.
+ * DB-owned fields (description, city, levels, periods, isVerified, etc.) are written locally only after Clerk succeeds.
+ */
+export async function updateUniversityWithClerkOrg(
+  id: string,
+  input: UpdateUniversityInput,
+  actor: { id: string; role: string; institutionId: string | null },
+  requestId?: string | null,
+) {
+  const existing = await prisma.university.findUnique({ where: { id } });
+  if (!existing) {
+    throw new Error('Institution not found');
+  }
+
+  if (actor.role === 'ADMIN' && existing.id !== actor.institutionId) {
+    throw new Error('Unauthorized: You can only manage your own university.');
+  }
+
+  const clerkFieldsChanged =
+    (input.name !== undefined && input.name !== existing.name) ||
+    (input.slug !== undefined && normalizeSlug(input.slug) !== existing.slug) ||
+    (input.logoUrl !== undefined && (input.logoUrl || null) !== (existing.logoUrl ?? null));
+
+  if (clerkFieldsChanged && actor.role !== 'SUPER_ADMIN') {
+    throw new Error('Unauthorized: Only SUPER_ADMIN can change university name, slug, or logo.');
+  }
+
+  // 1. Write Clerk-owned fields to Clerk FIRST; if Clerk fails, save nothing locally.
+  let clerkUpdated = false;
+  if (clerkFieldsChanged) {
+    if (!existing.clerkOrgId) {
+      throw new Error('University is not linked to a Clerk organization. Run backfill or sync first.');
+    }
+    assertSafeClerkWriteEnv({ allowLiveInProduction: process.env.NODE_ENV === 'production' });
+    const client = await clerkClient();
+
+    const clerkPatch: { name?: string; slug?: string } = {};
+    if (input.name !== undefined && input.name !== existing.name) {
+      clerkPatch.name = input.name.trim();
+    }
+    if (input.slug !== undefined && normalizeSlug(input.slug) !== existing.slug) {
+      clerkPatch.slug = normalizeSlug(input.slug);
+    }
+
+    if (Object.keys(clerkPatch).length > 0) {
+      await client.organizations.updateOrganization(existing.clerkOrgId, clerkPatch);
+      clerkUpdated = true;
+    }
+
+    if (input.logoUrl !== undefined && (input.logoUrl || null) !== (existing.logoUrl ?? null)) {
+      if (input.logoUrl) {
+        const logoRes = await fetch(input.logoUrl);
+        if (!logoRes.ok) {
+          throw new Error('Failed to fetch logo image for Clerk organization upload.');
+        }
+        const blob = await logoRes.blob();
+        await client.organizations.updateOrganizationLogo(existing.clerkOrgId, { file: blob });
+        clerkUpdated = true;
+      } else {
+        await client.organizations.deleteOrganizationLogo(existing.clerkOrgId);
+        clerkUpdated = true;
+      }
+    }
+  }
+
+  // 2. Write ONLY DB-owned fields locally; Clerk webhook will update name/slug/logoUrl in Postgres
+  const { name: _omitName, slug: _omitSlug, logoUrl: _omitLogo, ...dbOwnedPatch } = input;
+  const hasDbChanges = Object.values(dbOwnedPatch).some((v) => v !== undefined);
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const saved = hasDbChanges
+      ? await tx.university.update({
+          where: { id },
+          data: dbOwnedPatch,
+        })
+      : existing;
+
+    if (hasDbChanges || clerkUpdated) {
+      await writeAuditLog(tx, {
+        actorId: actor.id,
+        action: 'university.updated',
+        targetType: 'university',
+        targetId: id,
+        metadata: {
+          clerkUpdated,
+          dbFieldsUpdated: Object.keys(dbOwnedPatch).filter(
+            (k) => dbOwnedPatch[k as keyof typeof dbOwnedPatch] !== undefined,
+          ),
+        },
+      });
+      await writeSecurityAuditEvent(tx, {
+        actorId: actor.id,
+        tenantId: id,
+        action: 'university.updated',
+        entityType: 'university',
+        entityId: id,
+        requestId,
+      });
+    }
+
+    return saved;
+  });
+
+  return { institution: updated, clerkUpdated };
+}

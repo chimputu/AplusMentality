@@ -97,7 +97,7 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
           periods: { orderBy: { order: 'asc' } },
         },
       });
-      if (inst) {
+      if (inst && !inst.archivedAt && inst.isActive) {
         lockedInstitutionId = inst.id;
         lockedInstitutionName = inst.name;
         lockedInstitutionDetails = {
