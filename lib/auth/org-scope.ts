@@ -13,9 +13,18 @@ import { prisma } from '@/lib/prisma';
 export interface OrgScope {
   userId: string;
   clerkUserId: string;
-  clerkOrgId: string;
-  institutionId: string;
-  institutionName: string;
+  /**
+   * Active Clerk org id, or null for a SUPER_ADMIN with no active org
+   * (SUPER_ADMIN belongs to no organization by design).
+   */
+  clerkOrgId: string | null;
+  /**
+   * Tenant institution id. Null ONLY for SUPER_ADMIN, where null means
+   * "global scope — all institutions". Callers must check `isSuperAdmin`
+   * before using this as a filter (see buildCourseScopeWhere).
+   */
+  institutionId: string | null;
+  institutionName: string | null;
   orgRole: string;
   appRole: string;
   isSuperAdmin: boolean;
@@ -54,19 +63,6 @@ export async function getOrgScope(): Promise<OrgScope> {
     throw new Error('User not authenticated');
   }
 
-  if (!orgId) {
-    throw new Error('User has no active organization. Complete onboarding first.');
-  }
-
-  const institution = await prisma.university.findUnique({
-    where: { clerkOrgId: orgId },
-    select: { id: true, name: true },
-  });
-
-  if (!institution) {
-    throw new Error(`Institution not found for Clerk org ${orgId}`);
-  }
-
   const user = await prisma.user.findUnique({
     where: { clerkId: clerkUserId },
     select: {
@@ -82,10 +78,51 @@ export async function getOrgScope(): Promise<OrgScope> {
     throw new Error('User not found in database');
   }
 
-  const appRole = ORG_ROLE_MAP[orgRole ?? ''] || user.role;
   // SECURITY: isSuperAdmin is based solely on the Prisma role, not the Clerk org role.
   // The isSuperAdmin boolean field on the User model must not grant privileges independently.
   const isSuperAdmin = user.role === 'SUPER_ADMIN';
+
+  // SUPER_ADMIN bypass: the Platform Owner belongs to no Clerk organization
+  // and has institutionId = null by design (enforced by DB check constraint).
+  // They must never be blocked by "no active organization" and their scope is
+  // global (all institutions), regardless of any active Clerk org.
+  if (isSuperAdmin) {
+    let institutionName: string | null = null;
+    if (orgId) {
+      const institution = await prisma.university.findUnique({
+        where: { clerkOrgId: orgId },
+        select: { name: true },
+      });
+      institutionName = institution?.name ?? null;
+    }
+    return {
+      userId: user.id,
+      clerkUserId,
+      clerkOrgId: orgId ?? null,
+      institutionId: null,
+      institutionName,
+      orgRole: orgRole ?? 'org:super_admin',
+      appRole: 'SUPER_ADMIN',
+      isSuperAdmin: true,
+      year: user.year,
+      period: user.period,
+    };
+  }
+
+  if (!orgId) {
+    throw new Error('User has no active organization. Complete onboarding first.');
+  }
+
+  const institution = await prisma.university.findUnique({
+    where: { clerkOrgId: orgId },
+    select: { id: true, name: true },
+  });
+
+  if (!institution) {
+    throw new Error(`Institution not found for Clerk org ${orgId}`);
+  }
+
+  const appRole = ORG_ROLE_MAP[orgRole ?? ''] || user.role;
 
   return {
     userId: user.id,
@@ -132,7 +169,9 @@ export function buildCourseScopeWhere(scope: OrgScope): any {
   // SUPER_ADMIN bypasses institution scoping — they can see all courses
   const where: any = {};
   if (!scope.isSuperAdmin) {
-    where.institutionId = scope.institutionId;
+    // Fail closed: a non-SUPER_ADMIN without an institution sees nothing,
+    // never everything.
+    where.institutionId = scope.institutionId ?? '__none__';
   }
   if (scope.year != null) where.year = scope.year;
   if (scope.period) where.period = scope.period;

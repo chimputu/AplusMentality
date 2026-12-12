@@ -4,6 +4,7 @@ import { useState, useRef, useCallback } from 'react';
 import { Camera, X, Trash2, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { toast } from 'sonner';
+import { isNextOptimizableImageUrl } from '@/lib/image-url';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -133,13 +134,26 @@ export default function TutorImageUploader({
         {/* Avatar display */}
         <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-border bg-muted dark:bg-card">
           {activeUrl ? (
-            <Image
-              src={activeUrl}
-              alt="Tutor profile"
-              width={128}
-              height={128}
-              className="object-cover w-full h-full"
-            />
+            isNextOptimizableImageUrl(activeUrl) ? (
+              <Image
+                src={activeUrl}
+                alt="Tutor profile"
+                width={128}
+                height={128}
+                className="object-cover w-full h-full"
+              />
+            ) : (
+              // Host not allowlisted for next/image, or blob:/data: preview —
+              // next/image would throw; plain <img> renders safely.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={activeUrl}
+                alt="Tutor profile"
+                width={128}
+                height={128}
+                className="object-cover w-full h-full"
+              />
+            )
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600">
               <Camera className="w-12 h-12 text-muted-foreground" />

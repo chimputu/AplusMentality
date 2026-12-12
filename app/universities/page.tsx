@@ -1,16 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Building2, MapPin, Globe, ArrowRight } from 'lucide-react';
-
-type UniversityData = {
-  id: string;
-  name: string;
-  shortName?: string | null;
-  type?: string | null;
-  city?: string | null;
-  province?: string | null;
-  website?: string | null;
-};
+import { prisma } from '@/lib/prisma';
 
 export const metadata: Metadata = {
   title: 'Universities',
@@ -19,14 +10,25 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-async function getUniversities(): Promise<UniversityData[]> {
+// Query the database directly (server component). Never fetch our own API
+// via a hardcoded localhost URL — that silently returned [] outside local dev.
+async function getUniversities() {
   try {
-    const res = await fetch('http://localhost:3000/api/universities', {
-      cache: 'no-store',
+    return await prisma.university.findMany({
+      where: { isActive: true, archivedAt: null },
+      select: {
+        id: true,
+        name: true,
+        shortName: true,
+        type: true,
+        city: true,
+        province: true,
+        website: true,
+      },
+      orderBy: { name: 'asc' },
     });
-    if (!res.ok) return [];
-    return res.json();
-  } catch {
+  } catch (err) {
+    console.error('[UniversitiesPage] Failed to fetch universities:', err);
     return [];
   }
 }

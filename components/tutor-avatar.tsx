@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { isNextOptimizableImageUrl } from '@/lib/image-url';
 
 const FALLBACK_COLORS = [
   'from-blue-400 to-blue-600',
@@ -55,13 +56,26 @@ export default function TutorAvatar({ tutor, size = 'md' }: TutorAvatarProps) {
         className="rounded-full overflow-hidden flex-shrink-0 border-2 border-border dark:border-border"
         style={{ width, height }}
       >
-        <Image
-          src={tutor.avatarUrl}
-          alt={tutor.fullName}
-          width={width}
-          height={height}
-          className="object-cover w-full h-full"
-        />
+        {isNextOptimizableImageUrl(tutor.avatarUrl) ? (
+          <Image
+            src={tutor.avatarUrl}
+            alt={tutor.fullName}
+            width={width}
+            height={height}
+            className="object-cover w-full h-full"
+          />
+        ) : (
+          // URL host not in next/image remotePatterns (or blob:/data:) —
+          // next/image would throw and crash the page; plain <img> is safe.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={tutor.avatarUrl}
+            alt={tutor.fullName}
+            width={width}
+            height={height}
+            className="object-cover w-full h-full"
+          />
+        )}
       </div>
     );
   }

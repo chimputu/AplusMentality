@@ -144,8 +144,68 @@ describe('getOrgScope', () => {
       orgRole: null,
     });
 
+    (prisma.user.findUnique as any).mockResolvedValue({
+      id: 'user_1',
+      role: 'STUDENT',
+      institutionId: 'inst_1',
+      year: null,
+      period: null,
+    });
+
     const { getOrgScope } = await import('@/lib/auth/org-scope');
     await expect(getOrgScope()).rejects.toThrow('no active organization');
+  });
+
+  it('SUPER_ADMIN bypasses the active-organization requirement (global scope)', async () => {
+    mockAuth.mockResolvedValue({
+      userId: 'clerk_super',
+      orgId: null,
+      orgRole: null,
+    });
+
+    (prisma.user.findUnique as any).mockResolvedValue({
+      id: 'user_super',
+      role: 'SUPER_ADMIN',
+      institutionId: null,
+      year: null,
+      period: null,
+    });
+
+    const { getOrgScope } = await import('@/lib/auth/org-scope');
+    const scope = await getOrgScope();
+
+    expect(scope.isSuperAdmin).toBe(true);
+    expect(scope.appRole).toBe('SUPER_ADMIN');
+    expect(scope.institutionId).toBeNull();
+    expect(scope.clerkOrgId).toBeNull();
+  });
+
+  it('SUPER_ADMIN with an active org still gets global (unscoped) institution', async () => {
+    mockAuth.mockResolvedValue({
+      userId: 'clerk_super',
+      orgId: 'org_test',
+      orgRole: 'org:member',
+    });
+
+    (prisma.user.findUnique as any).mockResolvedValue({
+      id: 'user_super',
+      role: 'SUPER_ADMIN',
+      institutionId: null,
+      year: null,
+      period: null,
+    });
+
+    (prisma.university.findUnique as any).mockResolvedValue({
+      name: 'Some University',
+    });
+
+    const { getOrgScope, buildCourseScopeWhere } = await import('@/lib/auth/org-scope');
+    const scope = await getOrgScope();
+
+    expect(scope.isSuperAdmin).toBe(true);
+    expect(scope.institutionId).toBeNull();
+    expect(scope.institutionName).toBe('Some University');
+    expect(buildCourseScopeWhere(scope)).not.toHaveProperty('institutionId');
   });
 
   it('throws when institution not found for clerk org', async () => {
@@ -153,6 +213,14 @@ describe('getOrgScope', () => {
       userId: 'clerk_test',
       orgId: 'org_nonexistent',
       orgRole: 'org:member',
+    });
+
+    (prisma.user.findUnique as any).mockResolvedValue({
+      id: 'user_1',
+      role: 'STUDENT',
+      institutionId: 'inst_1',
+      year: null,
+      period: null,
     });
 
     (prisma.university.findUnique as any).mockResolvedValue(null);

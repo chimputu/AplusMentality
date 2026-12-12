@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { useTheme } from 'next-themes';
 import {
@@ -28,9 +28,12 @@ interface AdminSettingsClientProps {
   institutionId?: string;
   universityJoinSlug?: string;
   universityId?: string;
+  /** SUPER_ADMIN only: every university, selectable for join-slug management. */
+  institutions?: Array<{ id: string; name: string; slug: string }>;
+  isSuperAdmin?: boolean;
 }
 
-export default function AdminSettingsClient({ institutionSlug, institutionId, universityJoinSlug, universityId }: AdminSettingsClientProps) {
+export default function AdminSettingsClient({ institutionSlug, institutionId, universityJoinSlug, universityId, institutions, isSuperAdmin }: AdminSettingsClientProps) {
   const { user } = useUser();
   const { signOut } = useClerk();
   const router = useRouter();
@@ -43,6 +46,11 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
   const [copied, setCopied] = useState(false);
 
   const [editSlug, setEditSlug] = useState(institutionSlug || universityJoinSlug || '');
+
+  // Keep the slug field in sync when a SUPER_ADMIN switches university.
+  useEffect(() => {
+    setEditSlug(institutionSlug || universityJoinSlug || '');
+  }, [institutionSlug, universityJoinSlug]);
 
   const [settings, setSettings] = useState({
     name: user?.fullName || user?.firstName || '',
@@ -401,6 +409,30 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
         <p className="text-sm text-gray-600 dark:text-muted-foreground mb-4">
           Share this link with students so they can join your institution directly.
         </p>
+
+        {isSuperAdmin && institutions && institutions.length > 0 && (
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              University (Platform Owner — select any university)
+            </label>
+            <select
+              value={institutionId ?? universityId ?? ''}
+              onChange={(e) => {
+                if (e.target.value) {
+                  router.push(`/admin/settings?institutionId=${e.target.value}`);
+                }
+              }}
+              className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm"
+              aria-label="Select university"
+            >
+              {institutions.map((inst) => (
+                <option key={inst.id} value={inst.id}>
+                  {inst.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {joinLink ? (
           <div className="space-y-4">

@@ -1310,27 +1310,47 @@ function DashboardSidebar({
       {expanded ? (
         <div className="shrink-0 border-b border-slate-200 px-3 py-3 dark:border-slate-800">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Organization</p>
-          <div className="min-w-0 overflow-hidden">
-            <OrganizationSwitcher
-              hidePersonal={true}
-              createOrganizationUrl={role === 'SUPER_ADMIN' ? '/admin/organizations' : ''}
-              appearance={{
-                elements: {
-                  OrganizationSwitcherTrigger: 'w-full min-w-0',
-                  OrganizationSwitcherOrganizationIcon: 'h-6 w-6 shrink-0',
-                  organizationPreviewText: 'min-w-0 truncate',
-                  organizationPreviewMainIdentifier: 'truncate',
-                  'organizationSwitcherPopoverActionButton__createOrganization':
-                    role === 'SUPER_ADMIN' ? undefined : { display: 'none' },
-                  'organizationSwitcherPopoverActionButton__createOrganization__iconBox':
-                    role === 'SUPER_ADMIN' ? undefined : { display: 'none' },
-                },
-              }}
-            />
-          </div>
+          {role === 'SUPER_ADMIN' ? (
+            // SUPER_ADMIN belongs to no Clerk organization by design, so
+            // Clerk's OrganizationSwitcher permanently shows "No
+            // organization selected". Render the platform scope instead:
+            // the Platform Owner operates across ALL universities.
+            <div className="flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 px-3 py-2.5">
+              <Building2 className="h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-foreground">All Universities</p>
+                <Link
+                  href="/admin/organizations"
+                  className="text-xs text-blue-700 dark:text-blue-300 hover:underline"
+                >
+                  Platform scope — manage organizations
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="min-w-0 overflow-hidden">
+              <OrganizationSwitcher
+                hidePersonal={true}
+                createOrganizationUrl=""
+                appearance={{
+                  elements: {
+                    OrganizationSwitcherTrigger: 'w-full min-w-0',
+                    OrganizationSwitcherOrganizationIcon: 'h-6 w-6 shrink-0',
+                    organizationPreviewText: 'min-w-0 truncate',
+                    organizationPreviewMainIdentifier: 'truncate',
+                    'organizationSwitcherPopoverActionButton__createOrganization': { display: 'none' },
+                    'organizationSwitcherPopoverActionButton__createOrganization__iconBox': { display: 'none' },
+                  },
+                }}
+              />
+            </div>
+          )}
         </div>
       ) : (
-        <div className="flex shrink-0 justify-center border-b border-slate-200 py-3 dark:border-slate-800" title="Organization">
+        <div
+          className="flex shrink-0 justify-center border-b border-slate-200 py-3 dark:border-slate-800"
+          title={role === 'SUPER_ADMIN' ? 'All Universities' : 'Organization'}
+        >
           <Building2 className="h-5 w-5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
         </div>
       )}

@@ -137,13 +137,22 @@ npx prisma studio      # Database GUI
 - **PostgreSQL** database
 - All environment variables configured
 
-### Deploy to Vercel or Render
+### Deploy to Vercel
 
-1. Connect your repository to your hosting platform
+Production (`aplus-mentality.vercel.app`) is deployed by Vercel's Git
+integration: every push to `main` builds (`npm run build`) and deploys
+automatically. No CI deploy workflow is required.
+
+Database migrations are **not** run by the Vercel build. Run them manually
+with the "Prod Migration Reconcile" workflow (Actions → Prod Migration
+Reconcile → Run workflow), which diagnoses migration status/drift, applies
+pending migrations, and reconciles history only when the schema already
+matches.
+
+1. Connect your repository to Vercel (production branch: `main`)
 2. Configure build command: `npm run build`
-3. Configure start command: `npm start`
-4. Add all environment variables from `.env.example`
-5. Deploy
+3. Add all environment variables from `.env.example`
+4. Push to `main` to deploy
 
 ---
 

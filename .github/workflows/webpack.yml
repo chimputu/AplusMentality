@@ -1,5 +1,6 @@
 # Disabled: This was an auto-generated webpack workflow not applicable to this Next.js project.
-# CI/CD is handled by ci.yml (lint/test/build) and deploy.yml (Render deployment).
+# CI is handled by ci.yml (lint/test/build); production deploys are handled by
+# Vercel's Git integration on pushes to main.
 # This file is kept as a no-op to preserve git history. Remove entirely if desired.
 
 name: NodeJS with Webpack (Disabled)
@@ -10,5 +11,5 @@ jobs:
   noop:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "This workflow is disabled. Use ci.yml and deploy.yml instead."
+      - run: echo "This workflow is disabled. Use ci.yml instead; production deploys via Vercel Git integration."
 

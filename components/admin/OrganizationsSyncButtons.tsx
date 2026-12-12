@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { syncOrganizationToClerk, syncAllOrgsToClerk } from '@/lib/actions/institution-crud';
+import { syncOrganizationToClerk, syncAllOrgsToClerk, importMissingClerkOrgs } from '@/lib/actions/institution-crud';
 
 // Client component for the per-institution Sync button.
 // (Event handlers cannot live in the server-component page file.)
@@ -31,6 +31,42 @@ export function SyncButton({ institutionId }: { institutionId: string }) {
       className="px-3 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors disabled:opacity-50"
     >
       {busy ? 'Syncing…' : 'Sync'}
+    </button>
+  );
+}
+
+// Client component: import Clerk organizations that have no app University
+// row (created in the Clerk Dashboard but webhook never landed).
+export function ImportFromClerkButton() {
+  const [busy, setBusy] = useState(false);
+  const handleImport = async () => {
+    if (!confirm('Import any Clerk organizations that are missing from this app? Existing universities are linked/updated, not duplicated.')) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await importMissingClerkOrgs();
+      if (result.success) {
+        alert(result.message);
+        window.location.reload();
+      } else {
+        alert(result.message || 'Failed to import organizations from Clerk');
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to import organizations from Clerk');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleImport}
+      disabled={busy}
+      className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 disabled:cursor-not-allowed rounded-md transition-colors"
+    >
+      {busy ? 'Importing…' : 'Import from Clerk'}
     </button>
   );
 }

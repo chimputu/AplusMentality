@@ -23,6 +23,14 @@ const mocks = vi.hoisted(() => {
     securityAuditEvent: {
       createMany: vi.fn(),
     },
+    academicLevel: {
+      count: vi.fn(),
+      createMany: vi.fn(),
+    },
+    academicPeriod: {
+      count: vi.fn(),
+      createMany: vi.fn(),
+    },
   };
 
   return {
@@ -46,6 +54,14 @@ const mocks = vi.hoisted(() => {
       },
       invitation: {
         findFirst: vi.fn(),
+      },
+      academicLevel: {
+        count: vi.fn(),
+        createMany: vi.fn(),
+      },
+      academicPeriod: {
+        count: vi.fn(),
+        createMany: vi.fn(),
       },
       $transaction: vi.fn(async (cb: (t: typeof tx) => Promise<unknown>) => cb(tx)),
       __tx: tx,
@@ -89,7 +105,22 @@ describe('Stage 2.4 & 2.5: University <-> Clerk Organization sync and User ident
       'pk_test_dG91Y2hlZC1oZWRnZWhvZy00My5jbGVyay5hY2NvdW50cy5kZXYk';
     delete process.env.CLERK_INSTANCE_ID;
 
+    // Default academic structure backfill: counts default to 0 (missing)
+    mocks.prisma.academicLevel.count.mockResolvedValue(0);
+    mocks.prisma.academicPeriod.count.mockResolvedValue(0);
+    mocks.prisma.academicLevel.createMany.mockResolvedValue({ count: 4 });
+    mocks.prisma.academicPeriod.createMany.mockResolvedValue({ count: 2 });
+    mocks.prisma.__tx.academicLevel.count.mockResolvedValue(0);
+    mocks.prisma.__tx.academicPeriod.count.mockResolvedValue(0);
+    mocks.prisma.__tx.academicLevel.createMany.mockResolvedValue({ count: 4 });
+    mocks.prisma.__tx.academicPeriod.createMany.mockResolvedValue({ count: 2 });
+
     mocks.prisma.__tx.university.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      // Mirror schema defaults the real DB applies on create
+      levelType: 'YEAR',
+      numLevels: 4,
+      periodType: 'SEMESTER',
+      numPeriods: 2,
       id: 'uni-new-1',
       ...data,
     }));
@@ -131,6 +162,18 @@ describe('Stage 2.4 & 2.5: University <-> Clerk Organization sync and User ident
           isVerified: false,
           archivedAt: null,
         }),
+      });
+      // Default levels/periods are backfilled so onboarding works for
+      // dashboard-created universities.
+      expect(mocks.prisma.__tx.academicLevel.createMany).toHaveBeenCalledWith({
+        data: expect.arrayContaining([
+          expect.objectContaining({ institutionId: 'uni-new-1', name: 'Year 1', order: 1 }),
+        ]),
+      });
+      expect(mocks.prisma.__tx.academicPeriod.createMany).toHaveBeenCalledWith({
+        data: expect.arrayContaining([
+          expect.objectContaining({ institutionId: 'uni-new-1', name: 'Semester 1', order: 1 }),
+        ]),
       });
     });
 

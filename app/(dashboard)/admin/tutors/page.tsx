@@ -1,14 +1,33 @@
 export const dynamic = 'force-dynamic';
 
 import { prisma } from '@/lib/prisma';
+import { requireAuth } from '@/lib/auth';
 import Link from 'next/link';
 import { Plus, CheckCircle, XCircle } from 'lucide-react';
 import TutorAvatar from '@/components/tutor-avatar';
 
-export default async function AdminTutorsPage() {
+export default async function AdminTutorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ universityId?: string }>;
+}) {
+  const { role: userRole, user: adminUser } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
+  const { universityId } = await searchParams;
+
+  // Tenant scope: ADMIN only sees their own institution's tutors (fail
+  // closed when unassigned); SUPER_ADMIN sees all, optionally filtered to
+  // one university via ?universityId=.
+  const where: Record<string, unknown> = {};
+  if (userRole === 'ADMIN') {
+    where.institutionId = adminUser.institutionId ?? '__none__';
+  } else if (universityId) {
+    where.institutionId = universityId;
+  }
+
   let tutors: any[] = [];
   try {
     tutors = await prisma.tutor.findMany({
+      where,
       include: {
         institution: true,
         programme: true,
@@ -73,7 +92,9 @@ export default async function AdminTutorsPage() {
                   <p className="text-xs text-muted-foreground">{tutor.email}</p>
                   {tutor.institution && (
                     <p className="text-xs text-gray-400 dark:text-muted-foreground mt-1">
-                      {tutor.institution.name} ({tutor.institution.code})
+                      {tutor.institution.name}
+                      {(tutor.institution.shortName || tutor.institution.slug) &&
+                        ` (${tutor.institution.shortName || tutor.institution.slug})`}
                     </p>
                   )}
                   {tutor.programme && (
@@ -85,16 +106,16 @@ export default async function AdminTutorsPage() {
               </div>
 
               <div className="mt-3 flex flex-wrap gap-1">
-                {tutor.specialties.slice(0, 3).map((s: any) => (
+                {(tutor.specialties ?? []).slice(0, 3).map((s: any) => (
                   <span
                     key={s.id}
                     className="inline-block px-2 py-0.5 text-xs bg-muted text-gray-600 dark:text-foreground rounded"
                   >
-                    {s.course.code}
+                    {s.course?.code ?? 'Unknown course'}
                   </span>
                 ))}
-                {tutor.specialties.length > 3 && (
-                  <span className="text-xs text-gray-400">+{tutor.specialties.length - 3} more</span>
+                {(tutor.specialties ?? []).length > 3 && (
+                  <span className="text-xs text-gray-400">+{(tutor.specialties ?? []).length - 3} more</span>
                 )}
               </div>
 

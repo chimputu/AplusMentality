@@ -95,6 +95,73 @@ function resolveLogoUrl(payload: ClerkOrganizationPayload): string | null {
   return url && url.trim() ? url.trim() : null;
 }
 
+const LEVEL_PREFIXES: Record<string, string> = {
+  YEAR: 'Year',
+  STAGE: 'Stage',
+  PHASE: 'Phase',
+  GRADE: 'Grade',
+};
+
+const PERIOD_PREFIXES: Record<string, string> = {
+  SEMESTER: 'Semester',
+  TERM: 'Term',
+  TRIMESTER: 'Trimester',
+  QUARTER: 'Quarter',
+  BLOCK: 'Block',
+};
+
+interface AcademicStructureClient {
+  academicLevel: {
+    count: (args: { where: { institutionId: string } }) => Promise<number>;
+    createMany: (args: { data: Array<{ institutionId: string; name: string; order: number }> }) => Promise<unknown>;
+  };
+  academicPeriod: {
+    count: (args: { where: { institutionId: string } }) => Promise<number>;
+    createMany: (args: { data: Array<{ institutionId: string; name: string; order: number; academicYear: number }> }) => Promise<unknown>;
+  };
+}
+
+/**
+ * Universities created from the Clerk dashboard (webhook/import) never went
+ * through the app-side createInstitution flow, so they have no academic
+ * levels/periods and student onboarding breaks ("No academic levels defined
+ * yet"). Backfill the defaults (Year 1..4 / Semester 1..2 unless the row
+ * says otherwise) whenever they are missing. Idempotent.
+ */
+async function ensureDefaultAcademicStructure(
+  db: AcademicStructureClient,
+  uni: { id: string; levelType: string; numLevels: number; periodType: string; numPeriods: number },
+): Promise<void> {
+  const [levelCount, periodCount] = await Promise.all([
+    db.academicLevel.count({ where: { institutionId: uni.id } }),
+    db.academicPeriod.count({ where: { institutionId: uni.id } }),
+  ]);
+
+  if (levelCount === 0) {
+    const prefix = LEVEL_PREFIXES[uni.levelType] ?? 'Year';
+    await db.academicLevel.createMany({
+      data: Array.from({ length: uni.numLevels }, (_, i) => ({
+        institutionId: uni.id,
+        name: `${prefix} ${i + 1}`,
+        order: i + 1,
+      })),
+    });
+  }
+
+  if (periodCount === 0) {
+    const prefix = PERIOD_PREFIXES[uni.periodType] ?? 'Semester';
+    const academicYear = new Date().getFullYear();
+    await db.academicPeriod.createMany({
+      data: Array.from({ length: uni.numPeriods }, (_, i) => ({
+        institutionId: uni.id,
+        name: `${prefix} ${i + 1}`,
+        order: i + 1,
+        academicYear,
+      })),
+    });
+  }
+}
+
 /**
  * Some Clerk instances have organization slugs DISABLED: passing `slug` on
  * create/update is rejected (403 organization_slugs_disabled) and Clerk
@@ -137,6 +204,10 @@ export async function syncOrganizationCreatedFromWebhook(
       logoUrl: true,
       archivedAt: true,
       lastSyncedAt: true,
+      levelType: true,
+      numLevels: true,
+      periodType: true,
+      numPeriods: true,
     },
   });
 
@@ -154,6 +225,7 @@ export async function syncOrganizationCreatedFromWebhook(
       existingByOrgId.archivedAt === null;
 
     if (unchanged) {
+      await ensureDefaultAcademicStructure(prisma, existingByOrgId);
       return { action: 'skipped', universityId: existingByOrgId.id };
     }
 
@@ -164,16 +236,28 @@ export async function syncOrganizationCreatedFromWebhook(
         clerkOrgSlug: slug,
         logoUrl,
         archivedAt: null,
+        isActive: true,
         lastSyncedAt: eventTimestamp,
       },
     });
+    await ensureDefaultAcademicStructure(prisma, existingByOrgId);
     return { action: 'updated', universityId: existingByOrgId.id };
   }
 
   // Link to an existing unlinked university with matching slug if present
   const existingBySlug = await prisma.university.findUnique({
     where: { slug },
-    select: { id: true, clerkOrgId: true, name: true, logoUrl: true, lastSyncedAt: true },
+    select: {
+      id: true,
+      clerkOrgId: true,
+      name: true,
+      logoUrl: true,
+      lastSyncedAt: true,
+      levelType: true,
+      numLevels: true,
+      periodType: true,
+      numPeriods: true,
+    },
   });
 
   if (existingBySlug && !existingBySlug.clerkOrgId) {
@@ -187,9 +271,14 @@ export async function syncOrganizationCreatedFromWebhook(
         clerkOrgSlug: slug,
         name,
         logoUrl,
+        // Linking reactivates the row (previously this path left archived
+        // rows hidden from every list filtered by archivedAt/isActive).
+        archivedAt: null,
+        isActive: true,
         lastSyncedAt: eventTimestamp,
       },
     });
+    await ensureDefaultAcademicStructure(prisma, existingBySlug);
     return { action: 'linked', universityId: existingBySlug.id };
   }
 
@@ -209,6 +298,8 @@ export async function syncOrganizationCreatedFromWebhook(
         lastSyncedAt: eventTimestamp,
       },
     });
+
+    await ensureDefaultAcademicStructure(tx, uni);
 
     await writeAuditLog(tx, {
       actorId: 'system:clerk-webhook',
@@ -232,6 +323,53 @@ export async function syncOrganizationCreatedFromWebhook(
 }
 
 /**
+ * Import every Clerk Organization into the database (SUPER_ADMIN action).
+ *
+ * Organizations created directly in the Clerk Dashboard only appear in the
+ * app if the organization.created webhook was delivered and processed. When
+ * it wasn't (wrong instance/secret, missed delivery), the org exists in
+ * Clerk but has no University row and is invisible everywhere in the app.
+ * This reconciles Clerk → DB by running each org through the same sync used
+ * by the webhook (create/link/update + default levels/periods backfill).
+ * Read-only towards Clerk; writes only to Postgres.
+ */
+export async function importClerkOrganizations(): Promise<{
+  total: number;
+  created: string[];
+  linked: string[];
+  updated: string[];
+  skipped: number;
+}> {
+  const client = await clerkClient();
+  const list = await client.organizations.getOrganizationList({ limit: 100 });
+  const orgs = list.data ?? [];
+
+  const created: string[] = [];
+  const linked: string[] = [];
+  const updated: string[] = [];
+  let skipped = 0;
+
+  for (const org of orgs) {
+    const eventTimestamp = resolveEventTimestamp(org.updatedAt ?? org.createdAt ?? null);
+    const result = await syncOrganizationCreatedFromWebhook(
+      {
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        image_url: org.imageUrl ?? null,
+      },
+      eventTimestamp,
+    );
+    if (result.action === 'created') created.push(org.name);
+    else if (result.action === 'linked') linked.push(org.name);
+    else if (result.action === 'updated') updated.push(org.name);
+    else skipped++;
+  }
+
+  return { total: orgs.length, created, linked, updated, skipped };
+}
+
+/**
  * Webhook: organization.updated
  * - Writes ONLY if Clerk-owned values (name, slug, logoUrl, clerkOrgSlug) actually differ.
  * - Ignores events older than lastSyncedAt (order-tolerant; breaks sync loops).
@@ -252,6 +390,10 @@ export async function syncOrganizationUpdatedFromWebhook(
       clerkOrgSlug: true,
       logoUrl: true,
       lastSyncedAt: true,
+      levelType: true,
+      numLevels: true,
+      periodType: true,
+      numPeriods: true,
     },
   });
 
@@ -278,6 +420,7 @@ export async function syncOrganizationUpdatedFromWebhook(
     (existing.logoUrl ?? null) === (nextLogoUrl ?? null);
 
   if (unchanged) {
+    await ensureDefaultAcademicStructure(prisma, existing);
     return { action: 'skipped', universityId: existing.id };
   }
 
@@ -291,6 +434,7 @@ export async function syncOrganizationUpdatedFromWebhook(
         lastSyncedAt: eventTimestamp,
       },
     });
+    await ensureDefaultAcademicStructure(tx, existing);
     await writeAuditLog(tx, {
       actorId: 'system:clerk-webhook',
       action: 'university.updated',

@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { prisma } from '@/lib/prisma';
+import { requireAuth } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle, XCircle, MessageSquare } from 'lucide-react';
@@ -14,6 +15,11 @@ export default async function AdminTutorDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+
+  // Explicit auth + tenant scope (defense in depth beyond the admin layout):
+  // SUPER_ADMIN may view any tutor; ADMIN only tutors in their own
+  // institution (fail closed when the ADMIN has no institution).
+  const { role: userRole, user: adminUser } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
 
   let tutor: any = null;
   try {
@@ -35,19 +41,31 @@ export default async function AdminTutorDetailPage({
     notFound();
   }
 
+  if (userRole === 'ADMIN') {
+    if (!adminUser.institutionId || tutor.institutionId !== adminUser.institutionId) {
+      notFound();
+    }
+  }
+
   const handleUpdate = async (formData: FormData) => {
+    // FormData.get() returns null for missing fields; the zod schema rejects
+    // null for optional string fields, so normalize missing/empty to undefined.
+    const optionalString = (key: string) => {
+      const value = formData.get(key);
+      return typeof value === 'string' && value !== '' ? value : undefined;
+    };
     await updateTutor(id, {
       fullName: formData.get('fullName') as string,
       email: formData.get('email') as string,
-      phone: formData.get('phone') as string,
-      bio: formData.get('bio') as string,
+      phone: optionalString('phone'),
+      bio: optionalString('bio'),
       institutionId: (formData.get('institutionId') as string) || (formData.get('universityId') as string) || null,
       programmeId: (formData.get('programmeId') as string) || null,
       branchId: (formData.get('branchId') as string) || null,
       yearsExperience: Number(formData.get('yearsExperience')),
-      availability: formData.get('availability') as string,
-      mode: formData.get('mode') as string,
-      contactVia: formData.get('contactVia') as string,
+      availability: optionalString('availability'),
+      mode: optionalString('mode'),
+      contactVia: optionalString('contactVia'),
       isVerified: formData.get('isVerified') === 'on',
       isActive: formData.get('isActive') === 'on',
     });
@@ -117,6 +135,13 @@ export default async function AdminTutorDetailPage({
               Personal Information
             </h2>
             <form action={handleUpdate} className="space-y-4">
+              {/* Preserve fields managed outside this form (displayed read-only below) */}
+              <input type="hidden" name="mode" value={tutor.mode ?? ''} />
+              <input type="hidden" name="contactVia" value={tutor.contactVia ?? ''} />
+              <input type="hidden" name="availability" value={tutor.availability ?? ''} />
+              <input type="hidden" name="institutionId" value={tutor.institutionId ?? ''} />
+              <input type="hidden" name="programmeId" value={tutor.programmeId ?? ''} />
+              <input type="hidden" name="branchId" value={tutor.branchId ?? ''} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
@@ -247,7 +272,15 @@ export default async function AdminTutorDetailPage({
               {tutor.institution && (
                 <p className="text-sm text-gray-600 dark:text-muted-foreground">
                   <span className="font-medium">University:</span>{' '}
-                  {tutor.institution.name} ({tutor.institution.code})
+                  {tutor.institution.name}
+                  {(tutor.institution.shortName || tutor.institution.slug) && (
+                    <> ({tutor.institution.shortName || tutor.institution.slug})</>
+                  )}
+                </p>
+              )}
+              {!tutor.institution && (
+                <p className="text-sm text-gray-600 dark:text-muted-foreground">
+                  <span className="font-medium">University:</span> Not assigned
                 </p>
               )}
               {tutor.programme && (
@@ -268,18 +301,19 @@ export default async function AdminTutorDetailPage({
             <h2 className="text-lg font-semibold text-foreground mb-4">
               Course Specialties
             </h2>
-            {tutor.specialties.length === 0 ? (
+            {(tutor.specialties ?? []).length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No specialties assigned yet.
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {tutor.specialties.map((s: any) => (
+                {(tutor.specialties ?? []).map((s: any) => (
                   <span
                     key={s.id}
                     className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded"
                   >
-                    {s.course.code} - {s.course.title}
+                    {s.course?.code ?? 'Unknown course'}
+                    {s.course?.title ? ` - ${s.course.title}` : ''}
                   </span>
                 ))}
               </div>
@@ -293,7 +327,7 @@ export default async function AdminTutorDetailPage({
             </h2>
             <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-muted-foreground">
               <MessageSquare className="w-4 h-4" />
-              {tutor._count.requests} requests received
+              {tutor._count?.requests ?? 0} requests received
             </div>
           </div>
         </div>

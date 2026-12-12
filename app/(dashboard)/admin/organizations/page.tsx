@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import PageHeader from '@/components/PageHeader';
-import { SyncButton, SyncAllButton } from '@/components/admin/OrganizationsSyncButtons';
+import { SyncButton, SyncAllButton, ImportFromClerkButton } from '@/components/admin/OrganizationsSyncButtons';
 
 export default async function OrganizationsPage() {
   // Only SUPER_ADMIN can access this page - prevent org:admin privilege escalation
@@ -55,6 +55,7 @@ export default async function OrganizationsPage() {
           >
             Export PDF
           </a>
+          <ImportFromClerkButton />
           <SyncAllButton notLinkedCount={notLinkedInstitutions} />
         </div>
       </div>

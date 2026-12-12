@@ -11,6 +11,7 @@ import { createInvitationByLink } from '@/lib/invitations/service';
 import {
   createUniversityWithClerkOrg,
   updateUniversityWithClerkOrg,
+  importClerkOrganizations,
 } from '@/lib/clerk/organization-sync';
 import { writeAuditLog } from '@/lib/security/audit';
 
@@ -455,6 +456,31 @@ export async function inviteAdmin(institutionId: string, emailAddress?: string) 
     success: true,
     invitationUrl: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/sign-up?org_slug=${institution.slug}`,
     emailSent: false,
+  };
+}
+
+/**
+ * Import organizations that exist in Clerk (e.g. created in the Clerk
+ * Dashboard) but have no University row in the app because the
+ * organization.created webhook never landed. SUPER_ADMIN only.
+ * Opposite direction of syncOrganizationToClerk/syncAllOrgsToClerk.
+ */
+export async function importMissingClerkOrgs() {
+  await requireSuperAdmin();
+
+  const summary = await importClerkOrganizations();
+
+  revalidatePath('/admin/organizations');
+  revalidatePath('/admin/institutions');
+  revalidatePath('/universities');
+
+  return {
+    success: true,
+    message:
+      `Clerk import complete: ${summary.created.length} created, ` +
+      `${summary.linked.length} linked, ${summary.updated.length} updated, ` +
+      `${summary.skipped} skipped (of ${summary.total} Clerk organizations).`,
+    ...summary,
   };
 }
 
