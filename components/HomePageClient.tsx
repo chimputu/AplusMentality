@@ -10,10 +10,10 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Mail, Phone, MapPin, Send,
   Share2, Globe, AtSign, Link as LinkIcon,
-  Users, BookOpen, Award, Heart,
+  BookOpen, Award, Heart,
   GraduationCap, Target, Users as UsersIcon, CheckCircle,
-  FileText, Book, ClipboardList, MessageCircle, Briefcase, Crown,
-  Compass, TrendingUp, PlayCircle, Megaphone, UserPlus,
+  FileText, Book, ClipboardList, MessageCircle, Crown,
+  TrendingUp, UserPlus,
   Download, ExternalLink,
 } from 'lucide-react';
 import { CourseCard } from '@/components/course-card';
@@ -145,10 +145,6 @@ function FeatureCardsMarquee() {
 
   return (
     <div className="relative overflow-hidden">
-      {/* Fade masks on the edges for a smooth blend */}
-      <div className="absolute left-0 top-0 bottom-0 w-16 sm:w-32 bg-gradient-to-r from-blue-50 dark:from-muted to-transparent z-10 pointer-events-none" />
-      <div className="absolute right-0 top-0 bottom-0 w-16 sm:w-32 bg-gradient-to-l from-blue-50 dark:from-muted to-transparent z-10 pointer-events-none" />
-
       {/* Infinite marquee track */}
       <div className="flex gap-6 animate-feature-marquee">
         {doubled.map((item, idx) => (
@@ -577,20 +573,9 @@ export default function HomePageClient() {
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [showContactMenu, setShowContactMenu] = useState(false);
-
   // ============================================================
   // ZAMBIA 2026 DATA — Based on HEA Gazette & University Websites
   // ============================================================
-
-
-  const exploreItems = [
-    { icon: <TrendingUp className="w-6 h-6" />, title: 'Trending Now', description: 'Discover what\'s popular among Zambian learners.', color: 'hover:bg-primary-light hover:border-blue-300' },
-    { icon: <PlayCircle className="w-6 h-6" />, title: 'Watch Videos', description: 'Access educational videos aligned with the Zambian curriculum.', color: 'hover:bg-primary-light hover:border-blue-300' },
-    { icon: <Compass className="w-6 h-6" />, title: 'Course Pathways', description: 'Explore Natural Sciences and Computer Science.', color: 'hover:bg-primary-light hover:border-blue-300' },
-    { icon: <Megaphone className="w-6 h-6" />, title: 'Advertise with Us', description: 'Reach students across Zambia.', color: 'hover:bg-primary-light hover:border-blue-300' },
-    { icon: <Briefcase className="w-6 h-6" />, title: 'Career Guidance', description: 'Get expert advice on Zambian career opportunities.', color: 'hover:bg-primary-light hover:border-blue-300' },
-  ];
 
   // ============================================================
   // NEWSLETTER SUBSCRIPTION HANDLER (Brevo via API route)
@@ -630,10 +615,6 @@ export default function HomePageClient() {
     } else {
       router.push(`/student?enrolled=${courseCode}`);
     }
-  };
-
-  const handleExplore = () => {
-    router.push('/explore');
   };
 
   const handleViewAllCourses = () => {
@@ -782,39 +763,6 @@ export default function HomePageClient() {
 
       {/* ===== WORLD MAP — CONNECTING ZAMBIA GLOBALLY ===== */}
       <WorldMapDemoLazy />
-
-      {/* ===== MUST EXPLORE ===== */}
-      <motion.section
-        id="explore"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0 }}
-        variants={staggerContainer}
-        className="py-16 bg-muted"
-      >
-        <div className="w-full px-3 sm:px-4">
-          <motion.div variants={fadeInUp} className="text-center mb-12">
-            <Compass className="w-12 h-12 text-blue-600 mx-auto mb-4" />
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Must Explore</h2>
-            <p className="mt-2 text-muted-foreground">Discover the best of what A+ Mentality has to offer</p>
-          </motion.div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6">
-            {exploreItems.map((item, idx) => (
-              <motion.div
-                key={idx}
-                variants={fadeInUp}
-                className={`bg-card rounded-xl p-6 text-center shadow-sm border-2 border-border transition-all duration-300 cursor-pointer ${item.color} hover:scale-[1.02] hover:shadow-lg`}
-                onClick={handleExplore}
-              >
-                <div className="flex justify-center mb-3 text-foreground">{item.icon}</div>
-                <h3 className="text-lg font-bold text-foreground">{item.title}</h3>
-                <p className="text-sm text-muted-foreground mt-1">{item.description}</p>
-                <div className="mt-3 text-blue-600 font-medium text-sm">Explore →</div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </motion.section>
 
       {/* ===== WHAT WE OFFER ===== */}
       <motion.section
@@ -1071,48 +1019,6 @@ export default function HomePageClient() {
         </div>
       </motion.section>
 
-      {/* ===== ADVERTISE WITH US ===== */}
-      <motion.section
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0 }}
-        variants={fadeInUp}
-        className="py-10 sm:py-12 bg-primary-light"
-      >
-        <div className="w-full px-3 sm:px-4 flex flex-col md:flex-row items-center justify-between bg-card rounded-2xl shadow-md border border-border p-6 sm:p-8 md:p-12 gap-6">
-          <div className="text-center md:text-left">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground">Interested in advertising with us?</h2>
-            <p className="text-muted-foreground mt-1">Reach Zambian students and educators.</p>
-          </div>
-          <div className="relative">
-            <button
-              onClick={() => setShowContactMenu(!showContactMenu)}
-              className="bg-blue-600 text-white px-6 py-3 rounded-full font-medium hover:bg-blue-700 transition shadow-md inline-flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-blue-500"
-            >
-              Get in touch <span className="text-lg">→</span>
-            </button>
-            {showContactMenu && (
-              <div className="absolute right-0 mt-2 w-48 bg-card rounded-xl shadow-xl border border-border overflow-hidden z-50">
-                <a
-                  href="mailto:kafiswegchimputu@gmail.com?subject=Advertising%20Inquiry%20-%20A%2B%20Mentality"
-                  className="block px-4 py-3 text-sm text-foreground hover:bg-primary-light hover:text-blue-600 transition border-b border-border"
-                >
-                  ✉️ Email Us
-                </a>
-                <a
-                  href="https://wa.me/260772231300?text=Hi%2C%20I%27m%20interested%20in%20advertising%20with%20A%2B%20Mentality"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block px-4 py-3 text-sm text-foreground hover:bg-green-50 hover:text-green-600 transition"
-                >
-                  💬 WhatsApp
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      </motion.section>
-
       {/* ===== WHY CHOOSE A+ MENTALITY ===== */}
       <section className="py-16 md:py-24 bg-muted">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1216,33 +1122,6 @@ export default function HomePageClient() {
         </div>
       </motion.section>
 
-      {/* ===== NEED HELP? READ OUR DOCS ===== */}
-      <section className="py-8 px-4">
-        <div className="max-w-3xl mx-auto">
-          <div className="rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-gradient-to-r from-blue-50 to-white dark:from-blue-500/5 dark:to-neutral-900 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white">
-                <BookOpen className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                  Need Help?
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Explore our documentation for guides on getting started, booking tutors, and more.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/docs"
-              className="shrink-0 inline-flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white px-6 py-2.5 rounded-full font-semibold text-sm transition shadow-md hover:shadow-lg"
-            >
-              Read Our Docs
-            </Link>
-          </div>
-        </div>
-      </section>
-
       {/* ===== PARTNER INSTITUTIONS — HORIZONTAL CAROUSEL ===== */}
       <motion.section
         initial="hidden"
@@ -1296,7 +1175,6 @@ export default function HomePageClient() {
                 <li><Link href="/about" className="text-gray-400 hover:text-white transition">About Us</Link></li>
                 <li><Link href="/about#contact" className="text-gray-400 hover:text-white transition">Contact</Link></li>
                 <li><Link href="/download" className="text-gray-400 hover:text-white transition inline-flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Download App</Link></li>
-                <li><Link href="/docs" className="text-gray-400 hover:text-white transition">Documentation</Link></li>
               </ul>
             </div>
             <div>
