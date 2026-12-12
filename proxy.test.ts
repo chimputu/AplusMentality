@@ -101,6 +101,8 @@ describe('proxy authorization bypass protection', () => {
     expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(reportOnlyPolicy);
     expect(reportOnlyPolicy?.match(/script-src[^;]*/)?.[0]).not.toContain('unsafe-inline');
     expect(reportOnlyPolicy?.match(/script-src[^;]*/)?.[0]).not.toContain('unsafe-eval');
+    // CARTO basemap tiles for the /universities Leaflet map load as <img>.
+    expect(reportOnlyPolicy?.match(/img-src[^;]*/)?.[0]).toContain('https://*.basemaps.cartocdn.com');
     expect(config.matcher[1]).not.toContain('|sign-in');
     expect(config.matcher[1]).not.toContain('|sign-up');
     expect(config.matcher[1]).not.toContain('|onboarding');
