@@ -1,0 +1,94 @@
+name: Prod Migration Reconcile
+
+# Diagnoses Prisma migration history on the production database and, ONLY if a
+# read-only diff proves the live schema already matches prisma/schema.prisma
+# exactly, marks the known db-pushed migrations as applied so that
+# `prisma migrate deploy` (deploy.yml) can proceed. If there is any schema
+# drift, nothing is written and the diff is printed to the run summary.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["chore/prod-migration-reconcile"]
+    paths: [".github/workflows/prod-migration-reconcile.yml"]
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  CLERK_SECRET_KEY: ci-placeholder-not-a-credential
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ci-public-placeholder-not-a-credential
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+jobs:
+  reconcile:
+    name: Diagnose and reconcile prod migration history
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Diagnose (migration status + schema drift)
+        id: diag
+        run: |
+          {
+            echo "## Prod migration status (before)"
+            echo '```'
+            npx prisma migrate status 2>&1 || true
+            echo '```'
+            echo "## Schema drift script (DB -> schema.prisma; empty means identical)"
+            echo '```'
+            npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script 2>&1 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code > drift.txt 2>&1
+          code=$?
+          cat drift.txt
+          echo "drift_exit_code=$code"
+          if [ "$code" -eq 0 ]; then
+            echo "schema_matches=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "schema_matches=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Reconcile history (only when schema already matches)
+        if: steps.diag.outputs.schema_matches == 'true'
+        run: |
+          for m in \
+            20261204090000_add_security_audit_events \
+            20261205120000_materials_foundation \
+            20261211153000_invitation_role_model_and_org_sync \
+            20261212120000_notification_seen_synthetic_ids; do
+            echo "Resolving $m as applied (schema verified identical)"
+            npx prisma migrate resolve --applied "$m" || true
+          done
+          {
+            echo "## Prod migration status (after reconcile)"
+            echo '```'
+            npx prisma migrate status 2>&1 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report drift instead of writing
+        if: steps.diag.outputs.schema_matches != 'true'
+        run: |
+          {
+            echo "## Reconcile SKIPPED"
+            echo "Live schema differs from prisma/schema.prisma (drift_exit_code != 0), so no migration history was changed."
+            echo "Apply the pending migrations with the normal deploy (prisma migrate deploy) after reviewing the drift script above."
+          } >> "$GITHUB_STEP_SUMMARY"
