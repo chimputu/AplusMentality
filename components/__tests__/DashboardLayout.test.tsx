@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardLayout from '@/components/DashboardLayout';
 import type { Role } from '@/generated/prisma/client';
 
+const navState = vi.hoisted(() => ({ pathname: '/student' }));
+
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/student',
+  usePathname: () => navState.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
 }));
 
@@ -31,6 +33,7 @@ const roleCases: Array<[Role, string]> = [
 
 describe('DashboardLayout shared shell', () => {
   beforeEach(() => {
+    navState.pathname = '/student';
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: vi.fn().mockImplementation((media: string) => ({
@@ -106,5 +109,56 @@ describe('DashboardLayout shared shell', () => {
     const drawer = screen.getByRole('dialog', { name: 'Student navigation' });
     fireEvent.click(within(drawer).getByRole('link', { name: 'My Courses' }));
     expect(screen.queryByRole('dialog', { name: 'Student navigation' })).not.toBeInTheDocument();
+  });
+
+  it('hides the Organisation scope section and page padding on /assistant', () => {
+    navState.pathname = '/assistant';
+    render(
+      <DashboardLayout role="SUPER_ADMIN">
+        <p>Assistant workspace</p>
+      </DashboardLayout>,
+    );
+
+    // No "All Universities" card / Organisation selector in the sidebar.
+    expect(screen.queryByText('All Universities')).not.toBeInTheDocument();
+    expect(screen.queryByText('Organization')).not.toBeInTheDocument();
+    expect(screen.queryByText('Manage Organisations')).not.toBeInTheDocument();
+    // Workspace fills the content area without dashboard page padding.
+    const main = screen.getByRole('main');
+    expect(main).not.toHaveClass('px-4');
+    expect(main).not.toHaveClass('py-6');
+  });
+
+  it('renders the header search as an attached-segment pill', () => {
+    render(
+      <DashboardLayout role="STUDENT">
+        <p>Workspace content</p>
+      </DashboardLayout>,
+    );
+
+    const input = screen.getByPlaceholderText('Search...');
+    const form = input.closest('form');
+    expect(form).not.toBeNull();
+    // Input shell is the rounded-left pill segment...
+    const shell = input.closest('div[class*="rounded-l-full"]');
+    expect(shell).toBeInTheDocument();
+    // ...and the submit button is attached as the rounded-right segment.
+    const submit = form!.querySelector('button[type="submit"]');
+    expect(submit).toHaveClass('rounded-r-full');
+    expect(submit).toHaveClass('w-14');
+  });
+
+  it('keeps the sidebar footer compact with sized user typography', () => {
+    render(
+      <DashboardLayout role="STUDENT">
+        <p>Workspace content</p>
+      </DashboardLayout>,
+    );
+
+    const collapse = screen.getByRole('button', { name: 'Collapse sidebar' });
+    expect(collapse).toHaveClass('h-8');
+    expect(collapse).not.toHaveClass('min-h-11');
+    const name = screen.getByText('Test Student');
+    expect(name).toHaveClass('text-[13px]', 'leading-tight');
   });
 });

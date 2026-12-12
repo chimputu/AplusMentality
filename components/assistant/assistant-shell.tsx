@@ -1,10 +1,11 @@
 'use client';
 
 // Shared assistant layout used by both the floating widget and the
-// full-page /assistant view — identical header, messages, quick actions,
-// and floating input in both modes.
+// full-page /assistant view — identical messages, quick actions, and
+// floating input in both modes. The full-page view has no header banner:
+// it fills the workspace, with a Back control atop its sidebar.
 import { useRouter } from 'next/navigation';
-import { MessageSquarePlus, Trash2 } from 'lucide-react';
+import { ArrowLeft, MessageSquarePlus, Trash2 } from 'lucide-react';
 import { AssistantHeader } from './assistant-header';
 import { MessageList } from './message-list';
 import { QuickActionsGrid } from './quick-actions';
@@ -54,13 +55,27 @@ export function AssistantShell({ variant, userRole }: AssistantShellProps) {
     router.push('/assistant');
   };
 
-  const handleDockedWidget = () => {
-    setOpen(true);
+  const handleBack = () => {
+    setOpen(false);
     router.push(ROLE_HOME[contextUserRole ?? userRole ?? ''] ?? '/student');
   };
 
+  const backButton = (
+    <button
+      type="button"
+      onClick={handleBack}
+      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+    >
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      Back
+    </button>
+  );
+
   const mainColumn = (
     <div className="mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col">
+      {isPage ? (
+        <div className="flex items-center px-4 pt-3 lg:hidden">{backButton}</div>
+      ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {showWelcome ? (
           <div className="px-4 pt-4">
@@ -84,17 +99,20 @@ export function AssistantShell({ variant, userRole }: AssistantShellProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-slate-50">
-      <AssistantHeader
-        variant={variant}
-        onClose={variant === 'widget' ? () => setOpen(false) : undefined}
-        onExpand={variant === 'widget' ? handleExpand : undefined}
-        onDockedWidget={isPage ? handleDockedWidget : undefined}
-      />
+      {/* Header banner removed from the full-page view (Back lives in the
+          sidebar). The docked widget keeps its slim title/controls row. */}
+      {isPage ? null : (
+        <AssistantHeader
+          onClose={() => setOpen(false)}
+          onExpand={handleExpand}
+        />
+      )}
 
       {isPage ? (
         <div className="flex min-h-0 flex-1">
           <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white/70 lg:flex">
-            <div className="border-b border-slate-200/70 p-3">
+            <div className="space-y-2 border-b border-slate-200/70 p-3">
+              <div>{backButton}</div>
               <button
                 type="button"
                 onClick={() => void resetConversation()}

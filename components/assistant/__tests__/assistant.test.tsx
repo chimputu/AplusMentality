@@ -3,6 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssistantProvider } from '../assistant-context';
 import { AssistantShell } from '../assistant-shell';
 
+const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: pushMock, replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/assistant',
+}));
+
 vi.mock('@clerk/nextjs', () => ({
   useUser: () => ({
     user: { id: 'user_test', firstName: 'Test' },
@@ -53,9 +60,29 @@ describe('Assistant dual-mode shell', () => {
     ]) {
       expect(screen.getByText(title)).toBeInTheDocument();
     }
-    // Full-page mode switcher is present
-    expect(screen.getByRole('button', { name: 'Docked Widget View' })).toBeInTheDocument();
+    // No header banner in the full-page view: no title/subtitle, no
+    // Full-Page/Docked mode toggle, no mail or refresh buttons.
+    expect(screen.queryByText('A+ Mentality Assistant')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Logged in/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Full-Page View/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Docked Widget View' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Contact support' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Start a new conversation' }),
+    ).not.toBeInTheDocument();
+    // Sidebar keeps its focus: Back, New Chat, Recent Chats (no org scope).
+    expect(screen.getAllByRole('button', { name: /^Back$/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /New Chat/i })).toBeInTheDocument();
+    expect(screen.getByText(/Recent Chats/i)).toBeInTheDocument();
+    expect(screen.queryByText(/All Universities/)).not.toBeInTheDocument();
+  });
+
+  it('Back returns to the role home workspace', async () => {
+    renderShell('page');
+    await screen.findByText(/New conversation started/);
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Back$/i })[0]);
+    expect(pushMock).toHaveBeenCalledWith('/student');
   });
 
   it('quick action sends its prompt to /api/ai/chat', async () => {
@@ -89,5 +116,11 @@ describe('Assistant dual-mode shell', () => {
     await screen.findByText(/New conversation started/);
     expect(screen.getByRole('button', { name: 'Open full-page assistant' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Docked Widget View' })).not.toBeInTheDocument();
+    // Slim widget header: no mail/refresh/subtitle controls either.
+    expect(screen.queryByRole('button', { name: 'Contact support' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Start a new conversation' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Logged in/)).not.toBeInTheDocument();
   });
 });

@@ -93,6 +93,10 @@ export default function DashboardLayout({
   institutionName,
 }: DashboardLayoutProps) {
   const pathname = usePathname();
+  // The AI Assistant view is a focused workspace: the Organisation scope
+  // section is hidden in the sidebar there, and <main> drops its page
+  // padding so the chat occupies the full workspace area.
+  const isAssistantPage = pathname?.startsWith('/assistant') ?? false;
   const { user } = useUser();
 
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -715,6 +719,7 @@ export default function DashboardLayout({
         role={role}
         pathname={pathname}
         collapsed={isCollapsed}
+        hideOrganization={isAssistantPage}
         onToggleCollapsed={() => setIsCollapsed((collapsed) => !collapsed)}
         userName={userName}
       />
@@ -747,24 +752,28 @@ export default function DashboardLayout({
 
         {/* Center Section - Search (hidden on mobile) */}
         <div className="relative mx-3 hidden min-w-0 max-w-2xl flex-1 items-center md:flex lg:mx-6" ref={searchRef}>
-          <form onSubmit={handleSearchSubmit} className="flex w-full items-center gap-2">
-            <SearchInput
-              placeholder="Search..."
-              value={localSearch}
-              onChange={(e) => {
-                setLocalSearch(e.target.value);
-                if (onSearchChange) {
-                  onSearchChange(e.target.value);
-                }
-              }}
-              onFocus={() => setIsSearchFocused(true)}
-              onClear={handleClearSearch}
-              aria-label="Search"
-              className="min-w-0 flex-1"
-            />
+          {/* YouTube-style pill: borderless SearchInput inside a rounded
+              shell, with the search button attached as the right segment. */}
+          <form onSubmit={handleSearchSubmit} className="flex w-full items-stretch">
+            <div className="flex min-w-0 flex-1 items-center rounded-l-full border border-r-0 border-slate-300 bg-white py-2.5 pr-1 pl-4 transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:ring-blue-950">
+              <SearchInput
+                placeholder="Search..."
+                value={localSearch}
+                onChange={(e) => {
+                  setLocalSearch(e.target.value);
+                  if (onSearchChange) {
+                    onSearchChange(e.target.value);
+                  }
+                }}
+                onFocus={() => setIsSearchFocused(true)}
+                onClear={handleClearSearch}
+                aria-label="Search"
+                className="min-w-0 flex-1 border-0 bg-transparent px-0 py-0 shadow-none hover:border-transparent focus-within:border-transparent focus-within:ring-0 dark:border-0 dark:bg-transparent dark:hover:border-transparent dark:focus-within:border-transparent"
+              />
+            </div>
             <button
               type="submit"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+              className="flex w-14 shrink-0 items-center justify-center rounded-r-full border border-slate-300 bg-slate-50 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               aria-label="Search"
             >
               <Search className="w-5 h-5" />
@@ -1107,27 +1116,29 @@ export default function DashboardLayout({
               onSubmit={handleSearchSubmit}
               className="flex items-center gap-2 mb-4"
             >
-              <SearchInput
-                placeholder="Search courses, videos, quizzes..."
-                value={localSearch}
-                onChange={(e) => {
-                  setLocalSearch(e.target.value);
-                  if (onSearchChange) {
-                    onSearchChange(e.target.value);
-                  }
-                }}
-                onClear={handleClearSearch}
-                autoFocus
-                aria-label="Search courses, videos, quizzes"
-                className="min-w-0 flex-1"
-              />
+              <div className="flex min-w-0 flex-1 items-center rounded-full border border-slate-300 bg-white py-2.5 pr-1 pl-4 transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:ring-blue-950">
+                <SearchInput
+                  placeholder="Search courses, videos, quizzes..."
+                  value={localSearch}
+                  onChange={(e) => {
+                    setLocalSearch(e.target.value);
+                    if (onSearchChange) {
+                      onSearchChange(e.target.value);
+                    }
+                  }}
+                  onClear={handleClearSearch}
+                  autoFocus
+                  aria-label="Search courses, videos, quizzes"
+                  className="min-w-0 flex-1 border-0 bg-transparent px-0 py-0 shadow-none hover:border-transparent focus-within:border-transparent focus-within:ring-0 dark:border-0 dark:bg-transparent dark:hover:border-transparent dark:focus-within:border-transparent"
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   setIsSearchFocused(false);
                   setLocalSearch('');
                 }}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label="Close search"
               >
                 <X className="w-6 h-6" />
@@ -1238,8 +1249,12 @@ export default function DashboardLayout({
       )}
 
       <main
-        className="dashboard-content min-h-[calc(100dvh-4rem)] min-w-0 flex-1 bg-slate-50/70 px-4 py-6 sm:px-6 lg:pb-6 dark:bg-slate-950"
-        style={{ paddingBottom: 'calc(6.25rem + env(safe-area-inset-bottom, 0px))' }}
+        className={
+          isAssistantPage
+            ? 'dashboard-content min-h-[calc(100dvh-4rem)] min-w-0 flex-1 bg-slate-50/70 dark:bg-slate-950'
+            : 'dashboard-content min-h-[calc(100dvh-4rem)] min-w-0 flex-1 bg-slate-50/70 px-4 py-6 sm:px-6 lg:pb-6 dark:bg-slate-950'
+        }
+        style={isAssistantPage ? undefined : { paddingBottom: 'calc(6.25rem + env(safe-area-inset-bottom, 0px))' }}
       >
         <PostAuthTransition>{children}</PostAuthTransition>
       </main>
@@ -1263,6 +1278,7 @@ export default function DashboardLayout({
             pathname={pathname}
             collapsed={false}
             mobile
+            hideOrganization={isAssistantPage}
             onClose={() => setIsMobileMenuOpen(false)}
             userName={userName}
           />
@@ -1278,6 +1294,8 @@ interface DashboardSidebarProps {
   pathname: string;
   collapsed: boolean;
   mobile?: boolean;
+  /** Hide the Organisation scope section (assistant workspace only). */
+  hideOrganization?: boolean;
   userName: string;
   onToggleCollapsed?: () => void;
   onClose?: () => void;
@@ -1289,6 +1307,7 @@ function DashboardSidebar({
   pathname,
   collapsed,
   mobile = false,
+  hideOrganization = false,
   userName,
   onToggleCollapsed,
   onClose,
@@ -1326,7 +1345,7 @@ function DashboardSidebar({
         </span>
       </div>
 
-      {expanded ? (
+      {!hideOrganization && (expanded ? (
         <div className="shrink-0 border-b border-slate-200 px-3 py-3 dark:border-slate-800">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Organization</p>
           {role === 'SUPER_ADMIN' ? (
@@ -1378,7 +1397,7 @@ function DashboardSidebar({
         >
           <Building2 className="h-5 w-5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
         </div>
-      )}
+      ))}
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Dashboard sections">
         {Object.entries(groupedNavItems).map(([section, items]) => (
@@ -1429,22 +1448,22 @@ function DashboardSidebar({
       </nav>
 
       <div
-        className="shrink-0 border-t border-slate-200 p-3 dark:border-slate-800"
-        style={mobile ? { paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' } : undefined}
+        className="shrink-0 border-t border-slate-200 p-2 dark:border-slate-800"
+        style={mobile ? { paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' } : undefined}
       >
         {!mobile && (
           <button
             type="button"
             onClick={onToggleCollapsed}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className={`mb-2 flex min-h-11 w-full items-center rounded-lg px-3 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${collapsed ? 'justify-center' : 'justify-between'}`}
+            className={`mb-1 flex h-8 w-full items-center rounded-lg px-2 text-xs text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${collapsed ? 'justify-center' : 'justify-between'}`}
           >
             {!collapsed && <span>Collapse</span>}
-            {collapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
+            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
         )}
-        <div className={`flex min-w-0 items-center gap-3 ${collapsed && !mobile ? 'justify-center' : ''}`}>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+        <div className={`flex min-w-0 items-center gap-2 ${collapsed && !mobile ? 'justify-center' : ''}`}>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center">
             <UserButton
               appearance={{
                 variables: {
@@ -1457,8 +1476,8 @@ function DashboardSidebar({
           </div>
           {expanded && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">{userName}</p>
-              <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{roleLabel(role)}</p>
+              <p className="truncate text-[13px] leading-tight font-medium text-slate-900 dark:text-slate-100">{userName}</p>
+              <p className="truncate text-[10px] leading-tight font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{roleLabel(role)}</p>
             </div>
           )}
         </div>

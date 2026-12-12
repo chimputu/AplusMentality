@@ -153,7 +153,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
 
       <form
         onSubmit={handleSubmit}
-        className="flex items-end gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-lg"
+        className="flex items-end gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-sm transition focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-100"
       >
         <button
           type="button"
@@ -186,7 +186,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           autoFocus={autoFocus}
           rows={1}
           aria-label="Message A+ Mentality Assistant"
-          className="max-h-40 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+          className="max-h-40 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-sm text-slate-900 shadow-none outline-none placeholder:text-slate-400 focus:border-0 focus:ring-0"
         />
 
         {voiceSupported ? (
@@ -211,7 +211,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           type="submit"
           disabled={!canSend}
           aria-label="Send message"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-400 text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <CornerDownLeft className="h-5 w-5" aria-hidden="true" />
         </button>
