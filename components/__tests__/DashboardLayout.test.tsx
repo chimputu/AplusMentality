@@ -12,6 +12,8 @@ vi.mock('@clerk/nextjs', () => ({
   UserButton: () => null,
   OrganizationSwitcher: () => null,
   useUser: () => ({ user: { fullName: 'Test Student' } }),
+  // No session in shell tests — PostAuthTransition stays out of the way.
+  useSession: () => ({ session: null, isLoaded: true }),
 }));
 
 vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }));

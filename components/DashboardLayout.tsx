@@ -39,6 +39,7 @@ import NotificationBell from './NotificationBell';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import MobileTabBar from './mobile-tab-bar';
 import { SearchInput } from '@/components/ui/search-input';
+import { PostAuthTransition } from '@/components/auth/post-auth-transition';
 import { OrgSyncButton } from '@/components/admin/OrgSyncButton';
 import { OfflineDetector } from './offline-detector';
 import { Logo } from '@/components/Logo';
@@ -1240,7 +1241,7 @@ export default function DashboardLayout({
         className="dashboard-content min-h-[calc(100dvh-4rem)] min-w-0 flex-1 bg-slate-50/70 px-4 py-6 sm:px-6 lg:pb-6 dark:bg-slate-950"
         style={{ paddingBottom: 'calc(6.25rem + env(safe-area-inset-bottom, 0px))' }}
       >
-        {children}
+        <PostAuthTransition>{children}</PostAuthTransition>
       </main>
       </div>
 
