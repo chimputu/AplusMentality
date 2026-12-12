@@ -182,23 +182,8 @@ export default function LiquidGlassHeroDemo() {
 
       {/* ---- Hero Content ---- */}
       <div className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center py-10 sm:py-12 text-center">
-        <Link href="/universities" className="rounded-full">
-          <LiquidGlass
-            variant="dark"
-            tint={0.58}
-            scale={20}
-            bevelDepth={8}
-            aberration={2}
-            className={GLASS_SHADOW}
-            contentClassName="flex min-h-[38px] items-center gap-2 px-4 py-1.5 text-xs sm:text-sm"
-          >
-            <span className="font-medium text-blue-200">University Learning Platform</span>
-            <ArrowRight className="size-3.5 text-blue-200" />
-          </LiquidGlass>
-        </Link>
-
         {/* Main headline */}
-        <h1 className="mt-5 text-3xl sm:text-5xl font-semibold tracking-tight text-balance md:text-6xl lg:text-7xl [text-shadow:0_2px_18px_rgba(7,11,20,0.55)]">
+        <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-balance md:text-6xl lg:text-7xl [text-shadow:0_2px_18px_rgba(7,11,20,0.55)]">
           Your Goal. Our Tools. Your A+ Result.
         </h1>
 

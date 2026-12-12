@@ -16,6 +16,8 @@ import {
   type ClerkOrganizationPayload,
 } from '@/lib/clerk/organization-sync';
 import { syncUserFromClerkWebhook, type ClerkUserPayload } from '@/lib/clerk/user-sync';
+import { recordActivityLog } from '@/lib/audit-logger';
+import type { LogCategory } from '@/generated/prisma/client';
 
 async function deleteTutorAsset(publicId: string, type: 'authenticated' | 'upload') {
   const result = await cloudinary.uploader.destroy(publicId, {
@@ -530,6 +532,66 @@ export async function POST(req: Request) {
         });
       }
     });
+  }
+
+  // 12. Handle session lifecycle events — login tracking / activity monitoring.
+  // NOTE: Clerk webhook payloads carry no end-user IP/user-agent (the request
+  // headers here belong to Svix/Clerk), so those fields stay null for
+  // webhook-sourced rows rather than recording the webhook sender's network.
+  if (
+    type === 'session.created' ||
+    type === 'session.ended' ||
+    type === 'session.revoked' ||
+    type === 'session.removed'
+  ) {
+    const sessionData = data as unknown as {
+      user_id?: string;
+      status?: string;
+      actor?: { user_id?: string };
+    };
+    const clerkUserId = sessionData.user_id ?? sessionData.actor?.user_id;
+    if (clerkUserId) {
+      const user = await prisma.user.findUnique({
+        where: { clerkId: clerkUserId },
+        select: { id: true, role: true, institutionId: true },
+      });
+      if (user) {
+        const categoryByEvent: Record<string, { category: LogCategory; action: string }> = {
+          'session.created': { category: 'AUTH_LOGIN', action: 'Signed in' },
+          'session.ended': { category: 'AUTH_LOGOUT', action: 'Signed out' },
+          'session.revoked': { category: 'SESSION_REVOKED', action: 'Session revoked' },
+          'session.removed': { category: 'SESSION_REVOKED', action: 'Session removed' },
+        };
+        const mapped = categoryByEvent[type];
+        // Dedupe Svix redeliveries of the same event id.
+        const existing = await prisma.userActivityLog.findFirst({
+          where: {
+            userId: user.id,
+            category: mapped.category,
+            metadata: { path: ['webhookId'], equals: requestId },
+          },
+          select: { id: true },
+        });
+        if (!existing) {
+          await recordActivityLog({
+            userId: user.id,
+            universityId: user.institutionId,
+            userRole: user.role,
+            category: mapped.category,
+            action: mapped.action,
+            status: mapped.category === 'SESSION_REVOKED' ? 'WARNING' : 'SUCCESS',
+            resourceType: 'Session',
+            metadata: {
+              webhookId: requestId,
+              eventType: type,
+              ...(sessionData.status ? { sessionStatus: sessionData.status } : {}),
+              source: 'clerk-webhook',
+            },
+          });
+        }
+      }
+    }
+    return new Response('Webhook received', { status: 200 });
   }
 
   return new Response('Webhook received', { status: 200 });

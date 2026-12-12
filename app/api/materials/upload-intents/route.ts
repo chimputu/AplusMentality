@@ -9,6 +9,7 @@ import { getMaterialDailyQuota, getMaterialStorageHeadroom } from '@/lib/materia
 import { sanitizeMaterialFileName, uploadIntentSchema } from '@/lib/materials/schemas';
 import { abortPrivateMultipartUpload, createPrivateMultipartUpload } from '@/lib/materials/storage';
 import { isMaterialScannerConfigured } from '@/lib/materials/scanner';
+import { recordActivityLog } from '@/lib/audit-logger';
 
 const intentLimiter = createRateLimit({ maxRequests: 10, windowMs: 60_000, prefix: 'material-intent' });
 const UPLOAD_INTENT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -213,6 +214,23 @@ export async function POST(request: NextRequest) {
       });
 
       return { materialId, uploadId: file.id, version: existingMaterial?.version ?? 1 };
+    });
+
+    await recordActivityLog({
+      userId: auth.user.id,
+      universityId: permission.institutionId,
+      userRole: auth.role,
+      category: 'CONTENT_UPLOAD',
+      action: `Uploaded material "${input.title}"`,
+      request,
+      resourceType: 'Document',
+      resourceId: created.materialId,
+      metadata: {
+        materialType: input.type,
+        visibility: input.visibility,
+        fileName: input.fileName,
+        mimeType: input.mimeType,
+      },
     });
 
     return NextResponse.json({ ...created, partSizeBytes: 8 * 1024 * 1024, status: 'PENDING_REVIEW' }, { status: 201 });

@@ -14,7 +14,7 @@ import {
   GraduationCap, Target, Users as UsersIcon, CheckCircle,
   FileText, Book, ClipboardList, MessageCircle, Briefcase, Crown,
   Compass, TrendingUp, PlayCircle, Megaphone, UserPlus,
-  Download,
+  Download, ExternalLink,
 } from 'lucide-react';
 import { CourseCard } from '@/components/course-card';
 import { InstitutionLogo } from '@/components/institution-logo';
@@ -738,32 +738,40 @@ export default function HomePageClient() {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 max-w-6xl mx-auto">
             {[
-              { name: 'University of Zambia', location: 'Lusaka', logo: '/unza.png' },
-              { name: 'Copperbelt University', location: 'Kitwe', logo: '/cbu.png' },
-              { name: 'Mulungushi University', location: 'Kabwe', logo: '/mulu.png' },
-              { name: 'Kwame Nkrumah University', location: 'Kabwe', logo: '/nku.png' },
-              { name: 'Chalimbana University', location: 'Lusaka', logo: '/chau.png' },
+              { name: 'University of Zambia', location: 'Lusaka', logo: '/unza.png', website: 'https://www.unza.zm/' },
+              { name: 'Copperbelt University', location: 'Kitwe', logo: '/cbu.png', website: 'https://www.cbu.ac.zm/' },
+              { name: 'Mulungushi University', location: 'Kabwe', logo: '/mulu.png', website: 'https://www.mu.ac.zm/' },
+              { name: 'Kwame Nkrumah University', location: 'Kabwe', logo: '/nku.png', website: 'https://www.nkrumah.edu.zm/' },
+              { name: 'Chalimbana University', location: 'Lusaka', logo: '/chau.png', website: 'https://www.chau.ac.zm/' },
             ].map((uni, idx) => (
-              <motion.div
-                key={idx}
-                variants={fadeInUp}
-                className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-xl hover:border-blue-300 hover:scale-[1.04] transition-all duration-300 flex flex-col shadow-sm"
-              >
-                <div className="w-full h-28 sm:h-36 md:h-44 bg-muted flex items-center justify-center overflow-hidden">
-                  <Image
-                    src={uni.logo}
-                    alt={uni.name}
-                    width={180}
-                    height={120}
-                    className="object-contain w-full h-full p-2"
-                  />
-                </div>
-                <div className="p-3 sm:p-4 text-center border-t border-border">
-                  <h3 className="font-bold text-foreground text-xs sm:text-sm md:text-base group-hover:text-blue-600 transition-colors">
-                    {uni.name}
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">{uni.location}</p>
-                </div>
+              <motion.div key={idx} variants={fadeInUp} className="h-full">
+                <a
+                  href={uni.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Visit ${uni.name} official website`}
+                  className="group block h-full cursor-pointer bg-card border border-border rounded-2xl overflow-hidden shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-400 hover:shadow-md flex flex-col"
+                >
+                  <div className="relative w-full overflow-hidden bg-muted">
+                    <Image
+                      src={uni.logo}
+                      alt={uni.name}
+                      width={640}
+                      height={400}
+                      className="aspect-[16/10] w-full rounded-lg object-cover"
+                    />
+                    <ExternalLink
+                      aria-hidden="true"
+                      className="absolute right-2.5 top-2.5 h-4 w-4 text-white opacity-0 drop-shadow transition-opacity duration-200 group-hover:opacity-100"
+                    />
+                  </div>
+                  <div className="p-3 sm:p-4 text-center border-t border-border">
+                    <h3 className="font-bold text-foreground text-xs sm:text-sm md:text-base group-hover:text-blue-600 transition-colors">
+                      {uni.name}
+                    </h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">{uni.location}</p>
+                  </div>
+                </a>
               </motion.div>
             ))}
           </div>

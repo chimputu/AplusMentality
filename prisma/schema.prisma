@@ -233,6 +233,11 @@ model User {
   banned         Boolean        @default(false)
   locked         Boolean        @default(false)
   lastSyncedAt   DateTime?
+  // Login tracking (updated by lib/audit-logger.ts on successful AUTH_LOGIN)
+  lastLoginAt        DateTime?
+  lastLoginIp        String?
+  lastLoginUserAgent String?
+  loginCount         Int            @default(0)
   role           Role           @default(STUDENT)
   /// @deprecated Use role === 'SUPER_ADMIN' instead. This field is kept for backward compatibility and will be removed in a future release.
   isSuperAdmin   Boolean        @default(false)
@@ -299,6 +304,9 @@ model User {
 
   // Exploration tracking
   explorationLogs            ExplorationLog[]
+
+  // Login & activity monitoring
+  activityLogs               UserActivityLog[]
 
   // Invitations sent by this user
   invitationsSent            Invitation[]               @relation("UserInvitationsSent")
@@ -850,6 +858,14 @@ model University {
   email           String?
   phone           String?
   logoUrl         String?
+  // Campus media & geolocation (public /universities directory + map)
+  imageUrl        String?
+  address         String?
+  latitude        Float?
+  longitude       Float?
+  // Display label override, e.g. "Public University" / "Private University"
+  // (the `type` enum above is InstitutionType: UNIVERSITY/COLLEGE/…)
+  universityKind  String?
   levelType       LevelType         @default(YEAR)
   numLevels       Int               @default(4)
   periodType      PeriodType        @default(SEMESTER)
@@ -898,6 +914,9 @@ model University {
   // Institution change requests
   changeRequestsCurrent InstitutionChangeRequest[] @relation("ChangeRequestCurrentInst")
   changeRequestsNew     InstitutionChangeRequest[] @relation("ChangeRequestNewInst")
+
+  // Login & activity monitoring
+  activityLogs          UserActivityLog[]
 
   @@index([slug])
   @@index([type])
@@ -1708,6 +1727,52 @@ model AuditLog {
   @@index([action, createdAt])
   @@index([targetType, targetId, createdAt])
   @@index([createdAt])
+}
+
+// ============================================
+// LOGIN & ACTIVITY MONITORING
+// ============================================
+enum LogCategory {
+  AUTH_LOGIN
+  AUTH_LOGOUT
+  AUTH_FAILED
+  SESSION_REVOKED
+  ROLE_CHANGE
+  CONTENT_UPLOAD
+  ASSESSMENT_ACTIVITY
+  ADMIN_ACTION
+  SECURITY_ALERT
+}
+
+enum LogStatus {
+  SUCCESS
+  FAILED
+  WARNING
+}
+
+model UserActivityLog {
+  id           String      @id @default(cuid())
+  userId       String
+  universityId String?    // Null for platform-level Super-Admins; required for university users
+  userRole     String     // Snapshot of role at the time of the event
+  category     LogCategory
+  action       String
+  status       LogStatus   @default(SUCCESS)
+  ipAddress    String?
+  userAgent    String?
+  location     String?    // city/country from geo headers (e.g. x-vercel-ip-city)
+  resourceType String?
+  resourceId   String?
+  metadata     Json?      // NEVER store passwords, tokens, or secrets
+  createdAt    DateTime    @default(now())
+
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  university   University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([universityId, userRole, createdAt(sort: Desc)])
+  @@index([category, status, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
 }
 
 model Invitation {

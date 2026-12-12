@@ -32,6 +32,7 @@ import {
   Compass,
   Star,
   Download,
+  ShieldCheck,
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import NotificationBell from './NotificationBell';
@@ -59,6 +60,7 @@ interface DashboardLayoutProps {
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
   announcement?: AnnouncementData | null;
+  institutionName?: string | null;
 }
 
 interface NavItem {
@@ -67,6 +69,7 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   section: string;
   roles?: string[];
+  badge?: string;
 }
 
 function roleLabel(role: string) {
@@ -80,12 +83,13 @@ function roleLabel(role: string) {
   return labels[role] ?? role;
 }
 
-export default function DashboardLayout({ 
-  children, 
+export default function DashboardLayout({
+  children,
   role,
   searchQuery = '',
   onSearchChange,
   announcement,
+  institutionName,
 }: DashboardLayoutProps) {
   const pathname = usePathname();
   const { user } = useUser();
@@ -306,9 +310,23 @@ export default function DashboardLayout({
       section: 'Management',
       roles: ['SUPER_ADMIN'],
     },
-    { 
-      href: '/admin/system-health', 
-      label: 'System Health', 
+    {
+      href: '/admin/monitoring',
+      label: 'Login & Monitoring',
+      icon: ShieldCheck,
+      section: 'System',
+      roles: ['SUPER_ADMIN'],
+    },
+    {
+      href: '/admin/monitoring',
+      label: 'User Monitoring',
+      icon: ShieldCheck,
+      section: 'System',
+      roles: ['ADMIN'],
+    },
+    {
+      href: '/admin/system-health',
+      label: 'System Health',
       icon: Activity,
       section: 'System'
     },
@@ -630,6 +648,16 @@ export default function DashboardLayout({
     navItems = [navItems[0], assistantItem, ...navItems.slice(1)].filter(
       (item): item is NavItem => Boolean(item),
     );
+  }
+
+  // University admins see their institution name as a badge on User Monitoring.
+  if (role === 'ADMIN') {
+    const monitoringItem = navItems.find(
+      (item) => item.href === '/admin/monitoring' && item.roles?.includes('ADMIN'),
+    );
+    if (monitoringItem && institutionName) {
+      monitoringItem.badge = institutionName;
+    }
   }
 
   // Filter nav items by role requirements (e.g., SUPER_ADMIN only)
@@ -1381,6 +1409,11 @@ function DashboardSidebar({
                   >
                     <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-300' : ''}`} aria-hidden="true" />
                     {expanded && <span className="min-w-0 truncate">{item.label}</span>}
+                    {expanded && item.badge && (
+                      <span className="ml-auto max-w-28 truncate rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:bg-blue-950/60 dark:text-blue-300" title={item.badge}>
+                        {item.badge}
+                      </span>
+                    )}
                     {!expanded && (
                       <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
                         {item.label}

@@ -38,7 +38,7 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   return (
-    <DashboardLayout role={role} announcement={announcement}>
+    <DashboardLayout role={role} announcement={announcement} institutionName={institutionName}>
       <div className="w-full">
         {children}
       </div>

@@ -17,6 +17,7 @@ import { Role } from '../../generated/prisma/client';
 import { clerkClient } from '@clerk/nextjs/server';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK, addUserToClerkOrg } from '@/lib/clerk-org';
 import { checkRoleHierarchy } from '@/lib/auth';
+import { recordActivityLog } from '@/lib/audit-logger';
 
 // ============================================
 // Internal Helpers
@@ -283,6 +284,25 @@ export async function updateUserRole(id: string, rawInput: unknown) {
     return updated;
   });
 
+  if (targetUser.role !== user.role) {
+    await recordActivityLog({
+      userId: targetUser.id,
+      universityId: user.institutionId ?? targetUser.institutionId,
+      userRole: user.role,
+      category: 'ROLE_CHANGE',
+      action: `Role changed from ${targetUser.role} to ${user.role}`,
+      request: await headers(),
+      resourceType: 'User',
+      resourceId: targetUser.id,
+      metadata: {
+        actorId: adminUser.id,
+        actorRole: adminUser.role,
+        previousRole: targetUser.role,
+        newRole: user.role,
+      },
+    });
+  }
+
   // Mirror authoritative DB role & institutionId into Clerk publicMetadata
   if (user.clerkId) {
     await mirrorUserRoleMetadataToClerk(user.clerkId, user.role, user.institutionId);
@@ -445,6 +465,19 @@ export async function deactivateUser(id: string) {
     });
   });
 
+  await recordActivityLog({
+    userId: user.id,
+    universityId: user.institutionId,
+    userRole: user.role,
+    category: 'ADMIN_ACTION',
+    action: 'Account suspended (deactivated)',
+    status: 'WARNING',
+    request: await headers(),
+    resourceType: 'User',
+    resourceId: user.id,
+    metadata: { actorId: adminUser.id, actorRole: adminUser.role },
+  });
+
   revalidatePath('/admin/users');
   revalidatePath(`/admin/users/${id}`);
   return { success: true };
@@ -483,6 +516,18 @@ export async function reactivateUser(id: string) {
     entityId: user.id,
     requestId,
   }));
+
+  await recordActivityLog({
+    userId: user.id,
+    universityId: user.institutionId,
+    userRole: user.role,
+    category: 'ADMIN_ACTION',
+    action: 'Account reactivated',
+    request: await headers(),
+    resourceType: 'User',
+    resourceId: user.id,
+    metadata: { actorId: adminUser.id, actorRole: adminUser.role },
+  });
 
   revalidatePath('/admin/users');
   revalidatePath(`/admin/users/${id}`);

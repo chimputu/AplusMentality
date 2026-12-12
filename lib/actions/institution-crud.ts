@@ -72,6 +72,12 @@ function getPeriodPrefix(periodType: PeriodType): string {
 // Schemas
 // ============================================
 
+// Campus photo: absolute https URL or a local /public path (e.g. /unza.png).
+const campusImageUrlSchema = z
+  .union([z.string().url(), z.string().startsWith('/')])
+  .optional()
+  .nullable();
+
 const createInstitutionSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens'),
@@ -85,6 +91,11 @@ const createInstitutionSchema = z.object({
   email: z.string().optional(),
   phone: z.string().optional(),
   logoUrl: z.string().optional(),
+  imageUrl: campusImageUrlSchema,
+  address: z.string().max(300).optional().nullable(),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
+  universityKind: z.string().max(60).optional().nullable(),
   levelType: z.nativeEnum(LevelType),
   numLevels: z.number().min(1).max(10),
   periodType: z.nativeEnum(PeriodType),
@@ -106,6 +117,11 @@ const updateInstitutionSchema = z.object({
   email: z.string().optional(),
   phone: z.string().optional(),
   logoUrl: z.string().optional(),
+  imageUrl: campusImageUrlSchema,
+  address: z.string().max(300).optional().nullable(),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
+  universityKind: z.string().max(60).optional().nullable(),
   levelType: z.nativeEnum(LevelType).optional(),
   numLevels: z.number().min(1).max(10).optional(),
   periodType: z.nativeEnum(PeriodType).optional(),

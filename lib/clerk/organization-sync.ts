@@ -27,6 +27,11 @@ export interface CreateUniversityInput {
   email?: string;
   phone?: string;
   logoUrl?: string;
+  imageUrl?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  universityKind?: string | null;
   levelType?: LevelType;
   numLevels?: number;
   periodType?: PeriodType;
@@ -48,6 +53,11 @@ export interface UpdateUniversityInput {
   email?: string;
   phone?: string;
   logoUrl?: string;
+  imageUrl?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  universityKind?: string | null;
   levelType?: LevelType;
   numLevels?: number;
   periodType?: PeriodType;

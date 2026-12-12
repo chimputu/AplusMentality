@@ -57,6 +57,15 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
   const [numPeriods, setNumPeriods] = useState(institution.numPeriods);
   const [hasFaculties, setHasFaculties] = useState(institution.hasFaculties);
   const [hasBranches, setHasBranches] = useState(institution.hasBranches);
+  const [imageUrl, setImageUrl] = useState(institution.imageUrl || '');
+  const [address, setAddress] = useState(institution.address || '');
+  const [latitude, setLatitude] = useState(
+    institution.latitude != null ? String(institution.latitude) : '',
+  );
+  const [longitude, setLongitude] = useState(
+    institution.longitude != null ? String(institution.longitude) : '',
+  );
+  const [universityKind, setUniversityKind] = useState(institution.universityKind || '');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,6 +89,11 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
           numPeriods,
           hasFaculties,
           hasBranches,
+          imageUrl: imageUrl.trim() || null,
+          address: address.trim() || null,
+          latitude: latitude.trim() === '' ? null : Number(latitude),
+          longitude: longitude.trim() === '' ? null : Number(longitude),
+          universityKind: universityKind || null,
         });
 
         toast.success('Institution updated successfully');
@@ -212,6 +226,90 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
                 onChange={(e) => setCity(e.target.value)}
                 className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
               />
+            </div>
+          </div>
+        </div>
+
+        {/* Campus & Map */}
+        <div className="bg-card rounded-xl border border-border p-6 space-y-4">
+          <h2 className="text-lg font-semibold text-foreground">Campus &amp; Map</h2>
+          <p className="text-sm text-gray-600 dark:text-muted-foreground">
+            Shown on the public <span className="font-medium">/universities</span> directory. Coordinates
+            place this institution&apos;s pin on the Zambia map.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                Campus Image URL
+              </label>
+              <input
+                type="text"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="https://… or /unza.png"
+                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+              />
+              <p className="mt-1 text-xs text-gray-500 dark:text-muted-foreground">
+                Paste an https image URL or a local path such as <code>/unza.png</code>. Leave empty for the fallback banner.
+              </p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                Address
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Great East Road Campus, Lusaka"
+                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                Institution Kind
+              </label>
+              <select
+                value={universityKind}
+                onChange={(e) => setUniversityKind(e.target.value)}
+                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+              >
+                <option value="">Auto (from type)</option>
+                <option value="Public University">Public University</option>
+                <option value="Private University">Private University</option>
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                  Latitude
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  min="-90"
+                  max="90"
+                  value={latitude}
+                  onChange={(e) => setLatitude(e.target.value)}
+                  placeholder="-15.3948"
+                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                  Longitude
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  min="-180"
+                  max="180"
+                  value={longitude}
+                  onChange={(e) => setLongitude(e.target.value)}
+                  placeholder="28.3315"
+                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+                />
+              </div>
             </div>
           </div>
         </div>
