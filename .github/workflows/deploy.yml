@@ -67,8 +67,13 @@ jobs:
           echo "prisma migrate deploy failed after 5 attempts."
           exit 1
 
-      - name: Deploy to Render
+      - name: Deploy to Render (best-effort legacy hook)
         if: success()
+        # Best-effort: production is served by Vercel (Git integration on
+        # main). This legacy Render hook still fires when its secret is
+        # configured, but must not fail the deploy when it is not
+        # (RENDER_DEPLOY_HOOK_URL is currently empty/malformed: curl exit 2).
+        continue-on-error: true
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         # Surface only the HTTP status / curl exit code as annotations (never
@@ -86,6 +91,10 @@ jobs:
             case "$code" in
               2*) exit 0 ;;
             esac
+            if [ "$curl_exit" -eq 2 ]; then
+              echo "::warning title=Render deploy hook not configured::RENDER_DEPLOY_HOOK_URL secret is empty or malformed (curl exit 2); skipping legacy hook. Set the full Render deploy-hook URL in the production environment secrets to re-enable."
+              exit 0
+            fi
             sleep 15
           done
           echo "::error title=Render deploy hook failed::http_code=$code curl_exit=$curl_exit"
