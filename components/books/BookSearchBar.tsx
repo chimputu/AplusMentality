@@ -1,8 +1,8 @@
 // components/books/BookSearchBar.tsx
 'use client';
 
-import { Search, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { SearchInput } from '@/components/ui/search-input';
 
 interface BookSearchBarProps {
   value: string;
@@ -40,24 +40,12 @@ export default function BookSearchBar({
   };
 
   return (
-    <div className="relative">
-      <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5 pointer-events-none" />
-      <input
-        type="text"
-        value={local}
-        onChange={(e) => setLocal(e.target.value)}
-        placeholder={placeholder}
-        className="w-full pl-12 pr-12 py-3 border border-border rounded-xl bg-card text-foreground placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-      />
-      {local && (
-        <button
-          onClick={clear}
-          className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground dark:hover:text-foreground transition"
-          aria-label="Clear search"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      )}
-    </div>
+    <SearchInput
+      value={local}
+      onChange={(e) => setLocal(e.target.value)}
+      onClear={clear}
+      placeholder={placeholder}
+      aria-label="Search books"
+    />
   );
 }

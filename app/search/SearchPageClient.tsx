@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, BookOpen, FileText, Presentation, Video, Megaphone, ArrowRight, X } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
 
 export default function SearchPageClient() {
   const searchParams = useSearchParams();
@@ -64,14 +65,13 @@ export default function SearchPageClient() {
           <div className="w-16" />
         </div>
 
-        <div className="relative mb-8">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input
-            type="text"
+        <div className="mb-8">
+          <SearchInput
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search courses, past papers, videos..."
-            className="w-full pl-12 pr-4 py-4 text-lg border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm"
+            aria-label="Search A+ Mentality"
+            className="shadow-sm"
           />
         </div>
 

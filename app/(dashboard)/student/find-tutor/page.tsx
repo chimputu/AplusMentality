@@ -6,7 +6,8 @@ import { getActiveGlobalAnnouncement } from '@/lib/actions/banner';
 import DashboardLayout from '@/components/DashboardLayout';
 import { getTutors } from '@/lib/actions/tutor-directory';
 import TutorCard from '@/components/TutorCard';
-import { Search, Users, Globe, School } from 'lucide-react';
+import { Users, Globe, School } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
 
 export const metadata = {
   title: 'Find a Tutor | A+ Mentality',
@@ -94,15 +95,14 @@ export default async function FindTutorPage({
               name="scope"
               value={scope}
             />
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
+            <div className="min-w-0 flex-1">
+              <SearchInput
                 type="search"
                 enterKeyHint="search"
                 name="search"
                 defaultValue={search || ''}
                 placeholder="Search tutors or courses..."
-                className="min-h-[44px] w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg focus:outline-none focus:border-blue-500 text-base sm:text-sm text-foreground"
+                aria-label="Search tutors or courses"
               />
             </div>
             <button

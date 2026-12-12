@@ -3,20 +3,20 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import { getCoursesWithVideos } from '@/lib/actions/video-course';
 import Link from 'next/link';
-import { Search, Video, PlayCircle, ArrowRight } from 'lucide-react';
+import { Video, PlayCircle, ArrowRight } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
 
 // Client-side search form that navigates with URL query params
 function SearchForm({ initialQuery }: { initialQuery: string }) {
   return (
-    <form action="/student/videos" method="get" className="relative">
-      <input
+    <form action="/student/videos" method="get">
+      <SearchInput
         type="search"
         name="search"
         defaultValue={initialQuery}
         placeholder="Search courses... (e.g. Python, Math, Physics)"
-        className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        aria-label="Search videos"
       />
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
     </form>
   );
 }

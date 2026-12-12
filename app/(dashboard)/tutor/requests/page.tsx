@@ -3,7 +3,8 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
-import { MessageSquare, CheckCircle, XCircle, Clock, Users, Search } from 'lucide-react';
+import { MessageSquare, CheckCircle, XCircle, Clock, Users } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
 
 export default async function TutorRequestsPage({
   searchParams,
@@ -115,15 +116,14 @@ export default async function TutorRequestsPage({
       {/* Filters */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 mb-6">
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <div className="flex-1">
             <form action="/tutor/requests" method="GET" className="flex gap-2">
-              <input
-                type="text"
+              <SearchInput
                 name="search"
                 defaultValue={searchQuery}
                 placeholder="Search by student name or course..."
-                className="w-full pl-10 pr-4 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:border-blue-500 text-sm text-gray-800 dark:text-gray-100"
+                aria-label="Search requests"
+                className="min-w-0 flex-1"
               />
               <select
                 name="status"

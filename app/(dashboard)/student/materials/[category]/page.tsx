@@ -5,7 +5,8 @@ import { requireAuth } from '@/lib/auth';
 import { getCoursesWithMaterials } from '@/lib/actions/materials';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowLeft, Search, FileText, ArrowRight, Presentation, PlayCircle, BookOpen } from 'lucide-react';
+import { ArrowLeft, FileText, ArrowRight, Presentation, PlayCircle, BookOpen } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
 
 const VALID_CATEGORIES = ['slides', 'videos', 'past-papers', 'tutorials'];
 
@@ -26,15 +27,14 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
 // Client-side search form
 function SearchForm({ initialQuery }: { initialQuery: string }) {
   return (
-    <form action="" method="get" className="relative">
-      <input
+    <form action="" method="get">
+      <SearchInput
         type="search"
         name="search"
         defaultValue={initialQuery}
         placeholder="Search courses..."
-        className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        aria-label="Search courses"
       />
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
     </form>
   );
 }

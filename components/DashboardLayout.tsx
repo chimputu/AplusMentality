@@ -13,7 +13,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  XCircle,
   Mic,
   BookOpen,
   FileText,
@@ -38,6 +37,7 @@ import { useState, useEffect, useRef } from 'react';
 import NotificationBell from './NotificationBell';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import MobileTabBar from './mobile-tab-bar';
+import { SearchInput } from '@/components/ui/search-input';
 import { OrgSyncButton } from '@/components/admin/OrgSyncButton';
 import { OfflineDetector } from './offline-detector';
 import { Logo } from '@/components/Logo';
@@ -718,38 +718,27 @@ export default function DashboardLayout({
 
         {/* Center Section - Search (hidden on mobile) */}
         <div className="relative mx-3 hidden min-w-0 max-w-2xl flex-1 items-center md:flex lg:mx-6" ref={searchRef}>
-          <form onSubmit={handleSearchSubmit} className="relative w-full flex items-center">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                placeholder="Search..."
-                value={localSearch}
-                onChange={(e) => {
-                  setLocalSearch(e.target.value);
-                  if (onSearchChange) {
-                    onSearchChange(e.target.value);
-                  }
-                }}
-                onFocus={() => setIsSearchFocused(true)}
-                className="w-full pl-4 pr-12 py-2 bg-muted border border-border rounded-l-full rounded-r-none focus:outline-none focus:border-blue-500 focus:bg-card text-sm transition text-foreground"
-              />
-              {localSearch && (
-                <button
-                  type="button"
-                  onClick={handleClearSearch}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground dark:hover:text-foreground transition"
-                  aria-label="Clear search"
-                >
-                  <XCircle className="w-5 h-5" />
-                </button>
-              )}
-            </div>
+          <form onSubmit={handleSearchSubmit} className="flex w-full items-center gap-2">
+            <SearchInput
+              placeholder="Search..."
+              value={localSearch}
+              onChange={(e) => {
+                setLocalSearch(e.target.value);
+                if (onSearchChange) {
+                  onSearchChange(e.target.value);
+                }
+              }}
+              onFocus={() => setIsSearchFocused(true)}
+              onClear={handleClearSearch}
+              aria-label="Search"
+              className="min-w-0 flex-1"
+            />
             <button
               type="submit"
-              className="px-6 py-2 bg-muted border border-l-0 border-border rounded-r-full hover:bg-accent transition flex items-center justify-center"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
               aria-label="Search"
             >
-              <Search className="w-5 h-5 text-muted-foreground" />
+              <Search className="w-5 h-5" />
             </button>
           </form>
 
@@ -1089,32 +1078,20 @@ export default function DashboardLayout({
               onSubmit={handleSearchSubmit}
               className="flex items-center gap-2 mb-4"
             >
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  placeholder="Search courses, videos, quizzes..."
-                  value={localSearch}
-                  onChange={(e) => {
-                    setLocalSearch(e.target.value);
-                    if (onSearchChange) {
-                      onSearchChange(e.target.value);
-                    }
-                  }}
-                  autoFocus
-                  className="w-full pl-10 pr-10 py-3 bg-muted border border-border rounded-xl focus:outline-none focus:border-blue-500 focus:bg-card text-base transition text-foreground"
-                />
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                {localSearch && (
-                  <button
-                    type="button"
-                    onClick={handleClearSearch}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center text-muted-foreground hover:text-foreground"
-                    aria-label="Clear search"
-                  >
-                    <XCircle className="w-5 h-5" />
-                  </button>
-                )}
-              </div>
+              <SearchInput
+                placeholder="Search courses, videos, quizzes..."
+                value={localSearch}
+                onChange={(e) => {
+                  setLocalSearch(e.target.value);
+                  if (onSearchChange) {
+                    onSearchChange(e.target.value);
+                  }
+                }}
+                onClear={handleClearSearch}
+                autoFocus
+                aria-label="Search courses, videos, quizzes"
+                className="min-w-0 flex-1"
+              />
               <button
                 type="button"
                 onClick={() => {

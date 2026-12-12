@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   FileText,
-  Search,
   Calendar,
   Download,
   ExternalLink,
@@ -15,6 +14,7 @@ import {
   ArrowLeft,
   RefreshCw,
 } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
 import { getInlineUrl } from '@/lib/cloudinary-url';
 import FileViewer from '@/components/FileViewer';
 
@@ -165,14 +165,12 @@ export default function StudentPastPapersPage() {
 
       {/* Filters — horizontal scroll on mobile to prevent squishing */}
       <div className="flex flex-nowrap gap-3 overflow-x-auto hide-scrollbar">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
-          <input
-            type="text"
+        <div className="min-w-[200px] flex-1">
+          <SearchInput
             placeholder="Search by title or course code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            aria-label="Search past papers"
           />
         </div>
 

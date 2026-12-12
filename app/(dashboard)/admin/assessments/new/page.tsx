@@ -10,6 +10,7 @@ import { DataSelect } from '@/components/ui/data-select';
 import { InstitutionSelect } from '@/components/ui/selects/institution-select';
 import { ProgrammeSelect } from '@/components/ui/selects/programme-select';
 import { CourseSelect } from '@/components/ui/selects/course-select';
+import { SearchInput } from '@/components/ui/search-input';
 import {
   ArrowRight,
   ArrowLeft,
@@ -599,12 +600,12 @@ export default function NewAssessmentPage() {
             <>
               {/* Search & filter */}
               <div className="flex gap-3 mb-4">
-                <input
-                  type="text"
+                <SearchInput
                   value={questionSearch}
                   onChange={(e) => setQuestionSearch(e.target.value)}
                   placeholder="Search questions..."
-                  className="flex-1 px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  aria-label="Search questions"
+                  className="min-w-0 flex-1"
                 />
                 <select
                   value={questionTypeFilter}

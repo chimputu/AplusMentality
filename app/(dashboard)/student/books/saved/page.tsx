@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { BookOpen, ArrowLeft, Search, Trash2 } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
 import Image from 'next/image';
 
 interface SavedBook {
@@ -157,16 +158,12 @@ export default function SavedBooksPage() {
 
       {/* Search filter */}
       {books.length > 0 && (
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter your saved books..."
-            className="w-full pl-12 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Filter your saved books..."
+          aria-label="Filter saved books"
+        />
       )}
 
       {/* Empty state */}

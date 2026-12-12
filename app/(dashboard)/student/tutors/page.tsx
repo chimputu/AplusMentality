@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Search, Star, ArrowRight } from 'lucide-react';
+import { Star, ArrowRight } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
 import Link from 'next/link';
 import TutorAvatar from '@/components/tutor-avatar';
 
@@ -63,13 +64,12 @@ export default function StudentTutorsPage() {
       </div>
 
       <div className="flex gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
+        <div className="flex-1">
+          <SearchInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by course code or name…"
-            className="w-full border border-gray-300 dark:border-gray-600 rounded-lg pl-10 pr-4 py-2 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            aria-label="Search tutors by course"
           />
         </div>
       </div>

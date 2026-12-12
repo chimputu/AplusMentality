@@ -18,6 +18,7 @@ import {
   reorderAssessmentQuestions,
 } from '@/lib/actions/assessments';
 import { listQuestions } from '@/lib/actions/questions';
+import { SearchInput } from '@/components/ui/search-input';
 import {
   ArrowLeft,
   Edit,
@@ -724,12 +725,11 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
             </div>
 
             <div className="p-4">
-              <input
-                type="text"
+              <SearchInput
                 value={questionSearch}
                 onChange={(e) => setQuestionSearch(e.target.value)}
                 placeholder="Search questions..."
-                className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                aria-label="Search questions"
               />
             </div>
 

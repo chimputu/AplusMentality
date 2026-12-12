@@ -10,13 +10,13 @@ import {
   Loader2,
   BookOpen,
   Users,
-  Search,
   ChevronLeft,
   ChevronRight,
   X,
 } from 'lucide-react';
 import { deleteProgramme } from '@/lib/actions/programme-crud';
 import { toast } from 'sonner';
+import { SearchInput } from '@/components/ui/search-input';
 
 interface ProgrammeRow {
   id: string;
@@ -117,14 +117,12 @@ export default function ProgrammeTable({
         {/* Search & filter bar */}
         {institutions.length > 0 && (
           <form onSubmit={applyFilters} className="mb-4 flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
+            <div className="min-w-0 flex-1">
+              <SearchInput
                 placeholder="Search programmes…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:outline-none focus:border-blue-500"
+                aria-label="Search programmes"
               />
             </div>
             <select
@@ -217,14 +215,12 @@ export default function ProgrammeTable({
     <>
       {/* Search & filter bar */}
       <form onSubmit={applyFilters} className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            type="text"
+        <div className="min-w-0 flex-1">
+          <SearchInput
             placeholder="Search programmes by name or code…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:outline-none focus:border-blue-500"
+            aria-label="Search programmes by name or code"
           />
         </div>
         <select

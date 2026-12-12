@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import Link from 'next/link';
 import { Plus, Edit, Copy, Trash2 } from 'lucide-react';
+import { SearchInput } from '@/components/ui/search-input';
 import { listQuestions, deleteQuestion, duplicateQuestion } from '@/lib/actions/questions';
 import { QuestionType } from '@/generated/prisma/client';
 
@@ -91,12 +92,11 @@ export default async function AdminQuestionsPage({
 
       {/* Search */}
       <form className="mb-4">
-        <input
-          type="text"
+        <SearchInput
           name="search"
           defaultValue={search}
           placeholder="Search questions..."
-          className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-card text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          aria-label="Search questions"
         />
         <button type="submit" className="sr-only">Search</button>
       </form>

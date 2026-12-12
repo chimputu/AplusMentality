@@ -1,6 +1,7 @@
 'use client';
 
 import type { MaterialFiltersState } from './types';
+import { SearchInput } from '@/components/ui/search-input';
 
 const MATERIAL_TYPES = [
   ['PAST_PAPER', 'Past papers'],
@@ -28,12 +29,11 @@ export default function MaterialFilters({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="sm:col-span-2">
           <span className="mb-1 block text-sm font-medium text-gray-800 dark:text-gray-100">Search materials</span>
-          <input
-            type="search"
+          <SearchInput
             value={filters.q}
             onChange={(event) => onChange('q', event.target.value)}
             placeholder="Title, topic, or description"
-            className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+            aria-label="Search materials"
           />
         </label>
         <label>
