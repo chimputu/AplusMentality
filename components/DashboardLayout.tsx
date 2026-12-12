@@ -29,7 +29,6 @@ import {
   Award,
   Upload,
   MessageSquare,
-  Sparkles,
   Building2,
   Compass,
   Star,
@@ -39,6 +38,7 @@ import { useState, useEffect, useRef } from 'react';
 import NotificationBell from './NotificationBell';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import MobileTabBar from './mobile-tab-bar';
+import { OrgSyncButton } from '@/components/admin/OrgSyncButton';
 import { OfflineDetector } from './offline-detector';
 import { Logo } from '@/components/Logo';
 import { StickyBanner } from '@/components/ui/sticky-banner';
@@ -358,10 +358,10 @@ export default function DashboardLayout({
       icon: Video,
       section: 'Learning'
     },
-    { 
-      href: '/student/ai', 
-      label: 'AI Assistant', 
-      icon: Sparkles,
+    {
+      href: '/assistant',
+      label: 'AI Assistant',
+      icon: GraduationCap,
       section: 'Learning'
     },
     { 
@@ -617,6 +617,19 @@ export default function DashboardLayout({
     navItems = tutorNavItems;
   } else {
     navItems = studentNavItems;
+  }
+
+  // AI Assistant (/assistant) is available to every role in the shared shell.
+  if (!navItems.some((item) => item.href === '/assistant')) {
+    const assistantItem: NavItem = {
+      href: '/assistant',
+      label: 'AI Assistant',
+      icon: GraduationCap,
+      section: 'Learning',
+    };
+    navItems = [navItems[0], assistantItem, ...navItems.slice(1)].filter(
+      (item): item is NavItem => Boolean(item),
+    );
   }
 
   // Filter nav items by role requirements (e.g., SUPER_ADMIN only)
@@ -1315,16 +1328,22 @@ function DashboardSidebar({
             // Clerk's OrganizationSwitcher permanently shows "No
             // organization selected". Render the platform scope instead:
             // the Platform Owner operates across ALL universities.
-            <div className="flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 px-3 py-2.5">
-              <Building2 className="h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
-              <div className="min-w-0">
+            <div className="rounded-lg bg-blue-50 dark:bg-blue-950/60 px-3 py-2.5">
+              <div className="flex items-center gap-2">
+                <Building2 className="h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
                 <p className="truncate text-sm font-medium text-foreground">All Universities</p>
+              </div>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Universities = Institutions = Organisations (platform scope)
+              </p>
+              <div className="mt-2 flex gap-2">
                 <Link
                   href="/admin/organizations"
-                  className="text-xs text-blue-700 dark:text-blue-300 hover:underline"
+                  className="inline-flex flex-1 items-center justify-center rounded-md border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-900 dark:bg-transparent dark:text-blue-300"
                 >
-                  Platform scope — manage organizations
+                  Manage Organisations
                 </Link>
+                <OrgSyncButton />
               </div>
             </div>
           ) : (

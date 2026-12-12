@@ -1,15 +1,17 @@
 'use client';
 
-// Error boundary wrapper for AI Assistant — isolates AI component crashes
-// so they never crash the parent page (admin dashboard, student dashboard, etc.)
-import { Component, ReactNode } from 'react';
-import { AIAssistant } from './ai-assistant';
+// Error boundary wrapper for the AI Assistant — isolates AI component
+// crashes so they never crash the parent page. Renders the shared
+// AssistantProvider + floating widget (new dual-mode design).
+import { Component, type ReactNode } from 'react';
+import { AssistantProvider } from '@/components/assistant/assistant-context';
+import { AssistantWidget } from '@/components/assistant/assistant-widget';
 
 class AIErrorBoundary extends Component<
   { children: ReactNode },
   { hasError: boolean }
 > {
-  constructor(props: any) {
+  constructor(props: { children: ReactNode }) {
     super(props);
     this.state = { hasError: false };
   }
@@ -18,7 +20,7 @@ class AIErrorBoundary extends Component<
     return { hasError: true };
   }
 
-  componentDidCatch(error: any) {
+  componentDidCatch(error: Error) {
     console.error('[ai-assistant] Crashed:', error);
     // Report to Sentry but don't crash the parent
     import('@sentry/nextjs').then((Sentry) => {
@@ -35,10 +37,19 @@ class AIErrorBoundary extends Component<
   }
 }
 
-export function AIAssistantWrapper(props: any) {
+interface AIAssistantWrapperProps {
+  userFirstName?: string | null;
+  userRole?: string | null;
+  userInstitution?: string | null;
+  initialConversationId?: string | null;
+}
+
+export function AIAssistantWrapper(props: AIAssistantWrapperProps) {
   return (
     <AIErrorBoundary>
-      <AIAssistant {...props} />
+      <AssistantProvider {...props}>
+        <AssistantWidget userRole={props.userRole} />
+      </AssistantProvider>
     </AIErrorBoundary>
   );
 }

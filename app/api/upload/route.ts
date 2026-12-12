@@ -30,6 +30,7 @@ const FOLDER_ROLES: Record<string, string[]> = {
   'lecture-slides': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
   'past-papers': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
   'tutor-profile-photos': ['TUTOR', 'ADMIN', 'SUPER_ADMIN'],
+  'chat-attachments': ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
 };
 const ALLOWED_FOLDERS = Object.keys(FOLDER_ROLES);
 const DAILY_BYTE_QUOTA = 200 * 1024 * 1024; // 200 MB/day/user via Redis

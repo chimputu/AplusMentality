@@ -5,6 +5,7 @@ import type { Role } from '@/generated/prisma/client';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/student',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock('@clerk/nextjs', () => ({

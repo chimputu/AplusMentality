@@ -1,0 +1,225 @@
+'use client';
+
+// Floating pill input bar shared by widget and full-page modes: attach (+),
+// auto-resizing textarea, voice input (Web Speech API, feature-detected),
+// and a circular send button. Enter submits (form onSubmit + enterKeyHint
+// for mobile keyboards); Shift+Enter inserts a newline.
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { CornerDownLeft, Mic, Plus, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAssistant } from './assistant-context';
+import { cn } from '@/lib/utils';
+
+interface SpeechRecognitionAlternative {
+  transcript: string;
+}
+interface SpeechRecognitionResultLike {
+  0: SpeechRecognitionAlternative;
+  isFinal?: boolean;
+}
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }) {
+  const {
+    input,
+    setInput,
+    sendMessage,
+    loading,
+    pendingAttachments,
+    addAttachments,
+    removeAttachment,
+  } = useAssistant();
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const [voiceSupported] = useState(() => getSpeechRecognitionCtor() !== null);
+  const [recording, setRecording] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+      recognitionRef.current = null;
+    };
+  }, []);
+
+  // Auto-resize the textarea with its content.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input]);
+
+  const toggleVoice = () => {
+    if (recording) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      toast.error('Voice input is not supported in this browser.');
+      return;
+    }
+    const recognition = new Ctor();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) setInput((input ? `${input} ` : '') + transcript);
+    };
+    recognition.onerror = () => setRecording(false);
+    recognition.onend = () => setRecording(false);
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setRecording(true);
+    } catch {
+      setRecording(false);
+      toast.error('Could not start voice input. Check microphone permissions.');
+    }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (recording) recognitionRef.current?.stop();
+    void sendMessage();
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (recording) recognitionRef.current?.stop();
+      void sendMessage();
+    }
+  };
+
+  const canSend = !loading && (input.trim().length > 0 || pendingAttachments.length > 0);
+
+  return (
+    <div className="px-4 pt-2 pb-3">
+      {pendingAttachments.length > 0 ? (
+        <div className="mb-2 flex flex-wrap gap-2">
+          {pendingAttachments.map((a) => (
+            <span
+              key={a.id}
+              className="flex max-w-[220px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-1.5 pl-2 text-xs text-slate-700 shadow-sm"
+            >
+              {a.previewUrl ? (
+                // Local object-URL preview; next/image cannot optimize blob: URLs.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={a.previewUrl}
+                  alt=""
+                  className="h-6 w-6 rounded-full object-cover"
+                />
+              ) : null}
+              <span className="truncate">{a.file.name}</span>
+              <button
+                type="button"
+                onClick={() => removeAttachment(a.id)}
+                aria-label={`Remove ${a.file.name}`}
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      <form
+        onSubmit={handleSubmit}
+        className="flex items-end gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-lg"
+      >
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          aria-label="Attach image or document"
+          title="Attach image or document"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-600 transition hover:border-blue-300 hover:text-blue-500"
+        >
+          <Plus className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files) addAttachments(e.target.files);
+            e.target.value = '';
+          }}
+        />
+
+        <textarea
+          ref={textareaRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Ask about your courses, assessments..."
+          enterKeyHint="send"
+          autoFocus={autoFocus}
+          rows={1}
+          aria-label="Message A+ Mentality Assistant"
+          className="max-h-40 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+        />
+
+        {voiceSupported ? (
+          <button
+            type="button"
+            onClick={toggleVoice}
+            aria-label={recording ? 'Stop voice input' : 'Voice input'}
+            aria-pressed={recording}
+            title={recording ? 'Stop recording' : 'Voice input'}
+            className={cn(
+              'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition',
+              recording
+                ? 'animate-pulse bg-red-100 text-red-500'
+                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700',
+            )}
+          >
+            <Mic className="h-5 w-5" aria-hidden="true" />
+          </button>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={!canSend}
+          aria-label="Send message"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-400 text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <CornerDownLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </form>
+
+      <p className="mt-2 text-center text-xs text-slate-400">
+        Press Enter ↵ to send · Attach media, voice, or text
+      </p>
+    </div>
+  );
+}
