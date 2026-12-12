@@ -10,6 +10,17 @@ import {
   formatDriveDuration,
   haversineKm,
 } from '@/lib/geo/distance';
+import {
+  CARTO_ATTRIBUTION,
+  CARTO_TILE_MAX_NATIVE_ZOOM,
+  CARTO_TILE_MAX_ZOOM,
+  CARTO_TILE_MIN_ZOOM,
+  CARTO_TILE_SUBDOMAINS,
+  CARTO_VOYAGER_LABELS_STYLE,
+  CARTO_VOYAGER_STYLE,
+  getCartoTileUrl,
+  warnIfCartoApiKeyMissing,
+} from '@/lib/geo/carto-basemap';
 import type {
   DirectoryUniversity,
   MapBaseLayer,
@@ -145,6 +156,11 @@ export default function UniversitiesMap({
   onZoomToBuildings: (university: DirectoryUniversity) => void;
   route: RoadRoute | null;
 }) {
+  // Dev-only: make a missing CARTO API key obvious (watermarked tiles).
+  useEffect(() => {
+    warnIfCartoApiKeyMissing();
+  }, []);
+
   const markerRefs = useRef<Record<string, L.Marker | null>>({});
   const selectedForPopup = selectedId
     ? universities.find((uni) => uni.id === selectedId) ?? null
@@ -187,11 +203,13 @@ export default function UniversitiesMap({
     >
       {baseLayer === 'street' ? (
         <TileLayer
-          key="street-osm"
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          subdomains="abc"
-          maxZoom={19}
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          key="street-carto-voyager"
+          url={getCartoTileUrl(CARTO_VOYAGER_STYLE)}
+          subdomains={CARTO_TILE_SUBDOMAINS}
+          minZoom={CARTO_TILE_MIN_ZOOM}
+          maxZoom={CARTO_TILE_MAX_ZOOM}
+          maxNativeZoom={CARTO_TILE_MAX_NATIVE_ZOOM}
+          attribution={CARTO_ATTRIBUTION}
         />
       ) : (
         <>
@@ -203,11 +221,13 @@ export default function UniversitiesMap({
           />
           <TileLayer
             key="satellite-labels"
-            url="https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png"
-            subdomains="abcd"
-            maxZoom={19}
+            url={getCartoTileUrl(CARTO_VOYAGER_LABELS_STYLE)}
+            subdomains={CARTO_TILE_SUBDOMAINS}
+            minZoom={CARTO_TILE_MIN_ZOOM}
+            maxZoom={CARTO_TILE_MAX_ZOOM}
+            maxNativeZoom={CARTO_TILE_MAX_NATIVE_ZOOM}
             opacity={0.9}
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            attribution={CARTO_ATTRIBUTION}
           />
         </>
       )}
