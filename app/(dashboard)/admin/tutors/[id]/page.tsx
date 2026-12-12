@@ -9,7 +9,43 @@ import TutorImageUploader from '@/components/tutor-image-uploader';
 import { updateTutor } from '@/lib/actions/tutor-crud';
 import { revalidatePath } from 'next/cache';
 
-export default async function AdminTutorDetailPage({
+// TEMPORARY DIAGNOSTIC WRAPPER (remove once prod #441 cause is identified):
+// catches server-render errors and displays name/message/stack on the page
+// itself so the exact production error is visible without server-log access.
+export default async function AdminTutorDetailPage(props: {
+  params: Promise<{ id: string }>;
+}) {
+  try {
+    return await TutorDetailContent(props);
+  } catch (err) {
+    const e = err as Error & { digest?: string };
+    const digest = e?.digest ?? '';
+    if (
+      digest.startsWith('NEXT_NOT_FOUND') ||
+      digest.startsWith('NEXT_REDIRECT') ||
+      e?.name === 'NEXT_NOT_FOUND' ||
+      e?.name === 'NEXT_REDIRECT_ERROR'
+    ) {
+      throw err;
+    }
+    console.error('[TutorDetailDiagnostic] server render failed:', err);
+    return (
+      <div className="space-y-4 rounded-xl border border-red-300 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950/40">
+        <h1 className="text-lg font-bold text-red-800 dark:text-red-300">
+          Diagnostic: tutor page render error captured
+        </h1>
+        <pre className="whitespace-pre-wrap break-words text-xs text-red-700 dark:text-red-300">
+          {`${e?.name ?? 'Error'}: ${e?.message ?? String(err)}${e?.digest ? `\ndigest: ${e.digest}` : ''}\n\n${e?.stack ?? ''}`}
+        </pre>
+        <p className="text-xs text-red-600 dark:text-red-400">
+          TEMPORARY diagnostic output — screenshot this and report it. It will be removed after the fix.
+        </p>
+      </div>
+    );
+  }
+}
+
+async function TutorDetailContent({
   params,
 }: {
   params: Promise<{ id: string }>;
