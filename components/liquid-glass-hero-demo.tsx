@@ -30,8 +30,9 @@ export default function LiquidGlassHeroDemo() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <section className="relative isolate flex min-h-[38rem] sm:min-h-[42rem] w-full flex-col overflow-hidden bg-[#070b14] px-4 text-white">
-      {/* Graduation photo backdrop under the dark gradient + subtle grid mesh */}
+    <section className="relative isolate flex min-h-[30rem] sm:min-h-[34rem] w-full flex-col overflow-hidden bg-[#070b14] px-4 text-white">
+      {/* Graduation photo backdrop — kept bright; only a soft scrim behind the
+          headline text (for contrast) plus a short fade into the next section. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10"
@@ -42,10 +43,14 @@ export default function LiquidGlassHeroDemo() {
           fill
           priority
           sizes="100vw"
-          className="object-cover opacity-50"
+          className="object-cover object-center"
         />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_50%_-10%,rgba(37,99,235,0.32),rgba(15,23,42,0.85)_60%,#070b14_100%)]" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#070b14]/70 via-[#070b14]/55 to-[#070b14]" />
+        {/* Localized scrim behind the copy only — photo stays visible around it */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_50%_55%,rgba(7,11,20,0.62)_0%,rgba(7,11,20,0.35)_55%,transparent_100%)]" />
+        {/* Gentle top tint so the glass navbar reads well */}
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070b14]/45 to-transparent" />
+        {/* Bottom blend into the following section */}
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#070b14] to-transparent" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_35%,#000_40%,transparent_100%)]" />
       </div>
 
@@ -176,7 +181,7 @@ export default function LiquidGlassHeroDemo() {
       </AnimatePresence>
 
       {/* ---- Hero Content ---- */}
-      <div className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center py-16 sm:py-20 text-center">
+      <div className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center py-10 sm:py-12 text-center">
         <Link href="/universities" className="rounded-full">
           <LiquidGlass
             variant="dark"
@@ -193,18 +198,18 @@ export default function LiquidGlassHeroDemo() {
         </Link>
 
         {/* Main headline */}
-        <h1 className="mt-6 text-3xl sm:text-5xl font-semibold tracking-tight text-balance md:text-6xl lg:text-7xl">
+        <h1 className="mt-5 text-3xl sm:text-5xl font-semibold tracking-tight text-balance md:text-6xl lg:text-7xl [text-shadow:0_2px_18px_rgba(7,11,20,0.55)]">
           Your Goal. Our Tools. Your A+ Result.
         </h1>
 
         {/* Subheadline */}
-        <p className="mt-5 max-w-xl text-base sm:text-lg text-pretty text-slate-300">
+        <p className="mt-4 max-w-xl text-base sm:text-lg text-pretty text-slate-100 [text-shadow:0_1px_12px_rgba(7,11,20,0.6)]">
           Access curated past papers, structured assessments, and verified tutors
           built for university courses and programmes.
         </p>
 
         {/* CTA buttons */}
-        <div className="mt-9 flex w-full sm:w-auto flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 px-2 sm:px-0">
+        <div className="mt-7 flex w-full sm:w-auto flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 px-2 sm:px-0">
           <motion.a {...interaction} href="#features" className="rounded-full">
             <LiquidGlass
               variant="dark"
