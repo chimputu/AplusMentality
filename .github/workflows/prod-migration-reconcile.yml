@@ -1,10 +1,11 @@
 name: Prod Migration Reconcile
 
-# Diagnoses Prisma migration history on the production database and, ONLY if a
-# read-only diff proves the live schema already matches prisma/schema.prisma
-# exactly, marks the known db-pushed migrations as applied so that
-# `prisma migrate deploy` (deploy.yml) can proceed. If there is any schema
-# drift, nothing is written and the diff is printed to the run summary.
+# Diagnoses Prisma migration history on the production database, attempts
+# `prisma migrate deploy` with its output surfaced as workflow annotations
+# (visible without signing in to view raw logs), and - ONLY if a read-only
+# diff proves the live schema already matches prisma/schema.prisma exactly -
+# marks the known db-pushed migrations as applied, then retries the deploy.
+# If there is any schema drift, no history is rewritten.
 on:
   workflow_dispatch:
   push:
@@ -45,10 +46,19 @@ jobs:
       - name: Diagnose (migration status + schema drift)
         id: diag
         run: |
+          set +e
+          npx prisma migrate status > status-before.txt 2>&1
+          echo "status_before_exit=$?"
+          set -e
+          cat status-before.txt
+          tail -n 25 status-before.txt | while IFS= read -r line; do
+            enc=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r/%0D/g')
+            echo "::notice title=Prod migrate status (before)::$enc"
+          done
           {
             echo "## Prod migration status (before)"
             echo '```'
-            npx prisma migrate status 2>&1 || true
+            cat status-before.txt
             echo '```'
             echo "## Schema drift script (DB -> schema.prisma; empty means identical)"
             echo '```'
@@ -56,8 +66,10 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+          set +e
           npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code > drift.txt 2>&1
           code=$?
+          set -e
           cat drift.txt
           echo "drift_exit_code=$code"
           if [ "$code" -eq 0 ]; then
@@ -66,8 +78,29 @@ jobs:
             echo "schema_matches=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Attempt migrate deploy (capture output)
+        id: deploy1
+        run: |
+          set +e
+          npx prisma migrate deploy > deploy-out.txt 2>&1
+          code=$?
+          set -e
+          cat deploy-out.txt
+          echo "deploy_exit_code=$code" >> "$GITHUB_OUTPUT"
+          tail -n 40 deploy-out.txt | while IFS= read -r line; do
+            enc=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r/%0D/g')
+            echo "::error title=Prisma migrate deploy (attempt 1, exit=$code)::$enc"
+          done
+          {
+            echo "## prisma migrate deploy output (attempt 1, exit=$code)"
+            echo '```'
+            tail -n 60 deploy-out.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Reconcile history (only when schema already matches)
-        if: steps.diag.outputs.schema_matches == 'true'
+        id: reconcile_hist
+        if: steps.diag.outputs.schema_matches == 'true' && steps.deploy1.outputs.deploy_exit_code != '0'
         run: |
           for m in \
             20261204090000_add_security_audit_events \
@@ -75,14 +108,56 @@ jobs:
             20261211153000_invitation_role_model_and_org_sync \
             20261212120000_notification_seen_synthetic_ids; do
             echo "Resolving $m as applied (schema verified identical)"
-            npx prisma migrate resolve --applied "$m" || true
+            set +e
+            npx prisma migrate resolve --applied "$m" > resolve-out.txt 2>&1
+            code=$?
+            set -e
+            cat resolve-out.txt
+            if [ "$code" -ne 0 ]; then
+              tail -n 20 resolve-out.txt | while IFS= read -r line; do
+                enc=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r/%0D/g')
+                echo "::error title=Resolve failed for $m::$enc"
+              done
+              exit "$code"
+            fi
+          done
+
+          set +e
+          npx prisma migrate status > status-after.txt 2>&1
+          code=$?
+          set -e
+          cat status-after.txt
+          tail -n 25 status-after.txt | while IFS= read -r line; do
+            enc=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r/%0D/g')
+            echo "::notice title=Prod migrate status (after reconcile)::$enc"
           done
           {
-            echo "## Prod migration status (after reconcile)"
+            echo "## Prod migration status (after reconcile, exit=$code)"
             echo '```'
-            npx prisma migrate status 2>&1 || true
+            cat status-after.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+      - name: Retry migrate deploy after reconcile
+        if: steps.reconcile_hist.outcome == 'success' && steps.deploy1.outputs.deploy_exit_code != '0'
+        run: |
+          set +e
+          npx prisma migrate deploy > deploy-out2.txt 2>&1
+          code=$?
+          set -e
+          cat deploy-out2.txt
+          tail -n 40 deploy-out2.txt | while IFS= read -r line; do
+            enc=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r/%0D/g')
+            echo "::error title=Prisma migrate deploy (attempt 2, exit=$code)::$enc"
+          done
+          {
+            echo "## prisma migrate deploy output (attempt 2, exit=$code)"
+            echo '```'
+            tail -n 60 deploy-out2.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
 
       - name: Report drift instead of writing
         if: steps.diag.outputs.schema_matches != 'true'
@@ -90,5 +165,5 @@ jobs:
           {
             echo "## Reconcile SKIPPED"
             echo "Live schema differs from prisma/schema.prisma (drift_exit_code != 0), so no migration history was changed."
-            echo "Apply the pending migrations with the normal deploy (prisma migrate deploy) after reviewing the drift script above."
+            echo "Review the drift script above, then apply pending migrations deliberately."
           } >> "$GITHUB_STEP_SUMMARY"
