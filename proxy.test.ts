@@ -50,6 +50,16 @@ describe('proxy authorization bypass protection', () => {
     expect(response.headers.get('Content-Security-Policy-Report-Only')).toBeNull();
   });
 
+  it('allows the PWA manifest through the proxy without a session', async () => {
+    const request = new NextRequest('http://localhost/manifest.json');
+    const auth = vi.fn();
+
+    const response = await runProxy(auth, request);
+
+    expect(response.status).toBe(200);
+    expect(auth).not.toHaveBeenCalled();
+  });
+
   it('allows public library/detail pages but still protects contribution and personal-upload pages', async () => {
     for (const [pathname, method] of [
       ['/materials', 'GET'],

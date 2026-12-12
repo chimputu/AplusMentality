@@ -19,6 +19,10 @@ const isPublicRouteMatcher = createRouteMatcher([
   '/privacy-policy(.*)',
   '/terms-of-service(.*)',
   '/universities(.*)',
+  // PWA manifest must be fetchable without a session: browsers fetch it
+  // for install prompts, and the Serwist precache includes it — gated
+  // behind auth it 307s to sign-in and fails service-worker install.
+  '/manifest.json',
   '/api/chat(.*)',
   '/api/subscribe(.*)',
   '/api/webhooks(.*)',
