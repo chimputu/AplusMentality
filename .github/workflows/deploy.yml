@@ -69,6 +69,24 @@ jobs:
 
       - name: Deploy to Render
         if: success()
-        run: curl --fail --silent --show-error --output /dev/null --request POST "$RENDER_DEPLOY_HOOK_URL"
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        # Surface only the HTTP status / curl exit code as annotations (never
+        # the hook URL, which contains a secret token) so failures are
+        # diagnosable from the run summary without access to raw logs.
+        run: |
+          code="000"
+          curl_exit=0
+          for attempt in 1 2 3; do
+            set +e
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --request POST "$RENDER_DEPLOY_HOOK_URL")
+            curl_exit=$?
+            set -e
+            echo "::notice title=Render deploy hook attempt $attempt::http_code=$code curl_exit=$curl_exit"
+            case "$code" in
+              2*) exit 0 ;;
+            esac
+            sleep 15
+          done
+          echo "::error title=Render deploy hook failed::http_code=$code curl_exit=$curl_exit"
+          exit 1
