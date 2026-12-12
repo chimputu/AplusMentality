@@ -3,57 +3,7 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import PageHeader from '@/components/PageHeader';
-import { syncOrganizationToClerk, syncAllOrgsToClerk } from '@/lib/actions/institution-crud';
-import { revalidatePath } from 'next/cache';
-
-// Client component for the Sync button
-function SyncButton({ institutionId }: { institutionId: string }) {
-  const handleSync = async () => {
-    const result = await syncOrganizationToClerk(institutionId);
-    if (result.success) {
-      window.location.reload();
-    } else {
-      alert(result.message || 'Failed to sync organization');
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={handleSync}
-      className="px-3 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors"
-    >
-      Sync
-    </button>
-  );
-}
-
-// Client component for the Sync All button
-function SyncAllButton({ notLinkedCount }: { notLinkedCount: number }) {
-  const handleSyncAll = async () => {
-    if (!confirm(`This will attempt to sync ${notLinkedCount} unlinked institutions with Clerk. Continue?`)) {
-      return;
-    }
-    const result = await syncAllOrgsToClerk();
-    if (result.success) {
-      alert(result.message);
-      window.location.reload();
-    } else {
-      alert(result.message || 'Failed to sync organizations');
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={handleSyncAll}
-      disabled={notLinkedCount === 0}
-      className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed rounded-md transition-colors"
-    >
-      Sync All ({notLinkedCount})
-    </button>
-  );
-}
+import { SyncButton, SyncAllButton } from '@/components/admin/OrganizationsSyncButtons';
 
 export default async function OrganizationsPage() {
   // Only SUPER_ADMIN can access this page - prevent org:admin privilege escalation

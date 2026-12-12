@@ -148,22 +148,42 @@ export async function updateUserClerkOrgRole(
 /**
  * Create a Clerk organization for an institution if one doesn't exist.
  */
-export async function createClerkOrg(name: string, slug: string) {
+export async function createClerkOrg(name: string, slug: string): Promise<{
+  success: boolean;
+  orgId?: string;
+  slug?: string;
+  alreadyExists?: boolean;
+  error?: string;
+  status?: number;
+}> {
   const clerkSecretKey = process.env.CLERK_SECRET_KEY;
   if (!clerkSecretKey) {
     console.warn('[Clerk Org] CLERK_SECRET_KEY not set, skipping org creation');
     return { success: false, error: 'CLERK_SECRET_KEY not configured' };
   }
 
-  try {
+  const postOrg = async (payload: { name: string; slug?: string }) => {
     const response = await fetch('https://api.clerk.com/v1/organizations', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${clerkSecretKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ name, slug }),
+      body: JSON.stringify(payload),
     });
+    const data = await response.json().catch(() => null);
+    return { response, data };
+  };
+
+  try {
+    let { response, data } = await postOrg({ name, slug });
+
+    // Slug-disabled Clerk instance: Clerk rejects the slug param (403
+    // organization_slugs_disabled) — retry name-only and use Clerk's generated slug.
+    const errCode = data?.errors?.[0]?.code as string | undefined;
+    if (!response.ok && errCode === 'organization_slugs_disabled') {
+      ({ response, data } = await postOrg({ name }));
+    }
 
     if (!response.ok) {
       // 409 means org already exists
@@ -174,8 +194,7 @@ export async function createClerkOrg(name: string, slug: string) {
       return { success: false, error: 'Clerk organization request failed', status: response.status };
     }
 
-    const data = await response.json();
-    return { success: true, orgId: data.id };
+    return { success: true, orgId: data.id, slug: data.slug };
   } catch {
     console.error('[Clerk Org] Error creating org');
     return { success: false, error: 'Clerk organization request failed' };

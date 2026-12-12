@@ -96,6 +96,22 @@ function resolveLogoUrl(payload: ClerkOrganizationPayload): string | null {
 }
 
 /**
+ * Some Clerk instances have organization slugs DISABLED: passing `slug` on
+ * create/update is rejected (403 organization_slugs_disabled) and Clerk
+ * auto-generates a suffixed slug instead. Detect that failure so callers can
+ * retry without a slug. The DB `slug` stays canonical (app routing);
+ * Clerk's generated slug is tracked in `clerkOrgSlug` only.
+ */
+export function isOrganizationSlugsDisabledError(err: unknown): boolean {
+  const e = err as { errors?: Array<{ code?: string; message?: string }>; message?: string; code?: string } | null;
+  if (!e) return false;
+  if (e.code === 'organization_slugs_disabled') return true;
+  const list = Array.isArray(e.errors) ? e.errors : [];
+  if (list.some((x) => x.code === 'organization_slugs_disabled' || /slugs? (are )?not enabled|organization slugs/i.test(x.message ?? ''))) return true;
+  return /organization_slugs_disabled|slugs? (are )?not enabled/i.test(e.message ?? '');
+}
+
+/**
  * Webhook: organization.created
  * - Upserts University by clerkOrgId (name, slug, logoUrl).
  * - New universities created from the Clerk dashboard start unverified (isVerified: false).
@@ -129,9 +145,10 @@ export async function syncOrganizationCreatedFromWebhook(
       return { action: 'skipped', universityId: existingByOrgId.id };
     }
 
+    // DB slug is canonical (app routing); never overwrite it with Clerk's
+    // slug (auto-generated/suffixed on slug-disabled instances).
     const unchanged =
       existingByOrgId.name === name &&
-      existingByOrgId.slug === slug &&
       existingByOrgId.clerkOrgSlug === slug &&
       (existingByOrgId.logoUrl ?? null) === logoUrl &&
       existingByOrgId.archivedAt === null;
@@ -144,7 +161,6 @@ export async function syncOrganizationCreatedFromWebhook(
       where: { id: existingByOrgId.id },
       data: {
         name,
-        slug,
         clerkOrgSlug: slug,
         logoUrl,
         archivedAt: null,
@@ -254,9 +270,10 @@ export async function syncOrganizationUpdatedFromWebhook(
       ? resolveLogoUrl(payload)
       : existing.logoUrl;
 
+  // DB slug stays canonical; Clerk's slug (auto-generated on slug-disabled
+  // instances) is tracked in clerkOrgSlug only.
   const unchanged =
     existing.name === nextName &&
-    existing.slug === nextSlug &&
     existing.clerkOrgSlug === nextSlug &&
     (existing.logoUrl ?? null) === (nextLogoUrl ?? null);
 
@@ -269,7 +286,6 @@ export async function syncOrganizationUpdatedFromWebhook(
       where: { id: existing.id },
       data: {
         name: nextName,
-        slug: nextSlug,
         clerkOrgSlug: nextSlug,
         logoUrl: nextLogoUrl,
         lastSyncedAt: eventTimestamp,
@@ -380,11 +396,21 @@ export async function createUniversityWithClerkOrg(
   assertSafeClerkWriteEnv({ allowLiveInProduction: process.env.NODE_ENV === 'production' });
   const client = await clerkClient();
 
-  // 1. Create Clerk Organization FIRST — if this throws, save nothing locally
-  const clerkOrg = await client.organizations.createOrganization({
-    name: input.name.trim(),
-    slug,
-  });
+  // 1. Create Clerk Organization FIRST — if this throws, save nothing locally.
+  // On slug-disabled instances Clerk rejects the slug param; retry name-only
+  // and let Clerk generate its slug (stored in clerkOrgSlug, DB slug stays canonical).
+  let clerkOrg;
+  try {
+    clerkOrg = await client.organizations.createOrganization({
+      name: input.name.trim(),
+      slug,
+    });
+  } catch (err) {
+    if (!isOrganizationSlugsDisabledError(err)) throw err;
+    clerkOrg = await client.organizations.createOrganization({
+      name: input.name.trim(),
+    });
+  }
 
   const syncedAt = resolveEventTimestamp(clerkOrg.updatedAt ?? clerkOrg.createdAt ?? Date.now());
 
@@ -394,7 +420,7 @@ export async function createUniversityWithClerkOrg(
       data: {
         ...input,
         name: clerkOrg.name ?? input.name.trim(),
-        slug: clerkOrg.slug ?? slug,
+        slug,
         logoUrl: clerkOrg.imageUrl ?? input.logoUrl ?? null,
         clerkOrgId: clerkOrg.id,
         clerkOrgSlug: clerkOrg.slug ?? slug,
@@ -474,7 +500,16 @@ export async function updateUniversityWithClerkOrg(
     }
 
     if (Object.keys(clerkPatch).length > 0) {
-      await client.organizations.updateOrganization(existing.clerkOrgId, clerkPatch);
+      try {
+        await client.organizations.updateOrganization(existing.clerkOrgId, clerkPatch);
+      } catch (err) {
+        // Slug-disabled instance: retry with name only (slug cannot be set).
+        if (!isOrganizationSlugsDisabledError(err) || clerkPatch.slug === undefined) throw err;
+        const { slug: _ignoredSlug, ...nameOnlyPatch } = clerkPatch;
+        if (Object.keys(nameOnlyPatch).length > 0) {
+          await client.organizations.updateOrganization(existing.clerkOrgId, nameOnlyPatch);
+        }
+      }
       clerkUpdated = true;
     }
 

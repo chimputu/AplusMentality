@@ -8,7 +8,6 @@ import {
   BarChart3,
   Building2,
   Briefcase,
-  FileCheck,
   FileQuestion,
   GraduationCap,
   Home,
@@ -54,9 +53,9 @@ const ROLE_TABS: Record<string, TabItem[]> = {
   ],
   ADMIN: [
     { href: '/admin', label: 'Home', icon: Home },
-    { href: '/admin/courses', label: 'Courses', icon: GraduationCap },
     { href: '/admin/users', label: 'Users', icon: Users },
-    { href: '/admin/assessments', label: 'Exams', icon: FileCheck },
+    { href: '/admin/lecturers', label: 'Lecturers', icon: GraduationCap },
+    { href: '/admin/system-health', label: 'Health', icon: Activity },
     { href: '/admin/settings', label: 'Settings', icon: Settings },
   ],
   SUPER_ADMIN: [

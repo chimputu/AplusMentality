@@ -10,8 +10,9 @@ export async function POST() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Fetch the same items that /api/notifications returns
-    const [announcements, tests, quizzes, assignments] = await Promise.all([
+    // Fetch the same items that /api/notifications returns (ALL types,
+    // including tutor applications and direct notifications)
+    const [announcements, tests, quizzes, assignments, tutorApplications, directNotifications] = await Promise.all([
       prisma.announcement.findMany({
         orderBy: { createdAt: 'desc' },
         take: 20,
@@ -35,6 +36,18 @@ export async function POST() {
         take: 20,
         select: { id: true },
       }),
+      prisma.tutorApplication.findMany({
+        where: { userId: auth.userId },
+        orderBy: { updatedAt: 'desc' },
+        take: 10,
+        select: { id: true },
+      }),
+      prisma.notification.findMany({
+        where: { userId: auth.userId },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        select: { id: true },
+      }),
     ]);
 
     // Build prefixed IDs (matching the format used in /api/notifications)
@@ -43,6 +56,8 @@ export async function POST() {
       ...tests.map((t) => `test_${t.id}`),
       ...quizzes.map((q) => `quiz_${q.id}`),
       ...assignments.map((a) => `assignment_${a.id}`),
+      ...tutorApplications.map((ta) => `tutor_app_${ta.id}`),
+      ...directNotifications.map((n) => `direct_${n.id}`),
     ];
 
     // Insert all as seen. skipDuplicates avoids errors for items already seen.

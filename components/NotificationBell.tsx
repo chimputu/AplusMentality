@@ -125,12 +125,14 @@ export default function NotificationBell({ role }: NotificationBellProps) {
 
   const markAsSeen = async (notificationId: string) => {
     try {
-      await fetch('/api/notifications/mark-seen', {
+      const res = await fetch('/api/notifications/mark-seen', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notificationId }),
       });
-      // Optimistic UI update
+      if (!res.ok) throw new Error(`mark-seen failed: ${res.status}`);
+      // Only update the UI once the server has persisted the read state —
+      // otherwise the count comes back on the next login.
       setItems((prev) =>
         prev.map((it) =>
           it.id === notificationId ? { ...it, seen: true } : it
@@ -139,17 +141,20 @@ export default function NotificationBell({ role }: NotificationBellProps) {
       setCount((c) => Math.max(0, c - 1));
     } catch (err) {
       console.error('Failed to mark seen:', err);
+      await fetchNotifications();
     }
   };
 
   const markAllSeen = async () => {
     setMarking(true);
     try {
-      await fetch('/api/notifications/mark-all-seen', { method: 'POST' });
+      const res = await fetch('/api/notifications/mark-all-seen', { method: 'POST' });
+      if (!res.ok) throw new Error(`mark-all-seen failed: ${res.status}`);
       setItems((prev) => prev.map((it) => ({ ...it, seen: true })));
       setCount(0);
     } catch (err) {
       console.error('Failed to mark all seen:', err);
+      await fetchNotifications();
     } finally {
       setMarking(false);
     }

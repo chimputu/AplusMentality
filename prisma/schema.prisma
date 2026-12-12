@@ -762,8 +762,6 @@ model Notification {
   isRead      Boolean  @default(false)
   createdAt   DateTime @default(now())
 
-  seen        NotificationSeen[]
-
   @@index([userId, createdAt])
   @@index([userId, isRead])
 }
@@ -775,8 +773,11 @@ model NotificationSeen {
   id              String   @id @default(cuid())
   userId          String
   user            User     @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
+  // Synthetic prefixed ID (e.g. "announcement_<cuid>", "test_<cuid>", "direct_<cuid>").
+  // Intentionally NOT a foreign key: most notifications are derived from
+  // announcements/tests/quizzes/assignments, not Notification rows, so an FK
+  // here made every mark-as-read insert fail.
   notificationId  String
-  notification    Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
   seenAt          DateTime @default(now())
 
   @@unique([userId, notificationId])

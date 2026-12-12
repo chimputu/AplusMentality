@@ -15,9 +15,10 @@ export default async function AdminLecturersPage() {
   try {
     const where: any = { role: 'LECTURER' };
 
-    // Strict tenant isolation: ADMIN can only see lecturers in their own institution
-    if (userRole === 'ADMIN' && adminUser.institutionId) {
-      where.institutionId = adminUser.institutionId;
+    // Strict tenant isolation (fail closed): ADMIN can only see lecturers in their
+    // own institution; an ADMIN with no institution sees none (never all).
+    if (userRole === 'ADMIN') {
+      where.institutionId = adminUser.institutionId ?? '__none__';
     }
 
     usersData = await prisma.user.findMany({

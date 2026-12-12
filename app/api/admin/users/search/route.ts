@@ -24,8 +24,12 @@ export async function GET(req: NextRequest) {
       ],
     };
 
-    // Strict tenant isolation: ADMIN can only search users in their own institution
-    if (adminUser.role === 'ADMIN' && adminUser.institutionId) {
+    // Strict tenant isolation (fail closed): ADMIN can only search users in their
+    // own institution; an ADMIN with no institution searches nobody.
+    if (adminUser.role === 'ADMIN') {
+      if (!adminUser.institutionId) {
+        return NextResponse.json({ users: [] });
+      }
       where.institutionId = adminUser.institutionId;
     }
 

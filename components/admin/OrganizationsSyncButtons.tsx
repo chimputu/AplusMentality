@@ -1,0 +1,71 @@
+'use client';
+
+import { useState } from 'react';
+import { syncOrganizationToClerk, syncAllOrgsToClerk } from '@/lib/actions/institution-crud';
+
+// Client component for the per-institution Sync button.
+// (Event handlers cannot live in the server-component page file.)
+export function SyncButton({ institutionId }: { institutionId: string }) {
+  const [busy, setBusy] = useState(false);
+  const handleSync = async () => {
+    setBusy(true);
+    try {
+      const result = await syncOrganizationToClerk(institutionId);
+      if (result.success) {
+        window.location.reload();
+      } else {
+        alert(result.message || 'Failed to sync organization');
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to sync organization');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleSync}
+      disabled={busy}
+      className="px-3 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors disabled:opacity-50"
+    >
+      {busy ? 'Syncing…' : 'Sync'}
+    </button>
+  );
+}
+
+// Client component for the Sync All button
+export function SyncAllButton({ notLinkedCount }: { notLinkedCount: number }) {
+  const [busy, setBusy] = useState(false);
+  const handleSyncAll = async () => {
+    if (!confirm(`This will attempt to sync ${notLinkedCount} unlinked institutions with Clerk. Continue?`)) {
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await syncAllOrgsToClerk();
+      if (result.success) {
+        alert(result.message);
+        window.location.reload();
+      } else {
+        alert(result.message || 'Failed to sync organizations');
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to sync organizations');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleSyncAll}
+      disabled={notLinkedCount === 0 || busy}
+      className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed rounded-md transition-colors"
+    >
+      {busy ? 'Syncing…' : `Sync All (${notLinkedCount})`}
+    </button>
+  );
+}

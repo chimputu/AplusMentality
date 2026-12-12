@@ -503,7 +503,7 @@ export async function syncOrganizationToClerk(institutionId: string) {
   if (result.orgId) {
     await prisma.university.update({
       where: { id: institutionId },
-      data: { clerkOrgId: result.orgId, clerkOrgSlug: institution.slug },
+      data: { clerkOrgId: result.orgId, clerkOrgSlug: result.slug ?? institution.slug },
     });
   }
 
@@ -563,7 +563,7 @@ export async function syncAllOrgsToClerk() {
       } else if (result.orgId) {
         await prisma.university.update({
           where: { id: institution.id },
-          data: { clerkOrgId: result.orgId, clerkOrgSlug: institution.slug },
+          data: { clerkOrgId: result.orgId, clerkOrgSlug: result.slug ?? institution.slug },
         });
         synced++;
       }
