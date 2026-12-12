@@ -40,9 +40,32 @@ jobs:
         run: npm run build
 
       - name: Run Database Migrations
-        run: npx prisma migrate deploy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        # pooled.db.prisma.io intermittently times out (P1002) from GitHub
+        # runners; retry transient connection failures with backoff, but fail
+        # immediately on deterministic migration/SQL errors.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            echo "prisma migrate deploy attempt $attempt/5"
+            set +e
+            npx prisma migrate deploy > migrate-out.txt 2>&1
+            code=$?
+            set -e
+            cat migrate-out.txt
+            if [ "$code" -eq 0 ]; then
+              exit 0
+            fi
+            if ! grep -Eq 'P1001|P1002|P1017|timed out|timedout|Connection (closed|reset|terminated)' migrate-out.txt; then
+              echo "Non-transient migration failure (exit=$code); not retrying."
+              exit "$code"
+            fi
+            delay=$((attempt * 20))
+            echo "Transient database connection failure (attempt $attempt); retrying in ${delay}s..."
+            sleep "$delay"
+          done
+          echo "prisma migrate deploy failed after 5 attempts."
+          exit 1
 
       - name: Deploy to Render
         if: success()
