@@ -33,12 +33,12 @@ const nextConfig: NextConfig = {
             value: [
               "default-src 'self'",
               "manifest-src 'self'",
-              "img-src 'self' https://res.cloudinary.com https://img.clerk.com https://*.r2.cloudflarestorage.com https://images.unsplash.com https://img.youtube.com https://covers.openlibrary.org https://encrypted-tbn0.gstatic.com https://*.basemaps.cartocdn.com data: blob:",
+              "img-src 'self' https://res.cloudinary.com https://img.clerk.com https://*.r2.cloudflarestorage.com https://images.unsplash.com https://img.youtube.com https://covers.openlibrary.org https://encrypted-tbn0.gstatic.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.basemaps.cartocdn.com data: blob:",
               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://va.vercel-scripts.com",
               "style-src 'self' 'unsafe-inline'",
               "font-src 'self' data:",
               "media-src 'self' https://res.cloudinary.com https://*.r2.cloudflarestorage.com https://www.youtube.com https://youtube.com blob:",
-              "connect-src 'self' https://clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://cdn.protect.clerk.com https://challenges.cloudflare.com https://api.cloudinary.com https://*.r2.cloudflarestorage.com https://*.sentry.io https://*.ingest.sentry.io https://docs.google.com https://vitals.vercel-insights.com",
+              "connect-src 'self' https://clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://cdn.protect.clerk.com https://challenges.cloudflare.com https://api.cloudinary.com https://*.r2.cloudflarestorage.com https://*.sentry.io https://*.ingest.sentry.io https://docs.google.com https://vitals.vercel-insights.com https://router.project-osrm.org",
               "frame-src 'self' https://*.clerk.accounts.dev https://challenges.cloudflare.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://docs.google.com",
               "worker-src 'self' blob:",
               "object-src 'none'",
@@ -51,7 +51,7 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
         ],
       },
       // ✅ CORS headers for manifest.json — fixes PWA installation errors

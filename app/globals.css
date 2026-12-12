@@ -1,6 +1,49 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* /universities live-location pulsing GPS dot (Leaflet divIcon) */
+.aplus-user-location-wrap {
+  background: transparent;
+  border: none;
+}
+.aplus-user-location {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.aplus-user-dot {
+  position: absolute;
+  inset: 4px;
+  border-radius: 9999px;
+  background: #3b82f6;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.45), 0 1px 4px rgba(15, 23, 42, 0.35);
+}
+.aplus-user-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: rgba(59, 130, 246, 0.35);
+  animation: aplus-user-pulse 1.8s ease-out infinite;
+}
+@keyframes aplus-user-pulse {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aplus-user-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 /* Light Theme Variables (Default) */
 :root {
   --background: #f8fafc;

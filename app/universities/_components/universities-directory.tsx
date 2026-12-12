@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -8,12 +8,21 @@ import {
   ArrowRight,
   Building2,
   ExternalLink,
+  LocateFixed,
   MapPin,
+  Navigation,
   RotateCcw,
 } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
+import { formatDistanceKm, haversineKm } from '@/lib/geo/distance';
 import { cn } from '@/lib/utils';
-import type { DirectoryUniversity } from './types';
+import type {
+  DirectoryUniversity,
+  MapBaseLayer,
+  RoadRoute,
+  UserGeoLocation,
+} from './types';
+import type { BuildingZoomTarget } from './universities-map';
 
 const UniversitiesMap = dynamic(() => import('./universities-map'), {
   ssr: false,
@@ -27,6 +36,8 @@ const UniversitiesMap = dynamic(() => import('./universities-map'), {
 const ALL_CITIES = 'All Universities';
 const FEATURED_CITY_ORDER = ['Lusaka', 'Kitwe', 'Kabwe'];
 
+type LocationStatus = 'idle' | 'watching' | 'denied' | 'unsupported';
+
 export default function UniversitiesDirectory({
   universities,
 }: {
@@ -37,6 +48,70 @@ export default function UniversitiesDirectory({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<'cards' | 'map'>('cards');
   const [resetKey, setResetKey] = useState(0);
+  const [baseLayer, setBaseLayer] = useState<MapBaseLayer>('street');
+  const [sortNearest, setSortNearest] = useState(false);
+
+  // Live geolocation (watchPosition)
+  const [userLocation, setUserLocation] = useState<UserGeoLocation | null>(null);
+  const [locStatus, setLocStatus] = useState<LocationStatus>('idle');
+  const [locateKey, setLocateKey] = useState(0);
+  const watchIdRef = useRef<number | null>(null);
+  const pendingLocateRef = useRef(false);
+
+  const [buildingZoom, setBuildingZoom] = useState<BuildingZoomTarget | null>(null);
+  // OSRM road route only; the straight-line fallback is derived during render.
+  const [roadRoute, setRoadRoute] = useState<RoadRoute | null>(null);
+
+  useEffect(
+    () => () => {
+      if (watchIdRef.current != null && 'geolocation' in navigator) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    },
+    [],
+  );
+
+  const startWatching = () => {
+    if (watchIdRef.current != null) return;
+    if (!('geolocation' in navigator)) {
+      setLocStatus('unsupported');
+      pendingLocateRef.current = false;
+      return;
+    }
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: position.coords.accuracy ?? null,
+        });
+        setLocStatus('watching');
+        if (pendingLocateRef.current) {
+          pendingLocateRef.current = false;
+          setLocateKey((key) => key + 1);
+        }
+      },
+      () => {
+        setLocStatus('denied');
+        pendingLocateRef.current = false;
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+    );
+    watchIdRef.current = watchId;
+  };
+
+  const handleLocateMe = () => {
+    if (!('geolocation' in navigator)) {
+      setLocStatus('unsupported');
+      return;
+    }
+    if (userLocation) {
+      setLocateKey((key) => key + 1);
+      return;
+    }
+    pendingLocateRef.current = true;
+    startWatching();
+  };
 
   const cities = useMemo(() => {
     const present = new Set<string>();
@@ -60,16 +135,96 @@ export default function UniversitiesDirectory({
     });
   }, [universities, search, city]);
 
+  const distances = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!userLocation) return map;
+    for (const uni of universities) {
+      if (uni.latitude != null && uni.longitude != null) {
+        map.set(uni.id, haversineKm(userLocation, { lat: uni.latitude, lng: uni.longitude }));
+      }
+    }
+    return map;
+  }, [universities, userLocation]);
+
+  const displayList = useMemo(() => {
+    if (!sortNearest || !userLocation) return filtered;
+    return [...filtered].sort(
+      (a, b) => (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity),
+    );
+  }, [filtered, sortNearest, userLocation, distances]);
+
   const pinned = useMemo(
     () => filtered.filter((uni) => uni.latitude != null && uni.longitude != null),
     [filtered],
   );
 
   const selected = universities.find((uni) => uni.id === selectedId) ?? null;
+  const selectedLat = selected?.latitude ?? null;
+  const selectedLng = selected?.longitude ?? null;
+
+  // Road route (OSRM) to the selected university. The dashed straight-line
+  // fallback is derived during render below, so this effect only stores the
+  // fetched road route (and aborting handles stale responses).
+  useEffect(() => {
+    if (!selectedId || !userLocation || selectedLat == null || selectedLng == null) return;
+    const controller = new AbortController();
+    const straightKm = haversineKm(userLocation, { lat: selectedLat, lng: selectedLng });
+
+    fetch(
+      `https://router.project-osrm.org/route/v1/driving/${userLocation.lng},${userLocation.lat};${selectedLng},${selectedLat}?overview=full&geometries=geojson`,
+      { signal: controller.signal },
+    )
+      .then((res) => {
+        if (!res.ok) throw new Error(`OSRM ${res.status}`);
+        return res.json();
+      })
+      .then((data: { routes?: Array<{ distance?: number; duration?: number; geometry?: { coordinates?: [number, number][] } }> }) => {
+        const osrmRoute = data?.routes?.[0];
+        const coords = osrmRoute?.geometry?.coordinates;
+        if (!osrmRoute || !Array.isArray(coords) || coords.length < 2) return;
+        setRoadRoute({
+          universityId: selectedId,
+          positions: coords.map((coord) => [coord[1], coord[0]] as [number, number]),
+          distanceKm: typeof osrmRoute.distance === 'number' ? osrmRoute.distance / 1000 : straightKm,
+          durationSeconds: typeof osrmRoute.duration === 'number' ? osrmRoute.duration : null,
+          isFallback: false,
+        });
+      })
+      .catch(() => {
+        // Keep showing the derived straight-line fallback.
+      });
+
+    return () => controller.abort();
+    // userLocation changes on every GPS fix — refetch keeps the route live.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, selectedLat, selectedLng, userLocation?.lat, userLocation?.lng]);
+
+  const effectiveRoute: RoadRoute | null =
+    roadRoute && selectedId && roadRoute.universityId === selectedId
+      ? roadRoute
+      : selectedId && userLocation && selectedLat != null && selectedLng != null
+        ? {
+            universityId: selectedId,
+            positions: [
+              [userLocation.lat, userLocation.lng],
+              [selectedLat, selectedLng],
+            ],
+            distanceKm: haversineKm(userLocation, { lat: selectedLat, lng: selectedLng }),
+            durationSeconds: null,
+            isFallback: true,
+          }
+        : null;
 
   const handleSelectFromCard = (id: string) => {
     setSelectedId(id);
     setMobileView('map');
+  };
+
+  const handleZoomToBuildings = (uni: DirectoryUniversity) => {
+    if (uni.latitude == null || uni.longitude == null) return;
+    setSelectedId(uni.id);
+    setBaseLayer('satellite');
+    setBuildingZoom({ id: uni.id, key: Date.now(), lat: uni.latitude, lng: uni.longitude });
   };
 
   const mapNode = (
@@ -79,18 +234,67 @@ export default function UniversitiesDirectory({
         selectedId={selectedId}
         onSelect={setSelectedId}
         resetKey={resetKey}
+        baseLayer={baseLayer}
+        userLocation={userLocation}
+        locateKey={locateKey}
+        buildingZoom={buildingZoom}
+        onZoomToBuildings={handleZoomToBuildings}
+        route={effectiveRoute}
       />
-      <button
-        type="button"
-        onClick={() => {
-          setSelectedId(null);
-          setResetKey((value) => value + 1);
-        }}
-        className="absolute right-3 top-3 z-[1000] inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-      >
-        <RotateCcw className="h-4 w-4" aria-hidden="true" />
-        Reset View
-      </button>
+      <div className="absolute right-3 top-3 z-[1000] flex flex-col items-end gap-2">
+        <div
+          className="flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+          role="group"
+          aria-label="Map style"
+        >
+          {(
+            [
+              { value: 'street', label: 'Street' },
+              { value: 'satellite', label: 'Satellite' },
+            ] as { value: MapBaseLayer; label: string }[]
+          ).map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={baseLayer === option.value}
+              onClick={() => setBaseLayer(option.value)}
+              className={cn(
+                'min-h-9 rounded-lg px-3 text-sm font-medium transition',
+                baseLayer === option.value
+                  ? 'bg-blue-500 text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={handleLocateMe}
+          aria-pressed={userLocation != null}
+          className={cn(
+            'inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium shadow-sm transition',
+            userLocation
+              ? 'border-blue-500 bg-blue-500 text-white hover:bg-blue-600'
+              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
+          )}
+        >
+          <LocateFixed className="h-4 w-4" aria-hidden="true" />
+          Locate Me
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedId(null);
+            setResetKey((value) => value + 1);
+          }}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        >
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          Reset View
+        </button>
+      </div>
     </div>
   );
 
@@ -107,7 +311,7 @@ export default function UniversitiesDirectory({
             aria-label="Search universities, cities, or codes"
           />
         </div>
-        <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Filter by city">
+        <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter by city">
           {cities.map((name) => {
             const active = city === name;
             return (
@@ -127,7 +331,32 @@ export default function UniversitiesDirectory({
               </button>
             );
           })}
+          <button
+            type="button"
+            aria-pressed={sortNearest}
+            disabled={!userLocation}
+            title={userLocation ? undefined : 'Enable location to sort by nearest'}
+            onClick={() => setSortNearest((value) => !value)}
+            className={cn(
+              'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition',
+              sortNearest && userLocation
+                ? 'border-blue-500 bg-blue-500 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+              !userLocation && 'cursor-not-allowed opacity-50 hover:border-slate-200 dark:hover:border-slate-700',
+            )}
+          >
+            <Navigation className="h-4 w-4" aria-hidden="true" />
+            Nearest to Me
+          </button>
         </div>
+        {(locStatus === 'denied' || locStatus === 'unsupported') && (
+          <p className="flex justify-center" role="status">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+              <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+              Enable location to see live distance
+            </span>
+          </p>
+        )}
       </div>
 
       {/* Mobile toggle */}
@@ -186,8 +415,9 @@ export default function UniversitiesDirectory({
               mobileView === 'map' ? 'hidden lg:grid' : 'grid',
             )}
           >
-            {filtered.map((uni) => {
+            {displayList.map((uni) => {
               const isSelected = uni.id === selectedId;
+              const distanceKm = distances.get(uni.id);
               return (
                 <article
                   key={uni.id}
@@ -227,6 +457,14 @@ export default function UniversitiesDirectory({
                         <MapPin className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
                         {uni.city}
                         {uni.province && uni.province !== uni.city ? `, ${uni.province}` : ''}
+                      </p>
+                    )}
+                    {distanceKm != null && (
+                      <p className="mt-2">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-600 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+                          <Navigation className="h-3 w-3" aria-hidden="true" />
+                          {formatDistanceKm(distanceKm)}
+                        </span>
                       </p>
                     )}
                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
