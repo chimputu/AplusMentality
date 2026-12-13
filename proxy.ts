@@ -60,6 +60,7 @@ const isProtectedRoute = createRouteMatcher([
   '/student(.*)',
   '/explore(.*)',
   '/assistant(.*)',
+  '/profile(.*)',
 ]);
 
 // Map route prefixes to allowed app roles
@@ -71,6 +72,8 @@ const routeRoleRequirements: Record<string, string[]> = {
   '/student': ['STUDENT'],
   // AI Assistant full-page view is available to every signed-in role.
   '/assistant': ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
+  // Profile page is available to every signed-in role.
+  '/profile': ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
 };
 
 // Map Prisma roles to default dashboard paths

@@ -129,6 +129,19 @@ describe('DashboardLayout shared shell', () => {
     expect(main).not.toHaveClass('py-6');
   });
 
+  it('renders the Profile link in the sidebar and Profile as the header title on /profile', () => {
+    navState.pathname = '/profile';
+    render(
+      <DashboardLayout role="SUPER_ADMIN">
+        <p>Profile workspace</p>
+      </DashboardLayout>,
+    );
+
+    const sidebar = screen.getByRole('complementary', { name: 'Platform Owner navigation' });
+    expect(within(sidebar).getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile');
+    expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument();
+  });
+
   it('renders the header search as an attached-segment pill', () => {
     render(
       <DashboardLayout role="STUDENT">

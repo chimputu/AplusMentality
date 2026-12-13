@@ -33,6 +33,7 @@ import {
   Star,
   Download,
   ShieldCheck,
+  UserRound,
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import NotificationBell from './NotificationBell';
@@ -653,6 +654,22 @@ export default function DashboardLayout({
     navItems = [navItems[0], assistantItem, ...navItems.slice(1)].filter(
       (item): item is NavItem => Boolean(item),
     );
+  }
+
+  // Profile (/profile) is available to every role in the shared shell,
+  // placed just before Settings so the header title reads "Profile".
+  if (!navItems.some((item) => item.href === '/profile')) {
+    const settingsIndex = navItems.findIndex((item) => item.label === 'Settings');
+    const profileItem: NavItem = {
+      href: '/profile',
+      label: 'Profile',
+      icon: UserRound,
+      section: settingsIndex >= 0 ? navItems[settingsIndex].section : 'System',
+    };
+    navItems =
+      settingsIndex >= 0
+        ? [...navItems.slice(0, settingsIndex), profileItem, ...navItems.slice(settingsIndex)]
+        : [...navItems, profileItem];
   }
 
   // University admins see their institution name as a badge on User Monitoring.
