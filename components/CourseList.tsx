@@ -1,6 +1,16 @@
 'use client';
+
 import { useRouter } from 'next/navigation';
-import { BookOpen, Users, Calendar, Trash2, Edit, Eye, GraduationCap, PlayCircle, Video } from 'lucide-react';
+import {
+  BookOpen,
+  GraduationCap,
+  Layers,
+  Pencil,
+  Presentation,
+  Trash2,
+  Users,
+  Video,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import ConfirmModal from '@/components/ui/confirm-modal';
@@ -12,8 +22,13 @@ interface Course {
   description: string | null;
   category: string | null;
   level: string | null;
+  thumbnail?: string | null;
   isPublished: boolean;
   createdAt: string;
+  // Display fields derived server-side in app/(dashboard)/admin/courses/page.tsx.
+  institutionLabel?: string | null;
+  instructorName?: string | null;
+  instructorImage?: string | null;
   creator: {
     name: string | null;
   };
@@ -21,6 +36,7 @@ interface Course {
     modules: number;
     enrollments: number;
     videos?: number;
+    lectureSlides?: number;
   };
   modules?: any[];
   enrollments?: any[];
@@ -31,15 +47,166 @@ interface CourseListProps {
   isAdmin?: boolean;
 }
 
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
+}
+
+interface AdminCourseCardProps {
+  course: Course;
+  isAdmin: boolean;
+  onDeleteRequest: (id: string, title: string) => void;
+  deleting: string | null;
+}
+
+/**
+ * Unified admin course card — same visual language as the dashboard
+ * catalog card: `h-28` cover with status badge + code pill, compact
+ * `p-4` body, 4-column icon stats strip, and a Manage/View footer with
+ * compact Edit/Delete icon buttons. Every text node is `truncate` /
+ * `min-w-0` guarded so nothing clips at laptop widths.
+ */
+function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCourseCardProps) {
+  const router = useRouter();
+  const [imgBroken, setImgBroken] = useState(false);
+
+  const manageHref = isAdmin ? `/admin/courses/${course.id}` : `/student/courses/${course.id}`;
+  const enrolled = course._count?.enrollments || course.enrollments?.length || 0;
+
+  const stats = [
+    { Icon: Layers, count: course._count?.modules || course.modules?.length || 0, label: 'Modules' },
+    { Icon: Video, count: course._count?.videos || 0, label: 'Videos' },
+    { Icon: Presentation, count: course._count?.lectureSlides || 0, label: 'Slides' },
+    { Icon: Users, count: enrolled, label: 'Students' },
+  ];
+
+  return (
+    <article
+      onClick={() => router.push(manageHref)}
+      className="group flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-slate-300 hover:shadow-md"
+    >
+      {/* Cover header */}
+      <div className="relative h-28 w-full overflow-hidden bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-600">
+        <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+          <GraduationCap className="h-10 w-10 text-white/25" />
+        </div>
+        {course.thumbnail && !imgBroken ? (
+          // Plain <img>: course thumbnails come from many hosts, not only next/image remotePatterns.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={course.thumbnail}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+            onError={() => setImgBroken(true)}
+          />
+        ) : null}
+        <span
+          className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+            course.isPublished ? 'bg-emerald-50/95 text-emerald-700' : 'bg-amber-50/95 text-amber-700'
+          }`}
+        >
+          {course.isPublished ? <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" /> : null}
+          {course.isPublished ? 'Published' : 'Draft'}
+        </span>
+        <span className="absolute top-3 right-3 max-w-[45%] truncate rounded-full border border-white/20 bg-slate-900/30 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+          {course.code}
+        </span>
+      </div>
+
+      {/* Body */}
+      <div className="flex flex-1 flex-col gap-2.5 p-4">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="min-w-0 truncate font-semibold tracking-wide text-blue-600 uppercase">
+            {course.institutionLabel || course.category || 'General'}
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-slate-500">
+            <Users className="h-4 w-4" aria-hidden="true" /> {enrolled} Enrolled
+          </span>
+        </div>
+
+        <div className="min-w-0">
+          <h3 className="line-clamp-1 text-lg font-bold text-slate-900">{course.title}</h3>
+          {course.instructorName ? (
+            <div className="mt-2 flex items-center gap-2.5">
+              {course.instructorImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={course.instructorImage}
+                  alt=""
+                  className="h-7 w-7 shrink-0 rounded-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[11px] font-semibold text-blue-600">
+                  {initials(course.instructorName)}
+                </span>
+              )}
+              <span className="truncate text-sm text-slate-600">{course.instructorName}</span>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Icon stats strip — centered, truncated labels: nothing overflows */}
+        <div className="grid grid-cols-4 rounded-xl border border-slate-100 bg-slate-50 px-1 py-2">
+          {stats.map(({ Icon, count, label }) => (
+            <span key={label} title={`${label}: ${count}`} className="flex min-w-0 flex-col items-center gap-0.5 px-1">
+              <Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+              <span className="text-xs leading-none font-semibold text-slate-800 tabular-nums">{count}</span>
+              <span className="max-w-full truncate text-[10px] leading-none text-slate-500">{label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="mt-auto flex items-center gap-2 border-t border-slate-100 px-4 pt-3 pb-4">
+        <Link
+          href={manageHref}
+          onClick={(e) => e.stopPropagation()}
+          className="flex h-9 flex-1 items-center justify-center rounded-xl bg-blue-600 px-3 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-blue-700"
+        >
+          {isAdmin ? 'Manage' : 'View Course'}
+        </Link>
+        {isAdmin ? (
+          <>
+            <Link
+              href={`/admin/courses/${course.id}/edit`}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Edit ${course.title}`}
+              title="Edit Course"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteRequest(course.id, course.title);
+              }}
+              disabled={deleting === course.id}
+              aria-label={`Delete ${course.title}`}
+              title="Delete Course"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
 export default function CourseList({ courses, isAdmin = false }: CourseListProps) {
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
-
-  const handleDeleteClick = (id: string, title: string, e: React.MouseEvent) => {
-    e.stopPropagation(); // ✅ Prevent navigation when clicking delete
-    setDeleteTarget({ id, title });
-  };
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
@@ -65,15 +232,6 @@ export default function CourseList({ courses, isAdmin = false }: CourseListProps
     }
   };
 
-  const handleEdit = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation(); // ✅ Prevent navigation when clicking edit
-    router.push(`/admin/courses/${id}/edit`);
-  };
-
-  const handleViewCourse = (id: string) => {
-    router.push(`/admin/courses/${id}`);
-  };
-
   if (courses.length === 0) {
     return (
       <div className="text-center py-12 bg-muted/50 rounded-xl">
@@ -96,164 +254,34 @@ export default function CourseList({ courses, isAdmin = false }: CourseListProps
 
   return (
     <>
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {courses.map((course) => {
-        const totalLessons = course.modules?.reduce(
-          (acc, module) => acc + (module.lessons?.length || 0),
-          0
-        ) || 0;
-
-        return (
-          <div
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {courses.map((course) => (
+          <AdminCourseCard
             key={course.id}
-            onClick={() => handleViewCourse(course.id)} // ✅ Click on whole card to view course
-            className="bg-card rounded-xl shadow-sm border border-border overflow-hidden hover:shadow-md transition-all duration-200 group cursor-pointer hover:border-blue-300 dark:hover:border-blue-600"
-          >
-            <div className="p-6">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <span className="text-xs font-mono bg-muted text-muted-foreground px-2 py-1 rounded">
-                    {course.code}
-                  </span>
-                  <h3 className="font-semibold text-foreground text-lg mt-2 line-clamp-1">
-                    {course.title}
-                  </h3>
-                </div>
-                {isAdmin && (
-                  <div className="flex gap-1 ml-2" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      onClick={(e) => handleEdit(course.id, e)}
-                      className="p-1.5 text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground transition rounded-lg hover:bg-muted "
-                      title="Edit Course"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={(e) => handleDeleteClick(course.id, course.title, e)}
-                      disabled={deleting === course.id}
-                      className="p-1.5 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 transition rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 disabled:opacity-50"
-                      title="Delete Course"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
+            course={course}
+            isAdmin={isAdmin}
+            deleting={deleting}
+            onDeleteRequest={(id, title) => setDeleteTarget({ id, title })}
+          />
+        ))}
+      </div>
 
-              {/* Description */}
-              {course.description && (
-                <p className="text-sm text-muted-foreground dark:text-foreground mt-2 line-clamp-2">
-                  {course.description}
-                </p>
-              )}
-
-              {/* Tags */}
-              <div className="flex flex-wrap items-center gap-2 mt-3">
-                {course.category && (
-                  <span className="text-xs px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-full">
-                    {course.category}
-                  </span>
-                )}
-                {course.level && (
-                  <span className={`text-xs px-2.5 py-1 rounded-full ${
-                    course.level === 'Beginner' ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400' :
-                    course.level === 'Intermediate' ? 'bg-yellow-50 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400' :
-                    course.level === 'Advanced' ? 'bg-orange-50 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400' :
-                    'bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
-                  }`}>
-                    {course.level}
-                  </span>
-                )}
-                <span className={`text-xs px-2.5 py-1 rounded-full ${
-                  course.isPublished
-                    ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                    : 'bg-muted text-muted-foreground'
-                }`}>
-                  {course.isPublished ? 'Published' : 'Draft'}
-                </span>
-              </div>
-
-              {/* Stats */}
-              <div className="flex items-center gap-4 mt-4 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  {course._count?.modules || course.modules?.length || 0} modules
-                </span>
-                <span className="flex items-center gap-1">
-                  <PlayCircle className="w-3.5 h-3.5" />
-                  {totalLessons} lessons
-                </span>
-                <span className="flex items-center gap-1">
-                  <Video className="w-3.5 h-3.5" />
-                  {course._count?.videos || 0} videos
-                </span>
-                {isAdmin && (
-                  <span className="flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5" />
-                    {course._count?.enrollments || course.enrollments?.length || 0} students
-                  </span>
-                )}
-              </div>
-
-              {/* Footer */}
-              <div className="mt-4 pt-4 border-t border-border flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Calendar className="w-3.5 h-3.5" />
-                  {new Date(course.createdAt).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                </div>
-                <div className="flex items-center gap-2">
-                  {!isAdmin && course.isPublished && (
-                    <Link
-                      href={`/student/courses/${course.id}`}
-                      className="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition flex items-center gap-1"
-                      onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                    >
-                      <GraduationCap className="w-4 h-4" />
-                      View Course
-                    </Link>
-                  )}
-                  {isAdmin && (
-                    <span className="text-xs text-muted-foreground">
-                      by {course.creator?.name || 'Unknown'}
-                    </span>
-                  )}
-                  {/* ✅ Clickable "View" link that works */}
-                  <Link
-                    href={`/admin/courses/${course.id}`}
-                    className="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition flex items-center gap-1"
-                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                  >
-                    <Eye className="w-4 h-4" />
-                    View
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-
-    <ConfirmModal
-      open={deleteTarget !== null}
-      onOpenChange={(open) => {
-        if (!open) setDeleteTarget(null);
-      }}
-      title="Delete Course?"
-      description={
-        deleteTarget
-          ? `Are you sure you want to delete "${deleteTarget.title}"? This will permanently delete all modules, lessons, and student enrollments. This action cannot be undone.`
-          : ''
-      }
-      confirmLabel="Delete"
-      variant="destructive"
-      onConfirm={handleDeleteConfirm}
-      confirmButtonDisabled={deleting !== null}
-    />
+      <ConfirmModal
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete Course?"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.title}"? This will permanently delete all modules, lessons, and student enrollments. This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={handleDeleteConfirm}
+        confirmButtonDisabled={deleting !== null}
+      />
     </>
   );
 }

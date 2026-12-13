@@ -90,11 +90,13 @@ function AuthTabToggle({ mode }: { mode: AuthMode }) {
 }
 
 /**
- * Split-screen sign-in / register shell.
+ * Split-screen sign-in / register shell, presented as a centered
+ * rectangular card (`max-w-5xl`) on a `#F8FAFC` backdrop.
  *
- * Desktop: 50/50 grid — left `#F8FAFC` showcase panel with a subtle dot
- * grid, headline and feature cards; right white panel with the animated
- * Sign In / Register pill toggle and the Clerk form.
+ * Desktop: 50/50 grid inside the card — left `#F8FAFC` showcase panel
+ * (vertically centered, subtle dot grid, headline and feature cards);
+ * right white panel with the animated Sign In / Register pill toggle
+ * and the Clerk form centered at `max-w-sm`.
  * Mobile: single column with a compact brand header.
  *
  * Mounted from `app/(auth)/layout.tsx`, so it persists across
@@ -115,10 +117,11 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
   const exitX = reduceMotion ? 0 : -enterX;
 
   return (
-    <div className="grid min-h-screen w-full grid-cols-1 bg-white text-slate-900 lg:grid-cols-2">
+    <div className="flex min-h-screen w-full items-center justify-center bg-[#F8FAFC] p-4 text-slate-900 sm:p-6 lg:p-8">
+      <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-2">
       {/* Left: App Showcase */}
       <aside
-        className="relative hidden flex-col justify-between overflow-hidden bg-[#F8FAFC] px-10 py-8 lg:flex xl:px-14"
+        className="relative hidden flex-col justify-center gap-8 overflow-hidden border-b border-slate-200 bg-[#F8FAFC] p-8 lg:flex lg:border-b-0 lg:border-r lg:p-10"
         style={{
           backgroundImage: 'radial-gradient(circle, #dbe4f0 1px, transparent 1px)',
           backgroundSize: '22px 22px',
@@ -166,14 +169,13 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
       </aside>
 
       {/* Right: Interactive Auth Form */}
-      <main className="flex min-h-screen flex-col bg-white">
-        <header className="flex items-center justify-between border-b border-slate-100 px-4 py-4 lg:hidden">
+      <main className="flex flex-col items-center justify-center bg-white p-8 lg:p-10">
+        <header className="mb-6 flex w-full items-center justify-between lg:hidden">
           <BrandLockup />
           <ThemeToggle className="flex min-h-[44px] min-w-[44px] items-center justify-center" />
         </header>
 
-        <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
-          <div className="w-full max-w-[440px]">
+          <div className="mx-auto w-full max-w-sm">
             <AuthTabToggle mode={mode} />
 
             <AnimatePresence mode="wait" initial={false}>
@@ -200,8 +202,8 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
               .
             </p>
           </div>
-        </div>
       </main>
+      </div>
     </div>
   );
 }

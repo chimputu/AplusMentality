@@ -21,13 +21,22 @@ export default async function AdminCoursesPage() {
       where,
       include: {
         creator: {
-          select: { name: true },
+          select: { name: true, firstName: true, imageUrl: true },
+        },
+        tutor: {
+          select: { fullName: true, avatarUrl: true },
+        },
+        programme: {
+          select: {
+            institution: { select: { shortName: true, name: true } },
+          },
         },
         _count: {
           select: {
             modules: true,
             enrollments: true,
             videos: true,
+            lectureSlides: true,
           },
         },
       },
@@ -40,6 +49,11 @@ export default async function AdminCoursesPage() {
   const courses = (Array.isArray(coursesData) ? coursesData : []).map((c) => ({
     ...c,
     createdAt: c.createdAt?.toISOString() ?? new Date().toISOString(),
+    // Display fields for the unified course card (institution code + instructor).
+    institutionLabel:
+      c.programme?.institution?.shortName || c.programme?.institution?.name || c.category || 'General',
+    instructorName: c.tutor?.fullName || c.creator?.name || c.creator?.firstName || null,
+    instructorImage: c.tutor?.avatarUrl || c.creator?.imageUrl || null,
   }));
 
   return (
@@ -53,8 +67,8 @@ export default async function AdminCoursesPage() {
         } : undefined}
       />
 
-      <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
-        {courses.length === 0 ? (
+      {courses.length === 0 ? (
+        <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
           <EmptyState
             icon={<BookOpen className="w-10 h-10 text-gray-400 dark:text-muted-foreground" />}
             title="No courses yet"
@@ -64,10 +78,10 @@ export default async function AdminCoursesPage() {
               href: '/admin/courses/create',
             }}
           />
-        ) : (
-          <CourseList courses={courses} isAdmin={true} />
-        )}
-      </div>
+        </div>
+      ) : (
+        <CourseList courses={courses} isAdmin={true} />
+      )}
     </div>
   );
 }

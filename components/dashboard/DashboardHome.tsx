@@ -77,10 +77,10 @@ function CourseCard({ course }: { course: DashboardCourse }) {
   ];
 
   return (
-    <article className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-slate-300 hover:shadow-md sm:min-w-[340px]">
-      <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-600">
+    <article className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-slate-300 hover:shadow-md">
+      <div className="relative h-28 w-full overflow-hidden bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-600">
         <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-          <GraduationCap className="h-14 w-14 text-white/25" />
+          <GraduationCap className="h-10 w-10 text-white/25" />
         </div>
         {course.thumbnail && !imgBroken ? (
           // Plain <img>: course thumbnails come from many hosts, not only next/image remotePatterns.
@@ -106,10 +106,10 @@ function CourseCard({ course }: { course: DashboardCourse }) {
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3.5 p-5">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold tracking-wide text-blue-600 uppercase">{course.departmentLabel}</span>
-          <span className="flex items-center gap-1.5 font-medium text-slate-500">
+      <div className="flex flex-1 flex-col gap-2.5 p-4">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="min-w-0 truncate font-semibold tracking-wide text-blue-600 uppercase">{course.departmentLabel}</span>
+          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-slate-500">
             <Users className="h-4 w-4" aria-hidden="true" /> {course.enrolledCount} Enrolled
           </span>
         </div>
@@ -168,18 +168,18 @@ function CourseCard({ course }: { course: DashboardCourse }) {
         </div>
       </div>
 
-      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-slate-100 px-5 pt-4 pb-5">
+      <div className="mt-auto grid grid-cols-2 gap-2 border-t border-slate-100 px-4 pt-3 pb-4">
         <Link
           href={course.manageHref}
-          className="flex h-10 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-blue-700"
+          className="flex h-9 items-center justify-center rounded-xl bg-blue-600 px-3 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-blue-700"
         >
           Manage Course
         </Link>
         <Link
           href={course.materialsHref}
-          className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold whitespace-nowrap text-slate-800 transition-colors hover:bg-slate-50"
+          className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-800 transition-colors hover:bg-slate-50"
         >
-          Materials <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          Materials <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </div>
     </article>
@@ -406,7 +406,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                 ) : null}
               </div>
             ) : (
-              <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                 {filtered.map((c) => (
                   <CourseCard key={c.id} course={c} />
                 ))}
@@ -606,7 +606,7 @@ export function DashboardSkeleton() {
         ))}
       </div>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <div className="grid grid-cols-1 gap-6 lg:col-span-2 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:col-span-2 md:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-200/70" />
           ))}
