@@ -10,6 +10,9 @@ import {
   Search,
   Plus,
   Video,
+  Presentation,
+  HelpCircle,
+  ExternalLink,
   Megaphone,
   GraduationCap,
   Sparkles,
@@ -65,28 +68,20 @@ const KPI_ICONS = {
 
 function CourseCard({ course }: { course: DashboardCourse }) {
   const [imgBroken, setImgBroken] = useState(false);
-  const totalResources =
-    course.counts.videos + course.counts.slides + course.counts.quizzes + course.counts.assignments + course.counts.pastPapers;
-  const readiness = Math.min(100, totalResources * 15);
-  const pills: { label: string; count: number }[] = [
-    { label: 'Videos', count: course.counts.videos },
-    { label: 'Slides', count: course.counts.slides },
-    { label: 'Quizzes', count: course.counts.quizzes },
-    { label: 'Assignments', count: course.counts.assignments },
-    { label: 'Past Papers', count: course.counts.pastPapers },
+  const { percentage, completedItems, totalItems, label: progressLabel } = course.progress;
+  const stats = [
+    { Icon: Video, count: course.counts.videos, title: 'Videos' },
+    { Icon: Presentation, count: course.counts.slides, title: 'Lecture Slides' },
+    { Icon: HelpCircle, count: course.counts.quizzes + course.counts.tests + course.counts.assessments, title: 'Quizzes' },
+    { Icon: FileText, count: course.counts.assignments + course.counts.pastPapers, title: 'Assignments & Past Papers' },
   ];
 
   return (
-    <article className={`${cardCls} flex flex-col overflow-hidden transition-shadow hover:shadow-md`}>
-      <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-slate-600 via-slate-500 to-blue-700">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 25% 25%, white 1.5px, transparent 1.5px)',
-            backgroundSize: '18px 18px',
-          }}
-        />
+    <article className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-slate-300 hover:shadow-md sm:min-w-[340px]">
+      <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-600">
+        <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+          <GraduationCap className="h-14 w-14 text-white/25" />
+        </div>
         {course.thumbnail && !imgBroken ? (
           // Plain <img>: course thumbnails come from many hosts, not only next/image remotePatterns.
           // eslint-disable-next-line @next/next/no-img-element
@@ -97,74 +92,95 @@ function CourseCard({ course }: { course: DashboardCourse }) {
             loading="lazy"
             onError={() => setImgBroken(true)}
           />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <GraduationCap className="h-14 w-14 text-white/80" aria-hidden="true" />
-          </div>
-        )}
-        <div className="absolute top-3 left-3 flex items-center gap-2">
-          <span
-            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-              course.isPublished ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-            }`}
-          >
-            {course.isPublished ? 'Published' : 'Draft'}
-          </span>
-          <span className="rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">{course.code}</span>
-        </div>
+        ) : null}
+        <span
+          className={`absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+            course.isPublished ? 'bg-emerald-50/95 text-emerald-700' : 'bg-amber-50/95 text-amber-700'
+          }`}
+        >
+          {course.isPublished ? <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" /> : null}
+          {course.isPublished ? 'Published' : 'Draft'}
+        </span>
+        <span className="absolute top-3.5 right-3.5 rounded-full border border-white/20 bg-slate-900/30 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+          {course.code}
+        </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
-        <p className="text-[11px] font-bold tracking-wider text-blue-600 uppercase">{course.departmentLabel}</p>
-        <h3 className="mt-1 line-clamp-2 text-base font-bold text-slate-900">{course.title}</h3>
+      <div className="flex flex-1 flex-col gap-3.5 p-5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold tracking-wide text-blue-600 uppercase">{course.departmentLabel}</span>
+          <span className="flex items-center gap-1.5 font-medium text-slate-500">
+            <Users className="h-4 w-4" aria-hidden="true" /> {course.enrolledCount} Enrolled
+          </span>
+        </div>
 
-        {course.instructorName ? (
-          <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
-            {course.instructorImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={course.instructorImage} alt="" className="h-6 w-6 rounded-full object-cover" loading="lazy" />
-            ) : (
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-[10px] font-bold text-blue-700">
-                {initials(course.instructorName)}
-              </span>
-            )}
-            <span className="truncate">{course.instructorName}</span>
-          </div>
-        ) : null}
+        <div>
+          <h3 className="line-clamp-1 text-lg font-bold text-slate-900">{course.title}</h3>
+          {course.instructorName ? (
+            <div className="mt-2 flex items-center gap-2.5">
+              {course.instructorImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={course.instructorImage} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" loading="lazy" />
+              ) : (
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-600">
+                  {initials(course.instructorName)}
+                </span>
+              )}
+              <span className="truncate text-sm text-slate-600">{course.instructorName}</span>
+            </div>
+          ) : null}
+        </div>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {pills.map((p) => (
-            <span
-              key={p.label}
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                p.count > 0 ? 'bg-slate-100 text-slate-700' : 'bg-slate-50 text-slate-400'
-              }`}
-            >
-              {p.label} · {p.count}
+        <div className="grid grid-cols-4 rounded-xl border border-slate-100 bg-slate-50 px-2 py-2.5 text-sm font-semibold text-slate-800">
+          {stats.map(({ Icon, count, title }) => (
+            <span key={title} title={title} className="flex items-center justify-center gap-1.5 tabular-nums">
+              <Icon className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              {count}
             </span>
           ))}
         </div>
 
-        <div className="mt-4">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>{totalResources} learning resources</span>
-            <span className="inline-flex items-center gap-1">
-              <Users className="h-3 w-3" aria-hidden="true" /> {course.enrolledCount} enrolled
+        <div>
+          <div className="mb-1.5 flex items-center justify-between text-xs">
+            <span className="flex items-center gap-1.5 font-medium text-slate-500">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              {progressLabel}
+            </span>
+            <span className="font-semibold text-slate-800 tabular-nums">
+              {completedItems !== null && totalItems !== null
+                ? `${percentage}% · ${completedItems}/${totalItems}`
+                : `${percentage}%`}
             </span>
           </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={readiness} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${readiness}%` }} />
+          <div
+            className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+            role="progressbar"
+            aria-valuenow={percentage}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${progressLabel}: ${percentage}%`}
+          >
+            <div
+              className={`h-full rounded-full transition-all duration-500 ease-out ${percentage >= 100 ? 'bg-emerald-500' : 'bg-blue-600'}`}
+              style={{ width: `${percentage}%` }}
+            />
           </div>
         </div>
+      </div>
 
-        <div className="mt-auto flex gap-2 pt-4">
-          <Link href={course.manageHref} className={`${primaryBtn} flex-1`}>
-            Manage Course
-          </Link>
-          <Link href={course.materialsHref} className={`${outlineBtn} flex-1`}>
-            View Materials
-          </Link>
-        </div>
+      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-slate-100 px-5 pt-4 pb-5">
+        <Link
+          href={course.manageHref}
+          className="flex h-10 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-blue-700"
+        >
+          Manage Course
+        </Link>
+        <Link
+          href={course.materialsHref}
+          className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold whitespace-nowrap text-slate-800 transition-colors hover:bg-slate-50"
+        >
+          Materials <ExternalLink className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </div>
     </article>
   );
@@ -390,7 +406,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                 ) : null}
               </div>
             ) : (
-              <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-2">
                 {filtered.map((c) => (
                   <CourseCard key={c.id} course={c} />
                 ))}
@@ -590,7 +606,7 @@ export function DashboardSkeleton() {
         ))}
       </div>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:col-span-2">
+        <div className="grid grid-cols-1 gap-6 lg:col-span-2 xl:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-200/70" />
           ))}

@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { buildCourseScopeWhere, type ScopeContext } from '@/lib/auth/scope';
+import { getDashboardProgressForCourses, type DashboardCourseProgress } from '@/lib/progress';
 import type { Prisma } from '@/generated/prisma/client';
 
 export interface DashboardCourse {
@@ -14,7 +15,8 @@ export interface DashboardCourse {
   instructorName: string | null;
   instructorImage: string | null;
   enrolledCount: number;
-  counts: { videos: number; slides: number; quizzes: number; assignments: number; pastPapers: number; tests: number };
+  counts: { videos: number; slides: number; quizzes: number; assignments: number; pastPapers: number; tests: number; assessments: number };
+  progress: { label: string; percentage: number; completedItems: number | null; totalItems: number | null };
   manageHref: string;
   materialsHref: string;
 }
@@ -105,7 +107,7 @@ interface CourseRow {
   creator: { name: string | null; firstName: string | null; imageUrl: string | null } | null;
   tutor: { fullName: string; avatarUrl: string | null } | null;
   programme: { name: string; shortName: string | null; institution: { name: string; shortName: string | null } | null } | null;
-  _count: { videos: number; lectureSlides: number; pastPapers: number; quizzes: number; tests: number; assignments: number; enrollments: number };
+  _count: { videos: number; lectureSlides: number; pastPapers: number; quizzes: number; tests: number; assignments: number; assessments: number; enrollments: number };
 }
 interface AnnouncementRow {
   id: string;
@@ -218,7 +220,7 @@ export async function getDashboardData(): Promise<DashboardData> {
               institution: { select: { name: true, shortName: true } },
             },
           },
-          _count: { select: { videos: true, lectureSlides: true, pastPapers: true, quizzes: true, tests: true, assignments: true, enrollments: true } },
+          _count: { select: { videos: true, lectureSlides: true, pastPapers: true, quizzes: true, tests: true, assignments: true, assessments: true, enrollments: true } },
         },
       }),
     ),
@@ -300,6 +302,29 @@ export async function getDashboardData(): Promise<DashboardData> {
     }),
   ]);
 
+  // Per-course progress (student personal completion; staff avg/readiness),
+  // bulk-computed from live records in lib/progress.ts.
+  const progressByCourse = await safe(new Map<string, DashboardCourseProgress>(), () =>
+    getDashboardProgressForCourses(
+      userId,
+      role,
+      coursesRaw.map((c) => ({
+        id: c.id,
+        isPublished: c.isPublished,
+        enrolledCount: c._count.enrollments,
+        counts: {
+          videos: c._count.videos,
+          slides: c._count.lectureSlides,
+          quizzes: c._count.quizzes,
+          tests: c._count.tests,
+          assignments: c._count.assignments,
+          pastPapers: c._count.pastPapers,
+          assessments: c._count.assessments,
+        },
+      })),
+    ),
+  );
+
   const courses: DashboardCourse[] = coursesRaw.map((c) => {
     const base =
       role === 'ADMIN' || role === 'SUPER_ADMIN'
@@ -328,6 +353,13 @@ export async function getDashboardData(): Promise<DashboardData> {
         assignments: c._count.assignments,
         pastPapers: c._count.pastPapers,
         tests: c._count.tests,
+        assessments: c._count.assessments,
+      },
+      progress: progressByCourse.get(c.id) ?? {
+        label: role === 'STUDENT' ? 'Your Progress' : 'Course Readiness',
+        percentage: 0,
+        completedItems: null,
+        totalItems: null,
       },
       manageHref: base,
       materialsHref: role === 'STUDENT' ? `/student/videos/${c.id}` : `${base}?tab=materials`,

@@ -304,11 +304,9 @@ function buildNavSections(items: NavItem[]): NavSectionDef[] {
   if (announcements) commEntries.push({ kind: 'link', item: announcements });
   const banners = leaf(byHref('/admin/banners'), Flag);
   if (banners) commEntries.push({ kind: 'link', item: banners });
-  // Public blog is linked from every role's sidebar (not a per-role route).
-  commEntries.push({
-    kind: 'link',
-    item: { href: '/blog', label: 'Blog', icon: Newspaper },
-  });
+  // The public Blog lives outside the app (public navbar/footer only) — it is
+  // intentionally not linked from the in-app sidebar. Admins still manage
+  // posts from inside via Manage Blog below.
   if (banners) {
     commEntries.push({
       kind: 'link',

@@ -7,6 +7,8 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, PlayCircle, Video, Presentation, FileQuestion, FileCheck, Users, BarChart3 } from 'lucide-react';
 import { CourseVideosGrid, type CourseVideoGridItem } from '@/components/course-videos/video-player-modal';
+import CourseProgressPanel, { type ProgressResourceItem } from '@/components/progress/CourseProgressPanel';
+import { getCompletedResourceKeys, getStudentCourseProgress } from '@/lib/progress';
 
 interface PageProps {
   params: Promise<{ courseId: string }>;  // ✅ Changed from 'id' to 'courseId'
@@ -185,6 +187,46 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
     console.error('[StudentCourseDetail] Failed to fetch attempts:', err);
   }
 
+  // ── Real-time progress panel data (ResourceProgress + submissions + lessons) ──
+  const [progressSlides, progressPastPapers, progressQuizzes, progressTests, progressAssignments] =
+    await Promise.all([
+      prisma.lectureSlide
+        .findMany({ where: { courseId }, select: { id: true, title: true }, orderBy: { order: 'asc' } })
+        .catch(() => [] as { id: string; title: string }[]),
+      prisma.pastPaper
+        .findMany({ where: { courseId }, select: { id: true, title: true }, orderBy: { createdAt: 'desc' } })
+        .catch(() => [] as { id: string; title: string }[]),
+      prisma.quiz
+        .findMany({ where: { courseId, isPublished: true }, select: { id: true, title: true }, orderBy: { createdAt: 'desc' } })
+        .catch(() => [] as { id: string; title: string }[]),
+      prisma.test
+        .findMany({ where: { courseId, isPublished: true }, select: { id: true, title: true }, orderBy: { createdAt: 'desc' } })
+        .catch(() => [] as { id: string; title: string }[]),
+      prisma.assignment
+        .findMany({ where: { courseId, isPublished: true }, select: { id: true, title: true }, orderBy: { createdAt: 'desc' } })
+        .catch(() => [] as { id: string; title: string }[]),
+    ]);
+
+  const progressResources: ProgressResourceItem[] = [
+    ...courseVideoItems.map((v) => ({
+      id: v.id,
+      type: 'VIDEO' as const,
+      title: v.title,
+      href: v.lessonId ? `/student/lessons/${v.lessonId}` : `/student/videos/${courseId}`,
+    })),
+    ...progressSlides.map((s) => ({ id: s.id, type: 'SLIDE' as const, title: s.title, href: `/student/lecture-slides/${s.id}` })),
+    ...progressQuizzes.map((q) => ({ id: q.id, type: 'QUIZ' as const, title: q.title, href: `/student/quizzes/${q.id}` })),
+    ...progressTests.map((t) => ({ id: t.id, type: 'TEST' as const, title: t.title, href: `/student/tests/${t.id}` })),
+    ...progressAssignments.map((a) => ({ id: a.id, type: 'ASSIGNMENT' as const, title: a.title, href: `/student/assignments/${a.id}` })),
+    ...progressPastPapers.map((p) => ({ id: p.id, type: 'PAST_PAPER' as const, title: p.title, href: '/student/past-papers' })),
+    ...assessments.map((a) => ({ id: a.id, type: 'ASSESSMENT' as const, title: a.title, href: `/student/assessments/${a.id}` })),
+  ];
+
+  const [progressSummary, completedKeys] = await Promise.all([
+    getStudentCourseProgress(userId, courseId).catch(() => null),
+    getCompletedResourceKeys(userId, courseId).catch(() => new Set<string>()),
+  ]);
+
   return (
     <div className="max-w-6xl mx-auto">
       <Link
@@ -240,6 +282,15 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
           </div>
         </div>
       </div>
+
+      {progressSummary && progressResources.length > 0 ? (
+        <CourseProgressPanel
+          courseId={courseId}
+          resources={progressResources}
+          initialCompletedKeys={[...completedKeys]}
+          initialSummary={progressSummary}
+        />
+      ) : null}
 
       <div className="space-y-4">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Course Content</h2>

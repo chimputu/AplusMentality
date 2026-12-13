@@ -16,6 +16,7 @@ import { Logo } from "@/components/Logo";
 const NAV_LINKS = [
   { label: "Pricing", href: "/pricing" },
   { label: "Universities", href: "/universities" },
+  { label: "Blog", href: "/blog" },
 ];
 
 const GLASS_SHADOW =
