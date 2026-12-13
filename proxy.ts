@@ -131,10 +131,16 @@ function createPageResponse(request: NextRequest): NextResponse {
 
   // Unified nonce CSP — shipped as Report-Only first for browser verification before enforcement.
   // Dead/server-only hosts removed (api.emailjs.com, openrouter.ai, api.clerk.com, bumpl.cloud).
+  // NOTE: no 'strict-dynamic' — it makes browsers ignore 'self'/host allowlists, which
+  // breaks scripts that cannot carry the per-request nonce: ClerkProvider's
+  // clerk.browser.js (no nonce support), static/error shells prerendered at build
+  // time, and HTML served from the service-worker/CDN cache. The sha256 hash
+  // covers next-themes' inline bootstrap script (app/providers.tsx props);
+  // recompute it after next-themes upgrades or ThemeProvider prop changes.
   const cspHeader = [
     "default-src 'self'",
     "manifest-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''} ${clerkHosts}https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://va.vercel-scripts.com`,
+    `script-src 'self' 'nonce-${nonce}' 'sha256-n46vPwSWuMC0W703pBofImv82Z26xo4LXymv0E9caPk='${isDev ? " 'unsafe-eval'" : ''} ${clerkHosts}https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://va.vercel-scripts.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https://res.cloudinary.com https://img.clerk.com https://*.r2.cloudflarestorage.com https://images.unsplash.com https://img.youtube.com https://covers.openlibrary.org https://encrypted-tbn0.gstatic.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.basemaps.cartocdn.com data: blob:",
     "font-src 'self' data:",

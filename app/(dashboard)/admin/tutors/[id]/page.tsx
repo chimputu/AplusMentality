@@ -9,43 +9,30 @@ import TutorImageUploader from '@/components/tutor-image-uploader';
 import { updateTutor } from '@/lib/actions/tutor-crud';
 import { revalidatePath } from 'next/cache';
 
-// TEMPORARY DIAGNOSTIC WRAPPER (remove once prod #441 cause is identified):
-// catches server-render errors and displays name/message/stack on the page
-// itself so the exact production error is visible without server-log access.
-export default async function AdminTutorDetailPage(props: {
-  params: Promise<{ id: string }>;
-}) {
-  try {
-    return await TutorDetailContent(props);
-  } catch (err) {
-    const e = err as Error & { digest?: string };
-    const digest = e?.digest ?? '';
-    if (
-      digest.startsWith('NEXT_NOT_FOUND') ||
-      digest.startsWith('NEXT_REDIRECT') ||
-      e?.name === 'NEXT_NOT_FOUND' ||
-      e?.name === 'NEXT_REDIRECT_ERROR'
-    ) {
-      throw err;
-    }
-    console.error('[TutorDetailDiagnostic] server render failed:', err);
-    return (
-      <div className="space-y-4 rounded-xl border border-red-300 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950/40">
-        <h1 className="text-lg font-bold text-red-800 dark:text-red-300">
-          Diagnostic: tutor page render error captured
-        </h1>
-        <pre className="whitespace-pre-wrap break-words text-xs text-red-700 dark:text-red-300">
-          {`${e?.name ?? 'Error'}: ${e?.message ?? String(err)}${e?.digest ? `\ndigest: ${e.digest}` : ''}\n\n${e?.stack ?? ''}`}
-        </pre>
-        <p className="text-xs text-red-600 dark:text-red-400">
-          TEMPORARY diagnostic output — screenshot this and report it. It will be removed after the fix.
-        </p>
-      </div>
-    );
-  }
-}
+type TutorDetail = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  mode: string;
+  contactVia: string;
+  availability: string | null;
+  yearsExperience: number;
+  isVerified: boolean;
+  isActive: boolean;
+  institutionId: string | null;
+  programmeId: string | null;
+  branchId: string | null;
+  institution: { name: string; shortName: string | null; slug: string | null } | null;
+  programme: { name: string } | null;
+  branch: { name: string } | null;
+  specialties: Array<{ id: string; course: { code: string; title: string } | null }>;
+  _count: { requests: number };
+};
 
-async function TutorDetailContent({
+export default async function AdminTutorDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -57,7 +44,7 @@ async function TutorDetailContent({
   // institution (fail closed when the ADMIN has no institution).
   const { role: userRole, user: adminUser } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
 
-  let tutor: any = null;
+  let tutor: TutorDetail | null = null;
   try {
     tutor = await prisma.tutor.findUnique({
       where: { id },
@@ -84,6 +71,7 @@ async function TutorDetailContent({
   }
 
   const handleUpdate = async (formData: FormData) => {
+    'use server';
     // FormData.get() returns null for missing fields; the zod schema rejects
     // null for optional string fields, so normalize missing/empty to undefined.
     const optionalString = (key: string) => {
@@ -343,7 +331,7 @@ async function TutorDetailContent({
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {(tutor.specialties ?? []).map((s: any) => (
+                {(tutor.specialties ?? []).map((s) => (
                   <span
                     key={s.id}
                     className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded"
