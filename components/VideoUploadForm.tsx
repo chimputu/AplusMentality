@@ -527,6 +527,10 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
 
         {courseMode === 'existing' ? (
           <CourseSelect
+            programmeId={programmeId || undefined}
+            universityId={universityId || undefined}
+            year={year}
+            period={period || undefined}
             value={courseId}
             onChange={(v) => {
               setCourseId(v);

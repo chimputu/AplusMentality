@@ -491,6 +491,10 @@ export default function CreatePastPaperPage() {
 
             {courseMode === 'existing' ? (
               <CourseSelect
+                programmeId={programmeId || undefined}
+                universityId={institutionId || undefined}
+                year={year}
+                period={period || undefined}
                 value={courseId}
                 onChange={(v) => {
                   setCourseId(v);
