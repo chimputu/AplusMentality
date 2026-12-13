@@ -1,0 +1,605 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  BookOpen,
+  Users,
+  Library,
+  ClipboardList,
+  Search,
+  Plus,
+  Video,
+  Megaphone,
+  GraduationCap,
+  Sparkles,
+  FileText,
+  ShieldCheck,
+  Building2,
+  Globe2,
+  CheckCircle2,
+  Circle,
+  ArrowRight,
+  Clock,
+  BadgeCheck,
+  Upload,
+  FileQuestion,
+  BellRing,
+} from 'lucide-react';
+import type { DashboardData, DashboardCourse } from '@/lib/dashboard/get-dashboard-data';
+import { CreateCourseModal, AddVideoModal, CreateAnnouncementModal } from './DashboardModals';
+
+const cardCls = 'rounded-2xl border border-slate-200 bg-white shadow-xs';
+const primaryBtn =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2';
+const outlineBtn =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2';
+
+function relativeTime(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function initials(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
+}
+
+const KPI_ICONS = {
+  courses: { Icon: BookOpen, tint: 'bg-blue-50 text-blue-600' },
+  students: { Icon: Users, tint: 'bg-emerald-50 text-emerald-600' },
+  materials: { Icon: Library, tint: 'bg-amber-50 text-amber-600' },
+  assessments: { Icon: ClipboardList, tint: 'bg-violet-50 text-violet-600' },
+} as const;
+
+function CourseCard({ course }: { course: DashboardCourse }) {
+  const [imgBroken, setImgBroken] = useState(false);
+  const totalResources =
+    course.counts.videos + course.counts.slides + course.counts.quizzes + course.counts.assignments + course.counts.pastPapers;
+  const readiness = Math.min(100, totalResources * 15);
+  const pills: { label: string; count: number }[] = [
+    { label: 'Videos', count: course.counts.videos },
+    { label: 'Slides', count: course.counts.slides },
+    { label: 'Quizzes', count: course.counts.quizzes },
+    { label: 'Assignments', count: course.counts.assignments },
+    { label: 'Past Papers', count: course.counts.pastPapers },
+  ];
+
+  return (
+    <article className={`${cardCls} flex flex-col overflow-hidden transition-shadow hover:shadow-md`}>
+      <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-slate-600 via-slate-500 to-blue-700">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 25% 25%, white 1.5px, transparent 1.5px)',
+            backgroundSize: '18px 18px',
+          }}
+        />
+        {course.thumbnail && !imgBroken ? (
+          // Plain <img>: course thumbnails come from many hosts, not only next/image remotePatterns.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={course.thumbnail}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+            onError={() => setImgBroken(true)}
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <GraduationCap className="h-14 w-14 text-white/80" aria-hidden="true" />
+          </div>
+        )}
+        <div className="absolute top-3 left-3 flex items-center gap-2">
+          <span
+            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              course.isPublished ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            {course.isPublished ? 'Published' : 'Draft'}
+          </span>
+          <span className="rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">{course.code}</span>
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col p-4">
+        <p className="text-[11px] font-bold tracking-wider text-blue-600 uppercase">{course.departmentLabel}</p>
+        <h3 className="mt-1 line-clamp-2 text-base font-bold text-slate-900">{course.title}</h3>
+
+        {course.instructorName ? (
+          <div className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+            {course.instructorImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={course.instructorImage} alt="" className="h-6 w-6 rounded-full object-cover" loading="lazy" />
+            ) : (
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-[10px] font-bold text-blue-700">
+                {initials(course.instructorName)}
+              </span>
+            )}
+            <span className="truncate">{course.instructorName}</span>
+          </div>
+        ) : null}
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {pills.map((p) => (
+            <span
+              key={p.label}
+              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                p.count > 0 ? 'bg-slate-100 text-slate-700' : 'bg-slate-50 text-slate-400'
+              }`}
+            >
+              {p.label} · {p.count}
+            </span>
+          ))}
+        </div>
+
+        <div className="mt-4">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>{totalResources} learning resources</span>
+            <span className="inline-flex items-center gap-1">
+              <Users className="h-3 w-3" aria-hidden="true" /> {course.enrolledCount} enrolled
+            </span>
+          </div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={readiness} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${readiness}%` }} />
+          </div>
+        </div>
+
+        <div className="mt-auto flex gap-2 pt-4">
+          <Link href={course.manageHref} className={`${primaryBtn} flex-1`}>
+            Manage Course
+          </Link>
+          <Link href={course.materialsHref} className={`${outlineBtn} flex-1`}>
+            View Materials
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function DashboardHome({ data }: { data: DashboardData }) {
+  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<'all' | 'published' | 'drafts'>('all');
+  const [modal, setModal] = useState<null | 'course' | 'video' | 'announcement'>(null);
+
+  const { user, isPlatformAdmin, isAdmin } = data;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return data.courses.filter((c) => {
+      if (tab === 'published' && !c.isPublished) return false;
+      if (tab === 'drafts' && c.isPublished) return false;
+      if (!q) return true;
+      return (
+        c.title.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q) ||
+        (c.category || '').toLowerCase().includes(q) ||
+        c.departmentLabel.toLowerCase().includes(q)
+      );
+    });
+  }, [data.courses, query, tab]);
+
+  const showSetup = (isAdmin || user.role === 'LECTURER') && !data.setup.hasPublished;
+  const tabs: { key: typeof tab; label: string; count: number }[] = [
+    { key: 'all', label: 'All Courses', count: data.publishedCount + data.draftCount },
+    { key: 'published', label: 'Published', count: data.publishedCount },
+    { key: 'drafts', label: 'Drafts', count: data.draftCount },
+  ];
+
+  const subtitle = isPlatformAdmin
+    ? 'Platform-wide view — every institution, course and user in one place.'
+    : isAdmin
+      ? `Managing ${user.scopeLabel}${user.institutionVerified ? ' · Verified institution' : ''}.`
+      : user.role === 'STUDENT'
+        ? 'Pick up where you left off — your courses, materials and results.'
+        : 'Your teaching workspace at a glance.';
+
+  return (
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-3 py-4 sm:px-4 lg:px-6">
+      {/* ── Hero ─────────────────────────────────────────── */}
+      <section className={`${cardCls} p-5 sm:p-6`}>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Welcome back, {user.firstName}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                  isPlatformAdmin ? 'bg-slate-900 text-white' : isAdmin ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700'
+                }`}
+              >
+                {isPlatformAdmin ? <Globe2 className="h-3.5 w-3.5" aria-hidden="true" /> : isAdmin ? <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                {user.roleLabel}
+              </span>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{user.scopeLabel}</span>
+              {user.institutionVerified ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Verified
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-2 text-sm text-slate-500">{subtitle}</p>
+          </div>
+
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            {isAdmin ? (
+              <>
+                <button type="button" onClick={() => setModal('course')} className={primaryBtn}>
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Create Course
+                </button>
+                <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Add Video
+                </button>
+                <button type="button" onClick={() => setModal('announcement')} className={outlineBtn}>
+                  <Plus className="h-4 w-4" aria-hidden="true" /> New Announcement
+                </button>
+              </>
+            ) : user.role === 'LECTURER' || user.role === 'TUTOR' ? (
+              <>
+                <Link href="/materials/contribute" className={primaryBtn}>
+                  <Upload className="h-4 w-4" aria-hidden="true" /> Upload Material
+                </Link>
+                <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
+                  <Video className="h-4 w-4" aria-hidden="true" /> Add Video
+                </button>
+                <Link href={user.role === 'LECTURER' ? '/lecturer/quizzes/new' : '/tutor/quizzes'} className={outlineBtn}>
+                  <FileQuestion className="h-4 w-4" aria-hidden="true" /> Create Assessment
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/student/ai" className={primaryBtn}>
+                  <Sparkles className="h-4 w-4" aria-hidden="true" /> Ask AI Assistant
+                </Link>
+                <Link href="/student/past-papers" className={outlineBtn}>
+                  <FileText className="h-4 w-4" aria-hidden="true" /> Browse Past Papers
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── KPI row ──────────────────────────────────────── */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key metrics">
+        {data.kpis.map((kpi) => {
+          const { Icon, tint } = KPI_ICONS[kpi.icon];
+          return (
+            <div key={kpi.label} className={`${cardCls} p-4`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-500">{kpi.label}</p>
+                  <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{kpi.value.toLocaleString()}</p>
+                  <p className="mt-1 text-xs text-slate-500">{kpi.subLabel}</p>
+                </div>
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tint}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* ── Main split ───────────────────────────────────── */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          {showSetup ? (
+            <section className={`${cardCls} p-5`} aria-label="Quick setup checklist">
+              <h2 className="text-base font-bold text-slate-900">Quick setup checklist</h2>
+              <p className="mt-0.5 text-sm text-slate-500">Finish these steps to launch your space on A+ Mentality.</p>
+              <ul className="mt-4 space-y-3">
+                {[
+                  { done: data.setup.hasProgramme, label: 'Add a programme', hint: 'Courses live under programmes.', href: data.programmesHref, cta: 'Open programmes' },
+                  { done: data.setup.hasPublished, label: 'Publish your first course', hint: 'Students can only enroll in published courses.', action: () => setModal('course'), cta: 'Create course' },
+                  { done: data.setup.hasVideo, label: 'Add a learning video', hint: 'Attach a YouTube, external or uploaded video.', action: () => setModal('video'), cta: 'Add video' },
+                  { done: data.setup.hasAnnouncement, label: 'Post an announcement', hint: 'Tell students what is new.', action: () => setModal('announcement'), cta: 'New announcement' },
+                ].map((step) => (
+                  <li key={step.label} className="flex items-center justify-between gap-3">
+                    <span className="flex items-start gap-2.5">
+                      {step.done ? (
+                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" aria-hidden="true" />
+                      ) : (
+                        <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-300" aria-hidden="true" />
+                      )}
+                      <span>
+                        <span className={`block text-sm font-semibold ${step.done ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{step.label}</span>
+                        <span className="block text-xs text-slate-500">{step.hint}</span>
+                      </span>
+                    </span>
+                    {!step.done ? (
+                      step.href ? (
+                        <Link href={step.href} className="shrink-0 text-sm font-semibold text-blue-600 hover:underline">
+                          {step.cta}
+                        </Link>
+                      ) : (
+                        <button type="button" onClick={step.action} className="shrink-0 text-sm font-semibold text-blue-600 hover:underline">
+                          {step.cta}
+                        </button>
+                      )
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {/* Course catalog */}
+          <section aria-label="Active course catalog">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-lg font-bold text-slate-900">Active Course Catalog</h2>
+              <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-xs focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+                <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search by title, code or department…"
+                  aria-label="Search courses"
+                  className="w-full min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none sm:w-64"
+                />
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Filter courses by status">
+              {tabs.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.key}
+                  onClick={() => setTab(t.key)}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                    tab === t.key ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {t.label} <span className={tab === t.key ? 'text-slate-300' : 'text-slate-400'}>· {t.count}</span>
+                </button>
+              ))}
+            </div>
+
+            {filtered.length === 0 ? (
+              <div className={`${cardCls} mt-4 px-5 py-10 text-center`}>
+                <BookOpen className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
+                <p className="mt-2 text-sm font-semibold text-slate-900">
+                  {data.courses.length === 0 ? 'No courses in scope yet' : 'No courses match your search'}
+                </p>
+                <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+                  {data.courses.length === 0
+                    ? isAdmin || user.role === 'LECTURER'
+                      ? 'Create your first course and it will appear here instantly.'
+                      : 'Courses for your institution, year and period will appear here once published.'
+                    : 'Try a different title, course code or department.'}
+                </p>
+                {data.courses.length === 0 && isAdmin ? (
+                  <button type="button" onClick={() => setModal('course')} className={`${primaryBtn} mt-4`}>
+                    <Plus className="h-4 w-4" aria-hidden="true" /> Create Course
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+                {filtered.map((c) => (
+                  <CourseCard key={c.id} course={c} />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Right rail */}
+        <div className="space-y-6">
+          {isAdmin ? (
+            <section className={`${cardCls} p-5`} aria-label="Pending approvals">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                  <ShieldCheck className="h-4 w-4 text-blue-600" aria-hidden="true" /> Pending Approvals
+                </h2>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                    data.pendingTotal > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'
+                  }`}
+                >
+                  {data.pendingTotal} Pending
+                </span>
+              </div>
+              {data.pendingApprovals.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-500">You are all caught up — no tutor applications, requests, changes or materials are waiting for review.</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-slate-100">
+                  {data.pendingApprovals.map((item) => (
+                    <li key={`${item.kind}-${item.id}`} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">{item.label}</p>
+                        <p className="truncate text-xs text-slate-500">
+                          {item.kind} · {item.detail} · {relativeTime(item.createdAt)}
+                        </p>
+                      </div>
+                      <Link href={item.href} className="shrink-0 text-sm font-semibold text-blue-600 hover:underline">
+                        Review
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : null}
+
+          {data.tutorInfo ? (
+            <section className={`${cardCls} p-5`} aria-label="Tutor status">
+              <h2 className="text-base font-bold text-slate-900">Tutor Status</h2>
+              <dl className="mt-3 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Application</dt>
+                  <dd className="font-semibold text-slate-900">{data.tutorInfo.applicationStatus ?? 'Approved profile'}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Pending requests</dt>
+                  <dd className="font-semibold text-slate-900">{data.tutorInfo.pendingRequests}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Course specialties</dt>
+                  <dd className="font-semibold text-slate-900">{data.tutorInfo.specialtyCount}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">Verification</dt>
+                  <dd className="font-semibold text-slate-900">{data.tutorInfo.isVerified ? 'Verified' : 'Not verified'}</dd>
+                </div>
+              </dl>
+              <Link href="/tutor/requests" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:underline">
+                View tutoring requests <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </section>
+          ) : null}
+
+          <section className={`${cardCls} p-5`} aria-label="Announcements and banners">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <Megaphone className="h-4 w-4 text-blue-600" aria-hidden="true" /> Announcements
+              </h2>
+              <Link href={data.announcementsHref} className="shrink-0 text-sm font-semibold text-blue-600 hover:underline">
+                View All
+              </Link>
+            </div>
+            {data.announcements.length === 0 && data.banners.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-500">No announcements yet. New posts from your institution will appear here.</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {data.banners.map((b) => (
+                  <li key={b.id} className="rounded-xl border border-blue-100 bg-blue-50 p-3">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-blue-700 uppercase">
+                      <BellRing className="h-3.5 w-3.5" aria-hidden="true" /> Banner · {relativeTime(b.createdAt)}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-slate-900">{b.title}</p>
+                    <p className="line-clamp-2 text-sm text-slate-600">{b.message}</p>
+                  </li>
+                ))}
+                {data.announcements.map((a) => (
+                  <li key={a.id} className="border-b border-slate-100 pb-3 last:border-0 last:pb-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-semibold text-slate-900">{a.title}</p>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{a.audienceLabel}</span>
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{a.content}</p>
+                    <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+                      <Clock className="h-3 w-3" aria-hidden="true" /> {relativeTime(a.createdAt)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {data.snapshot ? (
+            <section className={`${cardCls} p-5`} aria-label={data.snapshot.title}>
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                {isPlatformAdmin ? <Globe2 className="h-4 w-4 text-blue-600" aria-hidden="true" /> : <Building2 className="h-4 w-4 text-blue-600" aria-hidden="true" />}
+                {data.snapshot.title}
+              </h2>
+              <dl className="mt-3 space-y-2">
+                {data.snapshot.lines.map((line) => (
+                  <div key={line.label} className="flex items-center justify-between gap-3 text-sm">
+                    <dt className="text-slate-500">{line.label}</dt>
+                    <dd className="font-semibold text-slate-900 tabular-nums">{line.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                {data.snapshot.links.map((l) => (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200"
+                  >
+                    {l.label} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+              {isPlatformAdmin ? (
+                <p className="mt-3 text-xs leading-relaxed text-slate-400">
+                  Platform metrics your team can share with university partners and sponsors — live from the database, never estimates.
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+
+          <section className={`${cardCls} p-5`} aria-label="Recent activity">
+            <h2 className="text-base font-bold text-slate-900">Recent Activity</h2>
+            {data.activity.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-500">No activity in scope yet — the latest courses, uploads, submissions and signups will stream here.</p>
+            ) : (
+              <ol className="mt-3 space-y-3">
+                {data.activity.map((a) => (
+                  <li key={a.id} className="flex gap-3">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                      {a.kind === 'course' ? <BookOpen className="h-4 w-4" aria-hidden="true" />
+                        : a.kind === 'video' ? <Video className="h-4 w-4" aria-hidden="true" />
+                        : a.kind === 'signup' ? <Users className="h-4 w-4" aria-hidden="true" />
+                        : a.kind === 'announcement' ? <Megaphone className="h-4 w-4" aria-hidden="true" />
+                        : a.kind === 'submission' ? <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                        : <FileText className="h-4 w-4" aria-hidden="true" />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">{a.label}</p>
+                      <p className="truncate text-xs text-slate-500">{a.detail}</p>
+                      <p className="text-xs text-slate-400">{relativeTime(a.at)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {modal === 'course' ? (
+        <CreateCourseModal programmes={data.programmes} programmesHref={data.programmesHref} onClose={() => setModal(null)} />
+      ) : null}
+      {modal === 'video' ? <AddVideoModal courses={data.videoCourseOptions} onClose={() => setModal(null)} /> : null}
+      {modal === 'announcement' ? (
+        <CreateAnnouncementModal
+          isPlatformAdmin={isPlatformAdmin}
+          institutionName={user.institutionName}
+          institutions={data.institutions}
+          onClose={() => setModal(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export function DashboardSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-3 py-4 sm:px-4 lg:px-6" aria-busy="true" aria-label="Loading dashboard">
+      <div className="h-36 animate-pulse rounded-2xl bg-slate-200/70" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:col-span-2">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-200/70" />
+          ))}
+        </div>
+        <div className="space-y-6">
+          <div className="h-48 animate-pulse rounded-2xl bg-slate-200/70" />
+          <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />
+        </div>
+      </div>
+    </div>
+  );
+}

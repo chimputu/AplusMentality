@@ -17,7 +17,6 @@ import {
   Download, ExternalLink,
 } from 'lucide-react';
 import { CourseCard } from '@/components/course-card';
-import { ApkDownloadButton } from '@/components/apk-download';
 import { InstitutionLogo } from '@/components/institution-logo';
 import { Logo } from '@/components/Logo';
 import LiquidGlassHeroDemo from '@/components/liquid-glass-hero-demo';
@@ -1074,7 +1073,6 @@ export default function HomePageClient() {
                   </svg>
                   Join Our Community
                 </a>
-                <ApkDownloadButton className="rounded-full px-6 py-3 shadow-sm" />
               </div>
             </div>
 
@@ -1150,7 +1148,7 @@ export default function HomePageClient() {
                 <li><Link href="/about" className="text-gray-400 hover:text-white transition">About Us</Link></li>
                 <li><Link href="/about#contact" className="text-gray-400 hover:text-white transition">Contact</Link></li>
                 <li><Link href="/blog" className="text-gray-400 hover:text-white transition">Blog &amp; News</Link></li>
-                <li><Link href="/download" className="text-gray-400 hover:text-white transition inline-flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Download App</Link></li>
+                <li><Link href="/download" className="text-gray-400 hover:text-white transition inline-flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Get the App — APK Coming Soon</Link></li>
               </ul>
             </div>
             <div>
