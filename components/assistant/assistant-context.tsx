@@ -76,6 +76,10 @@ export function useAssistant(): AssistantContextValue {
   return ctx;
 }
 
+export function useOptionalAssistant(): AssistantContextValue | null {
+  return useContext(AssistantContext);
+}
+
 const LAST_CONVO_KEY = 'ai:last-conversation-id';
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_ATTACHMENTS = 5;

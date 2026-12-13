@@ -55,7 +55,7 @@ export function AssistantWidget({ userRole }: AssistantWidgetProps) {
               'md:right-6 md:bottom-24 md:max-h-[85vh]',
             )}
             role="dialog"
-            aria-label="A+ Mentality Assistant"
+            aria-label="AI Assistant"
           >
             <AssistantShell variant="widget" userRole={userRole} />
           </div>

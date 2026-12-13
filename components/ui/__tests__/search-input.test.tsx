@@ -4,10 +4,56 @@ import { SearchInput } from '../search-input';
 
 describe('SearchInput', () => {
   it('renders icon + input with placeholder and no clear button when empty', () => {
-    render(<SearchInput placeholder="Search courses..." aria-label="Search courses" />);
+    const { container } = render(
+      <SearchInput placeholder="Search courses..." aria-label="Search courses" />,
+    );
     const input = screen.getByLabelText('Search courses');
     expect(input).toHaveAttribute('placeholder', 'Search courses...');
+    expect(container.querySelector('svg')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+  });
+
+  it('omits the leading search icon when hideLeadingIcon is true and keeps borderless flex input classes', () => {
+    const { container } = render(
+      <SearchInput
+        hideLeadingIcon
+        placeholder="Search..."
+        aria-label="Global search"
+      />,
+    );
+    const input = screen.getByLabelText('Global search');
+    expect(container.querySelector('svg')).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute('hideLeadingIcon');
+    expect(input.className).toContain('border-0');
+    expect(input.className).toContain('bg-transparent');
+    expect(input.className).toContain('p-0');
+    expect(input.className).toContain('shadow-none');
+    expect(input.className).toContain('outline-none');
+    expect(input.className).toContain('focus:border-0');
+    expect(input.className).toContain('focus:ring-0');
+    expect(input.className).toContain('focus:shadow-none');
+    expect(input.className).toContain('focus:outline-none');
+    expect(input.className).toContain('min-w-0');
+    expect(input.className).toContain('flex-1');
+  });
+
+  it('renders clear button cleanly without leading icon when hideLeadingIcon is true and value is non-empty', () => {
+    const onClear = vi.fn();
+    const { container } = render(
+      <SearchInput
+        hideLeadingIcon
+        value="calculus"
+        onChange={vi.fn()}
+        onClear={onClear}
+        aria-label="Global search"
+      />,
+    );
+    // Only the clear button's X svg should render (1 svg total, not 2)
+    expect(container.querySelectorAll('svg')).toHaveLength(1);
+    const clearBtn = screen.getByRole('button', { name: 'Clear search' });
+    expect(clearBtn.className).toContain('shrink-0');
+    fireEvent.click(clearBtn);
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 
   it('controlled: typing calls onChange with the new value', () => {

@@ -40,7 +40,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle';
 import MobileTabBar from './mobile-tab-bar';
 import { SearchInput } from '@/components/ui/search-input';
 import { PostAuthTransition } from '@/components/auth/post-auth-transition';
-import { OrgSyncButton } from '@/components/admin/OrgSyncButton';
+import { AssistantSidebarContent } from '@/components/assistant/assistant-sidebar-content';
 import { OfflineDetector } from './offline-detector';
 import { Logo } from '@/components/Logo';
 import { StickyBanner } from '@/components/ui/sticky-banner';
@@ -719,7 +719,7 @@ export default function DashboardLayout({
         role={role}
         pathname={pathname}
         collapsed={isCollapsed}
-        hideOrganization={isAssistantPage}
+        isAssistantPage={isAssistantPage}
         onToggleCollapsed={() => setIsCollapsed((collapsed) => !collapsed)}
         userName={userName}
       />
@@ -745,18 +745,19 @@ export default function DashboardLayout({
           </button>
           <Logo className="shrink-0 lg:hidden" />
           <div className="hidden h-6 w-px bg-slate-200 lg:block dark:bg-slate-800" />
-          <h1 className="hidden max-w-[200px] truncate text-lg font-semibold text-slate-900 lg:block dark:text-slate-100">
+          <h1 className="hidden max-w-[200px] truncate text-base font-semibold text-slate-800 lg:block dark:text-slate-100">
             {navItems.find(item => item.href === pathname || (item.href.includes('#') && pathname === item.href.split('#')[0]))?.label || 'Dashboard'}
           </h1>
         </div>
 
         {/* Center Section - Search (hidden on mobile) */}
-        <div className="relative mx-3 hidden min-w-0 max-w-2xl flex-1 items-center md:flex lg:mx-6" ref={searchRef}>
-          {/* YouTube-style pill: borderless SearchInput inside a rounded
-              shell, with the search button attached as the right segment. */}
-          <form onSubmit={handleSearchSubmit} className="flex w-full items-stretch">
-            <div className="flex min-w-0 flex-1 items-center rounded-l-full border border-r-0 border-slate-300 bg-white py-2.5 pr-1 pl-4 transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:ring-blue-950">
+        <div className="relative mx-3 hidden min-w-0 max-w-xl flex-1 items-center justify-center md:flex lg:mx-6 lg:max-w-2xl" ref={searchRef}>
+          {/* YouTube-style pill: borderless SearchInput inside a crisp rounded
+              left segment, with the search submit button attached seamlessly on the right. */}
+          <form onSubmit={handleSearchSubmit} className="flex h-10 w-full items-stretch">
+            <div className="flex h-10 min-w-0 flex-1 items-center rounded-l-full border border-slate-300 bg-white pr-2 pl-4 transition focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/25 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-blue-500">
               <SearchInput
+                hideLeadingIcon
                 placeholder="Search..."
                 value={localSearch}
                 onChange={(e) => {
@@ -768,15 +769,15 @@ export default function DashboardLayout({
                 onFocus={() => setIsSearchFocused(true)}
                 onClear={handleClearSearch}
                 aria-label="Search"
-                className="min-w-0 flex-1 border-0 bg-transparent px-0 py-0 shadow-none hover:border-transparent focus-within:border-transparent focus-within:ring-0 dark:border-0 dark:bg-transparent dark:hover:border-transparent dark:focus-within:border-transparent"
+                className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 py-0 shadow-none hover:border-transparent focus-within:border-transparent focus-within:ring-0 dark:border-0 dark:bg-transparent dark:hover:border-transparent dark:focus-within:border-transparent"
               />
             </div>
             <button
               type="submit"
-              className="flex w-14 shrink-0 items-center justify-center rounded-r-full border border-slate-300 bg-slate-50 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="flex h-10 w-14 shrink-0 items-center justify-center rounded-r-full border border-l-0 border-slate-300 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
               aria-label="Search"
             >
-              <Search className="w-5 h-5" />
+              <Search className="h-4 w-4" />
             </button>
           </form>
 
@@ -1072,23 +1073,26 @@ export default function DashboardLayout({
         </div>
 
         {/* Right Section — Profile icon visible on mobile, full controls on desktop */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={() => setIsSearchFocused(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground md:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 md:hidden dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             aria-label="Open search"
           >
             <Search className="h-5 w-5" />
           </button>
-          <ThemeToggle className="flex h-11 w-11 items-center justify-center" />
+          <ThemeToggle className="flex h-10 w-10 items-center justify-center" />
           <NotificationBell role={role} />
-          <span className="text-xs md:text-sm text-muted-foreground hidden md:block">
+          <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium leading-none text-slate-600 md:inline-flex dark:bg-slate-800 dark:text-slate-300">
             {roleLabel(role)}
           </span>
-          <div className="flex h-11 w-11 items-center justify-center">
+          <div className="flex h-9 w-9 items-center justify-center">
             <UserButton
               appearance={{
+                elements: {
+                  avatarBox: 'h-8 w-8',
+                },
                 variables: {
                   colorPrimary: 'var(--primary)',
                   colorBackground: 'var(--card)',
@@ -1111,26 +1115,36 @@ export default function DashboardLayout({
               setLocalSearch('');
             }}
           />
-          <div className="relative bg-card pt-4 px-4 pb-4">
+          <div className="relative border-b border-slate-200 bg-white px-4 pt-3 pb-3 dark:border-slate-800 dark:bg-slate-950">
             <form
               onSubmit={handleSearchSubmit}
-              className="flex items-center gap-2 mb-4"
+              className="flex items-center gap-2"
             >
-              <div className="flex min-w-0 flex-1 items-center rounded-full border border-slate-300 bg-white py-2.5 pr-1 pl-4 transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:ring-blue-950">
-                <SearchInput
-                  placeholder="Search courses, videos, quizzes..."
-                  value={localSearch}
-                  onChange={(e) => {
-                    setLocalSearch(e.target.value);
-                    if (onSearchChange) {
-                      onSearchChange(e.target.value);
-                    }
-                  }}
-                  onClear={handleClearSearch}
-                  autoFocus
-                  aria-label="Search courses, videos, quizzes"
-                  className="min-w-0 flex-1 border-0 bg-transparent px-0 py-0 shadow-none hover:border-transparent focus-within:border-transparent focus-within:ring-0 dark:border-0 dark:bg-transparent dark:hover:border-transparent dark:focus-within:border-transparent"
-                />
+              <div className="flex h-10 min-w-0 flex-1 items-stretch">
+                <div className="flex h-10 min-w-0 flex-1 items-center rounded-l-full border border-slate-300 bg-white pr-2 pl-4 transition focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/25 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-blue-500">
+                  <SearchInput
+                    hideLeadingIcon
+                    placeholder="Search courses, videos, quizzes..."
+                    value={localSearch}
+                    onChange={(e) => {
+                      setLocalSearch(e.target.value);
+                      if (onSearchChange) {
+                        onSearchChange(e.target.value);
+                      }
+                    }}
+                    onClear={handleClearSearch}
+                    autoFocus
+                    aria-label="Search courses, videos, quizzes"
+                    className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 py-0 shadow-none hover:border-transparent focus-within:border-transparent focus-within:ring-0 dark:border-0 dark:bg-transparent dark:hover:border-transparent dark:focus-within:border-transparent"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="flex h-10 w-12 shrink-0 items-center justify-center rounded-r-full border border-l-0 border-slate-300 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+                  aria-label="Submit search"
+                >
+                  <Search className="h-4 w-4" />
+                </button>
               </div>
               <button
                 type="button"
@@ -1138,16 +1152,16 @@ export default function DashboardLayout({
                   setIsSearchFocused(false);
                   setLocalSearch('');
                 }}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 aria-label="Close search"
               >
-                <X className="w-6 h-6" />
+                <X className="h-5 w-5" />
               </button>
             </form>
 
             {/* Mobile Search Results */}
             {localSearch.length >= 2 && (
-              <div className="max-h-[60vh] overflow-y-auto">
+              <div className="mt-3 max-h-[60vh] overflow-y-auto">
                 {totalResults === 0 ? (
                   <div className="text-center py-8">
                     <div className="text-4xl mb-2">🔍</div>
@@ -1278,7 +1292,7 @@ export default function DashboardLayout({
             pathname={pathname}
             collapsed={false}
             mobile
-            hideOrganization={isAssistantPage}
+            isAssistantPage={isAssistantPage}
             onClose={() => setIsMobileMenuOpen(false)}
             userName={userName}
           />
@@ -1294,8 +1308,8 @@ interface DashboardSidebarProps {
   pathname: string;
   collapsed: boolean;
   mobile?: boolean;
-  /** Hide the Organisation scope section (assistant workspace only). */
-  hideOrganization?: boolean;
+  /** Render the focused AI Assistant sidebar instead of dashboard sections/org switcher. */
+  isAssistantPage?: boolean;
   userName: string;
   onToggleCollapsed?: () => void;
   onClose?: () => void;
@@ -1307,7 +1321,7 @@ function DashboardSidebar({
   pathname,
   collapsed,
   mobile = false,
-  hideOrganization = false,
+  isAssistantPage = false,
   userName,
   onToggleCollapsed,
   onClose,
@@ -1329,7 +1343,7 @@ function DashboardSidebar({
         {mobile && (
           <button
             type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
             aria-label="Close navigation menu"
             onClick={onClose}
           >
@@ -1338,149 +1352,167 @@ function DashboardSidebar({
         )}
       </div>
 
-      <div className={`shrink-0 border-b border-slate-200 px-4 py-3 dark:border-slate-800 ${expanded ? '' : 'text-center'}`}>
-        {expanded && <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">Role</p>}
-        <span className="inline-flex max-w-full items-center rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-          {roleLabel(role)}
-        </span>
-      </div>
+      {!isAssistantPage && (
+        <div className={`shrink-0 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800 ${expanded ? '' : 'text-center'}`}>
+          {expanded && <p className="mb-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">Role</p>}
+          <span className="inline-flex max-w-full items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+            {roleLabel(role)}
+          </span>
+        </div>
+      )}
 
-      {!hideOrganization && (expanded ? (
-        <div className="shrink-0 border-b border-slate-200 px-3 py-3 dark:border-slate-800">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Organization</p>
-          {role === 'SUPER_ADMIN' ? (
-            // SUPER_ADMIN belongs to no Clerk organization by design, so
-            // Clerk's OrganizationSwitcher permanently shows "No
-            // organization selected". Render the platform scope instead:
-            // the Platform Owner operates across ALL universities.
-            <div className="rounded-lg bg-blue-50 dark:bg-blue-950/60 px-3 py-2.5">
-              <div className="flex items-center gap-2">
-                <Building2 className="h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
-                <p className="truncate text-sm font-medium text-foreground">All Universities</p>
-              </div>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Universities = Institutions = Organisations (platform scope)
-              </p>
-              <div className="mt-2 flex gap-2">
-                <Link
-                  href="/admin/organizations"
-                  className="inline-flex flex-1 items-center justify-center rounded-md border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-900 dark:bg-transparent dark:text-blue-300"
-                >
-                  Manage Organisations
-                </Link>
-                <OrgSyncButton />
-              </div>
-            </div>
-          ) : (
-            <div className="min-w-0 overflow-hidden">
-              <OrganizationSwitcher
-                hidePersonal={true}
-                createOrganizationUrl=""
-                appearance={{
-                  elements: {
-                    OrganizationSwitcherTrigger: 'w-full min-w-0',
-                    OrganizationSwitcherOrganizationIcon: 'h-6 w-6 shrink-0',
-                    organizationPreviewText: 'min-w-0 truncate',
-                    organizationPreviewMainIdentifier: 'truncate',
-                    'organizationSwitcherPopoverActionButton__createOrganization': { display: 'none' },
-                    'organizationSwitcherPopoverActionButton__createOrganization__iconBox': { display: 'none' },
-                  },
-                }}
-              />
-            </div>
-          )}
+      {!isAssistantPage && role !== 'SUPER_ADMIN' && (expanded ? (
+        <div className="shrink-0 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Organization</p>
+          <div className="min-w-0 overflow-hidden">
+            <OrganizationSwitcher
+              hidePersonal={true}
+              createOrganizationUrl=""
+              appearance={{
+                elements: {
+                  OrganizationSwitcherTrigger: 'w-full min-w-0',
+                  OrganizationSwitcherOrganizationIcon: 'h-6 w-6 shrink-0',
+                  organizationPreviewText: 'min-w-0 truncate',
+                  organizationPreviewMainIdentifier: 'truncate',
+                  'organizationSwitcherPopoverActionButton__createOrganization': { display: 'none' },
+                  'organizationSwitcherPopoverActionButton__createOrganization__iconBox': { display: 'none' },
+                },
+              }}
+            />
+          </div>
         </div>
       ) : (
         <div
-          className="flex shrink-0 justify-center border-b border-slate-200 py-3 dark:border-slate-800"
-          title={role === 'SUPER_ADMIN' ? 'All Universities' : 'Organization'}
+          className="flex shrink-0 justify-center border-b border-slate-200 py-2.5 dark:border-slate-800"
+          title="Organization"
         >
           <Building2 className="h-5 w-5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
         </div>
       ))}
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Dashboard sections">
-        {Object.entries(groupedNavItems).map(([section, items]) => (
-          <div key={section}>
-            {expanded && (
-              <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {section}
-              </p>
-            )}
-            <div className="space-y-0.5">
-              {items.map((item) => {
-                const isActive = pathname === item.href ||
-                  (item.href.includes('#') && pathname === item.href.split('#')[0]);
-                const Icon = item.icon;
+      {isAssistantPage ? (
+        <AssistantSidebarContent
+          collapsed={collapsed && !mobile}
+          onNavigate={mobile ? onClose : undefined}
+          userRole={role}
+        />
+      ) : (
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Dashboard sections">
+          {Object.entries(groupedNavItems).map(([section, items]) => (
+            <div key={section}>
+              {expanded && (
+                <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {section}
+                </p>
+              )}
+              <div className="space-y-0.5">
+                {items.map((item) => {
+                  const isActive = pathname === item.href ||
+                    (item.href.includes('#') && pathname === item.href.split('#')[0]);
+                  const Icon = item.icon;
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={mobile ? onClose : undefined}
-                    aria-current={isActive ? 'page' : undefined}
-                    title={expanded ? undefined : item.label}
-                    className={`group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                      expanded ? '' : 'justify-center px-2'
-                    } ${isActive
-                      ? 'bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
-                    }`}
-                  >
-                    <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-300' : ''}`} aria-hidden="true" />
-                    {expanded && <span className="min-w-0 truncate">{item.label}</span>}
-                    {expanded && item.badge && (
-                      <span className="ml-auto max-w-28 truncate rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:bg-blue-950/60 dark:text-blue-300" title={item.badge}>
-                        {item.badge}
-                      </span>
-                    )}
-                    {!expanded && (
-                      <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
-                        {item.label}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={mobile ? onClose : undefined}
+                      aria-current={isActive ? 'page' : undefined}
+                      title={expanded ? undefined : item.label}
+                      className={`group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                        expanded ? '' : 'justify-center px-2'
+                      } ${isActive
+                        ? 'bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                      }`}
+                    >
+                      <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-300' : ''}`} aria-hidden="true" />
+                      {expanded && <span className="min-w-0 truncate">{item.label}</span>}
+                      {expanded && item.badge && (
+                        <span className="ml-auto max-w-28 truncate rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:bg-blue-950/60 dark:text-blue-300" title={item.badge}>
+                          {item.badge}
+                        </span>
+                      )}
+                      {!expanded && (
+                        <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
+                          {item.label}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
-      </nav>
+          ))}
+        </nav>
+      )}
 
       <div
-        className="shrink-0 border-t border-slate-200 p-2 dark:border-slate-800"
+        className="shrink-0 border-t border-slate-200 px-3 py-2 dark:border-slate-800"
         style={mobile ? { paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' } : undefined}
       >
-        {!mobile && (
-          <button
-            type="button"
-            onClick={onToggleCollapsed}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className={`mb-1 flex h-8 w-full items-center rounded-lg px-2 text-xs text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${collapsed ? 'justify-center' : 'justify-between'}`}
-          >
-            {!collapsed && <span>Collapse</span>}
-            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-          </button>
-        )}
-        <div className={`flex min-w-0 items-center gap-2 ${collapsed && !mobile ? 'justify-center' : ''}`}>
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center">
-            <UserButton
-              appearance={{
-                variables: {
-                  colorPrimary: 'var(--primary)',
-                  colorBackground: 'var(--card)',
-                  colorForeground: 'var(--foreground)',
-                },
-              }}
-            />
-          </div>
-          {expanded && (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] leading-tight font-medium text-slate-900 dark:text-slate-100">{userName}</p>
-              <p className="truncate text-[10px] leading-tight font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{roleLabel(role)}</p>
+        {expanded ? (
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center">
+              <UserButton
+                appearance={{
+                  elements: {
+                    avatarBox: 'h-7 w-7',
+                  },
+                  variables: {
+                    colorPrimary: 'var(--primary)',
+                    colorBackground: 'var(--card)',
+                    colorForeground: 'var(--foreground)',
+                  },
+                }}
+              />
             </div>
-          )}
-        </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold leading-tight text-slate-800 dark:text-slate-100">
+                {userName}
+              </p>
+              <p className="truncate text-[10px] font-medium uppercase tracking-wider leading-tight text-slate-500 dark:text-slate-400">
+                {roleLabel(role)}
+              </p>
+            </div>
+            {!mobile && (
+              <button
+                type="button"
+                onClick={onToggleCollapsed}
+                aria-label="Collapse sidebar"
+                title="Collapse sidebar"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-1.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center">
+              <UserButton
+                appearance={{
+                  elements: {
+                    avatarBox: 'h-7 w-7',
+                  },
+                  variables: {
+                    colorPrimary: 'var(--primary)',
+                    colorBackground: 'var(--card)',
+                    colorForeground: 'var(--foreground)',
+                  },
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );

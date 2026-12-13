@@ -153,16 +153,16 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
 
       <form
         onSubmit={handleSubmit}
-        className="flex items-end gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-sm transition focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-100"
+        className="flex items-center gap-2 rounded-3xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100"
       >
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
           aria-label="Attach image or document"
           title="Attach image or document"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-600 transition hover:border-blue-300 hover:text-blue-500"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600"
         >
-          <Plus className="h-5 w-5" aria-hidden="true" />
+          <Plus className="h-4.5 w-4.5" aria-hidden="true" />
         </button>
         <input
           ref={fileInputRef}
@@ -185,8 +185,8 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           enterKeyHint="send"
           autoFocus={autoFocus}
           rows={1}
-          aria-label="Message A+ Mentality Assistant"
-          className="max-h-40 flex-1 resize-none border-0 bg-transparent px-1 py-2 text-sm text-slate-900 shadow-none outline-none placeholder:text-slate-400 focus:border-0 focus:ring-0"
+          aria-label="Message AI Assistant"
+          className="max-h-40 min-h-[24px] w-full flex-1 appearance-none resize-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-slate-900 shadow-none ring-0 outline-none placeholder:text-slate-400 focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none"
         />
 
         {voiceSupported ? (
@@ -203,7 +203,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
                 : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700',
             )}
           >
-            <Mic className="h-5 w-5" aria-hidden="true" />
+            <Mic className="h-4.5 w-4.5" aria-hidden="true" />
           </button>
         ) : null}
 
@@ -211,9 +211,9 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           type="submit"
           disabled={!canSend}
           aria-label="Send message"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400 disabled:opacity-45"
         >
-          <CornerDownLeft className="h-5 w-5" aria-hidden="true" />
+          <CornerDownLeft className="h-4.5 w-4.5" aria-hidden="true" />
         </button>
       </form>
 

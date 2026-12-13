@@ -28,7 +28,7 @@ export default async function AssistantLayout({ children }: { children: ReactNod
       userInstitution={user.institution?.shortName ?? user.institution?.name ?? null}
     >
       <DashboardLayout role={role} announcement={announcement}>
-        <div className="w-full">{children}</div>
+        <div className="h-full w-full">{children}</div>
         <AssistantWidget userRole={user.role ?? null} />
       </DashboardLayout>
     </AssistantProvider>

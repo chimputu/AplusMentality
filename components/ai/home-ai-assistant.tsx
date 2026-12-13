@@ -5,7 +5,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useUser } from '@clerk/nextjs';
 import {
-  Send, X, MessageCircle, RefreshCw, Loader2, Mail,
+  Send, X, MessageCircle, Loader2,
 } from 'lucide-react';
 import { createConversation, getConversation } from '@/lib/actions/chat';
 import { toast } from 'sonner';
@@ -186,17 +186,6 @@ export function HomeAIAssistant() {
     }
   };
 
-  const handleReset = () => {
-    abortControllerRef.current?.abort();
-    setConversationId(null);
-    localStorage.removeItem(LAST_CONVO_KEY);
-    const greeting = isLoggedIn && user?.firstName
-      ? `Hi ${user.firstName}! 👋 Fresh start — what can I help with?`
-      : "Fresh start! What would you like to know?";
-    setMessages([{ id: 'greeting', role: 'assistant', content: greeting }]);
-    setError(null);
-  };
-
   // Auto-scroll
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -236,38 +225,25 @@ export function HomeAIAssistant() {
 
           <div
             role="dialog"
-            aria-label="A+ Mentality Assistant"
+            aria-label="AI Assistant"
             className="fixed z-[9999] flex flex-col bottom-20 right-0 left-0 md:right-6 md:left-auto md:bottom-24 md:w-96 md:h-[500px] h-[calc(100dvh-180px)] rounded-t-2xl md:rounded-2xl bg-card text-foreground border border-border shadow-2xl overflow-hidden"
           >
-            {/* Header — blue-500 */}
-            <div className="p-4 border-b border-border bg-blue-500 text-white rounded-t-2xl md:rounded-t-xl flex items-center justify-between flex-shrink-0">
-              <div>
-                <h3 className="font-semibold flex items-center gap-2">
+            {/* Minimal widget header */}
+            <div className="px-4 py-2.5 border-b border-slate-200 bg-white text-slate-900 rounded-t-2xl md:rounded-t-xl flex items-center justify-between flex-shrink-0">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-blue-600">
                   <MessageCircle className="w-4 h-4" />
-                  A+ Mentality Assistant
-                </h3>
-                <p className="text-xs text-blue-100">
-                  {isLoggedIn ? `Logged in · A+ Mentality` : 'Public'}
-                </p>
+                </span>
+                <span className="text-xs font-semibold text-slate-800">AI Assistant</span>
               </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={handleReset}
-                  disabled={loading}
-                  className="p-1 rounded-full hover:bg-card/20 transition disabled:opacity-50"
-                  aria-label="Start over"
-                  title="Start over"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setOpen(false)}
-                  className="p-1 rounded-full hover:bg-card/20 transition"
-                  aria-label="Close chat"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+                aria-label="Close chat"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
             {/* Messages area */}
@@ -352,41 +328,37 @@ export function HomeAIAssistant() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Input area */}
-            <div className="p-3 border-t border-border flex gap-2 flex-shrink-0 pb-safe">
-              <input
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
-                placeholder="Ask about features…"
-                disabled={loading}
-                className="flex-1 border border-border rounded-lg px-3 py-2 text-sm bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50"
-              />
-              <button
-                onClick={() => handleSend()}
-                disabled={loading || !input.trim()}
-                className="bg-blue-500 text-white px-3 rounded-lg hover:bg-blue-600 transition disabled:opacity-50 active:scale-95 shadow-sm"
-                aria-label="Send message"
+            {/* Input area — seamless pill: borderless input inside the outer
+                rounded container, blue circular send button on the right. */}
+            <div className="flex-shrink-0 border-t border-slate-200 bg-white px-3 pt-3 pb-safe dark:border-slate-800 dark:bg-slate-950">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSend();
+                }}
+                className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 dark:border-slate-700 dark:bg-slate-900"
               >
-                <Send className="w-4 h-4" />
-              </button>
+                <input
+                  ref={inputRef}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Ask about features…"
+                  disabled={loading}
+                  aria-label="Message AI Assistant"
+                  className="min-h-[24px] w-full min-w-0 flex-1 appearance-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-slate-900 shadow-none ring-0 outline-none placeholder:text-slate-400 focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none disabled:opacity-50 dark:text-slate-100"
+                />
+                <button
+                  type="submit"
+                  disabled={loading || !input.trim()}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400 disabled:opacity-45 active:scale-95"
+                  aria-label="Send message"
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </form>
             </div>
           </div>
         </ClientPortal>
-      )}
-
-      {/* Support contact card — shown when chat is open */}
-      {open && (
-        <div className="fixed bottom-24 right-6 z-40 md:bottom-[520px] md:right-6">
-          <a
-            href="mailto:kafiswegchimputu@gmail.com"
-            className="flex items-center gap-2 px-3 py-2 bg-card rounded-lg shadow-lg border border-border text-xs text-muted-foreground dark:text-foreground hover:bg-muted  transition"
-          >
-            <Mail className="w-3.5 h-3.5 text-blue-500" />
-            Need more help? Email us
-          </a>
-        </div>
       )}
 
       <style>{`

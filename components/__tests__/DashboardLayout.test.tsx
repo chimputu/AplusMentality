@@ -156,9 +156,13 @@ describe('DashboardLayout shared shell', () => {
     );
 
     const collapse = screen.getByRole('button', { name: 'Collapse sidebar' });
-    expect(collapse).toHaveClass('h-8');
+    expect(collapse).toHaveClass('h-7', 'w-7');
     expect(collapse).not.toHaveClass('min-h-11');
     const name = screen.getByText('Test Student');
-    expect(name).toHaveClass('text-[13px]', 'leading-tight');
+    expect(name).toHaveClass('text-xs', 'leading-tight', 'font-semibold');
+    const roleLabels = screen.getAllByText('Student');
+    expect(
+      roleLabels.some((el) => el.className.includes('text-[10px]') && el.className.includes('leading-tight')),
+    ).toBe(true);
   });
 });

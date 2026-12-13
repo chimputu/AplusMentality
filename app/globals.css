@@ -115,60 +115,64 @@
   --font-mono: ui-monospace, SFMono-Regular, monospace;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-.dashboard-content :is([class~="border"], [class*="border-"])[class*="shadow-"] {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.dashboard-content :is([class~="border"], [class*="border-"])[class*="hover:shadow-"]:hover {
-  transform: translateY(-1px);
-}
-
-/* Mobile-safe input font-size: prevents iOS zoom on input focus */
-/* iOS zooms when font-size < 16px on focus; revert to 14px on larger screens */
-input, textarea, select {
-  font-size: 16px;
-}
-@media (min-width: 768px) {
-  input, textarea, select {
-    font-size: 14px;
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: Arial, Helvetica, sans-serif;
   }
 }
 
-/* Mobile-safe tap targets: icon-only buttons should use the class pattern:
-   className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center"
-   This ensures 44x44px on mobile, 40x40px on desktop (WCAG 2.1 AA compliant). */
-
-/* Smooth Transitions */
-* {
-  transition: background-color 0.2s ease, 
-              color 0.2s ease, 
-              border-color 0.2s ease,
-              box-shadow 0.2s ease;
+.dashboard-content :is([class~="border"], [class*="border-"]):not(.border-0):not(.border-none)[class*="shadow-"]:not(.shadow-none) {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.dashboard-content :is([class~="border"], [class*="border-"]):not(.border-0):not(.border-none)[class*="hover:shadow-"]:hover {
+  transform: translateY(-1px);
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+@layer base {
+  /* Mobile-safe input font-size: prevents iOS zoom on input focus */
+  /* iOS zooms when font-size < 16px on focus; revert to 14px on larger screens */
+  input, textarea, select {
+    font-size: 16px;
+  }
+  @media (min-width: 768px) {
+    input, textarea, select {
+      font-size: 14px;
+    }
+  }
 
-::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 3px;
-}
+  /* Mobile-safe tap targets: icon-only buttons should use the class pattern:
+     className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center"
+     This ensures 44x44px on mobile, 40x40px on desktop (WCAG 2.1 AA compliant). */
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted-foreground);
+  /* Smooth Transitions */
+  * {
+    transition: background-color 0.2s ease, 
+                color 0.2s ease, 
+                border-color 0.2s ease,
+                box-shadow 0.2s ease;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+  }
 }
 
 /* Hide scrollbar utility — use class "hide-scrollbar" for horizontal scroll containers */
@@ -213,36 +217,38 @@ input, textarea, select {
 }
 
 /* Form Inputs */
-input, 
-textarea, 
-select {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  width: 100%;
-  background: var(--input);
-  color: var(--foreground);
-  transition: border-color 0.15s ease, background 0.2s ease;
-}
+@layer base {
+  input, 
+  textarea, 
+  select {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    width: 100%;
+    background: var(--input);
+    color: var(--foreground);
+    transition: border-color 0.15s ease, background 0.2s ease;
+  }
 
-input::placeholder,
-textarea::placeholder {
-  color: var(--muted-foreground);
-}
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+  }
 
-input:focus, 
-textarea:focus, 
-select:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
+  input:focus, 
+  textarea:focus, 
+  select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
 
-.dark input:focus,
-.dark textarea:focus,
-.dark select:focus {
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  .dark input:focus,
+  .dark textarea:focus,
+  .dark select:focus {
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  }
 }
 
 /* Badge */
@@ -546,10 +552,12 @@ select:focus {
 }
 
 /* ===== Part C Mobile Hardening ===== */
-html,
-body {
-  max-width: 100%;
-  overflow-x: clip;
+@layer base {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
 }
 
 /* Prevent iOS Safari auto-zoom on form input focus (requires >= 16px font-size) */
