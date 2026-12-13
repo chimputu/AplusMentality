@@ -21,6 +21,7 @@ import {
   createRejectedEmail,
 } from '@/lib/email';
 import { updateUserClerkOrgRole } from '@/lib/clerk-org';
+import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
 import type { OrgScope } from '@/lib/auth/org-scope';
 import {
   createPrivateTutorDocumentUrls,
@@ -660,6 +661,20 @@ export async function approveTutorApplication(rawInput: unknown) {
       requestId,
     });
   });
+
+  // Mirror the new TUTOR role (Prisma is the source of truth) into Clerk
+  // publicMetadata so the applicant sees their tutor dashboard on refresh.
+  const approvedUser = await prisma.user.findUnique({
+    where: { id: application.userId },
+    select: { clerkId: true, role: true, institutionId: true },
+  });
+  if (approvedUser) {
+    await mirrorUserRoleMetadataToClerk(
+      approvedUser.clerkId,
+      approvedUser.role,
+      approvedUser.institutionId
+    );
+  }
 
   // Send approval email to the applicant
   const instName = fullApplication.institution?.shortName || fullApplication.institution?.name;

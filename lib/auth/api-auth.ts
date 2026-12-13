@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { ensureDynamicRequest } from '@/lib/auth';
 import type { User } from '@/generated/prisma/client';
 
 /** Result when API auth succeeds */
@@ -18,6 +19,7 @@ export type ApiAuthResult = NextResponse | ApiAuthSuccess;
  * Unlike requireAuth() which redirects, this is designed for API handlers.
  */
 export async function requireApiAuth(): Promise<ApiAuthResult> {
+  await ensureDynamicRequest();
   const { userId: clerkId } = await auth();
   if (!clerkId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

@@ -1,75 +1,207 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Bot, BookOpen, GraduationCap, ShieldCheck } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 
+export type AuthMode = 'sign-in' | 'sign-up';
+
 interface AuthGlassShellProps {
-  mode: 'sign-in' | 'sign-up';
+  /** Explicit mode (used by tests/direct renders). Defaults to path-derived. */
+  mode?: AuthMode;
   children: ReactNode;
 }
 
-/**
- * Standard, clean enterprise authentication shell.
- * Single focused centered card with crisp borders, >= 44px touch targets,
- * 100dvh viewport height, and zero clutter or promotional banners.
- */
-export function AuthGlassShell({ children }: AuthGlassShellProps) {
+const FEATURES = [
+  {
+    icon: Bot,
+    title: 'AI Study Assistant',
+    description: '24/7 smart tutoring and exam prep',
+  },
+  {
+    icon: BookOpen,
+    title: 'Curated Courses & Past Papers',
+    description: 'Slides, video lectures, and real exam papers',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Verified Tutors & Assessments',
+    description: 'Interactive quizzes and academic mentorship',
+  },
+] as const;
+
+const TABS: { key: AuthMode; label: string; href: string }[] = [
+  { key: 'sign-in', label: 'Sign In', href: '/sign-in' },
+  { key: 'sign-up', label: 'Register', href: '/sign-up' },
+];
+
+function BrandLockup() {
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col bg-slate-50 text-foreground dark:bg-[#090b10]">
-      {/* Subtle top ambient Wash */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-blue-600/[0.05] to-transparent dark:from-blue-500/[0.08]"
-      />
+    <div className="flex flex-col gap-0.5">
+      <Logo />
+      <span className="ml-[42px] text-xs font-medium text-slate-500">
+        University Platform
+      </span>
+    </div>
+  );
+}
 
-      {/* Minimal Header */}
-      <header className="relative z-10 w-full border-b border-slate-200/80 bg-white/90 dark:border-neutral-800/80 dark:bg-[#0d1017]/90">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Logo />
-          <div className="flex items-center gap-2">
-            <Link
-              href="/"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-slate-100 hover:text-foreground dark:hover:bg-neutral-800"
+function AuthTabToggle({ mode }: { mode: AuthMode }) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Authentication"
+      className="mx-auto flex w-full max-w-xs rounded-full bg-slate-100 p-1"
+    >
+      {TABS.map((tab) => {
+        const active = mode === tab.key;
+        return (
+          <Link
+            key={tab.key}
+            href={tab.href}
+            role="tab"
+            aria-selected={active}
+            aria-current={active ? 'page' : undefined}
+            className="relative flex min-h-[44px] flex-1 items-center justify-center rounded-full px-4 text-sm font-medium"
+          >
+            {active && (
+              <motion.span
+                layoutId="auth-tab-pill"
+                className="absolute inset-0 rounded-full bg-white shadow-sm"
+                transition={{ type: 'spring', bounce: 0.18, duration: 0.45 }}
+              />
+            )}
+            <span
+              className={`relative z-10 transition-colors ${
+                active ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
+              }`}
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Home</span>
-            </Link>
-            <ThemeToggle className="min-h-[44px] min-w-[44px] flex items-center justify-center" />
-          </div>
-        </div>
-      </header>
+              {tab.label}
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
 
-      {/* Centered Auth Card */}
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
-        <div className="w-full max-w-[440px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-[#121212]">
-          {children}
+/**
+ * Split-screen sign-in / register shell.
+ *
+ * Desktop: 50/50 grid — left `#F8FAFC` showcase panel with a subtle dot
+ * grid, headline and feature cards; right white panel with the animated
+ * Sign In / Register pill toggle and the Clerk form.
+ * Mobile: single column with a compact brand header.
+ *
+ * Mounted from `app/(auth)/layout.tsx`, so it persists across
+ * /sign-in <-> /sign-up navigation: the pill (`layoutId`) glides between
+ * tabs and the form body cross-slides via AnimatePresence.
+ */
+export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps) {
+  const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
+
+  const mode: AuthMode =
+    modeProp ?? (pathname?.startsWith('/sign-up') ? 'sign-up' : 'sign-in');
+
+  // Travelling to Register slides in from the right (+16); travelling back
+  // to Sign In slides in from the left (-16). The exiting form uses the
+  // opposite offset, so both forms flow in the direction of travel.
+  const enterX = reduceMotion ? 0 : mode === 'sign-up' ? 16 : -16;
+  const exitX = reduceMotion ? 0 : -enterX;
+
+  return (
+    <div className="grid min-h-screen w-full grid-cols-1 bg-white text-slate-900 lg:grid-cols-2">
+      {/* Left: App Showcase */}
+      <aside
+        className="relative hidden flex-col justify-between overflow-hidden bg-[#F8FAFC] px-10 py-8 lg:flex xl:px-14"
+        style={{
+          backgroundImage: 'radial-gradient(circle, #dbe4f0 1px, transparent 1px)',
+          backgroundSize: '22px 22px',
+        }}
+      >
+        <div className="relative">
+          <BrandLockup />
+        </div>
+
+        <div className="relative max-w-lg">
+          <h1 className="text-4xl font-bold tracking-tight text-slate-900">
+            Master Your University Journey.
+          </h1>
+          <p className="mt-3 text-base text-slate-600">
+            All-in-one academic platform for Zambian university students,
+            lecturers, and tutors.
+          </p>
+
+          <ul className="mt-8 space-y-3">
+            {FEATURES.map(({ icon: Icon, title, description }) => (
+              <li
+                key={title}
+                className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-slate-900">
+                    {title}
+                  </span>
+                  <span className="block text-sm text-slate-500">{description}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="relative">
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 shadow-xs">
+            <GraduationCap className="h-4 w-4 text-blue-600" aria-hidden="true" />
+            Trusted across Zambian Universities
+          </span>
+        </div>
+      </aside>
+
+      {/* Right: Interactive Auth Form */}
+      <main className="flex min-h-screen flex-col bg-white">
+        <header className="flex items-center justify-between border-b border-slate-100 px-4 py-4 lg:hidden">
+          <BrandLockup />
+          <ThemeToggle className="flex min-h-[44px] min-w-[44px] items-center justify-center" />
+        </header>
+
+        <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6">
+          <div className="w-full max-w-[440px]">
+            <AuthTabToggle mode={mode} />
+
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={mode}
+                initial={{ x: enterX, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: exitX, opacity: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+              >
+                {children}
+              </motion.div>
+            </AnimatePresence>
+
+            <p className="mt-6 text-center text-xs text-slate-500">
+              By continuing you agree to our{' '}
+              <Link href="/terms-of-service" className="underline underline-offset-4 hover:text-slate-700">
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link href="/privacy-policy" className="underline underline-offset-4 hover:text-slate-700">
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          </div>
         </div>
       </main>
-
-      {/* Compact Legal Footer */}
-      <footer
-        className="relative z-10 w-full py-4 text-xs text-muted-foreground"
-        style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
-      >
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-4 sm:justify-between sm:px-6">
-          <span>© {new Date().getFullYear()} A+ Mentality</span>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/privacy-policy"
-              className="inline-flex min-h-[36px] items-center hover:text-foreground hover:underline underline-offset-4"
-            >
-              Privacy Policy
-            </Link>
-            <Link
-              href="/terms-of-service"
-              className="inline-flex min-h-[36px] items-center hover:text-foreground hover:underline underline-offset-4"
-            >
-              Terms of Service
-            </Link>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

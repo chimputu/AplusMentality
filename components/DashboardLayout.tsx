@@ -54,6 +54,7 @@ import { ThemeToggle } from '@/components/ui/theme-toggle';
 import MobileTabBar from './mobile-tab-bar';
 import { SearchInput } from '@/components/ui/search-input';
 import { PostAuthTransition } from '@/components/auth/post-auth-transition';
+import { RoleFreshnessSync } from '@/components/auth/role-freshness-sync';
 import { AssistantSidebarContent } from '@/components/assistant/assistant-sidebar-content';
 import { OfflineDetector } from './offline-detector';
 import { Logo } from '@/components/Logo';
@@ -72,6 +73,7 @@ interface AnnouncementData {
 interface DashboardLayoutProps {
   children: React.ReactNode;
   role: Role;
+  institutionId?: string | null;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
   announcement?: AnnouncementData | null;
@@ -360,6 +362,7 @@ function buildNavSections(items: NavItem[]): NavSectionDef[] {
 export default function DashboardLayout({
   children,
   role,
+  institutionId,
   searchQuery = '',
   onSearchChange,
   announcement,
@@ -995,6 +998,10 @@ export default function DashboardLayout({
     <div className="flex min-h-[100dvh] w-full overflow-x-clip bg-slate-50/70 dark:bg-slate-950">
       {/* Offline Detection Banner */}
       <OfflineDetector />
+
+      {/* Reload Clerk metadata on mount; refresh this layout if an admin
+          changed our role since it was server-rendered (no sign-out needed). */}
+      <RoleFreshnessSync role={role} institutionId={institutionId} />
 
       <DashboardSidebar
         navSections={navSections}

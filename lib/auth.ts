@@ -1,4 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
+import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import { prisma } from './prisma';
 import { withRetry } from './retry';
@@ -19,6 +20,21 @@ export interface AuthResult {
 
 /** Return type for API routes — nullable when unauthenticated */
 export type ApiAuthResult = AuthResult | null;
+
+/**
+ * Opt the current request out of static prerendering so role + institutionId
+ * are always read fresh from Prisma. The database is the live source of
+ * truth for roles — never trust cached Clerk JWT `sessionClaims`, which can
+ * lag an admin role change until the session token rotates. `connection()`
+ * throws outside a request scope (e.g. unit tests); ignore it there.
+ */
+export async function ensureDynamicRequest(): Promise<void> {
+  try {
+    await connection();
+  } catch {
+    // Non-request context (tests) — freshness is enforced by the DB read below.
+  }
+}
 
 // Role hierarchy from lowest to highest privilege
 export const ROLE_HIERARCHY: Role[] = ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'];
@@ -68,6 +84,7 @@ const ROLE_TO_DEFAULT_DASHBOARD: Record<string, string> = {
  * If the user is not found in the database, redirects to onboarding.
  */
 export async function requireAuth(allowedRoles?: string[]): Promise<AuthResult> {
+  await ensureDynamicRequest();
   const { userId } = await auth();
 
   if (!userId) {
@@ -117,6 +134,7 @@ export async function requireAuth(allowedRoles?: string[]): Promise<AuthResult> 
  * Returns null if not authenticated or user not found in DB.
  */
 export async function getAuthUser(allowedRoles?: string[]): Promise<ApiAuthResult> {
+  await ensureDynamicRequest();
   const { userId } = await auth();
   if (!userId) return null;
 

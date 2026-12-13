@@ -398,6 +398,15 @@ export async function reassignUserAcademic(id: string, rawInput: unknown) {
     });
   });
 
+  // Mirror the (possibly changed) institutionId into Clerk publicMetadata
+  if (input.institutionId !== undefined) {
+    await mirrorUserRoleMetadataToClerk(
+      targetUser.clerkId,
+      targetUser.role,
+      input.institutionId || null
+    );
+  }
+
   revalidatePath('/admin/users');
   revalidatePath(`/admin/users/${id}`);
   return { success: true };
@@ -736,6 +745,8 @@ export async function joinUniversity(rawInput: unknown) {
     });
   });
 
+  await mirrorUserRoleMetadataToClerk(user.clerkId, user.role, orgId);
+
   revalidatePath('/student');
   return { success: true, orgType, orgName };
 }
@@ -868,6 +879,8 @@ export async function completeOnboarding(rawInput: unknown) {
       requestId,
     });
   });
+
+  await mirrorUserRoleMetadataToClerk(clerkUserId, user.role, institution.id);
 
   revalidatePath('/student');
   return { success: true, institutionName: institution.name, clerkOrgId: institution.clerkOrgId || null };

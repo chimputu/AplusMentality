@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
+import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
 
 // GET: Admin fetches all change requests with filters
 export async function GET(req: Request) {
@@ -152,6 +153,21 @@ export async function PATCH(req: Request) {
 
       return updated;
     });
+
+    // Mirror the approved institution change into Clerk publicMetadata
+    if (newStatus === 'APPROVED' && request.newInstitutionId) {
+      const targetUser = await prisma.user.findUnique({
+        where: { id: request.userId },
+        select: { clerkId: true, role: true, institutionId: true },
+      });
+      if (targetUser) {
+        await mirrorUserRoleMetadataToClerk(
+          targetUser.clerkId,
+          targetUser.role,
+          targetUser.institutionId
+        );
+      }
+    }
 
     // Create a notification for the student
     try {
