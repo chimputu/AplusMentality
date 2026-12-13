@@ -725,7 +725,7 @@ export default function DashboardLayout({
     },
     { 
       href: '/download', 
-      label: 'Get the App — Soon', 
+      label: 'Download App', 
       icon: Download,
       section: 'General'
     },

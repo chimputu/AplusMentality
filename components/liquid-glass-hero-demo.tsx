@@ -84,7 +84,7 @@ export default function LiquidGlassHeroDemo() {
             href="/download"
             className="hidden min-h-[44px] items-center px-3 text-sm font-medium text-white/95 hover:text-white md:inline-flex"
           >
-            APK Coming Soon
+            Download
           </Link>
           <Link
             href="/sign-in"
@@ -155,7 +155,7 @@ export default function LiquidGlassHeroDemo() {
                 className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                APK Coming Soon
+                Download
               </Link>
               <Link
                 href="/sign-in"

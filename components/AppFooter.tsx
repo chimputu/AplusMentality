@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Shield, Lock, Mail, Phone, MapPin, Cookie, Scale, Heart } from 'lucide-react';
+import { Shield, Lock, Mail, Phone, MapPin, Cookie, Scale, Heart, Download } from 'lucide-react';
+import { APK_DOWNLOAD_URL, APK_FILENAME } from '@/components/apk-download';
 import { Logo } from '@/components/Logo';
 
 const trustBadges = [
@@ -33,7 +34,7 @@ const platformLinks = [
   { href: '/sign-up', label: 'Sign Up' },
   { href: '/apply-as-tutor', label: 'Become a Tutor' },
   { href: '/blog', label: 'Blog & News' },
-  { href: '/download', label: 'Get the App — APK Coming Soon' },
+  { href: '/download', label: 'Download App' },
 ];
 
 export default function AppFooter() {
@@ -85,6 +86,16 @@ export default function AppFooter() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <a
+                  href={APK_DOWNLOAD_URL}
+                  download={APK_FILENAME}
+                  className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Download Android App (.apk)
+                </a>
+              </li>
             </ul>
           </div>
 

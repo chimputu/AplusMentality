@@ -1,31 +1,32 @@
-import { AlertCircle, Smartphone } from 'lucide-react';
+import { Download, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * The Android APK is not published yet. Every former "Download (.apk)"
- * surface now renders this coming-soon pill; the single source of truth for
- * status is the /download page. When the APK ships, restore the download
- * link here (APK_DOWNLOAD_URL) and on /download together.
+ * Android APK download target. The production APK is committed at
+ * `public/downloads/aplus-mentality.apk` and served by Next.js with the
+ * `application/vnd.android.package-archive` MIME type (see next.config.ts).
+ * Set NEXT_PUBLIC_APK_DOWNLOAD_URL to host it on Cloudflare R2 / GitHub
+ * Releases instead. To ship a new version, replace the committed .apk file.
  */
-export function ApkComingSoonPill({ className }: { className?: string }) {
+export const APK_DOWNLOAD_URL =
+  process.env.NEXT_PUBLIC_APK_DOWNLOAD_URL ?? '/downloads/aplus-mentality.apk';
+
+export const APK_FILENAME = 'A-Plus-Mentality.apk';
+
+export function ApkDownloadButton({ className }: { className?: string }) {
   return (
-    <span
-      role="status"
-      aria-disabled="true"
+    <a
+      href={APK_DOWNLOAD_URL}
+      download={APK_FILENAME}
       className={cn(
-        'inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-medium text-blue-700',
+        'inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 font-medium text-white transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500',
         className,
       )}
     >
-      <AlertCircle className="h-4 w-4" aria-hidden="true" />
-      APK Coming Soon
-    </span>
+      <Download className="h-5 w-5" aria-hidden="true" />
+      Download Android App (.apk)
+    </a>
   );
-}
-
-/** @deprecated Kept for import compatibility — renders the coming-soon pill. */
-export function ApkDownloadButton({ className }: { className?: string }) {
-  return <ApkComingSoonPill className={className} />;
 }
 
 export function ApkDownloadCard({ className }: { className?: string }) {
@@ -42,10 +43,10 @@ export function ApkDownloadCard({ className }: { className?: string }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-slate-900">A+ Mentality for Android</p>
         <p className="mt-0.5 text-sm text-slate-500">
-          Native Android app in the works — Android 7.0+, same secure web app inside.
+          Download APK → Tap to install. Android 7.0+, same secure web app.
         </p>
       </div>
-      <ApkComingSoonPill className="shrink-0" />
+      <ApkDownloadButton className="shrink-0" />
     </div>
   );
 }

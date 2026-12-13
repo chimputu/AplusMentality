@@ -1,22 +1,27 @@
-# Android APK download — NOT YET PUBLISHED
+# Android APK download
 
-Status: **APK Coming Soon.** No `.apk` is committed, and no page currently
-offers a download. The homepage, footer, dashboard nav and Android banner
-link to `/download`, which shows the coming-soon pill
-(`components/apk-download.tsx` → `ApkComingSoonPill`).
+`aplus-mentality.apk` in this folder is the production Android APK
+(currently the PWABuilder/Bubblewrap TWA build, ~3 MB). It is served at
+`/downloads/aplus-mentality.apk` with the
+`application/vnd.android.package-archive` MIME type (see `next.config.ts`
+headers for `/downloads/:path*`).
 
-## To publish the APK later
+Every download surface points at it via `APK_DOWNLOAD_URL` in
+`components/apk-download.tsx`: the homepage button, hero nav, footer,
+Android banner, dashboard sidebar (→ `/download` page), and the
+`/download` page itself (button + QR code + install steps).
 
-1. Deploy the site with the production manifest (`public/manifest.json`) and
-   service worker live — e.g. `https://aplus-mentality.vercel.app`.
-2. Go to [pwabuilder.com](https://www.pwabuilder.com), enter the site URL, and
-   generate the Android package (TWA via Bubblewrap).
-3. Host the generated `.apk` either:
-   - self-hosted at `public/downloads/aplus-mentality.apk` (note:
-     `next.config.ts` already serves `/downloads/:path*` with the
-     `application/vnd.android.package-archive` MIME type), or
-   - externally (Cloudflare R2 / GitHub Releases) via
-     `NEXT_PUBLIC_APK_DOWNLOAD_URL`.
-4. In the **same release**, replace `ApkComingSoonPill` with a real download
-   button in `components/apk-download.tsx` and on `app/download/page.tsx`.
-   Do not re-add download links to the homepage before the file exists.
+## Updating the APK
+
+1. Generate a new Android package at [pwabuilder.com](https://www.pwabuilder.com)
+   (or with Bubblewrap) for the live site URL.
+2. Replace `public/downloads/aplus-mentality.apk` with the new `.apk`
+   (keep the exact filename). Commit and deploy — no code change needed.
+3. Keep the signing key consistent across releases or Android will refuse
+   in-place upgrades over the old install.
+
+## Alternative hosting (Cloudflare R2 / GitHub Releases)
+
+Set `NEXT_PUBLIC_APK_DOWNLOAD_URL` to the absolute hosted URL in Vercel
+and redeploy; all buttons/cards/banner pick it up automatically and the
+committed file here becomes unused.
