@@ -74,11 +74,11 @@ export function AssistantShell({ variant, userRole }: AssistantShellProps) {
       )}
 
       <div className="mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {showWelcome ? (
             <div className="px-4 pt-5">
               <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-slate-200/80 bg-white px-4 py-3 shadow-xs">
-                <p className="text-sm whitespace-pre-wrap text-slate-800">{welcomeText}</p>
+                <p className="text-sm whitespace-pre-wrap text-pretty text-slate-800">{welcomeText}</p>
               </div>
               <p className="mt-1.5 text-xs text-slate-400">Just now</p>
               <hr className="my-4 border-slate-200/70" />

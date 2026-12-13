@@ -134,7 +134,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
                 <img
                   src={a.previewUrl}
                   alt=""
-                  className="h-6 w-6 rounded-full object-cover"
+                  className="h-6 w-6 rounded-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
                 />
               ) : null}
               <span className="truncate">{a.file.name}</span>
@@ -142,7 +142,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
                 type="button"
                 onClick={() => removeAttachment(a.id)}
                 aria-label={`Remove ${a.file.name}`}
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="flex size-5 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -160,7 +160,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           onClick={() => fileInputRef.current?.click()}
           aria-label="Attach image or document"
           title="Attach image or document"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600"
         >
           <Plus className="h-4.5 w-4.5" aria-hidden="true" />
         </button>
@@ -197,7 +197,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
             aria-pressed={recording}
             title={recording ? 'Stop recording' : 'Voice input'}
             className={cn(
-              'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition',
+              'flex size-9 shrink-0 items-center justify-center rounded-full transition',
               recording
                 ? 'animate-pulse bg-red-100 text-red-500'
                 : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700',
@@ -211,7 +211,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           type="submit"
           disabled={!canSend}
           aria-label="Send message"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400 disabled:opacity-45"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400 disabled:opacity-45"
         >
           <CornerDownLeft className="h-4.5 w-4.5" aria-hidden="true" />
         </button>

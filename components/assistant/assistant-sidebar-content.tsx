@@ -71,7 +71,7 @@ export function AssistantSidebarContent({
               onClick={handleBack}
               aria-label="Back"
               title="Back"
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="flex size-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
@@ -81,7 +81,7 @@ export function AssistantSidebarContent({
               disabled={loading}
               aria-label="New Chat"
               title="New Chat"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex size-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
@@ -117,7 +117,7 @@ export function AssistantSidebarContent({
             Recent Chats
           </p>
           <nav
-            className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-3"
+            className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-2 pb-3"
             aria-label="Recent conversations"
           >
             {conversations.length === 0 ? (
@@ -153,7 +153,7 @@ export function AssistantSidebarContent({
                       </span>
                       <span
                         className={cn(
-                          'block text-xs',
+                          'block text-xs tabular-nums',
                           isActive
                             ? 'text-blue-600/75 dark:text-blue-300/75'
                             : 'text-slate-400',

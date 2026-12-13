@@ -783,7 +783,7 @@ export default function DashboardLayout({
 
           {/* Search Results Dropdown */}
           {isSearchFocused && localSearch.length >= 2 && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-xl shadow-2xl max-h-[70vh] overflow-y-auto z-50">
+            <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-xl shadow-2xl max-h-[70vh] overflow-y-auto overscroll-contain z-50">
               {totalResults === 0 ? (
                 <div className="p-6 text-center">
                   <div className="text-4xl mb-2">🔍</div>
@@ -1161,7 +1161,7 @@ export default function DashboardLayout({
 
             {/* Mobile Search Results */}
             {localSearch.length >= 2 && (
-              <div className="mt-3 max-h-[60vh] overflow-y-auto">
+              <div className="mt-3 max-h-[60vh] overflow-y-auto overscroll-contain">
                 {totalResults === 0 ? (
                   <div className="text-center py-8">
                     <div className="text-4xl mb-2">🔍</div>
@@ -1397,7 +1397,7 @@ function DashboardSidebar({
           userRole={role}
         />
       ) : (
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Dashboard sections">
+        <nav className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4" aria-label="Dashboard sections">
           {Object.entries(groupedNavItems).map(([section, items]) => (
             <div key={section}>
               {expanded && (
