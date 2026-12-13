@@ -24,6 +24,10 @@ const isPublicRouteMatcher = createRouteMatcher([
   // for install prompts, and the Serwist precache includes it — gated
   // behind auth it 307s to sign-in and fails service-worker install.
   '/manifest.json',
+  // Android Digital Asset Links verification — fetched unauthenticated by
+  // Android to confirm the TWA identity; gating it behind auth breaks
+  // full-screen TWA launch (same reason as manifest.json above).
+  '/.well-known/assetlinks.json',
   '/api/chat(.*)',
   '/api/subscribe(.*)',
   '/api/webhooks(.*)',

@@ -1,8 +1,12 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "app.vercel.aplusmentality.twa",
-    "sha256_cert_fingerprints": ["17:A5:01:0A:5C:A0:20:C0:2A:AD:8A:4F:FA:1A:D7:C9:25:39:9C:14:EB:03:33:BA:BB:0C:37:97:25:BC:D5:78"]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.aplus_mentality.twa",
+      "sha256_cert_fingerprints": [
+        "78:33:2C:3B:12:6D:74:0B:04:DC:0C:A5:38:12:99:D1:8B:19:10:4D:5A:AF:FF:60:23:2E:C0:59:EF:BC:81:F4"
+      ]
+    }
   }
-}]
+]

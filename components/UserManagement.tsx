@@ -109,6 +109,9 @@ function getSecondaryName(user: User): string | null {
 /** Role hierarchy from lowest to highest privilege (mirrors lib/auth.ts) */
 const ROLE_HIERARCHY: Role[] = ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'];
 
+/** Roles that must be assigned to an institution (mirrors the DB invariant in lib/auth/role-guards.ts). */
+const ROLES_REQUIRING_INSTITUTION: Role[] = ['ADMIN', 'TUTOR', 'LECTURER'];
+
 /** Returns true if the admin can promote/demote this user (target role is strictly lower) */
 function canModifyUser(adminRole: Role | undefined, targetRole: Role): boolean {
   if (!adminRole || adminRole === 'SUPER_ADMIN') return true;
@@ -133,7 +136,8 @@ export default function UserManagement({
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editForm, setEditForm] = useState({ role: '' });
   const [academicProfile, setAcademicProfile] = useState<AcademicProfile | null>(null);
-  const [pendingRoleChange, setPendingRoleChange] = useState<{ userId: string; role: Role; displayName: string } | null>(null);
+  const [pendingRoleChange, setPendingRoleChange] = useState<{ userId: string; role: Role; displayName: string; institutionId: string | null } | null>(null);
+  const [roleChangeInstitutionId, setRoleChangeInstitutionId] = useState<string>('');
   const [pendingDelete, setPendingDelete] = useState<{ userId: string; displayName: string } | null>(null);
   const [syncing, setSyncing] = useState<string | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -151,19 +155,52 @@ export default function UserManagement({
   const safeUsers = users ?? [];
 
   const handleRoleChangeClick = (user: User, newRole: Role) => {
-    setPendingRoleChange({ userId: user.clerkId, role: newRole, displayName: getDisplayName(user) });
+    setPendingRoleChange({
+      userId: user.clerkId,
+      role: newRole,
+      displayName: getDisplayName(user),
+      institutionId: user.institutionId ?? null,
+    });
+    setRoleChangeInstitutionId(
+      user.institutionId ?? adminInstitutionId ?? institutions[0]?.id ?? '',
+    );
   };
+
+  // Institution assignment for institution-bound role grants. University
+  // Admins are locked to their own institution; SUPER_ADMIN picks in the
+  // confirm modal so role + institution go to the API in one request.
+  const pendingRequiresInstitution = pendingRoleChange
+    ? ROLES_REQUIRING_INSTITUTION.includes(pendingRoleChange.role)
+    : false;
+  const chosenInstitutionId =
+    adminRole === 'ADMIN'
+      ? (pendingRoleChange?.institutionId ?? adminInstitutionId ?? '')
+      : roleChangeInstitutionId;
+  const showRoleInstitutionPicker = pendingRequiresInstitution && adminRole === 'SUPER_ADMIN';
 
   const handleRoleChangeConfirm = async () => {
     if (!pendingRoleChange) return;
     const { userId, role } = pendingRoleChange;
+    if (pendingRequiresInstitution && !chosenInstitutionId) {
+      toast.error('Assign an institution before granting this role.');
+      return;
+    }
     setPendingRoleChange(null);
     setUpdating(userId);
     try {
+      const institutionToSend =
+        role === 'SUPER_ADMIN'
+          ? undefined
+          : pendingRequiresInstitution
+            ? chosenInstitutionId
+            : (pendingRoleChange.institutionId ?? undefined);
       const res = await fetch(`/api/users/${userId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role }),
+        body: JSON.stringify({
+          role,
+          ...(institutionToSend ? { institutionId: institutionToSend } : {}),
+        }),
       });
 
       if (res.ok) {
@@ -977,14 +1014,52 @@ export default function UserManagement({
         title="Change Role?"
         description={
           pendingRoleChange
-            ? `Are you sure you want to change ${pendingRoleChange.displayName}'s role to ${pendingRoleChange.role}? This will also sync the change to Clerk.`
+            ? `Are you sure you want to change ${pendingRoleChange.displayName}'s role to ${pendingRoleChange.role}? This will also sync the change to Clerk.${
+                pendingRequiresInstitution
+                  ? ' This role must be assigned to an institution.'
+                  : ''
+              }`
             : ''
         }
         confirmLabel="Change Role"
         variant="destructive"
         onConfirm={handleRoleChangeConfirm}
-        confirmButtonDisabled={updating !== null}
-      />
+        confirmButtonDisabled={
+          updating !== null || (pendingRequiresInstitution && !chosenInstitutionId)
+        }
+      >
+        {pendingRoleChange && pendingRequiresInstitution && (
+          <div className="text-left">
+            <label htmlFor="role-change-institution" className="mb-1.5 block text-xs font-medium text-slate-500">
+              Institution *
+            </label>
+            {showRoleInstitutionPicker ? (
+              <select
+                id="role-change-institution"
+                value={roleChangeInstitutionId}
+                onChange={(e) => setRoleChangeInstitutionId(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              >
+                <option value="">Select institution</option>
+                {institutions.map((inst) => (
+                  <option key={inst.id} value={inst.id}>
+                    {inst.name}
+                    {inst.shortName ? ` (${inst.shortName})` : ''}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="rounded-lg border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-sm text-blue-700 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+                {institutions.find((i) => i.id === chosenInstitutionId)?.name ??
+                  'Your institution'}
+              </p>
+            )}
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Role and institution are saved together in one update.
+            </p>
+          </div>
+        )}
+      </ConfirmModal>
 
       {/* Delete User Confirmation Modal */}
       <ConfirmModal

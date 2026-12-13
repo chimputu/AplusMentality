@@ -15,6 +15,8 @@ interface ConfirmModalProps {
   variant?: 'destructive' | 'default';
   onConfirm: () => void;
   confirmButtonDisabled?: boolean;
+  /** Optional extra content (e.g. a picker) rendered between description and buttons. */
+  children?: React.ReactNode;
 }
 
 export default function ConfirmModal({
@@ -27,6 +29,7 @@ export default function ConfirmModal({
   variant = 'destructive',
   onConfirm,
   confirmButtonDisabled = false,
+  children,
 }: ConfirmModalProps) {
   // Prevent body scroll when modal is open
   useEffect(() => {
@@ -121,6 +124,8 @@ export default function ConfirmModal({
                 <p className="text-sm text-muted-foreground text-center mb-6">
                   {description}
                 </p>
+
+                {children && <div className="mb-6">{children}</div>}
 
                 {/* Buttons */}
                 <div className="flex gap-3">
