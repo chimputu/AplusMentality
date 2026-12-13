@@ -13,6 +13,9 @@ export interface BlogPostInput {
   title: string;
   summary: string;
   content: string;
+  // Optional cover image: a Cloudinary URL from the upload pipeline or a
+  // pasted absolute image URL. Empty/null clears the cover (gradient fallback).
+  imageUrl?: string | null;
   category: BlogCategoryKey;
   universityId?: string | null;
   sourceName: string;
@@ -54,6 +57,19 @@ function normalizeInput(auth: NonNullable<ApiAuthResult>, input: BlogPostInput) 
     throw new Error('Source URL must be a valid absolute URL.');
   }
 
+  const imageUrl = input.imageUrl?.trim() || null;
+  if (imageUrl) {
+    let parsed: URL;
+    try {
+      parsed = new URL(imageUrl);
+    } catch {
+      throw new Error('Cover image URL must be a valid absolute URL.');
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new Error('Cover image URL must be an http(s) URL.');
+    }
+  }
+
   // University Admins can only tag their own institution.
   let universityId: string | null = input.universityId || null;
   if (auth.role === 'ADMIN') {
@@ -68,7 +84,7 @@ function normalizeInput(auth: NonNullable<ApiAuthResult>, input: BlogPostInput) 
     throw new Error('Publication date is invalid.');
   }
 
-  return { title, summary, content, category: input.category, universityId, sourceName, sourceUrl, publishedAt, isPublished: input.isPublished };
+  return { title, summary, content, imageUrl, category: input.category, universityId, sourceName, sourceUrl, publishedAt, isPublished: input.isPublished };
 }
 
 async function uniqueSlug(base: string, excludeId?: string): Promise<string> {
@@ -99,6 +115,7 @@ export async function createBlogPost(input: BlogPostInput) {
   revalidatePath('/blog');
   revalidatePath(`/blog/${post.slug}`);
   revalidatePath('/admin/blog');
+  revalidatePath('/');
   return post;
 }
 
@@ -124,6 +141,7 @@ export async function updateBlogPost(id: string, input: BlogPostInput) {
   revalidatePath(`/blog/${post.slug}`);
   if (existing.slug !== post.slug) revalidatePath(`/blog/${existing.slug}`);
   revalidatePath('/admin/blog');
+  revalidatePath('/');
   return post;
 }
 
@@ -143,5 +161,6 @@ export async function deleteBlogPost(id: string) {
   revalidatePath('/blog');
   revalidatePath(`/blog/${existing.slug}`);
   revalidatePath('/admin/blog');
+  revalidatePath('/');
   return { id: existing.id, slug: existing.slug };
 }

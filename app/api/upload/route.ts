@@ -30,6 +30,7 @@ const FOLDER_ROLES: Record<string, string[]> = {
   'lecture-slides': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
   'past-papers': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
   'tutor-profile-photos': ['TUTOR', 'ADMIN', 'SUPER_ADMIN'],
+  'blog-covers': ['ADMIN', 'SUPER_ADMIN'],
   'chat-attachments': ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
 };
 const ALLOWED_FOLDERS = Object.keys(FOLDER_ROLES);
@@ -100,6 +101,9 @@ export async function POST(req: NextRequest) {
     }
     if (folder === 'tutor-profile-photos' && !file.type.startsWith('image/')) {
       return NextResponse.json({ error: 'Profile photos must be images' }, { status: 400 });
+    }
+    if (folder === 'blog-covers' && !file.type.startsWith('image/')) {
+      return NextResponse.json({ error: 'Cover images must be images' }, { status: 400 });
     }
 
     // Daily byte quota (count limiter alone permits 10 x 50MB/min indefinitely)

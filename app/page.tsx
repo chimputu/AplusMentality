@@ -127,6 +127,42 @@ export default async function HomePage() {
     }
   }
 
+  // Latest published blog posts for the homepage "Latest News" section.
+  // Best-effort: any failure just hides the section, never the homepage.
+  let latestNews: Array<{
+    slug: string;
+    title: string;
+    summary: string;
+    category: string;
+    imageUrl: string | null;
+    sourceName: string;
+    sourceUrl: string;
+    publishedAt: string;
+  }> = [];
+  try {
+    const latestNewsRows = await prisma.blogPost.findMany({
+      where: { isPublished: true },
+      orderBy: { publishedAt: 'desc' },
+      take: 3,
+      select: {
+        slug: true,
+        title: true,
+        summary: true,
+        category: true,
+        imageUrl: true,
+        sourceName: true,
+        sourceUrl: true,
+        publishedAt: true,
+      },
+    });
+    latestNews = latestNewsRows.map((post) => ({
+      ...post,
+      publishedAt: post.publishedAt.toISOString(),
+    }));
+  } catch (err) {
+    console.error('[HomePage] Failed to fetch latest blog posts:', err);
+  }
+
   return (
     <>
       {/* Structured data: WebSite with SearchAction */}
@@ -150,7 +186,7 @@ export default async function HomePage() {
           }),
         }}
       />
-      <HomePageClient />
+      <HomePageClient latestNews={latestNews} />
     </>
   );
 }

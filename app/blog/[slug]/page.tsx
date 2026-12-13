@@ -17,10 +17,14 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const { slug } = await params;
   const post = await prisma.blogPost.findFirst({
     where: { slug, isPublished: true },
-    select: { title: true, summary: true },
+    select: { title: true, summary: true, imageUrl: true },
   });
   if (!post) return { title: 'Post not found | A+ Mentality Blog' };
-  return { title: `${post.title} | A+ Mentality Blog`, description: post.summary };
+  return {
+    title: `${post.title} | A+ Mentality Blog`,
+    description: post.summary,
+    ...(post.imageUrl ? { openGraph: { images: [{ url: post.imageUrl, alt: post.title }] } } : {}),
+  };
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
@@ -68,6 +72,16 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </span>
             )}
           </div>
+
+          {post.imageUrl ? (
+            // Plain <img>: cover images may come from Cloudinary or any pasted URL host.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={post.imageUrl}
+              alt={post.title}
+              className="mt-4 mb-6 max-h-[420px] w-full rounded-2xl object-cover"
+            />
+          ) : null}
 
           <h1 className="mt-4 text-2xl font-bold text-pretty text-slate-900 sm:text-3xl dark:text-slate-50">
             {post.title}

@@ -2,11 +2,12 @@ export const dynamic = 'force-dynamic';
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, ExternalLink, Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { Logo } from '@/components/Logo';
 import AppFooter from '@/components/AppFooter';
-import { BLOG_CATEGORIES, blogCategoryLabel, isBlogCategoryKey } from '@/lib/blog';
+import { BlogCard } from '@/components/blog/blog-card';
+import { BLOG_CATEGORIES, isBlogCategoryKey } from '@/lib/blog';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
@@ -159,56 +160,9 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
             </Link>
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => (
-              <article
-                key={post.id}
-                className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
-                    {blogCategoryLabel(post.category)}
-                  </span>
-                  {post.university && (
-                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                      {post.university.name}
-                    </span>
-                  )}
-                </div>
-                <h2 className="mt-3 text-base font-semibold text-pretty text-slate-900 dark:text-slate-50">
-                  <Link href={`/blog/${post.slug}`} className="hover:text-blue-700 dark:hover:text-blue-300">
-                    {post.title}
-                  </Link>
-                </h2>
-                <p className="mt-2 line-clamp-3 text-sm text-pretty text-slate-600 dark:text-slate-300">
-                  {post.summary}
-                </p>
-                <div className="mt-auto pt-4">
-                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-400">
-                    <time dateTime={post.publishedAt.toISOString()}>
-                      {post.publishedAt.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
-                    </time>
-                    <span aria-hidden="true">·</span>
-                    <span>{post.sourceName}</span>
-                  </p>
-                  <div className="mt-3 flex items-center justify-between">
-                    <Link
-                      href={`/blog/${post.slug}`}
-                      className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
-                    >
-                      Read more <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                    <a
-                      href={post.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                    >
-                      Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </a>
-                  </div>
-                </div>
-              </article>
+              <BlogCard key={post.id} post={post} />
             ))}
           </div>
         )}

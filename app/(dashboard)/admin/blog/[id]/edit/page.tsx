@@ -45,6 +45,7 @@ export default async function EditBlogPostPage({ params }: EditBlogPostPageProps
             title: post.title,
             summary: post.summary,
             content: post.content,
+            imageUrl: post.imageUrl,
             category: post.category,
             universityId: post.universityId,
             sourceName: post.sourceName,

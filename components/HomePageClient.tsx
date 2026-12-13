@@ -14,9 +14,10 @@ import {
   GraduationCap, Target, Users as UsersIcon, CheckCircle,
   FileText, Book, ClipboardList, Crown,
   TrendingUp, UserPlus,
-  Download, ExternalLink,
+  Download, ExternalLink, ArrowRight,
 } from 'lucide-react';
 import { CourseCard } from '@/components/course-card';
+import { BlogCard, type BlogCardPost } from '@/components/blog/blog-card';
 import { ApkDownloadButton } from '@/components/apk-download';
 import { InstitutionLogo } from '@/components/institution-logo';
 import { Logo } from '@/components/Logo';
@@ -546,7 +547,7 @@ function GradingCycle() {
   );
 }
 
-export default function HomePageClient() {
+export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogCardPost[] }) {
   const router = useRouter();
   const { isSignedIn } = useUser();
 
@@ -1127,6 +1128,36 @@ export default function HomePageClient() {
           </div>
         </div>
       </motion.section>
+
+      {/* ===== LATEST NEWS ===== */}
+      {latestNews.length > 0 ? (
+        <section className="border-t border-slate-200/70 bg-[#F8FAFC] py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-semibold tracking-wider text-blue-600 uppercase">Latest News</p>
+                <h2 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">
+                  Higher Education &amp; Platform Updates
+                </h2>
+                <p className="mt-2 text-slate-600">
+                  Stay updated with HELSB, HEA, Zambian universities, and A+ Mentality releases.
+                </p>
+              </div>
+              <Link
+                href="/blog"
+                className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700"
+              >
+                View all news <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {latestNews.map((post) => (
+                <BlogCard key={post.slug} post={post} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* ===== FOOTER ===== */}
       <footer className="bg-neutral-950 text-white">

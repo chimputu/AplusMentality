@@ -3,9 +3,9 @@
 // Create/edit form for a BlogPost, used by the admin publishing pages.
 // SUPER_ADMIN picks any institution (or none for platform-wide posts);
 // University Admins are locked to their own institution.
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { ImagePlus, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { BLOG_CATEGORIES, type BlogCategoryKey } from '@/lib/blog';
 import { createBlogPost, updateBlogPost } from '@/lib/actions/blog';
@@ -16,6 +16,7 @@ export interface BlogPostFormInitial {
   title: string;
   summary: string;
   content: string;
+  imageUrl?: string | null;
   category: string;
   universityId: string | null;
   sourceName: string;
@@ -61,8 +62,47 @@ export function BlogPostForm({
       : new Date().toISOString().slice(0, 16),
   );
   const [isPublished, setIsPublished] = useState(initial?.isPublished ?? true);
+  const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? '');
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [previewBroken, setPreviewBroken] = useState(false);
+  const coverInputRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const handleCoverFile = async (file: File | undefined) => {
+    if (!file) return;
+    setCoverError(null);
+    if (!file.type.startsWith('image/')) {
+      setCoverError('Please choose an image file.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setCoverError('Image must be under 10 MB.');
+      return;
+    }
+    setUploadingCover(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', 'blog-covers');
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error || 'Cover upload failed. Please try again or paste an image URL.');
+      }
+      setImageUrl(data.url);
+      setPreviewBroken(false);
+      toast.success('Cover image uploaded');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Cover upload failed';
+      setCoverError(message);
+      toast.error(message);
+    } finally {
+      setUploadingCover(false);
+      if (coverInputRef.current) coverInputRef.current.value = '';
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -73,6 +113,7 @@ export function BlogPostForm({
         title,
         summary,
         content,
+        imageUrl: imageUrl.trim() || null,
         category,
         universityId: universityId || null,
         sourceName,
@@ -125,6 +166,73 @@ export function BlogPostForm({
           placeholder="One or two sentences shown on the blog index"
           className={cn(inputClassName, 'resize-none')}
         />
+      </div>
+
+      <div>
+        <span className={labelClassName} id="blog-cover-label">Cover Image</span>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="blog-image-url"
+            type="url"
+            value={imageUrl}
+            onChange={(e) => {
+              setImageUrl(e.target.value);
+              setPreviewBroken(false);
+            }}
+            placeholder="Paste an image URL, or upload below"
+            aria-labelledby="blog-cover-label"
+            className={inputClassName}
+          />
+          <input
+            ref={coverInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            className="hidden"
+            aria-label="Upload cover image"
+            onChange={(e) => void handleCoverFile(e.target.files?.[0])}
+          />
+          <button
+            type="button"
+            disabled={uploadingCover || submitting}
+            onClick={() => coverInputRef.current?.click()}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium whitespace-nowrap text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          >
+            {uploadingCover ? (
+              <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Uploading…</>
+            ) : (
+              <><ImagePlus className="h-4 w-4" aria-hidden="true" /> Upload</>
+            )}
+          </button>
+          {imageUrl ? (
+            <button
+              type="button"
+              disabled={uploadingCover || submitting}
+              onClick={() => {
+                setImageUrl('');
+                setPreviewBroken(false);
+              }}
+              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900"
+            >
+              <X className="h-4 w-4" aria-hidden="true" /> Remove
+            </button>
+          ) : null}
+        </div>
+        {coverError ? <p role="alert" className="mt-1.5 text-xs text-red-600">{coverError}</p> : null}
+        {imageUrl && !previewBroken ? (
+          // Plain <img>: pasted cover URLs may come from any host.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imageUrl}
+            alt="Cover preview"
+            onError={() => setPreviewBroken(true)}
+            className="mt-3 h-44 w-full rounded-xl border border-slate-200 object-cover dark:border-slate-700"
+          />
+        ) : imageUrl && previewBroken ? (
+          <p className="mt-1.5 text-xs text-slate-400">Preview unavailable for this URL — it will still be saved as the cover image.</p>
+        ) : null}
+        <p className="mt-1.5 text-xs text-slate-400">
+          Optional. Leave empty to use a clean category gradient on the card.
+        </p>
       </div>
 
       <div>

@@ -943,6 +943,9 @@ model BlogPost {
   title         String
   summary       String
   content       String
+  // Optional cover image (Cloudinary URL or pasted image URL). Null renders
+  // a category-themed gradient fallback on BlogCard / the detail hero.
+  imageUrl      String?
   category      String
   universityId  String?
   university    University? @relation(fields: [universityId], references: [id], onDelete: SetNull)

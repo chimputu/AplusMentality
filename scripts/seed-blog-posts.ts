@@ -15,6 +15,8 @@ type SeedPost = {
   title: string;
   summary: string;
   content: string;
+  // Optional cover image; null renders the category gradient fallback.
+  imageUrl?: string | null;
   category: string;
   universityNameContains?: string;
   sourceName: string;
@@ -38,6 +40,7 @@ Always rely on the official HELSB pages linked below rather than screenshots sha
     category: 'HELSB',
     sourceName: 'HELSB — Loans Award Lists',
     sourceUrl: OFFICIAL_BLOG_SOURCES.helsbAwardLists,
+    imageUrl: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-11-18T09:00:00.000Z',
   },
   {
@@ -55,6 +58,7 @@ A+ Mentality will keep mirroring these notices here as they are published, with 
     category: 'HELSB',
     sourceName: 'HELSB — News',
     sourceUrl: OFFICIAL_BLOG_SOURCES.helsbNews,
+    imageUrl: 'https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-10-27T09:00:00.000Z',
   },
   {
@@ -70,6 +74,7 @@ When an opportunity is announced, note three things immediately: who is eligible
     category: 'HELSB',
     sourceName: 'HELSB — News',
     sourceUrl: OFFICIAL_BLOG_SOURCES.helsbNews,
+    imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-09-30T09:00:00.000Z',
   },
   {
@@ -85,6 +90,7 @@ A+ Mentality lists institutions and programmes for filtering courses and past pa
     category: 'HEA',
     sourceName: 'HEA — News',
     sourceUrl: OFFICIAL_BLOG_SOURCES.heaNews,
+    imageUrl: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-11-05T09:00:00.000Z',
   },
   {
@@ -100,6 +106,7 @@ We will continue to summarise major HEA accreditation notices here and link to t
     category: 'HEA',
     sourceName: 'HEA — News',
     sourceUrl: OFFICIAL_BLOG_SOURCES.heaNews,
+    imageUrl: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-10-14T09:00:00.000Z',
   },
   {
@@ -115,6 +122,7 @@ A+ Mentality’s own position is simple: use AI to study smarter — practice mo
     category: 'HEA',
     sourceName: 'HEA — News',
     sourceUrl: OFFICIAL_BLOG_SOURCES.heaNews,
+    imageUrl: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-09-16T09:00:00.000Z',
   },
   {
@@ -131,6 +139,7 @@ Always confirm critical dates on the university’s official channels, and use A
     universityNameContains: 'Mulungushi',
     sourceName: 'Mulungushi University',
     sourceUrl: 'https://www.mu.ac.zm',
+    imageUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-11-25T09:00:00.000Z',
   },
   {
@@ -147,6 +156,7 @@ Use the Universities filter above to follow only the institutions you care about
     universityNameContains: 'Zambia',
     sourceName: 'University of Zambia',
     sourceUrl: 'https://www.unza.zm',
+    imageUrl: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-11-11T09:00:00.000Z',
   },
   {
@@ -163,6 +173,7 @@ Filter the blog by university to follow CBU-only updates.`,
     universityNameContains: 'Copperbelt',
     sourceName: 'Copperbelt University',
     sourceUrl: 'https://www.cbu.ac.zm',
+    imageUrl: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-10-21T09:00:00.000Z',
   },
   {
@@ -180,6 +191,7 @@ Finally, look out for our new Blog & News section (you are reading it): HELSB lo
     category: 'PLATFORM_UPDATES',
     sourceName: 'A+ Mentality',
     sourceUrl: '/blog',
+    imageUrl: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=1200&q=80',
     publishedAt: '2026-12-10T09:00:00.000Z',
   },
 ];
@@ -200,6 +212,7 @@ async function main() {
       title: post.title,
       summary: post.summary,
       content: post.content,
+      imageUrl: post.imageUrl ?? null,
       category: post.category,
       universityId,
       sourceName: post.sourceName,
