@@ -16,6 +16,7 @@ const isPublicRouteMatcher = createRouteMatcher([
   '/sign-up(.*)',
   '/join(.*)',
   '/download(.*)',
+  '/blog(.*)',
   '/privacy-policy(.*)',
   '/terms-of-service(.*)',
   '/universities(.*)',

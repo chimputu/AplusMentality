@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect } from 'react';
 import { X, Check, Shield, Settings, Cookie } from 'lucide-react';
 import { ClientPortal } from '@/components/ui/portal';
 
@@ -38,6 +38,13 @@ const COOKIE_CATEGORIES: CookieCategory[] = [
 
 const COOKIE_CONSENT_KEY = 'aplusmentality_cookie_consent';
 
+// Run before paint on the client (no flicker for returning visitors) without
+// the SSR useLayoutEffect warning. Consent is read synchronously from
+// localStorage on mount and written synchronously on click — no timers,
+// no entrance/exit animation delays.
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 function getStoredConsent() {
   if (typeof window === 'undefined') return null;
   try {
@@ -62,12 +69,9 @@ export default function CookieConsentModal() {
   const [showPreferences, setShowPreferences] = useState(false);
   const [categories, setCategories] = useState<CookieCategory[]>(COOKIE_CATEGORIES);
 
-  useEffect(() => {
-    const stored = getStoredConsent();
-    if (!stored) {
-      // Show modal after a short delay for better UX
-      const timer = setTimeout(() => setShowModal(true), 1000);
-      return () => clearTimeout(timer);
+  useIsomorphicLayoutEffect(() => {
+    if (!getStoredConsent()) {
+      setShowModal(true);
     }
   }, []);
 

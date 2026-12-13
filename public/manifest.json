@@ -3,11 +3,37 @@
   "name": "A+ Mentality",
   "short_name": "A+ Mentality",
   "description": "University learning platform for courses, past papers, assessments, and verified tutors.",
+  "lang": "en",
+  "dir": "ltr",
+  "scope": "/",
   "start_url": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "background_color": "#ffffff",
   "theme_color": "#2563eb",
   "orientation": "portrait",
+  "categories": ["education", "productivity"],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "url": "/dashboard"
+    },
+    {
+      "name": "AI Assistant",
+      "short_name": "AI",
+      "url": "/ai-assistant"
+    },
+    {
+      "name": "Courses",
+      "short_name": "Courses",
+      "url": "/courses"
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192x192.png",

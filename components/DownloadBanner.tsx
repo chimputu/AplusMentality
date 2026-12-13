@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Download, X } from 'lucide-react';
+import { APK_DOWNLOAD_URL, APK_FILENAME } from '@/components/apk-download';
 
 const DISMISS_KEY = 'download-banner-dismissed';
 
@@ -42,17 +42,21 @@ export default function DownloadBanner() {
       <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Download className="w-5 h-5 shrink-0" />
-          <span className="text-sm font-medium">
+          <span className="text-sm font-medium leading-tight">
             Get the A+ Mentality App for Android
+            <span className="block text-xs font-normal text-blue-100">
+              Download APK → Tap to install
+            </span>
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href="/download"
+          <a
+            href={APK_DOWNLOAD_URL}
+            download={APK_FILENAME}
             className="inline-flex items-center gap-1.5 bg-white text-blue-700 text-sm font-semibold px-4 py-1.5 rounded-lg hover:bg-blue-50 transition-colors"
           >
-            Download
-          </Link>
+            Download APK
+          </a>
           <button
             onClick={handleDismiss}
             className="p-1.5 rounded-lg hover:bg-blue-500/50 transition-colors"

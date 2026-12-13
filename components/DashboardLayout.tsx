@@ -46,6 +46,7 @@ import {
   UserCircle,
   UserCheck,
   ChevronDown,
+  Newspaper,
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import NotificationBell from './NotificationBell';
@@ -301,6 +302,17 @@ function buildNavSections(items: NavItem[]): NavSectionDef[] {
   if (announcements) commEntries.push({ kind: 'link', item: announcements });
   const banners = leaf(byHref('/admin/banners'), Flag);
   if (banners) commEntries.push({ kind: 'link', item: banners });
+  // Public blog is linked from every role's sidebar (not a per-role route).
+  commEntries.push({
+    kind: 'link',
+    item: { href: '/blog', label: 'Blog', icon: Newspaper },
+  });
+  if (banners) {
+    commEntries.push({
+      kind: 'link',
+      item: { href: '/admin/blog', label: 'Manage Blog', icon: Newspaper },
+    });
+  }
   if (commEntries.length) sections.push({ title: 'COMMUNICATION', entries: commEntries });
 
   // SYSTEM — operations subgroup + profile/settings/download.

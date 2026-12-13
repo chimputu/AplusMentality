@@ -896,6 +896,9 @@ model University {
   // Invitations scoped to this institution
   invitations    Invitation[]
 
+  // Blog & news posts tagged to this institution
+  blogPosts      BlogPost[]
+
   // Tutor applications
   tutorApplications   TutorApplication[]
   tutors              Tutor[]
@@ -925,6 +928,32 @@ model University {
   @@index([city])
   @@index([archivedAt])
   @@map("Institution")
+}
+
+// ============================================
+// BLOG & HIGHER-EDUCATION NEWS (/blog)
+// Categories are stored as stable keys: HELSB | HEA | UNIVERSITIES |
+// PLATFORM_UPDATES (see lib/blog.ts for display labels).
+// ============================================
+model BlogPost {
+  id            String     @id @default(cuid())
+  slug          String     @unique
+  title         String
+  summary       String
+  content       String
+  category      String
+  universityId  String?
+  university    University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  sourceName    String
+  sourceUrl     String
+  publishedAt   DateTime   @default(now())
+  isPublished   Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([isPublished, publishedAt])
+  @@index([category, publishedAt])
+  @@index([universityId, publishedAt])
 }
 
 // ============================================

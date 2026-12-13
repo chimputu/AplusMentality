@@ -2,8 +2,12 @@ import Link from 'next/link';
 import { Download, Smartphone, Shield, QrCode, ChevronRight, AlertCircle } from 'lucide-react';
 import QRCode from 'qrcode';
 
-const APK_URL = '/app-release.apk';
-const DOWNLOAD_PAGE_URL = `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/download`;
+// Self-hosted by default (public/downloads/aplus-mentality.apk); override
+// with NEXT_PUBLIC_APK_DOWNLOAD_URL for R2/GitHub Releases hosting.
+const APK_URL = process.env.NEXT_PUBLIC_APK_DOWNLOAD_URL ?? '/downloads/aplus-mentality.apk';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+const APK_FETCH_URL = APK_URL.startsWith('http') ? APK_URL : `${SITE_URL}${APK_URL}`;
+const DOWNLOAD_PAGE_URL = `${SITE_URL}/download`;
 
 async function generateQRCode() {
   try {
@@ -20,7 +24,7 @@ async function generateQRCode() {
 
 async function checkApkExists() {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}${APK_URL}`, {
+    const res = await fetch(APK_FETCH_URL, {
       method: 'HEAD',
       cache: 'no-store',
     });
@@ -59,11 +63,11 @@ export default async function DownloadPage() {
         {apkExists ? (
           <a
             href={APK_URL}
-            download="APlusMentality.apk"
+            download="A-Plus-Mentality.apk"
             className="inline-flex items-center gap-3 bg-blue-600 hover:bg-blue-700 text-white text-lg font-semibold px-8 py-4 rounded-xl shadow-lg shadow-blue-600/25 transition-colors"
           >
             <Download className="w-6 h-6" />
-            Download APK
+            Download Android App (.apk)
           </a>
         ) : (
           <div className="inline-flex items-center gap-3 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 px-8 py-4 rounded-xl border border-blue-200 dark:border-blue-800">
@@ -90,7 +94,7 @@ export default async function DownloadPage() {
               Download the APK
             </h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Tap the download button above. Your browser will save the <code className="bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded text-xs">APlusMentality.apk</code> file.
+              Tap the download button above. Your browser will save the <code className="bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded text-xs">A-Plus-Mentality.apk</code> file.
             </p>
           </div>
           <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
