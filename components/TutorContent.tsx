@@ -12,6 +12,7 @@ import {
   GraduationCap,
   AlertCircle,
   FileText,
+  Video,
 } from 'lucide-react';
 
 interface TutorContentProps {
@@ -24,6 +25,7 @@ interface TutorContentProps {
     acceptedRequests: number;
     totalRequests: number;
     specialtyCount: number;
+    uploadedVideos: number;
     isVerified: boolean;
     isActive: boolean;
     applicationStatus: string | null;
@@ -101,7 +103,7 @@ export default function TutorContent({
       )}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
           icon={<MessageSquare className="w-5 h-5" />}
           label="Pending Requests"
@@ -129,6 +131,13 @@ export default function TutorContent({
           value={stats.specialtyCount}
           color="text-purple-600"
           bgColor="bg-purple-50 dark:bg-purple-900/20"
+        />
+        <StatCard
+          icon={<Video className="w-5 h-5" />}
+          label="Uploaded Videos"
+          value={stats.uploadedVideos}
+          color="text-red-600"
+          bgColor="bg-red-50 dark:bg-red-900/20"
         />
       </div>
 
@@ -173,6 +182,12 @@ export default function TutorContent({
             title="My Offerings"
             description="Manage your course offerings"
             href="/tutor/offerings"
+          />
+          <QuickActionCard
+            icon={<Video className="w-5 h-5" />}
+            title="Upload Video"
+            description="Add videos to your courses"
+            href="/tutor/videos"
           />
         </div>
       </div>

@@ -40,6 +40,7 @@ interface MockStats {
   acceptedRequests: number;
   totalRequests: number;
   specialtyCount: number;
+  uploadedVideos: number;
   isVerified: boolean;
   isActive: boolean;
   applicationStatus: string | null;
@@ -87,6 +88,7 @@ describe('TutorContent component', () => {
       acceptedRequests: 1,
       totalRequests: 2,
       specialtyCount: 2,
+      uploadedVideos: 3,
       isVerified: true,
       isActive: true,
       applicationStatus: null,
@@ -296,6 +298,7 @@ describe('TutorContent component', () => {
           acceptedRequests: 0,
           totalRequests: 0,
           specialtyCount: 0,
+          uploadedVideos: 0,
           isVerified: false,
           isActive: false,
           applicationStatus: null,

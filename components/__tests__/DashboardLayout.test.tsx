@@ -71,7 +71,7 @@ describe('DashboardLayout shared shell', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Student navigation' });
     expect(sidebar).toHaveClass('w-64');
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
-    expect(sidebar).toHaveClass('w-20');
+    expect(sidebar).toHaveClass('w-16');
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
   });
 
@@ -142,6 +142,61 @@ describe('DashboardLayout shared shell', () => {
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument();
   });
 
+  it('renders Courses as a split-click parent: label navigates, chevron toggles children', () => {
+    render(
+      <DashboardLayout role="SUPER_ADMIN">
+        <p>Workspace</p>
+      </DashboardLayout>,
+    );
+
+    const sidebar = screen.getByRole('complementary', { name: 'Platform Owner navigation' });
+    // Label link navigates to the courses page itself.
+    expect(within(sidebar).getByRole('link', { name: 'Courses' })).toHaveAttribute('href', '/admin/courses');
+    // Children visible by default (Courses default-expanded).
+    expect(within(sidebar).getByRole('link', { name: /Uploads/ })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: /Videos/ })).toBeInTheDocument();
+
+    // Chevron toggles the nested submenu without navigating.
+    const chevron = within(sidebar).getByRole('button', { name: 'Toggle Courses submenu' });
+    expect(chevron).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(chevron);
+    expect(chevron).toHaveAttribute('aria-expanded', 'false');
+    expect(within(sidebar).queryByRole('link', { name: /Uploads/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps Assessments and Management subgroups collapsed by default but auto-expands the active parent', () => {
+    render(
+      <DashboardLayout role="SUPER_ADMIN">
+        <p>Workspace</p>
+      </DashboardLayout>,
+    );
+    const sidebar = screen.getByRole('complementary', { name: 'Platform Owner navigation' });
+    expect(within(sidebar).getByRole('button', { name: 'Toggle Assessments submenu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(within(sidebar).queryByRole('link', { name: /Questions/ })).not.toBeInTheDocument();
+    // Management subgroup row toggles its children.
+    const academicToggle = within(sidebar).getByRole('button', { name: /Academic & Units/i });
+    fireEvent.click(academicToggle);
+    expect(within(sidebar).getByRole('link', { name: /Organizations/ })).toBeInTheDocument();
+  });
+
+  it('auto-expands the parent group containing the active route', () => {
+    navState.pathname = '/admin/quizzes';
+    render(
+      <DashboardLayout role="SUPER_ADMIN">
+        <p>Workspace</p>
+      </DashboardLayout>,
+    );
+    const sidebar = screen.getByRole('complementary', { name: 'Platform Owner navigation' });
+    expect(within(sidebar).getByRole('button', { name: 'Toggle Assessments submenu' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(within(sidebar).getByRole('link', { name: /Quizzes/ })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('renders the header search as an attached-segment pill', () => {
     render(
       <DashboardLayout role="STUDENT">
@@ -169,10 +224,10 @@ describe('DashboardLayout shared shell', () => {
     );
 
     const collapse = screen.getByRole('button', { name: 'Collapse sidebar' });
-    expect(collapse).toHaveClass('h-7', 'w-7');
+    expect(collapse).toHaveClass('p-1.5');
     expect(collapse).not.toHaveClass('min-h-11');
     const name = screen.getByText('Test Student');
-    expect(name).toHaveClass('text-xs', 'leading-tight', 'font-semibold');
+    expect(name).toHaveClass('text-sm', 'leading-tight', 'font-medium');
     const roleLabels = screen.getAllByText('Student');
     expect(
       roleLabels.some((el) => el.className.includes('text-[10px]') && el.className.includes('leading-tight')),

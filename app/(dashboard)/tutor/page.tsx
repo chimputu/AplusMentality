@@ -93,11 +93,19 @@ export default async function TutorPage() {
   const totalRequests = requests.length;
   const specialtyCount = tutorProfile?.specialties?.length || 0;
 
+  let uploadedVideos = 0;
+  try {
+    uploadedVideos = await prisma.video.count({ where: { uploadedBy: userId } });
+  } catch (err: any) {
+    console.error('[TutorPage] Failed to count uploaded videos:', err.message);
+  }
+
   const stats = {
     pendingRequests,
     acceptedRequests,
     totalRequests,
     specialtyCount,
+    uploadedVideos,
     isVerified: tutorProfile?.isVerified || false,
     isActive: tutorProfile?.isActive || false,
     applicationStatus: application?.status || null,

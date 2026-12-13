@@ -131,6 +131,16 @@ export async function POST(req: NextRequest) {
         ? parseInt(formData.get('order') as string)
         : null;
 
+    // Optional manually-supplied duration (seconds) — used for URL sources;
+    // file uploads get their duration from Cloudinary instead.
+    const durationParam = formData.get('duration')
+        ? parseInt(formData.get('duration') as string)
+        : null;
+    const duration =
+        durationParam !== null && Number.isFinite(durationParam) && durationParam > 0
+            ? durationParam
+            : null;
+
     const institutionId = formData.get('institutionId') as string;
     const universityId = formData.get('universityId') as string;
     const programmeId = formData.get('programmeId') as string;
@@ -302,6 +312,7 @@ export async function POST(req: NextRequest) {
         youtubeId,
         cloudinaryId: null,
         thumbnail: getYouTubeThumbnail(youtubeId),
+        duration,
       };
     } else if (source === 'upload') {
       const file = formData.get('file') as File;
@@ -377,9 +388,34 @@ export async function POST(req: NextRequest) {
             { status: 500 }
         );
       }
+    } else if (source === 'external') {
+      const externalUrl = (formData.get('externalUrl') as string) || '';
+      let parsed: URL;
+      try {
+        parsed = new URL(externalUrl);
+      } catch {
+        return NextResponse.json(
+            { error: 'A valid external video URL is required' },
+            { status: 400 }
+        );
+      }
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return NextResponse.json(
+            { error: 'External video URL must start with http:// or https://' },
+            { status: 400 }
+        );
+      }
+      videoData = {
+        ...videoData,
+        url: externalUrl,
+        youtubeId: null,
+        cloudinaryId: null,
+        thumbnail: null,
+        duration,
+      };
     } else {
       return NextResponse.json(
-          { error: 'Invalid source type. Must be "upload" or "youtube"' },
+          { error: 'Invalid source type. Must be "upload", "youtube" or "external"' },
           { status: 400 }
       );
     }

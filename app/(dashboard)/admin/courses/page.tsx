@@ -27,6 +27,7 @@ export default async function AdminCoursesPage() {
           select: {
             modules: true,
             enrollments: true,
+            videos: true,
           },
         },
       },

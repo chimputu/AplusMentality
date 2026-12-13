@@ -46,10 +46,11 @@ export default async function LecturerPage() {
     enrollments: number;
     assessments: number;
     submissions: number;
-  } = { courses: 0, enrollments: 0, assessments: 0, submissions: 0 };
+    uploadedVideos: number;
+  } = { courses: 0, enrollments: 0, assessments: 0, submissions: 0, uploadedVideos: 0 };
 
   try {
-    const [coursesCount, enrollmentsCount, assessmentsCount, submissionsCount] =
+    const [coursesCount, enrollmentsCount, assessmentsCount, submissionsCount, videosCount] =
       await Promise.all([
         prisma.course.count({ where: { createdBy: dbUser.id } }),
         prisma.enrollment.count({ where: { course: { createdBy: dbUser.id } } }),
@@ -57,6 +58,7 @@ export default async function LecturerPage() {
         prisma.assessmentAttempt.count({
           where: { assessment: { createdBy: dbUser.id } },
         }),
+        prisma.video.count({ where: { uploadedBy: userId } }),
       ]);
 
     stats = {
@@ -64,6 +66,7 @@ export default async function LecturerPage() {
       enrollments: enrollmentsCount,
       assessments: assessmentsCount,
       submissions: submissionsCount,
+      uploadedVideos: videosCount,
     };
   } catch (err: any) {
     console.error('[LecturerPage] Failed to fetch stats:', err.message);

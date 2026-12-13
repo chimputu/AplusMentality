@@ -22,6 +22,7 @@ interface LecturerContentProps {
     enrollments: number;
     assessments: number;
     submissions: number;
+    uploadedVideos: number;
   };
   submissions: any[];
   enrollments: any[];
@@ -61,7 +62,7 @@ export default function LecturerContent({
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
           icon={<BookOpen className="w-5 h-5" />}
           label="My Courses"
@@ -90,6 +91,13 @@ export default function LecturerContent({
           color="text-blue-600"
           bgColor="bg-blue-50 dark:bg-blue-900/20"
         />
+        <StatCard
+          icon={<Video className="w-5 h-5" />}
+          label="Uploaded Videos"
+          value={stats.uploadedVideos}
+          color="text-red-600"
+          bgColor="bg-red-50 dark:bg-red-900/20"
+        />
       </div>
 
       {/* Quick Actions */}
@@ -104,7 +112,7 @@ export default function LecturerContent({
           />
           <QuickActionCard
             icon={<Video className="w-5 h-5" />}
-            title="Videos"
+            title="Upload Video"
             description="Upload and manage videos"
             href="/lecturer/videos"
           />

@@ -83,7 +83,7 @@ async function AdminDataContent({
         createdAt: true,
         updatedAt: true,
         creator: { select: { name: true } },
-        _count: { select: { modules: true, enrollments: true } },
+        _count: { select: { modules: true, enrollments: true, videos: true } },
       },
       orderBy: { createdAt: 'desc' },
     });

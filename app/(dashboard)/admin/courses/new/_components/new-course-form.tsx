@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { addCourseToProgramme } from '@/lib/actions/programme-tree';
 import { ProgrammeSelect } from '@/components/ui/selects/programme-select';
+import { InstitutionSelect } from '@/components/ui/selects/institution-select';
 import { DataSelect } from '@/components/ui/data-select';
 import { Building2 } from 'lucide-react';
 
@@ -30,8 +31,13 @@ export default function NewCourseForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // For SUPER_ADMIN, allow overriding via search params; for ADMIN, always use locked value
-  const effectiveInstitutionId = lockedInstitutionId || searchParams.get('institutionId') || undefined;
+  // SUPER_ADMIN picks an institution in-form (initialised from the
+  // ?institutionId= search param when present); ADMIN is always locked.
+  const [selectedInstitutionId, setSelectedInstitutionId] = useState(
+    () => searchParams.get('institutionId') ?? '',
+  );
+  const effectiveInstitutionId =
+    lockedInstitutionId || selectedInstitutionId || undefined;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,6 +110,18 @@ export default function NewCourseForm({
 
         {step === 1 && (
           <div className="space-y-4">
+            {isSuperAdmin && (
+              <InstitutionSelect
+                value={selectedInstitutionId}
+                onChange={(v) => {
+                  setSelectedInstitutionId(v);
+                  setSelectedProgrammeId('');
+                  setSelectedLevelId('');
+                  setSelectedPeriodId('');
+                }}
+                label="University"
+              />
+            )}
             <ProgrammeSelect
               institutionId={effectiveInstitutionId}
               value={selectedProgrammeId}

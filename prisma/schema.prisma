@@ -360,6 +360,7 @@ model Video {
   courseId String?
   course   Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
   order    Int?
+  duration Int? // seconds; from Cloudinary on upload, or supplied for external URLs
 
   isPreview   Boolean  @default(false)
   createdAt    DateTime @default(now())

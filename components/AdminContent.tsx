@@ -111,6 +111,7 @@ export default function AdminContent({
 
   // Calculate course stats from lightweight _count fields
   const totalModules = courses.reduce((acc: number, c: any) => acc + (c._count?.modules || 0), 0);
+  const totalVideos = courses.reduce((acc: number, c: any) => acc + (c._count?.videos || 0), 0);
   const totalLessons = 0; // Not fetched on dashboard to keep query lightweight
   const totalStudents = courses.reduce((acc: number, c: any) => acc + (c._count?.enrollments || 0), 0);
 
@@ -155,6 +156,10 @@ export default function AdminContent({
             <div>
               <p className="text-2xl font-bold text-foreground">{courses.length}</p>
               <p className="text-sm text-muted-foreground">Total Courses</p>
+              <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                <Video className="h-3 w-3" aria-hidden="true" />
+                {totalVideos} video lectures
+              </p>
             </div>
           </div>
         </div>

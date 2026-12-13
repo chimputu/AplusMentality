@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Users, Calendar, Trash2, Edit, Eye, GraduationCap, PlayCircle } from 'lucide-react';
+import { BookOpen, Users, Calendar, Trash2, Edit, Eye, GraduationCap, PlayCircle, Video } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import ConfirmModal from '@/components/ui/confirm-modal';
@@ -20,6 +20,7 @@ interface Course {
   _count?: {
     modules: number;
     enrollments: number;
+    videos?: number;
   };
   modules?: any[];
   enrollments?: any[];
@@ -181,6 +182,10 @@ export default function CourseList({ courses, isAdmin = false }: CourseListProps
                 <span className="flex items-center gap-1">
                   <PlayCircle className="w-3.5 h-3.5" />
                   {totalLessons} lessons
+                </span>
+                <span className="flex items-center gap-1">
+                  <Video className="w-3.5 h-3.5" />
+                  {course._count?.videos || 0} videos
                 </span>
                 {isAdmin && (
                   <span className="flex items-center gap-1">

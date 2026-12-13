@@ -4,7 +4,7 @@ import { requireAuth } from '@/lib/auth';
 import { getScopeContext, buildCourseScopeWhere } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
-import { BookOpen, GraduationCap, Users, PlayCircle, Building2 } from 'lucide-react';
+import { BookOpen, GraduationCap, Users, PlayCircle, Building2, Video } from 'lucide-react';
 
 export default async function StudentCoursesPage({
   searchParams,
@@ -24,9 +24,19 @@ export default async function StudentCoursesPage({
       include: {
         course: {
           include: {
+            _count: {
+              select: { videos: true },
+            },
             modules: {
               include: {
-                lessons: true,
+                lessons: {
+                  include: {
+                    completions: {
+                      where: { userId },
+                      select: { id: true },
+                    },
+                  },
+                },
               },
             },
             creator: {
@@ -172,6 +182,18 @@ export default async function StudentCoursesPage({
                 (acc: number, m: any) => acc + m.lessons.length,
                 0
               );
+              const videoLessons = course.modules.flatMap((m: any) =>
+                [...m.lessons]
+                  .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0))
+                  .filter((l: any) => l.videoId),
+              );
+              const totalVideos = course._count?.videos ?? videoLessons.length;
+              const watchedVideos = videoLessons.filter(
+                (l: any) => (l.completions?.length ?? 0) > 0,
+              ).length;
+              const nextUnwatchedLesson = videoLessons.find(
+                (l: any) => (l.completions?.length ?? 0) === 0,
+              );
 
               return (
                 <div
@@ -218,6 +240,10 @@ export default async function StudentCoursesPage({
                         <Users className="w-3.5 h-3.5" />
                         {course.creator.name || 'Unknown'}
                       </span>
+                      <span className="flex items-center gap-1">
+                        <Video className="w-3.5 h-3.5" />
+                        {watchedVideos} / {totalVideos} videos watched
+                      </span>
                     </div>
 
                     <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
@@ -231,12 +257,23 @@ export default async function StudentCoursesPage({
                         <span className="text-xs text-gray-500 dark:text-gray-400">
                           {enrollment.progress || 0}% complete
                         </span>
-                        <Link
-                          href={`/student/courses/${course.id}`}
-                          className="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition flex items-center gap-1"
-                        >
-                          Continue Learning →
-                        </Link>
+                        <div className="flex items-center gap-3">
+                          {nextUnwatchedLesson && (
+                            <Link
+                              href={`/student/lessons/${nextUnwatchedLesson.id}`}
+                              className="text-sm font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition flex items-center gap-1"
+                            >
+                              <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                              Watch next video
+                            </Link>
+                          )}
+                          <Link
+                            href={`/student/courses/${course.id}`}
+                            className="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition flex items-center gap-1"
+                          >
+                            Continue Learning →
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   </div>

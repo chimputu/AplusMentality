@@ -20,6 +20,8 @@ import {
   FileQuestion
 } from 'lucide-react';
 import ModuleList from '@/components/ModuleList';
+import { CourseAddContentMenu } from '@/components/course-videos/course-add-content-menu';
+import { CourseVideosGrid } from '@/components/course-videos/video-player-modal';
 import { formatDate } from '@/lib/date-format';
 
 interface PageProps {
@@ -51,6 +53,9 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
             },
           },
         },
+      },
+      videos: {
+        orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
       },
       enrollments: {
         include: {
@@ -97,6 +102,10 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
     enrollments: cd.enrollments.map((enrollment) => ({
       ...enrollment,
       enrolledAt: enrollment.enrolledAt.toISOString(),
+    })),
+    videos: cd.videos.map((video) => ({
+      ...video,
+      createdAt: video.createdAt.toISOString(),
     })),
   };
 
@@ -175,13 +184,14 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
               <Edit className="w-4 h-4" />
               Edit Course
             </Link>
-            <Link
-              href={`/admin/courses/${course.id}/modules/create`}
-              className="inline-flex items-center gap-1.5 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition text-sm font-medium"
-            >
-              <Plus className="w-4 h-4" />
-              Add Module
-            </Link>
+            <CourseAddContentMenu
+              courseId={course.id}
+              programmeId={course.programmeId}
+              institutionId={course.programme?.institutionId}
+              year={course.year}
+              period={course.period}
+              modules={course.modules.map((m) => ({ id: m.id, title: m.title }))}
+            />
           </div>
         </div>
 
@@ -250,6 +260,23 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
         </div>
 
         <ModuleList modules={course.modules} courseId={course.id} isAdmin={true} />
+      </div>
+
+      {/* Course Videos */}
+      <div id="course-videos" className="scroll-mt-20 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+            <Video className="h-5 w-5 text-blue-600" aria-hidden="true" />
+            Course Videos
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+              {course.videos.length}
+            </span>
+          </h2>
+        </div>
+        <CourseVideosGrid
+          videos={course.videos}
+          emptyMessage="No videos yet. Use + Add Content → Upload / Add Video to add the first one."
+        />
       </div>
 
       {/* Enrollments Section */}

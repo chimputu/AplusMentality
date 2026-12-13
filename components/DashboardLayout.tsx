@@ -34,6 +34,18 @@ import {
   Download,
   ShieldCheck,
   UserRound,
+  LayoutGrid,
+  BarChart3,
+  UploadCloud,
+  ClipboardCheck,
+  FileEdit,
+  CheckSquare,
+  GitPullRequest,
+  Flag,
+  Lock,
+  UserCircle,
+  UserCheck,
+  ChevronDown,
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import NotificationBell from './NotificationBell';
@@ -83,6 +95,254 @@ function roleLabel(role: string) {
     STUDENT: 'Student',
   };
   return labels[role] ?? role;
+}
+
+// Hierarchical sidebar model: flat per-role route lists above are regrouped
+// into collapsible sections. Parent entries with their own page use
+// split-click (label navigates, chevron toggles); groups have no page.
+interface NavLeaf {
+  href: string;
+  label: string;
+  icon: NavItem['icon'];
+  badge?: string;
+}
+
+type NavEntry =
+  | { kind: 'link'; item: NavLeaf }
+  | {
+      kind: 'parent';
+      id: string;
+      label: string;
+      icon: NavItem['icon'];
+      href?: string;
+      defaultOpen?: boolean;
+      children: NavLeaf[];
+    }
+  | {
+      kind: 'group';
+      id: string;
+      label: string;
+      icon: NavItem['icon'];
+      children: NavLeaf[];
+    };
+
+interface NavSectionDef {
+  title: string;
+  entries: NavEntry[];
+}
+
+function buildNavSections(items: NavItem[]): NavSectionDef[] {
+  const claimed = new Set<string>();
+  const byHref = (href: string) => items.find((i) => i.href === href);
+  const leaf = (item: NavItem | undefined, icon?: NavItem['icon']): NavLeaf | null => {
+    if (!item) return null;
+    claimed.add(item.href);
+    return { href: item.href, label: item.label, icon: icon ?? item.icon, badge: item.badge };
+  };
+  const leaves = (
+    list: Array<NavItem | undefined>,
+    icons?: Record<string, NavItem['icon']>,
+  ): NavLeaf[] =>
+    list
+      .map((item) => (item ? leaf(item, item ? icons?.[item.href] : undefined) : null))
+      .filter((l): l is NavLeaf => Boolean(l));
+
+  const sections: NavSectionDef[] = [];
+
+  // OVERVIEW
+  const overview: NavEntry[] = [];
+  const dashboard = items[0];
+  if (dashboard) overview.push({ kind: 'link', item: leaf(dashboard, LayoutGrid)! });
+  const analytics = leaf(byHref('/admin/analytics'), BarChart3);
+  if (analytics) overview.push({ kind: 'link', item: analytics });
+  if (overview.length) sections.push({ title: 'OVERVIEW', entries: overview });
+
+  // AI COMPANION
+  const assistant = leaf(byHref('/assistant'));
+  if (assistant) sections.push({ title: 'AI COMPANION', entries: [{ kind: 'link', item: assistant }] });
+
+  // LEARNING & CONTENT — Courses split-click parent (label keeps the role's
+  // existing label, e.g. "My Courses" for students).
+  const coursesItem =
+    byHref('/admin/courses') ?? byHref('/student/courses') ?? byHref('/lecturer/courses') ?? byHref('/tutor/courses');
+  const learningChildren = leaves(
+    [
+      byHref('/admin/uploads'),
+      items.find((i) => /\/videos$/.test(i.href)),
+      items.find((i) => /\/lecture-slides$/.test(i.href)),
+      items.find((i) => /\/past-papers$/.test(i.href)),
+      byHref('/student/lessons'),
+      byHref('/student/books'),
+    ],
+    {
+      '/admin/uploads': UploadCloud,
+    },
+  );
+  const learningEntries: NavEntry[] = [];
+  const findTutors = leaf(byHref('/student/find-tutor'));
+  if (findTutors) learningEntries.push({ kind: 'link', item: findTutors });
+  const applyTutor = leaf(byHref('/apply-as-tutor'));
+  if (applyTutor) learningEntries.push({ kind: 'link', item: applyTutor });
+  if (coursesItem) {
+    claimed.add(coursesItem.href);
+    learningEntries.push({
+      kind: 'parent',
+      id: 'courses',
+      label: coursesItem.label,
+      icon: BookOpen,
+      href: coursesItem.href,
+      defaultOpen: true,
+      children: learningChildren,
+    });
+  } else {
+    learningChildren.forEach((l) => learningEntries.push({ kind: 'link', item: l }));
+  }
+  const explore = leaf(byHref('/explore'));
+  if (explore) learningEntries.push({ kind: 'link', item: explore });
+  if (learningEntries.length) sections.push({ title: 'LEARNING & CONTENT', entries: learningEntries });
+
+  // ASSESSMENTS — split-click parent when the role has an assessments index.
+  const assessmentsItem = byHref('/admin/assessments') ?? byHref('/student/assessments');
+  const assessmentChildren = leaves(
+    [
+      byHref('/admin/questions'),
+      items.find((i) => /\/assignments$/.test(i.href)),
+      items.find((i) => /\/quizzes$/.test(i.href)),
+      items.find((i) => /\/tests$/.test(i.href)),
+      byHref('/admin/submissions'),
+    ],
+    {},
+  );
+  // Spec icons for assessment children (override by href suffix).
+  const assessmentIconBySuffix: Record<string, NavItem['icon']> = {
+    '/questions': HelpCircle,
+    '/assignments': FileEdit,
+    '/quizzes': FileQuestion,
+    '/tests': CheckSquare,
+    '/submissions': FileCheck,
+  };
+  for (const child of assessmentChildren) {
+    const suffix = Object.keys(assessmentIconBySuffix).find((s) => child.href.endsWith(s));
+    if (suffix) child.icon = assessmentIconBySuffix[suffix];
+  }
+  if (assessmentsItem) {
+    claimed.add(assessmentsItem.href);
+    sections.push({
+      title: 'ASSESSMENTS',
+      entries: [
+        {
+          kind: 'parent',
+          id: 'assessments',
+          label: assessmentsItem.label,
+          icon: ClipboardCheck,
+          href: assessmentsItem.href,
+          defaultOpen: false,
+          children: assessmentChildren,
+        },
+      ],
+    });
+  } else if (assessmentChildren.length) {
+    sections.push({
+      title: 'ASSESSMENTS',
+      entries: [
+        {
+          kind: 'group',
+          id: 'assessments',
+          label: 'Assessments',
+          icon: ClipboardCheck,
+          children: assessmentChildren,
+        },
+      ],
+    });
+  }
+
+  // MANAGEMENT — collapsible subgroups (admin), tutor desk (tutor), lecturer records.
+  const managementEntries: NavEntry[] = [];
+  const academicLeaves = leaves([byHref('/admin/organizations'), byHref('/admin/institutions'), byHref('/admin/programmes')]);
+  if (academicLeaves.length) {
+    managementEntries.push({ kind: 'group', id: 'mgmt-academic', label: 'Academic & Units', icon: Building2, children: academicLeaves });
+  }
+  const peopleLeaves = leaves(
+    [
+      byHref('/admin/users'),
+      byHref('/admin/lecturers'),
+      byHref('/admin/tutors'),
+      byHref('/lecturer/enrollments'),
+      byHref('/lecturer/grades'),
+    ],
+    {},
+  );
+  for (const child of peopleLeaves) {
+    if (child.href.endsWith('/lecturers')) child.icon = GraduationCap;
+    if (child.href.endsWith('/tutors')) child.icon = Users;
+  }
+  if (peopleLeaves.length) {
+    managementEntries.push({ kind: 'group', id: 'mgmt-people', label: 'People & Roles', icon: Users, children: peopleLeaves });
+  }
+  const tutorDeskLeaves = leaves([
+    byHref('/admin/tutor-applications'),
+    byHref('/admin/tutor-requests'),
+    byHref('/tutor/requests'),
+    byHref('/tutor/specialties'),
+    byHref('/tutor/offerings'),
+    byHref('/tutor/reviews'),
+    byHref('/apply-as-tutor/status'),
+  ]);
+  if (tutorDeskLeaves.length) {
+    managementEntries.push({ kind: 'group', id: 'mgmt-tutor-desk', label: 'Tutor Desk', icon: UserCheck, children: tutorDeskLeaves });
+  }
+  const changeRequests = leaf(byHref('/admin/change-requests'), GitPullRequest);
+  if (changeRequests) managementEntries.push({ kind: 'link', item: changeRequests });
+  if (managementEntries.length) sections.push({ title: 'MANAGEMENT', entries: managementEntries });
+
+  // COMMUNICATION
+  const commEntries: NavEntry[] = [];
+  const announcements = leaf(items.find((i) => /\/announcements$/.test(i.href)));
+  if (announcements) commEntries.push({ kind: 'link', item: announcements });
+  const banners = leaf(byHref('/admin/banners'), Flag);
+  if (banners) commEntries.push({ kind: 'link', item: banners });
+  if (commEntries.length) sections.push({ title: 'COMMUNICATION', entries: commEntries });
+
+  // SYSTEM — operations subgroup + profile/settings/download.
+  const systemEntries: NavEntry[] = [];
+  const opsLeaves = leaves(
+    [byHref('/admin/system-health'), items.find((i) => i.href === '/admin/monitoring')],
+    {},
+  );
+  for (const child of opsLeaves) {
+    if (child.href.endsWith('/system-health')) child.icon = Activity;
+    if (child.href.endsWith('/monitoring')) child.icon = Lock;
+  }
+  if (opsLeaves.length) {
+    systemEntries.push({ kind: 'group', id: 'sys-ops', label: 'System Operations', icon: ShieldCheck, children: opsLeaves });
+  }
+  const profile = leaf(byHref('/profile'), UserCircle);
+  if (profile) systemEntries.push({ kind: 'link', item: profile });
+  const settings = leaf(items.find((i) => i.label === 'Settings'), Settings);
+  if (settings) systemEntries.push({ kind: 'link', item: settings });
+  const download = leaf(byHref('/download'));
+  if (download) systemEntries.push({ kind: 'link', item: download });
+  if (systemEntries.length) sections.push({ title: 'SYSTEM', entries: systemEntries });
+
+  // Fallback: preserve any route not claimed above under its original section.
+  const unclaimed = items.filter((i) => !claimed.has(i.href));
+  if (unclaimed.length) {
+    const bySection = new Map<string, NavLeaf[]>();
+    for (const item of unclaimed) {
+      const key = item.section || 'General';
+      bySection.set(key, [...(bySection.get(key) ?? []), leaf(item)!]);
+    }
+    for (const [title, entryLeaves] of bySection) {
+      const existing = sections.find((s) => s.title.toLowerCase() === title.toLowerCase());
+      if (existing) {
+        existing.entries.push(...entryLeaves.map((item) => ({ kind: 'link' as const, item })));
+      } else {
+        sections.push({ title: title.toUpperCase(), entries: entryLeaves.map((item) => ({ kind: 'link' as const, item })) });
+      }
+    }
+  }
+
+  return sections;
 }
 
 export default function DashboardLayout({
@@ -687,15 +947,8 @@ export default function DashboardLayout({
   // Items with `roles: ['SUPER_ADMIN']` are hidden from ADMIN.
   navItems = navItems.filter((item) => !item.roles || item.roles.includes(role));
 
-  // Group navigation items by section
-  const groupedNavItems = navItems.reduce((acc, item) => {
-    const section = item.section || 'General';
-    if (!acc[section]) {
-      acc[section] = [];
-    }
-    acc[section].push(item);
-    return acc;
-  }, {} as Record<string, typeof navItems>);
+  // Regroup the flat per-role route list into the hierarchical sidebar model.
+  const navSections = buildNavSections(navItems);
 
   const userName = user?.fullName || user?.firstName || 'User';
 
@@ -732,7 +985,7 @@ export default function DashboardLayout({
       <OfflineDetector />
 
       <DashboardSidebar
-        groupedNavItems={groupedNavItems}
+        navSections={navSections}
         role={role}
         pathname={pathname}
         collapsed={isCollapsed}
@@ -1304,7 +1557,7 @@ export default function DashboardLayout({
             onClick={() => setIsMobileMenuOpen(false)}
           />
           <DashboardSidebar
-            groupedNavItems={groupedNavItems}
+            navSections={navSections}
             role={role}
             pathname={pathname}
             collapsed={false}
@@ -1320,7 +1573,7 @@ export default function DashboardLayout({
 }
 
 interface DashboardSidebarProps {
-  groupedNavItems: Record<string, NavItem[]>;
+  navSections: NavSectionDef[];
   role: Role;
   pathname: string;
   collapsed: boolean;
@@ -1333,7 +1586,7 @@ interface DashboardSidebarProps {
 }
 
 function DashboardSidebar({
-  groupedNavItems,
+  navSections,
   role,
   pathname,
   collapsed,
@@ -1345,6 +1598,22 @@ function DashboardSidebar({
 }: DashboardSidebarProps) {
   const expanded = mobile || !collapsed;
 
+  const isLeafActive = (href: string) =>
+    pathname === href || (href.includes('#') && pathname === href.split('#')[0]);
+
+  // Collapsible parent/group open state: user toggles win; otherwise the
+  // entry default applies (Courses open, assessments/groups closed), except
+  // a parent containing the active route, which is always auto-expanded.
+  const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
+  const isEntryOpen = (entry: Extract<NavEntry, { kind: 'parent' } | { kind: 'group' }>) => {
+    const userToggle = groupToggles[entry.id];
+    if (userToggle !== undefined) return userToggle;
+    if (entry.children.some((c) => isLeafActive(c.href))) return true;
+    return 'defaultOpen' in entry && entry.defaultOpen === true;
+  };
+  const toggleGroup = (entry: Extract<NavEntry, { kind: 'parent' } | { kind: 'group' }>) =>
+    setGroupToggles((prev) => ({ ...prev, [entry.id]: !isEntryOpen(entry) }));
+
   return (
     <aside
       id={mobile ? 'mobile-dashboard-navigation' : undefined}
@@ -1353,7 +1622,7 @@ function DashboardSidebar({
       role={mobile ? 'dialog' : undefined}
       className={mobile
         ? 'fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-xl lg:hidden dark:border-slate-800 dark:bg-slate-900'
-        : `sticky top-0 hidden h-[100dvh] shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-200 lg:flex dark:border-slate-800 dark:bg-slate-900 ${collapsed ? 'w-20' : 'w-64'}`}
+        : `sticky top-0 hidden h-[100dvh] shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-200 lg:flex dark:border-slate-800 dark:bg-slate-900 ${collapsed ? 'w-16' : 'w-64'}`}
     >
       <div className={`flex h-16 shrink-0 items-center border-b border-slate-200 px-4 dark:border-slate-800 ${expanded ? 'justify-between' : 'justify-center'}`}>
         <Logo showText={expanded} />
@@ -1369,11 +1638,10 @@ function DashboardSidebar({
         )}
       </div>
 
-      {!isAssistantPage && (
-        <div className={`shrink-0 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800 ${expanded ? '' : 'text-center'}`}>
-          {expanded && <p className="mb-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">Role</p>}
-          <span className="inline-flex max-w-full items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-            {roleLabel(role)}
+      {!isAssistantPage && expanded && (
+        <div className="shrink-0 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800">
+          <span className="inline-flex max-w-full items-center rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+            <span className="truncate">{roleLabel(role)}</span>
           </span>
         </div>
       )}
@@ -1415,46 +1683,197 @@ function DashboardSidebar({
         />
       ) : (
         <nav className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4" aria-label="Dashboard sections">
-          {Object.entries(groupedNavItems).map(([section, items]) => (
-            <div key={section}>
+          {navSections.map((section) => (
+            <div key={section.title}>
               {expanded && (
-                <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {section}
+                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  {section.title}
                 </p>
               )}
               <div className="space-y-0.5">
-                {items.map((item) => {
-                  const isActive = pathname === item.href ||
-                    (item.href.includes('#') && pathname === item.href.split('#')[0]);
-                  const Icon = item.icon;
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={mobile ? onClose : undefined}
-                      aria-current={isActive ? 'page' : undefined}
-                      title={expanded ? undefined : item.label}
-                      className={`group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                        expanded ? '' : 'justify-center px-2'
-                      } ${isActive
+                {section.entries.map((entry) => {
+                  const topLevelClass = (isActive: boolean) =>
+                    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                      isActive
                         ? 'bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
-                      }`}
+                        : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                    }`;
+                  const tooltip = (label: string) => (
+                    <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
+                      {label}
+                    </span>
+                  );
+                  const nestedItems = (children: NavLeaf[]) => (
+                    <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-200 pl-3 dark:border-slate-800">
+                      {children.map((child) => {
+                        const childActive = isLeafActive(child.href);
+                        const ChildIcon = child.icon;
+                        return (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            onClick={mobile ? onClose : undefined}
+                            aria-current={childActive ? 'page' : undefined}
+                            className={`block rounded-md px-2 py-1.5 text-xs transition-colors ${
+                              childActive
+                                ? 'font-semibold text-blue-600 dark:text-blue-300'
+                                : 'font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                            }`}
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              <ChildIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span className="min-w-0 truncate">{child.label}</span>
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  );
+                  const chevronButton = (
+                      entry: Extract<NavEntry, { kind: 'parent' } | { kind: 'group' }>,
+                      isOpen: boolean,
+                    ) => (
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(entry)}
+                      aria-expanded={isOpen}
+                      aria-label={`Toggle ${entry.label} submenu`}
+                      className="shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                     >
-                      <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-300' : ''}`} aria-hidden="true" />
-                      {expanded && <span className="min-w-0 truncate">{item.label}</span>}
-                      {expanded && item.badge && (
-                        <span className="ml-auto max-w-28 truncate rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:bg-blue-950/60 dark:text-blue-300" title={item.badge}>
-                          {item.badge}
-                        </span>
-                      )}
-                      {!expanded && (
-                        <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
-                          {item.label}
-                        </span>
-                      )}
-                    </Link>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+
+                  if (!expanded) {
+                    // Collapsed rail: icon-only links/buttons with hover tooltips.
+                    if (entry.kind === 'link') {
+                      const item = entry.item;
+                      const isActive = isLeafActive(item.href);
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={mobile ? onClose : undefined}
+                          aria-current={isActive ? 'page' : undefined}
+                          aria-label={item.label}
+                          title={item.label}
+                          className={`group relative flex items-center justify-center rounded-lg px-3 py-2 text-sm transition-colors ${
+                            isActive
+                              ? 'bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
+                              : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                          }`}
+                        >
+                          <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                          {tooltip(item.label)}
+                        </Link>
+                      );
+                    }
+                    const Icon = entry.icon;
+                    const childActive = entry.children.some((c) => isLeafActive(c.href));
+                    const collapsedClass = `group relative flex items-center justify-center rounded-lg px-3 py-2 text-sm transition-colors ${
+                      childActive
+                        ? 'bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
+                        : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                    }`;
+                    return entry.kind === 'parent' && entry.href ? (
+                      <Link
+                        key={entry.id}
+                        href={entry.href}
+                        onClick={mobile ? onClose : undefined}
+                        aria-current={childActive ? 'page' : undefined}
+                        aria-label={entry.label}
+                        title={entry.label}
+                        className={collapsedClass}
+                      >
+                        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        {tooltip(entry.label)}
+                      </Link>
+                    ) : (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={onToggleCollapsed}
+                        aria-label={entry.label}
+                        title={entry.label}
+                        className={collapsedClass}
+                      >
+                        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        {tooltip(entry.label)}
+                      </button>
+                    );
+                  }
+
+                  // Expanded rendering.
+                  if (entry.kind === 'link') {
+                    const item = entry.item;
+                    const isActive = isLeafActive(item.href);
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={mobile ? onClose : undefined}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={topLevelClass(isActive)}
+                      >
+                        <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-300' : ''}`} aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        {item.badge && (
+                          <span className="ml-auto max-w-28 truncate rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:bg-blue-950/60 dark:text-blue-300" title={item.badge}>
+                            {item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  }
+
+                  const Icon = entry.icon;
+                  const isOpen = isEntryOpen(entry);
+                  const childActive = entry.children.some((c) => isLeafActive(c.href));
+
+                  if (entry.kind === 'parent' && entry.href) {
+                    const ownActive = isLeafActive(entry.href);
+                    return (
+                      <div key={entry.id}>
+                        <div className="flex items-center">
+                          <Link
+                            href={entry.href}
+                            onClick={mobile ? onClose : undefined}
+                            aria-current={ownActive ? 'page' : undefined}
+                            className={`${topLevelClass(ownActive || childActive)} min-w-0 flex-1`}
+                          >
+                            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                            <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                          </Link>
+                          {entry.children.length > 0 && chevronButton(entry, isOpen)}
+                        </div>
+                        {isOpen && entry.children.length > 0 && nestedItems(entry.children)}
+                      </div>
+                    );
+                  }
+
+                  // Group (no own page): whole row toggles.
+                  return (
+                    <div key={entry.id}>
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(entry)}
+                        aria-expanded={isOpen}
+                        className={`${topLevelClass(childActive)} w-full`}
+                      >
+                        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate text-left">{entry.label}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      {isOpen && entry.children.length > 0 && nestedItems(entry.children)}
+                    </div>
                   );
                 })}
               </div>
@@ -1464,32 +1883,39 @@ function DashboardSidebar({
       )}
 
       <div
-        className="shrink-0 border-t border-slate-200 px-3 py-2 dark:border-slate-800"
-        style={mobile ? { paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))' } : undefined}
+        className="shrink-0 border-t border-slate-200 px-3 py-2.5 dark:border-slate-800"
+        style={mobile ? { paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom, 0px))' } : undefined}
       >
         {expanded ? (
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center">
-              <UserButton
-                appearance={{
-                  elements: {
-                    avatarBox: 'h-7 w-7',
-                  },
-                  variables: {
-                    colorPrimary: 'var(--primary)',
-                    colorBackground: 'var(--card)',
-                    colorForeground: 'var(--foreground)',
-                  },
-                }}
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold leading-tight text-slate-800 dark:text-slate-100">
-                {userName}
-              </p>
-              <p className="truncate text-[10px] font-medium uppercase tracking-wider leading-tight text-slate-500 dark:text-slate-400">
-                {roleLabel(role)}
-              </p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center">
+                <UserButton
+                  appearance={{
+                    elements: {
+                      avatarBox: 'h-8 w-8',
+                    },
+                    variables: {
+                      colorPrimary: 'var(--primary)',
+                      colorBackground: 'var(--card)',
+                      colorForeground: 'var(--foreground)',
+                    },
+                  }}
+                />
+              </div>
+              <Link
+                href="/profile"
+                onClick={mobile ? onClose : undefined}
+                className="min-w-0 flex-1 rounded-md"
+                aria-label="View profile"
+              >
+                <p className="truncate text-sm font-medium leading-tight text-slate-900 dark:text-slate-100">
+                  {userName}
+                </p>
+                <p className="truncate text-[10px] font-semibold uppercase tracking-wider leading-tight text-slate-500 dark:text-slate-400">
+                  {roleLabel(role)}
+                </p>
+              </Link>
             </div>
             {!mobile && (
               <button
@@ -1497,19 +1923,19 @@ function DashboardSidebar({
                 onClick={onToggleCollapsed}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="shrink-0 rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center">
+            <div className="flex h-8 w-8 items-center justify-center">
               <UserButton
                 appearance={{
                   elements: {
-                    avatarBox: 'h-7 w-7',
+                    avatarBox: 'h-8 w-8',
                   },
                   variables: {
                     colorPrimary: 'var(--primary)',
@@ -1524,9 +1950,9 @@ function DashboardSidebar({
               onClick={onToggleCollapsed}
               aria-label="Expand sidebar"
               title="Expand sidebar"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              className="shrink-0 rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         )}

@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, PlayCircle, Video, Presentation, FileQuestion, FileCheck, Users, BarChart3 } from 'lucide-react';
+import { CourseVideosGrid, type CourseVideoGridItem } from '@/components/course-videos/video-player-modal';
 
 interface PageProps {
   params: Promise<{ courseId: string }>;  // ✅ Changed from 'id' to 'courseId'
@@ -72,6 +73,9 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
         creator: {
           select: { name: true },
         },
+        videos: {
+          orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
+        },
       },
     });
   } catch (err) {
@@ -113,6 +117,32 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
     (acc: number, module: any) => acc + module.lessons.length,
     0
   );
+
+  // Videos for the dedicated Course Videos section: lesson-attached videos
+  // deep-link to their lesson view; standalone course videos open the player.
+  const toGridItem = (video: any, moduleTitle: string | null, lessonId: string | null): CourseVideoGridItem => ({
+    id: video.id,
+    title: video.title,
+    description: video.description ?? null,
+    url: video.url,
+    youtubeId: video.youtubeId ?? null,
+    thumbnail: video.thumbnail ?? null,
+    duration: video.duration ?? null,
+    source: video.source ?? null,
+    order: video.order ?? null,
+    moduleTitle,
+    lessonId,
+  });
+  const lessonVideoItems: CourseVideoGridItem[] = course.modules.flatMap((module: any) =>
+    module.lessons
+      .filter((lesson: any) => lesson.video)
+      .map((lesson: any) => toGridItem(lesson.video, module.title, lesson.id)),
+  );
+  const lessonVideoIds = new Set(lessonVideoItems.map((v) => v.id));
+  const standaloneVideoItems: CourseVideoGridItem[] = (courseData.videos ?? [])
+    .filter((video: any) => !lessonVideoIds.has(video.id))
+    .map((video: any) => toGridItem(video, null, null));
+  const courseVideoItems = [...lessonVideoItems, ...standaloneVideoItems];
 
   // Fetch assessments for this course with error handling
   let assessments: any[] = [];
@@ -290,6 +320,20 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
           </div>
         ))}
       </div>
+
+      {/* Course Videos Section */}
+      {courseVideoItems.length > 0 && (
+        <div className="mt-8">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+            <Video className="w-5 h-5" />
+            Course Videos
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+              {courseVideoItems.length}
+            </span>
+          </h2>
+          <CourseVideosGrid videos={courseVideoItems} />
+        </div>
+      )}
 
       {/* Assessments Section */}
       {assessments.length > 0 && (
