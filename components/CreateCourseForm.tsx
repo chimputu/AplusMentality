@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookOpen, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface University {
   id: string;
@@ -199,11 +200,11 @@ export default function CreateCourseForm({
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || `Failed to ${isEditing ? 'update' : 'create'} course`);
+        toast.error(error.error || `Failed to ${isEditing ? 'update' : 'create'} course`);
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setLoading(false);
     }

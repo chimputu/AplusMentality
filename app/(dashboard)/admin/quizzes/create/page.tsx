@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { InstitutionSelect } from '@/components/ui/selects/institution-select';
 import { ProgrammeSelect } from '@/components/ui/selects/programme-select';
 import { CourseSelect } from '@/components/ui/selects/course-select';
+import { toast } from 'sonner';
 
 interface University {
   id: string;
@@ -108,10 +109,10 @@ export default function CreateQuizPage() {
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to create quiz');
+        toast.error(error.error || 'Failed to create quiz');
       }
     } catch (err: any) {
-      alert(err.message);
+      toast.error(err.message);
     } finally {
       setLoading(false);
     }

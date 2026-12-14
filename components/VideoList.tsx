@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 export interface Video {
   id: string;
@@ -51,11 +52,11 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
       if (res.ok) {
         router.refresh();
       } else {
-        alert('Failed to delete');
+        toast.error('Failed to delete');
       }
     } catch (error) {
       console.error(error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     }
   };
 

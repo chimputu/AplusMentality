@@ -22,6 +22,7 @@ import { ApkDownloadButton } from '@/components/apk-download';
 import { InstitutionLogo } from '@/components/institution-logo';
 import { Logo } from '@/components/Logo';
 import LiquidGlassHeroDemo from '@/components/liquid-glass-hero-demo';
+import { toast } from 'sonner';
 
 // Dynamically import heavy components to reduce initial bundle and TBT
 const BannerCarouselLazy = dynamic(
@@ -601,11 +602,11 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
         setEmail('');
         setTimeout(() => setIsSubscribed(false), 5000);
       } else {
-        alert(data.error || 'Something went wrong. Please try again later.');
+        toast.error(data.error || 'Something went wrong. Please try again later.');
       }
     } catch (error) {
       console.error('Failed to subscribe:', error);
-      alert('Something went wrong. Please try again later.');
+      toast.error('Something went wrong. Please try again later.');
     } finally {
       setIsLoading(false);
     }
@@ -732,7 +733,6 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
                   href={uni.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Visit ${uni.name} official website`}
                   className="group block h-full cursor-pointer bg-card border border-border rounded-2xl overflow-hidden shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-400 hover:shadow-md flex flex-col"
                 >
                   <div className="relative w-full overflow-hidden bg-muted">
@@ -1131,21 +1131,21 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
 
       {/* ===== LATEST NEWS ===== */}
       {latestNews.length > 0 ? (
-        <section className="border-t border-slate-200/70 bg-[#F8FAFC] py-16">
+        <section className="border-t border-slate-200/70 bg-background py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="text-xs font-semibold tracking-wider text-blue-600 uppercase">Latest News</p>
-                <h2 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">
+                <p className="text-xs font-semibold tracking-wider text-blue-600 uppercase dark:text-blue-400">Latest News</p>
+                <h2 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-slate-50">
                   Higher Education &amp; Platform Updates
                 </h2>
-                <p className="mt-2 text-slate-600">
+                <p className="mt-2 text-slate-600 dark:text-slate-300">
                   Stay updated with HELSB, HEA, Zambian universities, and A+ Mentality releases.
                 </p>
               </div>
               <Link
                 href="/blog"
-                className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700"
+                className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
               >
                 View all news <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -1228,12 +1228,12 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full px-4 py-2 rounded-full bg-neutral-900 border border-neutral-800 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full min-h-11 px-4 py-2 rounded-full bg-neutral-900 border border-neutral-800 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
                 <button 
                   type="submit" 
-                  className="w-full bg-blue-500 text-white px-4 py-2 rounded-full hover:bg-blue-600 transition flex items-center justify-center space-x-2"
+                  className="w-full min-h-11 bg-blue-600 text-white px-4 py-2 rounded-full hover:bg-blue-700 transition flex items-center justify-center space-x-2"
                   disabled={isLoading}
                 >
                   {isLoading ? (

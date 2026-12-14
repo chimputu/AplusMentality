@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { BookMarked, BookmarkCheck, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface BookData {
   source: 'gutenberg' | 'openlibrary';
@@ -69,7 +70,7 @@ export default function SaveBookButton({
       setSaved(true);
       setBookDbId(data.book?.id || null);
     } catch (err: any) {
-      alert(err.message || 'Failed to save book');
+      toast.error(err.message || 'Failed to save book');
     } finally {
       setLoading(false);
     }
@@ -98,7 +99,7 @@ export default function SaveBookButton({
       setSaved(false);
       setBookDbId(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to remove book');
+      toast.error(err.message || 'Failed to remove book');
     } finally {
       setLoading(false);
     }

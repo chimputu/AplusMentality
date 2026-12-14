@@ -20,13 +20,31 @@ interface BlogIndexPageProps {
   searchParams: Promise<{ category?: string; q?: string; university?: string }>;
 }
 
+interface BlogListPost {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  category: string;
+  imageUrl: string | null;
+  sourceName: string;
+  sourceUrl: string | null;
+  publishedAt: Date;
+  university: { id: string; name: string } | null;
+}
+
 export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps) {
   const params = await searchParams;
   const category = params.category && isBlogCategoryKey(params.category) ? params.category : null;
   const query = params.q?.trim() ?? '';
   const universityId = params.university?.trim() ?? '';
 
-  const [posts, universities] = await Promise.all([
+  // Best-effort: a DB outage must degrade to the empty state, not a 500
+  // (same pattern as the homepage latest-news fetch in app/page.tsx).
+  let posts: BlogListPost[] = [];
+  let universities: Array<{ id: string; name: string }> = [];
+  try {
+  [posts, universities] = await Promise.all([
     prisma.blogPost.findMany({
       where: {
         isPublished: true,
@@ -52,6 +70,9 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
       orderBy: { name: 'asc' },
     }),
   ]);
+  } catch (err) {
+    console.error('[BlogIndexPage] Failed to fetch blog index:', err);
+  }
 
   const buildHref = (next: { category?: string | null; q?: string; university?: string }) => {
     const sp = new URLSearchParams();
@@ -71,9 +92,10 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
     <div className="flex min-h-[100dvh] flex-col bg-slate-50 dark:bg-slate-950">
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" aria-label="A+ Mentality home">
-            <Logo />
-          </Link>
+          {/* Logo renders its own <Link href="/"> — wrapping it in another
+              Link produced nested <a> elements, invalid HTML that React
+              hydration (#418) splits apart. Render Logo directly. */}
+          <Logo />
           <nav className="flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300" aria-label="Blog navigation">
             <Link href="/blog" className="text-blue-600 dark:text-blue-400" aria-current="page">Blog</Link>
             <Link href="/explore" className="hover:text-slate-900 dark:hover:text-white">Explore Universities</Link>

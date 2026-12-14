@@ -37,7 +37,7 @@ function ModalShell({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <button type="button" aria-label="Close dialog" onClick={onClose} className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" />
+      <button type="button" aria-label="Close dialog" onClick={onClose} className="absolute inset-0 bg-slate-900/50 " />
       <div className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 bg-white shadow-xl sm:rounded-2xl">
         <div className="sticky top-0 flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-5 py-4">
           <div>

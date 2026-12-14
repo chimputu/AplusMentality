@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { BookOpen, ArrowLeft, Search, Trash2 } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
 import Image from 'next/image';
+import { toast } from 'sonner';
 
 interface SavedBook {
   savedId: string;
@@ -91,7 +92,7 @@ export default function SavedBooksPage() {
       setBooks((prev) => prev.filter((b) => b.id !== book.id));
       setFiltered((prev) => prev.filter((b) => b.id !== book.id));
     } catch (err: any) {
-      alert(err.message || 'Failed to remove book');
+      toast.error(err.message || 'Failed to remove book');
     } finally {
       setRemoving(null);
     }

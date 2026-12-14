@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { syncOrganizationToClerk, syncAllOrgsToClerk, importMissingClerkOrgs } from '@/lib/actions/institution-crud';
+import { toast } from 'sonner';
 
 // Client component for the per-institution Sync button.
 // (Event handlers cannot live in the server-component page file.)
@@ -14,10 +15,10 @@ export function SyncButton({ institutionId }: { institutionId: string }) {
       if (result.success) {
         window.location.reload();
       } else {
-        alert(result.message || 'Failed to sync organization');
+        toast.error(result.message || 'Failed to sync organization');
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to sync organization');
+      toast.error(err instanceof Error ? err.message : 'Failed to sync organization');
     } finally {
       setBusy(false);
     }
@@ -47,13 +48,13 @@ export function ImportFromClerkButton() {
     try {
       const result = await importMissingClerkOrgs();
       if (result.success) {
-        alert(result.message);
+        toast.success(result.message);
         window.location.reload();
       } else {
-        alert(result.message || 'Failed to import organizations from Clerk');
+        toast.error(result.message || 'Failed to import organizations from Clerk');
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to import organizations from Clerk');
+      toast.error(err instanceof Error ? err.message : 'Failed to import organizations from Clerk');
     } finally {
       setBusy(false);
     }
@@ -82,13 +83,13 @@ export function SyncAllButton({ notLinkedCount }: { notLinkedCount: number }) {
     try {
       const result = await syncAllOrgsToClerk();
       if (result.success) {
-        alert(result.message);
+        toast.success(result.message);
         window.location.reload();
       } else {
-        alert(result.message || 'Failed to sync organizations');
+        toast.error(result.message || 'Failed to sync organizations');
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to sync organizations');
+      toast.error(err instanceof Error ? err.message : 'Failed to sync organizations');
     } finally {
       setBusy(false);
     }

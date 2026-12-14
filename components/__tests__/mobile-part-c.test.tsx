@@ -123,8 +123,11 @@ describe('Addendum Part C: Mobile responsiveness, touch targets, 100dvh, and sti
     expect(bellBtn.className).toContain('w-11');
 
     fireEvent.click(bellBtn);
-    const panel = container.querySelector('.fixed.inset-x-3');
+    // Panel is portaled to document.body (UI-005 fix), so it is no longer
+    // inside the RTL container — query the document instead.
+    const panel = document.querySelector('.fixed.inset-x-3');
     expect(panel).toBeTruthy();
+    expect(container.contains(panel)).toBe(false);
 
     const footerLink = await screen.findByRole('link', { name: 'View all in dashboard' });
     expect(footerLink.getAttribute('href')).toBe('/lecturer');

@@ -1569,7 +1569,7 @@ export default function DashboardLayout({
         <>
           <button
             type="button"
-            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden"
+            className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
             aria-label="Close navigation menu"
             onClick={() => setIsMobileMenuOpen(false)}
           />

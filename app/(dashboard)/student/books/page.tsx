@@ -7,6 +7,7 @@ import { BookOpen, BookMarked, Sparkles } from 'lucide-react';
 import BookSearchBar from '@/components/books/BookSearchBar';
 import BookGrid from '@/components/books/BookGrid';
 import { type Book } from '@/components/books/BookCard';
+import { toast } from 'sonner';
 
 const FEATURED = [
   'computer science',
@@ -96,7 +97,7 @@ export default function StudentBooksPage() {
         return next;
       });
     } catch (err: any) {
-      alert(err.message || 'Failed to save book');
+      toast.error(err.message || 'Failed to save book');
     }
   }, []);
 

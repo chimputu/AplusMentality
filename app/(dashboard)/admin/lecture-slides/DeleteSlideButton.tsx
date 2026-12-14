@@ -3,6 +3,7 @@
 import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 export default function DeleteSlideButton({ slideId }: { slideId: string }) {
   const router = useRouter();
@@ -22,7 +23,7 @@ export default function DeleteSlideButton({ slideId }: { slideId: string }) {
       // Refresh the server component data
       router.refresh();
     } catch (err) {
-      alert('Failed to delete slide.');
+      toast.error('Failed to delete slide.');
       console.error(err);
     } finally {
       setLoading(false);

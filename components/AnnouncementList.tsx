@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2, Calendar, User } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface Announcement {
   id: string;
@@ -33,11 +34,11 @@ export default function AnnouncementList({ announcements, isAdmin = false }: Ann
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to delete announcement');
+        toast.error(error.error || 'Failed to delete announcement');
       }
     } catch (error) {
       console.error('Delete error:', error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setDeleting(null);
     }

@@ -225,19 +225,19 @@ export default function CookieConsentModal() {
               <div className="flex gap-3 pt-2">
                 <button
                   onClick={handleRejectAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-foreground bg-muted dark:bg-card hover:bg-muted  rounded-xl transition"
+                  className="flex-1 min-h-11 px-4 py-2.5 text-sm font-medium text-foreground bg-muted dark:bg-card hover:bg-muted  rounded-xl transition"
                 >
                   Reject All
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition"
+                  className="flex-1 min-h-11 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition"
                 >
                   Accept All
                 </button>
                 <button
                   onClick={handleSavePreferences}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-green-700 hover:bg-green-800 rounded-xl transition flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-11 px-4 py-2.5 text-sm font-medium text-white bg-green-700 hover:bg-green-800 rounded-xl transition flex items-center justify-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   Save
@@ -258,20 +258,20 @@ export default function CookieConsentModal() {
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={handleRejectAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-foreground bg-muted dark:bg-card hover:bg-muted  rounded-xl transition"
+                  className="flex-1 min-h-11 px-4 py-2.5 text-sm font-medium text-foreground bg-muted dark:bg-card hover:bg-muted  rounded-xl transition"
                 >
                   Reject All
                 </button>
                 <button
                   onClick={() => setShowPreferences(true)}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-foreground bg-muted dark:bg-card hover:bg-muted  rounded-xl transition flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-11 px-4 py-2.5 text-sm font-medium text-foreground bg-muted dark:bg-card hover:bg-muted  rounded-xl transition flex items-center justify-center gap-1.5"
                 >
                   <Settings className="w-4 h-4" />
                   Manage
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-11 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition flex items-center justify-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   Accept All

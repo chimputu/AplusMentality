@@ -15,6 +15,7 @@ import {
   School,
 } from 'lucide-react';
 import type { Role } from '@/generated/prisma/client';
+import { ClientPortal } from '@/components/ui/portal';
 
 interface Notification {
   id: string;
@@ -91,6 +92,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const fetchNotifications = async () => {
     try {
@@ -112,15 +114,27 @@ export default function NotificationBell({ role }: NotificationBellProps) {
     return () => clearInterval(interval);
   }, []);
 
-  // Close on click outside
+  // Close on click outside / Escape. The panel is portaled to document.body
+  // (see below), so "outside" must check BOTH the bell wrapper and the panel.
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        ref.current && !ref.current.contains(target) &&
+        panelRef.current && !panelRef.current.contains(target)
+      ) {
         setIsOpen(false);
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, []);
 
   const markAsSeen = async (notificationId: string) => {
@@ -203,6 +217,8 @@ export default function NotificationBell({ role }: NotificationBellProps) {
         onClick={() => setIsOpen(!isOpen)}
         className="relative flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-muted"
         aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
       >
         <Bell className="w-5 h-5 text-muted-foreground" />
 
@@ -223,9 +239,18 @@ export default function NotificationBell({ role }: NotificationBellProps) {
         )}
       </button>
 
-      {/* Dropdown — viewport-safe on 360px/390px mobile, anchored popover on sm+ */}
+      {/* Dropdown — portaled to <body> and fixed at every breakpoint.
+          WHY: previously this panel was absolutely positioned inside the
+          sticky header (z-30 stacking context) inside the dashboard
+          column, itself inside the overflow-x-clip root flex. On sm+ the
+          in-flow absolute panel was trapped/clipped by those ancestors
+          and could render underneath page cards / the mobile tab bar
+          (z-[60]) or the drawer (z-50). A body portal + fixed top-right
+          anchor + z-[70] escapes every ancestor stacking/clipping
+          context. Solid bg-card + border (no glass on notifications). */}
       {isOpen && (
-        <div className="fixed inset-x-3 top-[4.25rem] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96 bg-card border border-border rounded-xl shadow-2xl z-50 max-h-[min(78dvh,32rem)] overflow-hidden flex flex-col">
+        <ClientPortal>
+        <div ref={panelRef} role="dialog" aria-label="Notifications" className="fixed inset-x-3 top-[4.25rem] z-[70] sm:left-auto sm:right-4 sm:w-96 bg-card border border-border rounded-xl shadow-2xl max-h-[min(78dvh,32rem)] overflow-hidden flex flex-col">
           {/* Header */}
           <div className="px-4 py-2.5 border-b border-border flex items-center justify-between flex-shrink-0 min-h-[48px]">
             <div className="flex items-center gap-2">
@@ -343,6 +368,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
             </div>
           )}
         </div>
+        </ClientPortal>
       )}
     </div>
   );

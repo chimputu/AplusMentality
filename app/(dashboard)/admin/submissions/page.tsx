@@ -15,6 +15,7 @@ import {
   Download,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/date-format';
+import { toast } from 'sonner';
 
 interface Submission {
   id: string;
@@ -182,7 +183,7 @@ export default function AdminSubmissionsPage() {
       closeModal();
       await load();
     } catch (e: any) {
-      alert(e.message);
+      toast.error(e.message);
     } finally {
       setSaving(false);
     }
@@ -419,7 +420,7 @@ export default function AdminSubmissionsPage() {
 
       {/* Grading Modal */}
       {grading && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4">
           <div className="bg-card rounded-2xl shadow-2xl max-w-md w-full p-6 relative">
             <button
               onClick={closeModal}

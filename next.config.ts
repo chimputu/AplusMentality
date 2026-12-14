@@ -12,6 +12,11 @@ const withSerwist = withSerwistInit({
 });
 
 const nextConfig: NextConfig = {
+  // Playwright/e2e runs the dev server at http://127.0.0.1:31847. Without
+  // this, Next blocks its own dev resources (HMR/react-refresh) for the
+  // 127.0.0.1 origin and client hydration silently never runs in dev e2e
+  // (effects/fetches never fire) — see docs/ui-audit.md UI-014.
+  allowedDevOrigins: ['127.0.0.1'],
   experimental: {
     serverActions: {
       bodySizeLimit: '6mb',

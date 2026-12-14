@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface DeleteButtonProps {
   apiUrl: string;
@@ -37,7 +38,7 @@ export default function DeleteButton({
 
       router.refresh();
     } catch (e: any) {
-      alert(e.message || 'Failed to delete');
+      toast.error(e.message || 'Failed to delete');
     } finally {
       setDeleting(false);
     }

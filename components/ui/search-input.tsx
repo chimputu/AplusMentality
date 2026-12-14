@@ -46,7 +46,7 @@ export function SearchInput({
   onClose,
   rightSlot,
   hideLeadingIcon = false,
-  type = 'text',
+  type = 'search',
   className,
   disabled,
   ...rest

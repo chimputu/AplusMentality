@@ -14,6 +14,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import ConfirmModal from '@/components/ui/confirm-modal';
+import { toast } from 'sonner';
 
 interface Course {
   id: string;
@@ -222,11 +223,11 @@ export default function CourseList({ courses, isAdmin = false }: CourseListProps
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to delete course');
+        toast.error(error.error || 'Failed to delete course');
       }
     } catch (error) {
       console.error('Delete error:', error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setDeleting(null);
     }

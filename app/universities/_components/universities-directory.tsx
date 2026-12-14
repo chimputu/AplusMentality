@@ -507,7 +507,7 @@ export default function UniversitiesDirectory({
               mobileView === 'cards' ? 'hidden lg:block' : 'block',
             )}
           >
-            <div className="h-[70vh] min-h-[500px] w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)] dark:border-slate-800">
+            <div className="h-[70vh] min-h-[500px] w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] dark:border-slate-800">
               {mapNode}
             </div>
             {selected && (

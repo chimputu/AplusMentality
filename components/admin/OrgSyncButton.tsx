@@ -31,8 +31,7 @@ export function OrgSyncButton() {
     try {
       const imported = await importMissingClerkOrgs();
       const synced = await syncAllOrgsToClerk();
-      toast.success('Sync with Clerk complete');
-      alert(`${imported.message}\n${synced.message}`);
+      toast.success(`Sync with Clerk complete: ${imported.message} ${synced.message}`);
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Sync with Clerk failed');

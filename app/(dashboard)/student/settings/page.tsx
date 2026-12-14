@@ -20,6 +20,7 @@ import {
   ArrowUp
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 
 interface AcademicProfile {
   year: number | null;
@@ -164,7 +165,7 @@ export default function StudentSettingsPage() {
       setTimeout(() => setSaved(false), 3000);
     } catch (error) {
       console.error('Error saving settings:', error);
-      alert('Failed to save settings');
+      toast.error('Failed to save settings');
     } finally {
       setLoading(false);
     }
@@ -195,7 +196,7 @@ export default function StudentSettingsPage() {
       router.refresh();
     } catch (error: any) {
       console.error('Error saving academic profile:', error);
-      alert(error.message || 'Failed to update academic profile');
+      toast.error(error.message || 'Failed to update academic profile');
     } finally {
       setAcademicLoading(false);
     }
@@ -567,7 +568,7 @@ export default function StudentSettingsPage() {
           <button
             onClick={() => {
               if (confirm('Are you sure you want to delete your account? This cannot be undone.')) {
-                alert('Account deletion request sent. Contact support for assistance.');
+                toast.success('Account deletion request sent. Contact support for assistance.');
               }
             }}
             className="w-full flex items-center justify-center gap-2 bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-600 px-4 py-3 rounded-lg transition"

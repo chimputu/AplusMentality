@@ -17,6 +17,7 @@ import {
   File,
 } from 'lucide-react';
 import { formatDate } from '@/lib/date-format';
+import { toast } from 'sonner';
 
 interface PendingUpload {
   id: string;
@@ -103,11 +104,11 @@ export default function AdminUploadsPage() {
 
         if (!res.ok) {
           const error = await res.json();
-          alert(`Failed to upload ${fileName}: ${error.error}`);
+          toast.error(`Failed to upload ${fileName}: ${error.error}`);
         }
       } catch (error) {
         console.error(`Upload failed for ${fileName}:`, error);
-        alert(`Failed to upload ${fileName}`);
+        toast.error(`Failed to upload ${fileName}`);
       }
     }
 
@@ -132,10 +133,10 @@ export default function AdminUploadsPage() {
         fetchUploads();
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to delete');
+        toast.error(error.error || 'Failed to delete');
       }
     } catch (error) {
-      alert('Failed to delete');
+      toast.error('Failed to delete');
     }
   };
 

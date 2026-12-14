@@ -74,7 +74,7 @@ export default async function UniversitiesPage() {
   const universities = await getUniversities();
 
   return (
-    <div className="min-h-[100dvh] bg-[#F8FAFC] dark:bg-slate-950">
+    <div className="min-h-[100dvh] bg-background dark:bg-slate-950">
       <section className="px-4 pb-4 pt-14 text-center sm:pt-20">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
           Zambian Universities

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, ExternalLink, Upload } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface TestSubmitButtonProps {
   testId: string;
@@ -22,7 +23,7 @@ export default function TestSubmitButton({ testId, formUrl, isGoogleForm }: Test
 
   const handleSubmit = async () => {
     if (!isGoogleForm && !file) {
-      alert('Please upload your answer file (PDF or image) before submitting.');
+      toast.error('Please upload your answer file (PDF or image) before submitting.');
       return;
     }
 
@@ -55,11 +56,11 @@ export default function TestSubmitButton({ testId, formUrl, isGoogleForm }: Test
         }
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to submit test');
+        toast.error(error.error || 'Failed to submit test');
       }
     } catch (error) {
       console.error(error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setLoading(false);
     }

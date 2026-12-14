@@ -7,6 +7,7 @@ import { ProgrammeSelect } from '@/components/ui/selects/programme-select';
 import { LevelSelect } from '@/components/ui/selects/level-select';
 import { PeriodSelect } from '@/components/ui/selects/period-select';
 import { CourseSelect } from '@/components/ui/selects/course-select';
+import { toast } from 'sonner';
 
 interface SlideFormProps {
   initialData?: any;
@@ -109,7 +110,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
         });
         if (!courseRes.ok) {
           const err = await courseRes.json();
-          alert(err.error || 'Failed to create course');
+          toast.error(err.error || 'Failed to create course');
           setLoading(false);
           return;
         }
@@ -135,10 +136,10 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to save');
+        toast.error(error.error || 'Failed to save');
       }
     } catch (error) {
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setLoading(false);
     }

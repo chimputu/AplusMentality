@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface MarkLessonCompleteButtonProps {
   courseId: string;
@@ -44,11 +45,11 @@ export default function MarkLessonCompleteButton({
         }, 1500);
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to update progress');
+        toast.error(error.error || 'Failed to update progress');
       }
     } catch (error) {
       console.error('Error updating progress:', error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setLoading(false);
     }

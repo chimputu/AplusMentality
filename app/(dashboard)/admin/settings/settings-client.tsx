@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { updateInstitutionSlug, updateUniversityJoinSlug } from '@/lib/actions/institution-crud';
+import { toast } from 'sonner';
 
 interface AdminSettingsClientProps {
   institutionSlug?: string;
@@ -120,7 +121,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
       setTimeout(() => setSaved(false), 3000);
     } catch (error) {
       console.error('Error saving settings:', error);
-      alert('Failed to save settings');
+      toast.error('Failed to save settings');
     } finally {
       setLoading(false);
     }
@@ -152,7 +153,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
       router.push('/sign-in');
     } catch (error) {
       console.error('Sign out failed:', error);
-      alert('Failed to sign out. Please try again.');
+      toast.error('Failed to sign out. Please try again.');
     }
   };
 

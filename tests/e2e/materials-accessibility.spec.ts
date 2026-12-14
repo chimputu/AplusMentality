@@ -21,7 +21,7 @@ const material = {
 test.beforeEach(async ({ page }) => {
   await page.route('**/*', async (route) => {
     const requestUrl = new URL(route.request().url());
-    if (requestUrl.origin === 'http://127.0.0.1:31847') {
+    if (requestUrl.origin === 'http://localhost:31847' || requestUrl.origin === 'http://127.0.0.1:31847') {
       await route.continue();
     } else {
       await route.abort();

@@ -85,7 +85,7 @@ export default function ConfirmModal({
           >
             {/* Backdrop */}
             <motion.div
-              className="absolute inset-0 backdrop-blur-sm bg-black/50"
+              className="absolute inset-0 bg-black/50"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -104,7 +104,7 @@ export default function ConfirmModal({
               <button
                 onClick={handleClose}
                 aria-label="Close dialog"
-                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition"
+                className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground transition"
               >
                 <X className="w-4 h-4" />
               </button>

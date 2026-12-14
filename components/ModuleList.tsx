@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { toast } from 'sonner';
 import { 
   BookOpen, 
   Edit, 
@@ -69,11 +70,11 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to delete module');
+        toast.error(error.error || 'Failed to delete module');
       }
     } catch (error) {
       console.error('Delete error:', error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setDeleting(null);
     }

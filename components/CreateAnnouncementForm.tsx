@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 
 interface Institution {
   id: string;
@@ -63,11 +64,11 @@ export default function CreateAnnouncementForm() {
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to create announcement');
+        toast.error(error.error || 'Failed to create announcement');
       }
     } catch (error) {
       console.error(error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setLoading(false);
     }

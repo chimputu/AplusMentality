@@ -117,11 +117,11 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
   const exitX = reduceMotion ? 0 : -enterX;
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[#F8FAFC] p-4 text-slate-900 sm:p-6 lg:p-8">
+    <div className="flex min-h-dvh w-full items-center justify-center bg-background p-4 text-slate-900 sm:p-6 lg:p-8">
       <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-2">
       {/* Left: App Showcase */}
       <aside
-        className="relative hidden flex-col justify-center gap-8 overflow-hidden border-b border-slate-200 bg-[#F8FAFC] p-8 lg:flex lg:border-b-0 lg:border-r lg:p-10"
+        className="relative hidden flex-col justify-center gap-8 overflow-hidden border-b border-slate-200 bg-background p-8 lg:flex lg:border-b-0 lg:border-r lg:p-10"
         style={{
           backgroundImage: 'radial-gradient(circle, #dbe4f0 1px, transparent 1px)',
           backgroundSize: '22px 22px',

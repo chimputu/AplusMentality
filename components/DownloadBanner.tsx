@@ -53,13 +53,13 @@ export default function DownloadBanner() {
           <a
             href={APK_DOWNLOAD_URL}
             download={APK_FILENAME}
-            className="inline-flex items-center gap-1.5 bg-white text-blue-700 text-sm font-semibold px-4 py-1.5 rounded-lg hover:bg-blue-50 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 bg-white text-blue-700 text-sm font-semibold px-4 py-1.5 rounded-lg hover:bg-blue-50 transition-colors"
           >
             Download APK
           </a>
           <button
             onClick={handleDismiss}
-            className="p-1.5 rounded-lg hover:bg-blue-500/50 transition-colors"
+            className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-blue-500/50 transition-colors"
             aria-label="Dismiss banner"
           >
             <X className="w-4 h-4" />

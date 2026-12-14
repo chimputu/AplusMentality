@@ -19,6 +19,7 @@ import {
   requestMoreInfo,
 } from '@/lib/actions/tutor-application';
 import { formatDate } from '@/lib/date-format';
+import { toast } from 'sonner';
 
 interface Application {
   id: string;
@@ -75,7 +76,7 @@ export default function ApplicationTable({ applications, total }: Props) {
       await approveTutorApplication({ applicationId: id });
       window.location.reload();
     } catch (err: any) {
-      alert(err.message || 'Failed to approve');
+      toast.error(err.message || 'Failed to approve');
     } finally {
       setActionId(null);
     }
@@ -92,7 +93,7 @@ export default function ApplicationTable({ applications, total }: Props) {
         await rejectTutorApplication({ applicationId: actionId, rejectionReason: rejectReason });
         window.location.reload();
       } catch (err: any) {
-        alert(err.message || 'Failed to reject');
+        toast.error(err.message || 'Failed to reject');
       } finally {
         setActionId(null);
         setShowRejectDialog(false);
@@ -111,7 +112,7 @@ export default function ApplicationTable({ applications, total }: Props) {
         await requestMoreInfo({ applicationId: actionId, adminNotes: infoMessage });
         window.location.reload();
       } catch (err: any) {
-        alert(err.message || 'Failed to request info');
+        toast.error(err.message || 'Failed to request info');
       } finally {
         setActionId(null);
         setShowInfoDialog(false);

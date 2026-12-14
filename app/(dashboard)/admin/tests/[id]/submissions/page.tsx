@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ArrowLeft, Download, ExternalLink, FileText, X } from 'lucide-react';
 import { getInlineUrl } from '@/lib/cloudinary-url';
 import { formatDateTime } from '@/lib/date-format';
+import { toast } from 'sonner';
 
 interface Submission {
   id: string;
@@ -87,7 +88,7 @@ export default function AdminTestSubmissionsPage() {
       setGrading(null);
       await load();
     } catch (e: any) {
-      alert(e.message);
+      toast.error(e.message);
     } finally {
       setSaving(false);
     }
