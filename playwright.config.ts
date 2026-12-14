@@ -9,12 +9,130 @@ import { getMaterialsE2EServerEnvironment } from './tests/e2e/environment';
 const baseURL = 'http://127.0.0.1:31847';
 
 /**
+ * Authenticated suite (ui-audit Phase 1): enabled only with E2E_AUTHD=1
+ * (`npm run test:e2e:authed`). In that mode the web server uses REAL Clerk
+ * keys from .env.local (loaded by Next itself) against a LOCAL test
+ * database (E2E_DATABASE_URL), and projects are: setup (auth.setup.ts →
+ * tests/e2e/.auth/<role>.json via Backend-API sign-in tickets) plus one
+ * project per role × viewport (360x640, 390x844, 768x1024) carrying that
+ * role's storage state. Default mode (materials/public audit) is unchanged.
+ */
+const isAuthed = process.env.E2E_AUTHD === '1';
+const e2eDatabaseUrl =
+  process.env.E2E_DATABASE_URL ||
+  'postgresql://postgres:password@localhost:5432/aplusmentality_test?schema=public';
+
+const authedViewports = [
+  {
+    suffix: '360x640',
+    use: {
+      browserName: 'chromium' as const,
+      viewport: { width: 360, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
+    },
+  },
+  {
+    suffix: '390x844',
+    use: {
+      browserName: 'chromium' as const,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    },
+  },
+  {
+    suffix: '768x1024',
+    use: {
+      browserName: 'chromium' as const,
+      viewport: { width: 768, height: 1024 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent:
+        'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    },
+  },
+];
+
+const AUTHED_ROLES = ['super_admin', 'admin', 'lecturer', 'tutor', 'student'] as const;
+
+const publicProjects = [
+  {
+    name: 'Desktop 1440x900',
+    testIgnore: ['**/mobile-audit-authed.spec.ts', '**/auth.setup.ts'],
+    use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+  },
+  {
+    name: 'Tablet 768x1024',
+    testIgnore: ['**/mobile-audit-authed.spec.ts', '**/auth.setup.ts'],
+    use: {
+      browserName: 'chromium' as const,
+      viewport: { width: 768, height: 1024 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent:
+        'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    },
+  },
+  {
+    name: 'Mobile 390x844',
+    testIgnore: ['**/mobile-audit-authed.spec.ts', '**/auth.setup.ts'],
+    use: {
+      browserName: 'chromium' as const,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    },
+  },
+  {
+    name: 'Mobile 360x640',
+    testIgnore: ['**/mobile-audit-authed.spec.ts', '**/auth.setup.ts'],
+    use: {
+      browserName: 'chromium' as const,
+      viewport: { width: 360, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
+    },
+  },
+];
+
+const authedProjects = isAuthed
+  ? [
+      {
+        name: 'setup',
+        testMatch: 'auth.setup.ts',
+      },
+      ...AUTHED_ROLES.flatMap((role) =>
+        authedViewports.map((v) => ({
+          name: `authed-${role}-${v.suffix}`,
+          testMatch: 'mobile-audit-authed.spec.ts',
+          dependencies: ['setup'],
+          use: {
+            ...v.use,
+            storageState: `tests/e2e/.auth/${role}.json`,
+          },
+        })),
+      ),
+    ]
+  : [];
+
+/**
  * UI audit projects: Desktop 1440x900, Tablet 768x1024,
  * Mobile 390x844 and Mobile 360x640.
  */
 export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.spec.ts',
+  // Clerk testing-token setup (authed mode only; see global.setup.ts).
+  ...(isAuthed ? { globalSetup: './tests/e2e/global.setup.ts' } : {}),
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -31,45 +149,7 @@ export default defineConfig({
   },
 
   /* The materials/mobile-audit suites cover required mobile and desktop viewport widths. */
-  projects: [
-    {
-      name: 'Desktop 1440x900',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
-    },
-    {
-      name: 'Tablet 768x1024',
-      use: {
-        browserName: 'chromium',
-        viewport: { width: 768, height: 1024 },
-        isMobile: true,
-        hasTouch: true,
-        userAgent:
-          'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
-      },
-    },
-    {
-      name: 'Mobile 390x844',
-      use: {
-        browserName: 'chromium',
-        viewport: { width: 390, height: 844 },
-        isMobile: true,
-        hasTouch: true,
-        userAgent:
-          'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
-      },
-    },
-    {
-      name: 'Mobile 360x640',
-      use: {
-        browserName: 'chromium',
-        viewport: { width: 360, height: 640 },
-        isMobile: true,
-        hasTouch: true,
-        userAgent:
-          'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
-      },
-    },
-  ],
+  projects: [...publicProjects, ...authedProjects],
 
   webServer: {
     // No --hostname: Next's default dual-stack bind accepts both
@@ -81,6 +161,16 @@ export default defineConfig({
     // (e.g. production `next start`) server already listening on 31847.
     reuseExistingServer: process.env.UI_AUDIT_REUSE === '1',
     timeout: 180_000,
-    env: getMaterialsE2EServerEnvironment(),
+    env: isAuthed
+      ? {
+          // Real Clerk keys come from .env.local (loaded by Next). Point the
+          // app at the LOCAL test database only; MATERIALS_E2E must be off
+          // so ClerkProvider + auth layouts render for real.
+          ...getMaterialsE2EServerEnvironment(),
+          MATERIALS_E2E: '',
+          DATABASE_URL: e2eDatabaseUrl,
+          DIRECT_URL: e2eDatabaseUrl,
+        }
+      : getMaterialsE2EServerEnvironment(),
   },
 });

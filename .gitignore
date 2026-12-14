@@ -69,6 +69,9 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+tests/e2e/.auth/
+.env.test
+!.env.test.example
 
 # Serwist generated service worker bundles (built from app/sw.ts)
 /public/sw.js
@@ -78,3 +81,5 @@ node_modules/
 
 .vercel
 .env*
+
+!.env.test.example
