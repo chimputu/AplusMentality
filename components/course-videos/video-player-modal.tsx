@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PlayCircle, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { appendOriginParam } from '@/lib/youtube-embed';
 
 export interface CourseVideo {
   id: string;
@@ -90,7 +91,7 @@ export function VideoPlayerModal({
           {video.youtubeId ? (
             <iframe
               className="h-full w-full"
-              src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1`}
+              src={appendOriginParam(`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1`)}
               title={video.title}
               allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
               allowFullScreen

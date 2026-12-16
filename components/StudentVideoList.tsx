@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Video as VideoIcon, Film, Calendar, User, AlertCircle } from 'lucide-react';
+import { useWindowOrigin, youtubeSrcWithOrigin } from '@/lib/youtube-embed';
 
 interface VideoItem {
   id: string;
@@ -40,6 +41,7 @@ function getVideoType(url: string): string {
 
 export default function StudentVideoList({ videos }: StudentVideoListProps) {
   const [failedVideos, setFailedVideos] = useState<Set<string>>(new Set());
+  const origin = useWindowOrigin();
 
   const isYouTube = (video: VideoItem) => {
     if (video.source === 'youtube') return true;
@@ -77,7 +79,7 @@ export default function StudentVideoList({ videos }: StudentVideoListProps) {
             <div className="relative w-full aspect-video bg-black">
               {isYoutube && youtubeId ? (
                 <iframe
-                  src={`https://www.youtube.com/embed/${youtubeId}`}
+                  src={youtubeSrcWithOrigin(`https://www.youtube.com/embed/${youtubeId}`, origin)}
                   title={video.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

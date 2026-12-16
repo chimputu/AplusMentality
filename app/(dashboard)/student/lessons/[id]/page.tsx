@@ -5,6 +5,7 @@ import { requireAuth } from '@/lib/auth';
 import { getScopeContext, isResourceInScope } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { ArrowLeft, Video, Presentation, FileQuestion } from 'lucide-react';
 import MarkLessonCompleteButton from '@/components/MarkLessonCompleteButton';
@@ -165,6 +166,14 @@ export default async function StudentLessonPage({ params }: PageProps) {
   const videoId =
     lesson.video?.youtubeId || extractYouTubeId(lesson.video?.url || '');
 
+  // YouTube embeds need an `origin` param or the player stalls black (Error 153).
+  const requestHeaders = await headers();
+  const embedHost = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host') ?? '';
+  const embedProto =
+    requestHeaders.get('x-forwarded-proto') ??
+    (embedHost.startsWith('localhost') || embedHost.startsWith('127.0.0.1') ? 'http' : 'https');
+  const embedOrigin = embedHost ? `${embedProto}://${embedHost}` : '';
+
   const hasSlides =
     lesson.slides && (lesson.slides.embedUrl || lesson.slides.fileUrl);
 
@@ -221,7 +230,7 @@ export default async function StudentLessonPage({ params }: PageProps) {
             <div className="relative w-full aspect-video bg-black rounded-lg overflow-hidden">
               {videoId ? (
                 <iframe
-                  src={`https://www.youtube.com/embed/${videoId}`}
+                  src={`https://www.youtube.com/embed/${videoId}${embedOrigin ? `&origin=${encodeURIComponent(embedOrigin)}` : ''}`}
                   title={lesson.video.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

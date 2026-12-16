@@ -1,5 +1,6 @@
 'use client';
 import { Input } from '@/components/ui/input';
+import { useWindowOrigin, youtubeSrcWithOrigin } from '@/lib/youtube-embed';
 
 import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import dynamic from 'next/dynamic';
@@ -185,6 +186,7 @@ function FeatureCardsMarquee() {
 export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogCardPost[] }) {
   const router = useRouter();
   const { isSignedIn } = useUser();
+  const embedOrigin = useWindowOrigin();
 
   // Fetch user's institutionId for homepage banners
   const [institutionId, setInstitutionId] = useState<string | undefined>(undefined);
@@ -690,7 +692,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
               <div className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-2xl bg-black">
                 <iframe
                   className="absolute inset-0 w-full h-full"
-                  src="https://www.youtube.com/embed/g6BtbIiJ_rc?start=6&rel=0&modestbranding=1"
+                  src={youtubeSrcWithOrigin('https://www.youtube.com/embed/g6BtbIiJ_rc?start=6&rel=0&modestbranding=1', embedOrigin)}
                   title="A+ Student Mentality - Best Study Motivation"
                   frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import BannerCarousel from '@/components/banner-carousel';
+import { useWindowOrigin, youtubeSrcWithOrigin } from '@/lib/youtube-embed';
 
 interface Announcement {
   id: string;
@@ -118,6 +119,7 @@ export default function StudentContent({
   programmeName,
   year,
 }: StudentContentProps) {
+  const origin = useWindowOrigin();
   const q = (searchQuery || '').toLowerCase();
 
   const filteredVideos = videos.filter(
@@ -332,7 +334,7 @@ export default function StudentContent({
                   <div className="relative w-full aspect-video bg-black">
                     {yt && ytId ? (
                       <iframe
-                        src={`https://www.youtube.com/embed/${ytId}`}
+                        src={youtubeSrcWithOrigin(`https://www.youtube.com/embed/${ytId}`, origin)}
                         title={video.title}
                         allowFullScreen
                         className="absolute top-0 left-0 w-full h-full"

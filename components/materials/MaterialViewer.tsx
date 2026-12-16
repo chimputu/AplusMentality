@@ -10,6 +10,7 @@ import VideoPlayer from './VideoPlayer';
 import ReportDialog from './ReportDialog';
 import type { MaterialCatalogItem } from './types';
 import { parseCsvPreview } from '@/lib/materials/viewer-utils';
+import { appendOriginParam } from '@/lib/youtube-embed';
 
 interface MaterialDetail extends MaterialCatalogItem {
   status: string;
@@ -150,7 +151,7 @@ export default function MaterialViewer({ id }: { id: string }) {
             {!previewLoading && material.externalUrl && (
               <div className="aspect-video overflow-hidden rounded-lg bg-black">
                 <iframe
-                  src={material.externalUrl}
+                  src={appendOriginParam(material.externalUrl)}
                   title={`Embedded video: ${material.title}`}
                   loading="lazy"
                   referrerPolicy="strict-origin-when-cross-origin"

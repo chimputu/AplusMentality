@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CourseSelect } from '@/components/ui/selects/course-select';
+import { appendOriginParam } from '@/lib/youtube-embed';
 
 interface University {
   id: string;
@@ -385,7 +386,7 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
               <p className="text-sm text-muted-foreground font-medium mb-2">Preview:</p>
               <div className="w-full max-w-md aspect-video bg-black rounded-card overflow-hidden shadow-lg">
                 <iframe
-                  src={`https://www.youtube.com/embed/${youtubeId}`}
+                  src={appendOriginParam(`https://www.youtube.com/embed/${youtubeId}`)}
                   className="w-full h-full"
                   allowFullScreen
                   title="YouTube video preview"

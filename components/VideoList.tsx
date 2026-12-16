@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useWindowOrigin, youtubeSrcWithOrigin } from '@/lib/youtube-embed';
 
 export interface Video {
   id: string;
@@ -45,6 +46,7 @@ function getVideoType(url: string): string {
 export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
   const router = useRouter();
   const [failedVideos, setFailedVideos] = useState<Set<string>>(new Set());
+  const origin = useWindowOrigin();
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this video?')) return;
@@ -91,7 +93,7 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
             {isYoutube && youtubeId ? (
               <div className="relative w-full aspect-video bg-black">
                 <iframe
-                  src={`https://www.youtube.com/embed/${youtubeId}`}
+                  src={youtubeSrcWithOrigin(`https://www.youtube.com/embed/${youtubeId}`, origin)}
                   title={video.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
