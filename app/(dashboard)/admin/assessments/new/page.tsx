@@ -1,4 +1,7 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-shell';
 
 // Assessment creation wizard — multi-step form
 import { useState, useEffect, useCallback } from 'react';
@@ -19,6 +22,7 @@ import {
   ExternalLink,
   Loader2,
 } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 
 type AssessmentMode = 'NATIVE' | 'GOOGLE_FORM';
 type AssessmentType = 'QUIZ' | 'TEST' | 'EXAM' | 'ASSIGNMENT' | 'PRACTICE';
@@ -259,14 +263,7 @@ export default function NewAssessmentPage() {
   return (
     <div className="max-w-4xl mx-auto">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-foreground">
-          Create New Assessment
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Build a quiz, test, exam, or assignment
-        </p>
-      </div>
+      <PageHeader title={<>Create New Assessment</>} description={<>Build a quiz, test, exam, or assignment</>} className="mb-8" />
 
       {/* Progress bar */}
       <div className="mb-8">
@@ -279,7 +276,7 @@ export default function NewAssessmentPage() {
                     i + 1 < step
                       ? 'bg-green-500 text-white'
                       : i + 1 === step
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-gray-200 dark:bg-muted text-muted-foreground'
                   }`}
                 >
@@ -289,7 +286,7 @@ export default function NewAssessmentPage() {
                   className={`ml-2 text-sm hidden sm:inline ${
                     i + 1 <= step
                       ? 'text-foreground'
-                      : 'text-gray-400 dark:text-muted-foreground'
+                      : 'text-muted-foreground dark:text-muted-foreground'
                   }`}
                 >
                   {label}
@@ -300,14 +297,14 @@ export default function NewAssessmentPage() {
         </div>
         <div className="h-2 bg-gray-200 dark:bg-muted rounded-full overflow-hidden">
           <div
-            className="h-full bg-blue-600 transition-all duration-300"
+            className="h-full bg-primary transition-all duration-300"
             style={{ width: `${(step / 4) * 100}%` }}
           />
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 text-sm">
+        <div className="mb-4 p-4 bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-lg text-red-700 dark:text-destructive text-sm">
           {error}
         </div>
       )}
@@ -329,11 +326,11 @@ export default function NewAssessmentPage() {
               onClick={() => setStep1({ mode: 'NATIVE' })}
               className={`p-6 rounded-xl border-2 text-left transition ${
                 step1.mode === 'NATIVE'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-border hover:border-gray-300'
+                  ? 'border-primary bg-primary-light'
+                  : 'border-border hover:border-control-border'
               }`}
             >
-              <ClipboardList className="w-8 h-8 text-blue-500 mb-3" />
+              <ClipboardList className="w-8 h-8 text-primary mb-3" />
               <h3 className="font-medium text-foreground mb-1">
                 Native Builder
               </h3>
@@ -348,8 +345,8 @@ export default function NewAssessmentPage() {
               onClick={() => setStep1({ mode: 'GOOGLE_FORM' })}
               className={`p-6 rounded-xl border-2 text-left transition ${
                 step1.mode === 'GOOGLE_FORM'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-border hover:border-gray-300'
+                  ? 'border-primary bg-primary-light'
+                  : 'border-border hover:border-control-border'
               }`}
             >
               <ExternalLink className="w-8 h-8 text-green-500 mb-3" />
@@ -374,36 +371,22 @@ export default function NewAssessmentPage() {
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+              <label className="block text-sm font-medium text-foreground mb-1">
                 Title *
               </label>
-              <input
-                type="text"
-                value={step2.title}
-                onChange={(e) => setStep2({ ...step2, title: e.target.value })}
-                placeholder="e.g. Midterm Exam — Week 6"
-                className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
+              <Input className="w-full" type="text" value={step2.title} onChange={(e) => setStep2({ ...step2, title: e.target.value })} placeholder="e.g. Midterm Exam — Week 6" />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+              <label className="block text-sm font-medium text-foreground mb-1">
                 Description
               </label>
-              <textarea
-                value={step2.description}
-                onChange={(e) =>
-                  setStep2({ ...step2, description: e.target.value })
-                }
-                placeholder="Instructions for students..."
-                rows={3}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-              />
+              <Textarea className="w-full resize-none" value={step2.description} onChange={(e) => setStep2({ ...step2, description: e.target.value }) } placeholder="Instructions for students..." rows={3} />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Type *
                 </label>
                 <select
@@ -411,7 +394,7 @@ export default function NewAssessmentPage() {
                   onChange={(e) =>
                     setStep2({ ...step2, type: e.target.value as AssessmentType })
                   }
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   {ASSESSMENT_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>
@@ -437,13 +420,13 @@ export default function NewAssessmentPage() {
               />
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Year *
                 </label>
                 <select
                   value={step2.year}
                   onChange={(e) => setStep2({ ...step2, year: parseInt(e.target.value), courseId: '' })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((y) => (
                     <option key={y} value={y}>Year {y}</option>
@@ -454,14 +437,14 @@ export default function NewAssessmentPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Period *
                 </label>
                 <select
                   value={step2.period}
                   onChange={(e) => setStep2({ ...step2, period: e.target.value, courseId: '' })}
                   disabled={!step2.institutionId}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50"
+                  className="w-full px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
                 >
                   <option value="">Select period</option>
                   {getPeriodOptions().map((opt) => (
@@ -483,38 +466,21 @@ export default function NewAssessmentPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Time Limit (minutes)
                 </label>
-                <input
-                  type="number"
-                  value={step2.timeLimit}
-                  onChange={(e) =>
-                    setStep2({ ...step2, timeLimit: e.target.value })
-                  }
-                  placeholder="e.g. 60"
-                  min="1"
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                <Input className="w-full" type="number" value={step2.timeLimit} onChange={(e) => setStep2({ ...step2, timeLimit: e.target.value }) } placeholder="e.g. 60" min="1" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Max Attempts
                 </label>
-                <input
-                  type="number"
-                  value={step2.attemptsMax}
-                  onChange={(e) =>
-                    setStep2({ ...step2, attemptsMax: e.target.value })
-                  }
-                  min="1"
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                <Input className="w-full" type="number" value={step2.attemptsMax} onChange={(e) => setStep2({ ...step2, attemptsMax: e.target.value }) } min="1" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Show Answers
                 </label>
                 <select
@@ -525,7 +491,7 @@ export default function NewAssessmentPage() {
                       showAnswersAfter: e.target.value as any,
                     })
                   }
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="IMMEDIATELY">Immediately</option>
                   <option value="AFTER_DEADLINE">After deadline</option>
@@ -536,31 +502,17 @@ export default function NewAssessmentPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Available From
                 </label>
-                <input
-                  type="datetime-local"
-                  value={step2.openAt}
-                  onChange={(e) =>
-                    setStep2({ ...step2, openAt: e.target.value })
-                  }
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                <Input className="w-full" type="datetime-local" value={step2.openAt} onChange={(e) => setStep2({ ...step2, openAt: e.target.value }) } />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Available Until
                 </label>
-                <input
-                  type="datetime-local"
-                  value={step2.closeAt}
-                  onChange={(e) =>
-                    setStep2({ ...step2, closeAt: e.target.value })
-                  }
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                <Input className="w-full" type="datetime-local" value={step2.closeAt} onChange={(e) => setStep2({ ...step2, closeAt: e.target.value }) } />
               </div>
             </div>
 
@@ -572,11 +524,11 @@ export default function NewAssessmentPage() {
                 onChange={(e) =>
                   setStep2({ ...step2, shuffleQs: e.target.checked })
                 }
-                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="rounded border-control-border text-primary focus:ring-ring"
               />
               <label
                 htmlFor="shuffleQs"
-                className="text-sm text-gray-700 dark:text-foreground"
+                className="text-sm text-foreground"
               >
                 Shuffle questions for each student
               </label>
@@ -610,7 +562,7 @@ export default function NewAssessmentPage() {
                 <select
                   value={questionTypeFilter}
                   onChange={(e) => setQuestionTypeFilter(e.target.value)}
-                  className="px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="">All types</option>
                   <option value="MULTIPLE_CHOICE">Multiple Choice</option>
@@ -628,7 +580,7 @@ export default function NewAssessmentPage() {
                   No questions found. Create questions in the{' '}
                   <a
                     href="/admin/questions/new"
-                    className="text-blue-500 hover:underline"
+                    className="text-primary hover:underline"
                   >
                     question bank
                   </a>
@@ -641,25 +593,25 @@ export default function NewAssessmentPage() {
                       key={q.id}
                       className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition ${
                         step3a.questionIds.includes(q.id)
-                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                          : 'border-border hover:border-gray-300'
+                          ? 'border-primary bg-primary-light'
+                          : 'border-border hover:border-control-border'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={step3a.questionIds.includes(q.id)}
                         onChange={() => toggleQuestion(q.id)}
-                        className="mt-1 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        className="mt-1 rounded border-control-border text-primary focus:ring-ring"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-muted text-gray-600 dark:text-muted-foreground">
+                          <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-muted text-muted-foreground dark:text-muted-foreground">
                             {q.type.replace(/_/g, ' ')}
                           </span>
                           <span className="text-xs text-muted-foreground">
                             {q.points} pts
                           </span>
-                          <span className="text-xs text-gray-400 dark:text-muted-foreground">
+                          <span className="text-xs text-muted-foreground dark:text-muted-foreground">
                             {'★'.repeat(q.difficulty)}
                             {'☆'.repeat(5 - q.difficulty)}
                           </span>
@@ -690,18 +642,10 @@ export default function NewAssessmentPage() {
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+              <label className="block text-sm font-medium text-foreground mb-1">
                 Embed URL
               </label>
-              <input
-                type="url"
-                value={step3b.embedUrl}
-                onChange={(e) =>
-                  setStep3b({ ...step3b, embedUrl: e.target.value })
-                }
-                placeholder="https://docs.google.com/forms/d/.../viewform?embedded=true"
-                className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
+              <Input className="w-full" type="url" value={step3b.embedUrl} onChange={(e) => setStep3b({ ...step3b, embedUrl: e.target.value }) } placeholder="https://docs.google.com/forms/d/.../viewform?embedded=true" />
               <p className="text-xs text-muted-foreground mt-1">
                 The URL that will be embedded in an iframe. For Google Forms,
                 append <code className="bg-muted px-1 rounded">?embedded=true</code> to the form URL.
@@ -709,18 +653,10 @@ export default function NewAssessmentPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+              <label className="block text-sm font-medium text-foreground mb-1">
                 Form URL
               </label>
-              <input
-                type="url"
-                value={step3b.formUrl}
-                onChange={(e) =>
-                  setStep3b({ ...step3b, formUrl: e.target.value })
-                }
-                placeholder="https://forms.gle/..."
-                className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
+              <Input className="w-full" type="url" value={step3b.formUrl} onChange={(e) => setStep3b({ ...step3b, formUrl: e.target.value }) } placeholder="https://forms.gle/..." />
               <p className="text-xs text-muted-foreground mt-1">
                 The direct link students can open in a new tab.
               </p>
@@ -737,7 +673,7 @@ export default function NewAssessmentPage() {
           </h2>
 
           <div className="space-y-4">
-            <div className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+            <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
               <dt className="text-xs font-medium text-muted-foreground uppercase">
                 Title
               </dt>
@@ -747,7 +683,7 @@ export default function NewAssessmentPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+              <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
                 <dt className="text-xs font-medium text-muted-foreground uppercase">
                   Type
                 </dt>
@@ -755,7 +691,7 @@ export default function NewAssessmentPage() {
                   {step2.type.replace(/_/g, ' ')}
                 </dd>
               </div>
-              <div className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+              <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
                 <dt className="text-xs font-medium text-muted-foreground uppercase">
                   Source
                 </dt>
@@ -763,7 +699,7 @@ export default function NewAssessmentPage() {
                   {step1.mode === 'NATIVE' ? 'Native Builder' : 'External Form'}
                 </dd>
               </div>
-              <div className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+              <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
                 <dt className="text-xs font-medium text-muted-foreground uppercase">
                   Course
                 </dt>
@@ -771,7 +707,7 @@ export default function NewAssessmentPage() {
                   {step2.courseId ? `Course ID: ${step2.courseId}` : 'Not selected'}
                 </dd>
               </div>
-              <div className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+              <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
                 <dt className="text-xs font-medium text-muted-foreground uppercase">
                   Time Limit
                 </dt>
@@ -779,7 +715,7 @@ export default function NewAssessmentPage() {
                   {step2.timeLimit ? `${step2.timeLimit} min` : 'No limit'}
                 </dd>
               </div>
-              <div className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+              <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
                 <dt className="text-xs font-medium text-muted-foreground uppercase">
                   Max Attempts
                 </dt>
@@ -787,7 +723,7 @@ export default function NewAssessmentPage() {
                   {step2.attemptsMax}
                 </dd>
               </div>
-              <div className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+              <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
                 <dt className="text-xs font-medium text-muted-foreground uppercase">
                   Shuffle
                 </dt>
@@ -798,7 +734,7 @@ export default function NewAssessmentPage() {
             </div>
 
             {step1.mode === 'NATIVE' && (
-              <div className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+              <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
                 <dt className="text-xs font-medium text-muted-foreground uppercase">
                   Questions
                 </dt>
@@ -813,7 +749,7 @@ export default function NewAssessmentPage() {
                       return q ? (
                         <li
                           key={id}
-                          className="text-sm text-gray-600 dark:text-muted-foreground truncate"
+                          className="text-sm text-muted-foreground dark:text-muted-foreground truncate"
                         >
                           • {q.prompt}
                         </li>
@@ -825,7 +761,7 @@ export default function NewAssessmentPage() {
             )}
 
             {step1.mode === 'GOOGLE_FORM' && step3b.embedUrl && (
-              <div className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+              <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
                 <dt className="text-xs font-medium text-muted-foreground uppercase">
                   Embed URL
                 </dt>
@@ -841,19 +777,14 @@ export default function NewAssessmentPage() {
       {/* Navigation */}
       <div className="flex items-center justify-between mt-6">
         {step > 1 ? (
-          <button
-            type="button"
-            onClick={handleBack}
-            disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-foreground border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition disabled:opacity-50"
-          >
+          <Button variant="ghost" type="button" onClick={handleBack} disabled={loading}>
             <ArrowLeft className="w-4 h-4" />
             Back
-          </button>
+          </Button>
         ) : (
           <Link
             href="/admin/assessments"
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-foreground border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-foreground border border-control-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
           >
             <ArrowLeft className="w-4 h-4" />
             Cancel
@@ -861,15 +792,10 @@ export default function NewAssessmentPage() {
         )}
 
         {step < 4 ? (
-          <button
-            type="button"
-            onClick={handleNext}
-            disabled={!canProceed()}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <Button variant="default" type="button" onClick={handleNext} disabled={!canProceed()}>
             Next
             <ArrowRight className="w-4 h-4" />
-          </button>
+          </Button>
         ) : (
           <button
             type="button"

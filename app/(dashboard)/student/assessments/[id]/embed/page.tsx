@@ -35,17 +35,17 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
   // Check if assessment is accessible
   if (!assessment.isPublished || assessment.liveStatus !== 'OPEN') {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-dvh flex items-center justify-center bg-muted dark:bg-card">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+          <h1 className="text-2xl font-bold text-foreground mb-2">
             Assessment Not Available
           </h1>
-          <p className="text-gray-500 dark:text-gray-400 mb-4">
+          <p className="text-muted-foreground mb-4">
             This assessment is not currently available.
           </p>
           <Link
             href="/student/assessments"
-            className="text-blue-500 hover:underline inline-flex items-center gap-1"
+            className="text-primary hover:underline inline-flex items-center gap-1"
           >
             <ArrowLeft className="w-4 h-4" /> Back to assessments
           </Link>
@@ -55,21 +55,21 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
   }
 
   return (
-    <div className="min-h-[100dvh] flex flex-col">
+    <div className="min-h-dvh flex flex-col">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
+      <div className="bg-card border-b border-border px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
             href="/student/assessments"
-            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+            className="p-2 rounded-lg hover:bg-muted dark:hover:bg-card-hover transition"
           >
-            <ArrowLeft className="w-5 h-5 text-gray-500 dark:text-gray-400" />
+            <ArrowLeft className="w-5 h-5 text-muted-foreground" />
           </Link>
           <div>
-            <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            <h1 className="text-lg font-semibold text-foreground">
               {assessment.title}
             </h1>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-muted-foreground">
               External assessment — you will be redirected to complete it
             </p>
           </div>
@@ -79,7 +79,7 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
             href={assessment.formUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 transition"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary dark:text-primary border border-primary/30 dark:border-primary/30 rounded-lg hover:bg-primary-light dark:hover:bg-blue-900/20 transition"
           >
             <ExternalLink className="w-4 h-4" />
             Open in new tab
@@ -97,20 +97,20 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
           allowFullScreen
         />
       ) : assessment.formUrl ? (
-        <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="flex-1 flex items-center justify-center bg-muted dark:bg-card">
           <div className="text-center max-w-md">
             <div className="text-6xl mb-4">📝</div>
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+            <h2 className="text-xl font-semibold text-foreground mb-2">
               External Assessment
             </h2>
-            <p className="text-gray-500 dark:text-gray-400 mb-6">
+            <p className="text-muted-foreground mb-6">
               This assessment is hosted externally. Click the button below to open it.
             </p>
             <a
               href={assessment.formUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary-hover transition font-medium"
             >
               <ExternalLink className="w-5 h-5" />
               Start Assessment
@@ -118,9 +118,9 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="flex-1 flex items-center justify-center bg-muted dark:bg-card">
           <div className="text-center">
-            <p className="text-gray-500 dark:text-gray-400">
+            <p className="text-muted-foreground">
               No embed URL configured for this assessment.
             </p>
           </div>

@@ -79,11 +79,11 @@ export default function StudentAssignmentsPage() {
     setFiltered(result);
   }, [search, statusFilter, assignments]);
 
-  if (loading) return <div className="text-center py-8 text-gray-500 dark:text-gray-400">Loading...</div>;
+  if (loading) return <div className="text-center py-8 text-muted-foreground">Loading...</div>;
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Assignments</h1>
+    <div className="max-w-page mx-auto">
+      <h1 className="text-2xl font-bold text-foreground mb-4">Assignments</h1>
       <div className="flex flex-nowrap gap-4 mb-6 items-center overflow-x-auto hide-scrollbar">
         <div className="min-w-[200px] flex-1">
           <SearchInput
@@ -96,7 +96,7 @@ export default function StudentAssignmentsPage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="border rounded-lg px-4 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+          className="border rounded-lg px-4 py-2 bg-card text-foreground border-border focus:outline-none focus:ring-2 focus:ring-ring dark:focus:ring-ring"
         >
           <option value="">All Status</option>
           <option value="available">Available</option>
@@ -105,12 +105,12 @@ export default function StudentAssignmentsPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="text-center py-12 bg-gray-50 dark:bg-gray-800/50 rounded-xl">
-          <ClipboardList className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="text-center py-12 bg-muted dark:bg-card/50 rounded-xl">
+          <ClipboardList className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             {assignments.length === 0 ? 'No assignments available yet' : 'No assignments match your filters'}
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             {assignments.length === 0
               ? 'Tutors have not created any assignments yet. Check back later.'
               : 'Try adjusting your search or filter criteria.'}
@@ -125,31 +125,31 @@ export default function StudentAssignmentsPage() {
             return (
               <div
                 key={assignment.id}
-                className="border border-gray-100 dark:border-gray-700 rounded-xl p-4 hover:shadow-md transition bg-white dark:bg-gray-800"
+                className="border border-border dark:border-border rounded-xl p-4 hover:shadow-md transition bg-card"
               >
-                <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100">{assignment.title}</h3>
+                <h3 className="font-semibold text-lg text-foreground">{assignment.title}</h3>
                 {assignment.description && (
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
                     {assignment.description}
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2 mt-2 text-xs">
-                  <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-1 rounded">
+                  <span className="bg-success-bg dark:bg-success-bg text-success dark:text-success px-2 py-1 rounded">
                     Assignment
                   </span>
                   {assignment.maxScore && (
-                    <span className="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-1 rounded">
+                    <span className="bg-muted dark:bg-gray-700 text-muted-foreground dark:text-gray-300 px-2 py-1 rounded">
                       Max Score: {assignment.maxScore}
                     </span>
                   )}
                   {assignment.dueDate && (
-                    <span className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 px-2 py-1 rounded flex items-center gap-1">
+                    <span className="bg-destructive/10 text-destructive px-2 py-1 rounded flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       Due: {new Date(assignment.dueDate).toLocaleDateString()}
                     </span>
                   )}
                   {assignment.creator?.name && (
-                    <span className="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-1 rounded flex items-center gap-1">
+                    <span className="bg-muted dark:bg-gray-700 text-muted-foreground dark:text-gray-300 px-2 py-1 rounded flex items-center gap-1">
                       <User className="w-3 h-3" />
                       {assignment.creator.name}
                     </span>
@@ -160,17 +160,17 @@ export default function StudentAssignmentsPage() {
                 {hasSubmitted && (
                   <div className="mt-3 flex items-center gap-2">
                     {submission.status === 'GRADED' ? (
-                      <span className="flex items-center gap-1 text-sm text-green-600 dark:text-green-400">
+                      <span className="flex items-center gap-1 text-sm text-success">
                         <CheckCircle className="w-4 h-4" />
                         Score: {submission.score || 0}%
                       </span>
                     ) : submission.status === 'RETURNED' ? (
-                      <span className="flex items-center gap-1 text-sm text-red-600 dark:text-red-400">
+                      <span className="flex items-center gap-1 text-sm text-destructive">
                         <XCircle className="w-4 h-4" />
                         Returned
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-sm text-yellow-600 dark:text-yellow-400">
+                      <span className="flex items-center gap-1 text-sm text-yellow-600 dark:text-warning">
                         <Clock className="w-4 h-4" />
                         Pending Review
                       </span>
@@ -182,14 +182,14 @@ export default function StudentAssignmentsPage() {
                   {hasSubmitted ? (
                     <Link
                       href={`/student/assignments/${assignment.id}/result`}
-                      className="inline-flex items-center justify-center gap-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm flex-1 min-w-[120px]"
+                      className="inline-flex items-center justify-center gap-1 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition text-sm flex-1 min-w-[120px]"
                     >
                       View Results
                     </Link>
                   ) : (
                     <Link
                       href={`/student/assignments/${assignment.id}`}
-                      className="inline-flex items-center justify-center gap-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm flex-1 min-w-[120px]"
+                      className="inline-flex items-center justify-center gap-1 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition text-sm flex-1 min-w-[120px]"
                     >
                       Submit Assignment
                     </Link>
@@ -199,7 +199,7 @@ export default function StudentAssignmentsPage() {
                       href={assignment.formUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition text-sm flex-1 min-w-[120px]"
+                      className="inline-flex items-center justify-center gap-1 bg-gray-200 dark:bg-gray-700 text-foreground px-4 py-2 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition text-sm flex-1 min-w-[120px]"
                     >
                       <ExternalLink className="w-4 h-4" /> Open
                     </a>

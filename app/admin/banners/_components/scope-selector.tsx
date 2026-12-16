@@ -18,10 +18,10 @@ export default function ScopeSelector({
   return (
     <div className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <label className="block text-sm font-medium text-foreground mb-2">
           🎯 Target Audience
         </label>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+        <p className="text-xs text-muted-foreground mb-3">
           Who should see this banner?
         </p>
         <div className="space-y-2">
@@ -32,9 +32,9 @@ export default function ScopeSelector({
               value="GLOBAL"
               checked={scope === 'GLOBAL'}
               onChange={() => onScopeChange('GLOBAL')}
-              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+              className="w-4 h-4 text-primary focus:ring-ring"
             />
-            <span className="text-sm text-gray-700 dark:text-gray-300">
+            <span className="text-sm text-foreground">
               Global (everyone, including logged-out users)
             </span>
           </label>
@@ -45,9 +45,9 @@ export default function ScopeSelector({
               value="ALL"
               checked={scope === 'ALL'}
               onChange={() => onScopeChange('ALL')}
-              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+              className="w-4 h-4 text-primary focus:ring-ring"
             />
-            <span className="text-sm text-gray-700 dark:text-gray-300">
+            <span className="text-sm text-foreground">
               All universities (logged-in users only)
             </span>
           </label>
@@ -58,9 +58,9 @@ export default function ScopeSelector({
               value="SPECIFIC"
               checked={scope === 'SPECIFIC'}
               onChange={() => onScopeChange('SPECIFIC')}
-              className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+              className="w-4 h-4 text-primary focus:ring-ring"
             />
-            <span className="text-sm text-gray-700 dark:text-gray-300">
+            <span className="text-sm text-foreground">
               Specific universities
             </span>
           </label>
@@ -68,7 +68,7 @@ export default function ScopeSelector({
       </div>
 
       {scope === 'ALL' && (
-        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg px-4 py-3 text-sm text-blue-700 dark:text-blue-300">
+        <div className="bg-primary-light border border-primary/30 dark:border-primary/30 rounded-lg px-4 py-3 text-sm text-primary dark:text-blue-300">
           This banner will be visible to all logged-in users across every institution.
         </div>
       )}

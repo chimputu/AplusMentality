@@ -116,41 +116,41 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-page mx-auto space-y-6">
       {/* Back Button */}
       <Link
         href="/admin/courses"
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 transition text-sm"
+        className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground transition text-sm"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Courses
       </Link>
 
       {/* Course Header */}
-      <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div className="flex-1">
             {/* Badges */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-mono bg-muted text-gray-600 dark:text-muted-foreground px-2 py-1 rounded">
+              <span className="text-xs font-mono bg-muted text-muted-foreground dark:text-muted-foreground px-2 py-1 rounded">
                 {course.code}
               </span>
               <span className={`text-xs px-2.5 py-1 rounded-full ${
                 course.isPublished
-                  ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                  : 'bg-muted text-gray-600 dark:text-muted-foreground'
+                  ? 'bg-success-bg dark:bg-success-bg text-success dark:text-success'
+                  : 'bg-muted text-muted-foreground dark:text-muted-foreground'
               }`}>
                 {course.isPublished ? 'Published' : 'Draft'}
               </span>
               {course.category && (
-                <span className="text-xs px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-full">
+                <span className="text-xs px-2.5 py-1 bg-primary-light dark:bg-info-bg text-primary dark:text-primary rounded-full">
                   {course.category}
                 </span>
               )}
               {course.level && (
                 <span className={`text-xs px-2.5 py-1 rounded-full ${
-                  course.level === 'Beginner' ? 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400' :
-                  course.level === 'Intermediate' ? 'bg-yellow-50 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400' :
+                  course.level === 'Beginner' ? 'bg-green-50 dark:bg-success-bg text-success dark:text-success' :
+                  course.level === 'Intermediate' ? 'bg-yellow-50 dark:bg-warning-bg text-yellow-700 dark:text-warning' :
                   course.level === 'Advanced' ? 'bg-orange-50 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400' :
                   'bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
                 }`}>
@@ -164,7 +164,7 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
               {course.title}
             </h1>
             {course.description && (
-              <p className="text-gray-600 dark:text-foreground mt-2 max-w-2xl">
+              <p className="text-muted-foreground dark:text-foreground mt-2 max-w-prose">
                 {course.description}
               </p>
             )}
@@ -179,7 +179,7 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
           <div className="flex flex-wrap gap-2 flex-shrink-0">
             <Link
               href={`/admin/courses/${course.id}/edit`}
-              className="inline-flex items-center gap-1.5 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm font-medium"
+              className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition text-sm font-medium"
             >
               <Edit className="w-4 h-4" />
               Edit Course
@@ -196,10 +196,10 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 pt-6 border-t border-gray-100 dark:border-border">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 pt-6 border-t border-border dark:border-border">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
-              <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <div className="p-2 bg-primary-light dark:bg-info-bg rounded-lg">
+              <BookOpen className="w-5 h-5 text-primary dark:text-primary" />
             </div>
             <div>
               <p className="text-lg font-semibold text-foreground">
@@ -220,8 +220,8 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-green-50 dark:bg-green-900/30 rounded-lg">
-              <Users className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <div className="p-2 bg-green-50 dark:bg-success-bg rounded-lg">
+              <Users className="w-5 h-5 text-success" />
             </div>
             <div>
               <p className="text-lg font-semibold text-foreground">
@@ -231,8 +231,8 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gray-50 dark:bg-muted rounded-lg">
-              <Calendar className="w-5 h-5 text-gray-600 dark:text-muted-foreground" />
+            <div className="p-2 bg-muted dark:bg-muted rounded-lg">
+              <Calendar className="w-5 h-5 text-muted-foreground dark:text-muted-foreground" />
             </div>
             <div>
               <p className="text-lg font-semibold text-foreground">
@@ -252,7 +252,7 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
           </h2>
           <Link
             href={`/admin/courses/${course.id}/modules/create`}
-            className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition"
+            className="inline-flex items-center gap-1.5 text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 transition"
           >
             <Plus className="w-4 h-4" />
             Add Module
@@ -266,9 +266,9 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
       <div id="course-videos" className="scroll-mt-20 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
-            <Video className="h-5 w-5 text-blue-600" aria-hidden="true" />
+            <Video className="h-5 w-5 text-primary" aria-hidden="true" />
             Course Videos
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+            <span className="rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary dark:bg-blue-950/60 dark:text-blue-300">
               {course.videos.length}
             </span>
           </h2>
@@ -281,13 +281,13 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
 
       {/* Enrollments Section */}
       {course.enrollments.length > 0 && (
-        <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
           <h2 className="text-lg font-semibold text-foreground mb-4">
             Enrolled Students ({course.enrollments.length})
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 dark:bg-muted/50 border-b border-border">
+              <thead className="bg-muted dark:bg-muted/50 border-b border-border">
                 <tr>
                   <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground uppercase">
                     Student
@@ -303,20 +303,20 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="divide-y divide-border dark:divide-gray-700">
                 {course.enrollments.map((enrollment) => (
                   <tr key={enrollment.id} className="hover:bg-muted transition">
-                    <td className="px-4 py-3 font-medium text-gray-800 dark:text-foreground">
+                    <td className="px-4 py-3 font-medium text-foreground">
                       {enrollment.user.name || 'Unknown'}
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-foreground">
+                    <td className="px-4 py-3 text-muted-foreground dark:text-foreground">
                       {enrollment.user.email}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <div className="w-24 bg-gray-200 dark:bg-muted rounded-full h-2">
                           <div
-                            className="bg-blue-600 h-2 rounded-full transition-all"
+                            className="bg-primary h-2 rounded-full transition-all"
                             style={{ width: `${enrollment.progress || 0}%` }}
                           />
                         </div>

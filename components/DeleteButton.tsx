@@ -48,7 +48,7 @@ export default function DeleteButton({
     <button
       onClick={handleDelete}
       disabled={deleting}
-      className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50 inline-flex items-center"
+      className="text-destructive hover:text-red-700 dark:text-destructive dark:hover:text-red-300 disabled:opacity-50 inline-flex items-center"
       title="Delete"
     >
       {deleting ? (

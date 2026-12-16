@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 // Create/edit form for a BlogPost, used by the admin publishing pages.
 // SUPER_ADMIN picks any institution (or none for platform-wide posts);
@@ -34,8 +35,8 @@ interface BlogPostFormProps {
 }
 
 const inputClassName =
-  'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
-const labelClassName = 'mb-1.5 block text-xs font-medium text-slate-500';
+  'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none disabled:bg-slate-50 disabled:text-muted-foreground dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
+const labelClassName = 'mb-1.5 block text-xs font-medium text-muted-foreground';
 
 export function BlogPostForm({
   initial,
@@ -195,7 +196,7 @@ export function BlogPostForm({
             type="button"
             disabled={uploadingCover || submitting}
             onClick={() => coverInputRef.current?.click()}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium whitespace-nowrap text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium whitespace-nowrap text-foreground transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
           >
             {uploadingCover ? (
               <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Uploading…</>
@@ -204,20 +205,12 @@ export function BlogPostForm({
             )}
           </button>
           {imageUrl ? (
-            <button
-              type="button"
-              disabled={uploadingCover || submitting}
-              onClick={() => {
-                setImageUrl('');
-                setPreviewBroken(false);
-              }}
-              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900"
-            >
+            <Button variant="outline" className="shrink-0 gap-1" type="button" disabled={uploadingCover || submitting} onClick={() => { setImageUrl(''); setPreviewBroken(false); }}>
               <X className="h-4 w-4" aria-hidden="true" /> Remove
-            </button>
+            </Button>
           ) : null}
         </div>
-        {coverError ? <p role="alert" className="mt-1.5 text-xs text-red-600">{coverError}</p> : null}
+        {coverError ? <p role="alert" className="mt-1.5 text-xs text-destructive">{coverError}</p> : null}
         {imageUrl && !previewBroken ? (
           // Plain <img>: pasted cover URLs may come from any host.
           // eslint-disable-next-line @next/next/no-img-element
@@ -228,9 +221,9 @@ export function BlogPostForm({
             className="mt-3 h-44 w-full rounded-xl border border-slate-200 object-cover dark:border-slate-700"
           />
         ) : imageUrl && previewBroken ? (
-          <p className="mt-1.5 text-xs text-slate-400">Preview unavailable for this URL — it will still be saved as the cover image.</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">Preview unavailable for this URL — it will still be saved as the cover image.</p>
         ) : null}
-        <p className="mt-1.5 text-xs text-slate-400">
+        <p className="mt-1.5 text-xs text-muted-foreground">
           Optional. Leave empty to use a clean category gradient on the card.
         </p>
       </div>
@@ -277,11 +270,11 @@ export function BlogPostForm({
               ))}
             </select>
           ) : lockedUniversityName ? (
-            <p className="rounded-lg border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-sm text-blue-700">
+            <p className="rounded-lg border border-blue-100 bg-primary-light px-3.5 py-2.5 text-sm text-primary">
               Locked to: {lockedUniversityName}
             </p>
           ) : (
-            <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500">
+            <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-muted-foreground">
               No institution assigned to your account
             </p>
           )}
@@ -321,12 +314,12 @@ export function BlogPostForm({
           />
         </div>
         <div className="flex items-end pb-1">
-          <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+          <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-foreground dark:text-slate-200">
             <input
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-ring"
             />
             Published (visible on /blog)
           </label>
@@ -334,22 +327,17 @@ export function BlogPostForm({
       </div>
 
       {formError && (
-        <p role="alert" className="text-sm text-red-600">{formError}</p>
+        <p role="alert" className="text-sm text-destructive">{formError}</p>
       )}
 
       <div className="flex gap-3 pt-2">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          disabled={submitting}
-          className="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-        >
+        <Button variant="outline" className="flex-1" type="button" onClick={() => router.back()} disabled={submitting}>
           Cancel
-        </button>
+        </Button>
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? (
             <>

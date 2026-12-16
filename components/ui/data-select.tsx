@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Loader2, AlertCircle, RefreshCw, Plus, AlertTriangle } from 'lucide-react';
+import { AlertCircle, RefreshCw, Plus, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 
 interface ActionButton {
   label: string;
@@ -134,12 +137,12 @@ export function DataSelect<T>({
         <div className="relative">
           <select
             disabled
-            className="w-full border border-border rounded-lg px-3 py-2 bg-muted dark:bg-card text-muted-foreground cursor-not-allowed text-sm"
+            className="w-full cursor-not-allowed rounded-control border border-border bg-muted px-3 py-2 text-sm text-muted-foreground dark:bg-card"
           >
             <option value="">{prerequisiteMessage}</option>
           </select>
           <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-            <AlertTriangle className="h-4 w-4 text-blue-500" />
+            <AlertTriangle className="h-4 w-4 text-primary" />
           </div>
         </div>
       </div>
@@ -158,7 +161,7 @@ export function DataSelect<T>({
           value={value || ''}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled || isLoading}
-          className="w-full border border-border rounded-lg px-3 py-2 bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <option value="">
             {isLoading ? 'Loading...' : placeholder}
@@ -202,39 +205,44 @@ export function DataSelect<T>({
         {/* Loading spinner overlay */}
         {isLoading && (
           <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-            <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+            <Spinner className="text-primary" />
           </div>
         )}
       </div>
 
       {/* Error state with retry button */}
       {error && (
-        <div className="mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm">
-          <div className="flex items-center gap-2 text-red-600 dark:text-red-400 mb-2">
+        <div className="mt-2 rounded-card border border-destructive/30 bg-destructive/10 p-3 text-sm">
+          <div className="mb-2 flex items-center gap-2 text-destructive">
             <AlertCircle className="h-4 w-4 flex-shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="outline"
             onClick={load}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-card border border-red-200 dark:border-red-700 rounded-md text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
+            className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             <RefreshCw className="h-3 w-3" />
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
       {/* Empty state with CTA */}
       {!error && !isLoading && filteredItems.length === 0 && (
-        <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm">
-          <p className="text-blue-700 dark:text-blue-400 mb-2">
+        <div className="mt-2 rounded-card border border-info/30 bg-info-bg p-3 text-sm">
+          <p className="mb-2 text-info">
             {search && search.trim() !== '' ? 'No matches found.' : emptyMessage}
           </p>
           {emptyAction && (
             <Link
               href={emptyAction.href}
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-card border border-blue-200 dark:border-blue-700 rounded-md text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
+              className={cn(
+                buttonVariants({ variant: 'outline', size: 'sm' }),
+                'border-info/30 text-info hover:bg-info-bg hover:text-info'
+              )}
             >
               <Plus className="h-3 w-3" />
               {emptyAction.label}
@@ -245,7 +253,7 @@ export function DataSelect<T>({
 
       {/* External validation error */}
       {externalError && (
-        <p className="mt-1 text-sm text-red-600 dark:text-red-400">{externalError}</p>
+        <p className="mt-1 text-sm text-destructive">{externalError}</p>
       )}
     </div>
   );

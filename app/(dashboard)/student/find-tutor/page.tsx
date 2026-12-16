@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 export const dynamic = 'force-dynamic';
 
 import { auth } from '@clerk/nextjs/server';
@@ -47,11 +48,11 @@ export default async function FindTutorPage({
 
   return (
     <DashboardLayout role={user?.role || 'STUDENT'} announcement={announcement}>
-      <div className="p-4 lg:p-6 max-w-7xl mx-auto">
+      <div className="p-4 lg:p-6 max-w-wide mx-auto">
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Users className="w-6 h-6 text-blue-500" />
+            <Users className="w-6 h-6 text-primary" />
             Find a Tutor
           </h1>
           <p className="text-muted-foreground mt-1">
@@ -66,9 +67,9 @@ export default async function FindTutorPage({
           <div className="grid grid-cols-2 sm:flex gap-2">
             <a
               href={`/student/find-tutor?scope=my-university${search ? `&search=${encodeURIComponent(search)}` : ''}`}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition ${
+              className={`inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition ${
                 scope !== 'all'
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-primary text-white'
                   : 'bg-muted text-muted-foreground hover:bg-accent'
               }`}
             >
@@ -77,9 +78,9 @@ export default async function FindTutorPage({
             </a>
             <a
               href={`/student/find-tutor?scope=all${search ? `&search=${encodeURIComponent(search)}` : ''}`}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition ${
+              className={`inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition ${
                 scope === 'all'
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-primary text-white'
                   : 'bg-muted text-muted-foreground hover:bg-accent'
               }`}
             >
@@ -105,12 +106,9 @@ export default async function FindTutorPage({
                 aria-label="Search tutors or courses"
               />
             </div>
-            <button
-              type="submit"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 transition-colors"
-            >
+            <Button variant="default" className="shrink-0" type="submit">
               Search
-            </button>
+            </Button>
           </form>
         </div>
 

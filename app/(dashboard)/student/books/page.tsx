@@ -104,21 +104,21 @@ export default function StudentBooksPage() {
   const showFeatured = query.length < 2;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-wide mx-auto space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <BookOpen className="w-6 h-6 text-blue-600" />
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+            <BookOpen className="w-6 h-6 text-primary" />
             Book Library
           </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Free educational books from Project Gutenberg and Open Library.
           </p>
         </div>
         <Link
           href="/student/books/saved"
-          className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-400 px-4 py-2 rounded-lg text-sm font-medium transition"
+          className="inline-flex items-center gap-2 bg-primary-light dark:bg-info-bg hover:bg-info-bg dark:hover:bg-blue-900/50 text-primary dark:text-primary px-4 py-2 rounded-lg text-sm font-medium transition"
         >
           <BookMarked className="w-4 h-4" />
           My Library
@@ -130,10 +130,10 @@ export default function StudentBooksPage() {
 
       {/* Content */}
       {showFeatured ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-card rounded-xl border border-border p-6">
           <div className="flex items-center gap-2 mb-4">
             <Sparkles className="w-5 h-5 text-yellow-500" />
-            <h2 className="font-semibold text-gray-900 dark:text-gray-100">
+            <h2 className="font-semibold text-foreground">
               Featured Subjects
             </h2>
           </div>
@@ -142,7 +142,7 @@ export default function StudentBooksPage() {
               <button
                 key={topic}
                 onClick={() => setQuery(topic)}
-                className="px-3 py-1.5 text-sm rounded-full bg-gray-100 dark:bg-gray-700 hover:bg-blue-100 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400 text-gray-700 dark:text-gray-300 transition"
+                className="px-3 py-1.5 text-sm rounded-full bg-muted dark:bg-gray-700 hover:bg-info-bg dark:hover:bg-blue-900/30 hover:text-primary dark:hover:text-primary text-foreground transition"
               >
                 {topic}
               </button>
@@ -150,13 +150,13 @@ export default function StudentBooksPage() {
           </div>
         </div>
       ) : error ? (
-        <div className="text-center py-12 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
-          <p className="text-red-700 dark:text-red-400">{error}</p>
+        <div className="text-center py-12 bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-xl">
+          <p className="text-red-700 dark:text-destructive">{error}</p>
         </div>
       ) : (
         <>
           {!loading && books.length > 0 && (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-muted-foreground">
               Found {books.length} book{books.length !== 1 ? 's' : ''}
             </p>
           )}

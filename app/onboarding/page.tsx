@@ -28,17 +28,17 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
     console.error('[Onboarding] Failed to find user:', message);
     // Show inline error on /onboarding — NEVER redirect to /sign-in while signed in
     return (
-      <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
-        <div role="alert" className="text-center max-w-md bg-white dark:bg-gray-800 border border-rose-200 dark:border-rose-800 rounded-2xl p-6 shadow-lg">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+      <div className="min-h-dvh bg-muted dark:bg-card flex items-center justify-center p-4">
+        <div role="alert" className="text-center max-w-md bg-card border border-rose-200 dark:border-rose-800 rounded-2xl p-6 shadow-lg">
+          <h1 className="text-2xl font-bold text-foreground mb-2">
             Unable to load your profile
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
+          <p className="text-muted-foreground mb-6">
             A temporary database error prevented loading onboarding. Please retry in a moment.
           </p>
           <Link
             href="/onboarding"
-            className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 transition font-medium"
+            className="inline-flex items-center gap-2 bg-primary text-white px-6 py-2.5 rounded-lg hover:bg-primary-hover transition font-medium"
           >
             Try again
           </Link>
@@ -116,20 +116,20 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   }
 
   return (
-    <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
-      <div className="max-w-2xl w-full">
+    <div className="min-h-dvh bg-muted dark:bg-card flex items-center justify-center p-4">
+      <div className="max-w-prose w-full">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+          <h1 className="text-3xl font-bold text-foreground">
             Welcome to A+ Mentality
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
+          <p className="text-muted-foreground mt-2">
             Complete your profile to get started. This only takes a minute.
           </p>
         </div>
 
         {lockedInstitutionName && (
-          <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">
-            <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
+          <div className="mb-6 p-4 bg-primary-light border border-primary/30 dark:border-primary/30 rounded-xl">
+            <p className="text-sm font-medium text-primary dark:text-blue-300">
               🎓 Joining <strong>{lockedInstitutionName}</strong> via official link
             </p>
           </div>

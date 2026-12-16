@@ -14,6 +14,9 @@ import {
   FileQuestion,
   GraduationCap,
 } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-shell';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type AssessmentMode = 'GOOGLE_FORM' | 'NATIVE';
 type AssessmentType = 'QUIZ' | 'TEST' | 'EXAM' | 'ASSIGNMENT';
@@ -91,32 +94,31 @@ export default function AdminAssessmentsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Assessments</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+      <PageHeader
+        title="Assessments"
+        description={
+          <>
             {assessments.length} assessments · {totalSubmissions} total submissions
-          </p>
-        </div>
-        <Link
-          href="/admin/assessments/new"
-          className="flex items-center space-x-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg px-4 py-2 transition"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Assessment</span>
-        </Link>
-      </div>
+          </>
+        }
+        actions={
+          <Link href="/admin/assessments/new" className={cn(buttonVariants())}>
+            <Plus />
+            <span>New Assessment</span>
+          </Link>
+        }
+      />
 
       {/* Filters */}
       <div className="flex items-center space-x-4">
         <div className="flex items-center space-x-2">
-          <Filter className="w-4 h-4 text-gray-400" />
-          <span className="text-sm font-medium text-gray-600 dark:text-muted-foreground">Filters:</span>
+          <Filter className="w-4 h-4 text-muted-foreground" />
+          <span className="text-sm font-medium text-muted-foreground dark:text-muted-foreground">Filters:</span>
         </div>
         <select
           value={filterType}
           onChange={e => setFilterType(e.target.value)}
-          className="border rounded-lg px-3 py-2 text-sm bg-card dark:border-border dark:text-foreground"
+          className="rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           <option value="">All Types</option>
           <option value="QUIZ">Quiz</option>
@@ -127,7 +129,7 @@ export default function AdminAssessmentsPage() {
         <select
           value={filterMode}
           onChange={e => setFilterMode(e.target.value)}
-          className="border rounded-lg px-3 py-2 text-sm bg-card dark:border-border dark:text-foreground"
+          className="rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           <option value="">All Modes</option>
           <option value="NATIVE">Native</option>
@@ -138,13 +140,13 @@ export default function AdminAssessmentsPage() {
       {/* Assessments List */}
       {loading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
         </div>
       ) : assessments.length === 0 ? (
         <div className="text-center py-12 bg-card rounded-xl border border-border">
           <FileCheck className="w-12 h-12 text-gray-300 dark:text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-600 dark:text-muted-foreground">No assessments yet</h3>
-          <p className="text-sm text-gray-400 dark:text-muted-foreground mt-1">
+          <h3 className="text-lg font-medium text-muted-foreground dark:text-muted-foreground">No assessments yet</h3>
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground mt-1">
             Create your first assessment to get started.
           </p>
         </div>
@@ -158,8 +160,8 @@ export default function AdminAssessmentsPage() {
                 className="bg-card rounded-xl border border-border p-4 flex items-center justify-between hover:shadow-sm transition"
               >
                 <div className="flex items-center space-x-4">
-                  <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
-                    <TypeIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <div className="w-10 h-10 bg-primary-light dark:bg-info-bg rounded-lg flex items-center justify-center">
+                    <TypeIcon className="w-5 h-5 text-primary dark:text-primary" />
                   </div>
                   <div>
                     <h3 className="font-medium text-foreground">
@@ -179,7 +181,7 @@ export default function AdminAssessmentsPage() {
                   <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
                     assessment.mode === 'NATIVE'
                       ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
-                      : 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
+                      : 'bg-success-bg dark:bg-success-bg text-success dark:text-success'
                   }`}>
                     {assessment.mode === 'NATIVE' ? 'Native' : 'Google Form'}
                   </span>
@@ -187,8 +189,8 @@ export default function AdminAssessmentsPage() {
                   {/* Status Badge */}
                   <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
                     assessment.isPublished
-                      ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                      : 'bg-muted text-gray-600 dark:text-muted-foreground'
+                      ? 'bg-success-bg dark:bg-success-bg text-success dark:text-success'
+                      : 'bg-muted text-muted-foreground dark:text-muted-foreground'
                   }`}>
                     {assessment.isPublished ? 'Published' : 'Draft'}
                   </span>
@@ -201,14 +203,14 @@ export default function AdminAssessmentsPage() {
                   {/* Actions */}
                   <Link
                     href={`/admin/assessments/${assessment.id}/submissions`}
-                    className="p-2 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition"
+                    className="p-2 text-muted-foreground hover:text-primary dark:hover:text-primary transition"
                     title="View submissions"
                   >
                     <Eye className="w-4 h-4" />
                   </Link>
                   <button
                     onClick={() => handleDelete(assessment.id)}
-                    className="p-2 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition"
+                    className="p-2 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
                     title="Delete"
                   >
                     <Trash2 className="w-4 h-4" />

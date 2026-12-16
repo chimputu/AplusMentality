@@ -57,8 +57,8 @@ export default function StudentTutorsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Find Tutors</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <h1 className="text-2xl font-bold text-foreground">Find Tutors</h1>
+        <p className="text-sm text-muted-foreground mt-1">
           Browse tutors specializing in your courses
         </p>
       </div>
@@ -79,7 +79,7 @@ export default function StudentTutorsPage() {
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="animate-pulse bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5"
+              className="animate-pulse bg-card rounded-xl border border-border p-5"
             >
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 bg-gray-300 dark:bg-gray-600 rounded-full" />
@@ -92,8 +92,8 @@ export default function StudentTutorsPage() {
           ))}
         </div>
       ) : tutors.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-12 text-center">
-          <p className="text-gray-500 dark:text-gray-400">No tutors found matching your search.</p>
+        <div className="bg-card rounded-xl border border-border p-12 text-center">
+          <p className="text-muted-foreground">No tutors found matching your search.</p>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -101,7 +101,7 @@ export default function StudentTutorsPage() {
             <Link
               key={tutor.id}
               href={`/student/tutors/${tutor.id}`}
-              className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm hover:shadow-md transition group"
+              className="bg-card rounded-xl border border-border p-5 shadow-sm hover:shadow-md transition group"
             >
               <div className="flex items-start gap-3">
                 <TutorAvatar
@@ -110,12 +110,12 @@ export default function StudentTutorsPage() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                    <h3 className="font-semibold text-foreground truncate">
                       {tutor.fullName}
                     </h3>
                     {tutor.isVerified && <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500 flex-shrink-0" />}
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-xs text-muted-foreground">
                     {tutor.yearsExperience}yr experience
                   </p>
                 </div>
@@ -125,21 +125,21 @@ export default function StudentTutorsPage() {
                 {tutor.specialties.slice(0, 3).map((s, i) => (
                   <span
                     key={i}
-                    className="inline-block px-2 py-0.5 text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded"
+                    className="inline-block px-2 py-0.5 text-xs bg-primary-light dark:bg-info-bg text-primary dark:text-blue-300 rounded"
                   >
                     {s.course.code}
                   </span>
                 ))}
                 {tutor.specialties.length > 3 && (
-                  <span className="text-xs text-gray-400">+{tutor.specialties.length - 3}</span>
+                  <span className="text-xs text-muted-foreground">+{tutor.specialties.length - 3}</span>
                 )}
               </div>
 
               <div className="mt-4 flex items-center justify-between">
-                <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                <span className="text-sm font-medium text-success">
                   {getPriceRange(tutor)}
                 </span>
-                <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600 transition" />
+                <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition" />
               </div>
             </Link>
           ))}

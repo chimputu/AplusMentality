@@ -64,7 +64,7 @@ export default function BookCard({ book, onSave, isSaved }: BookCardProps) {
 
         {/* Free download badge */}
         {hasFreeDownload && (
-          <div className="absolute top-2 left-2 bg-green-500 text-foreground text-[10px] font-semibold px-2 py-1 rounded-full flex items-center gap-1">
+          <div className="absolute top-2 left-2 bg-green-500 text-foreground text-caption font-semibold px-2 py-1 rounded-full flex items-center gap-1">
             <Download className="w-3 h-3" />
             Free
           </div>
@@ -74,14 +74,14 @@ export default function BookCard({ book, onSave, isSaved }: BookCardProps) {
       {/* Info */}
       <div className="p-3 flex flex-col flex-1">
         <Link href={detailUrl} className="block flex-1">
-          <h3 className="font-semibold text-sm text-foreground line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">
+          <h3 className="font-semibold text-sm text-foreground line-clamp-2 group-hover:text-primary dark:group-hover:text-primary transition">
             {book.title}
           </h3>
           <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
             {book.authors}
           </p>
           {book.publishYear && (
-            <p className="text-[10px] text-muted-foreground mt-0.5">
+            <p className="text-caption text-muted-foreground mt-0.5">
               {book.publishYear}
             </p>
           )}
@@ -91,7 +91,7 @@ export default function BookCard({ book, onSave, isSaved }: BookCardProps) {
         <div className="flex gap-2 mt-3">
           <Link
             href={detailUrl}
-            className="flex-1 text-center bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg py-1.5 text-xs font-medium transition"
+            className="flex-1 text-center bg-primary-light dark:bg-info-bg text-primary dark:text-primary hover:bg-info-bg dark:hover:bg-blue-900/50 rounded-lg py-1.5 text-xs font-medium transition"
           >
             View Details
           </Link>
@@ -101,7 +101,7 @@ export default function BookCard({ book, onSave, isSaved }: BookCardProps) {
               disabled={saving || isSaved}
               className={`p-1.5 rounded-lg transition ${
                 isSaved
-                  ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400'
+                  ? 'bg-warning-bg dark:bg-warning-bg text-yellow-700 dark:text-warning'
                   : 'bg-muted text-muted-foreground hover:bg-muted '
               } disabled:opacity-70`}
               aria-label={isSaved ? 'Saved' : 'Save to library'}

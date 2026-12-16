@@ -1,5 +1,6 @@
 // components/NotificationBell.tsx
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -38,7 +39,7 @@ const TYPE_CONFIG: Record<
 > = {
   announcement: {
     icon: Megaphone,
-    color: 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
+    color: 'bg-primary-light dark:bg-info-bg text-primary dark:text-primary',
     label: 'Announcement',
   },
   test: {
@@ -50,7 +51,7 @@ const TYPE_CONFIG: Record<
   quiz: {
     icon: FileQuestion,
     color:
-      'bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400',
+      'bg-green-50 dark:bg-success-bg text-success',
     label: 'Quiz',
   },
   assignment: {
@@ -60,7 +61,7 @@ const TYPE_CONFIG: Record<
   },
   institution_change: {
     icon: School,
-    color: 'bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
+    color: 'bg-primary-light dark:bg-info-bg text-primary dark:text-primary',
     label: 'Institution Change',
   },
   tutor_application: {
@@ -229,7 +230,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
               absolute -top-0.5 -right-0.5 
               h-4 min-w-4 px-0.5
               flex items-center justify-center 
-              bg-red-500 text-white text-[10px] font-bold
+              bg-red-500 text-white text-caption font-bold
               rounded-full border-2 border-white dark:border-border
               ${count > 99 ? 'text-[9px]' : ''}
             `}
@@ -252,31 +253,27 @@ export default function NotificationBell({ role }: NotificationBellProps) {
         <ClientPortal>
         <div ref={panelRef} role="dialog" aria-label="Notifications" className="fixed inset-x-3 top-[4.25rem] z-[70] sm:left-auto sm:right-4 sm:w-96 bg-card border border-border rounded-xl shadow-2xl max-h-[min(78dvh,32rem)] overflow-hidden flex flex-col">
           {/* Header */}
-          <div className="px-4 py-2.5 border-b border-border flex items-center justify-between flex-shrink-0 min-h-[48px]">
+          <div className="px-4 py-2.5 border-b border-border flex items-center justify-between flex-shrink-0 min-h-12">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-muted-foreground" />
               <h3 className="font-semibold text-sm text-foreground">
                 Notifications
               </h3>
               {count > 0 && (
-                <span className="px-1.5 py-0.5 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-[10px] font-bold rounded-full">
+                <span className="px-1.5 py-0.5 bg-destructive/10 dark:bg-destructive/10 text-red-700 dark:text-destructive text-caption font-bold rounded-full">
                   {count} new
                 </span>
               )}
             </div>
             {count > 0 && (
-              <button
-                onClick={markAllSeen}
-                disabled={marking}
-                className="min-h-[40px] px-2 text-xs text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 disabled:opacity-50"
-              >
+              <Button variant="link" size="sm" className="gap-1" onClick={markAllSeen} disabled={marking}>
                 {marking ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
                 ) : (
                   <Check className="w-3 h-3" />
                 )}
                 Mark all read
-              </button>
+              </Button>
             )}
           </div>
 
@@ -308,7 +305,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
                       className={`
                         w-full text-left p-3 border-b border-border 
                         hover:bg-muted /50 transition last:border-b-0
-                        ${!item.seen ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''}
+                        ${!item.seen ? 'bg-primary-light/50 dark:bg-blue-950/20' : ''}
                       `}
                     >
                       <div className="flex gap-3">
@@ -319,14 +316,14 @@ export default function NotificationBell({ role }: NotificationBellProps) {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5">
-                            <span className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground">
+                            <span className="text-caption uppercase font-semibold tracking-wider text-muted-foreground">
                               {cfg.label}
                             </span>
-                            <span className="text-[10px] text-muted-foreground">
+                            <span className="text-caption text-muted-foreground">
                               {timeAgo(item.createdAt)}
                             </span>
                             {!item.seen && (
-                              <span className="w-1.5 h-1.5 bg-blue-500 rounded-full" />
+                              <span className="w-1.5 h-1.5 bg-primary rounded-full" />
                             )}
                           </div>
                           <p
@@ -343,7 +340,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
                               {item.description}
                             </p>
                           )}
-                          <p className="text-[10px] text-muted-foreground mt-1">
+                          <p className="text-caption text-muted-foreground mt-1">
                             by {item.author}
                           </p>
                         </div>
@@ -361,7 +358,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
               <Link
                 href={rolePrefix}
                 onClick={() => setIsOpen(false)}
-                className="flex min-h-[44px] items-center justify-center px-3 text-xs font-medium text-muted-foreground hover:text-foreground dark:hover:text-foreground"
+                className="flex min-h-11 items-center justify-center px-3 text-xs font-medium text-muted-foreground hover:text-foreground dark:hover:text-foreground"
               >
                 View all in dashboard
               </Link>

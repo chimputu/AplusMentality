@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -130,22 +131,22 @@ export default function MaterialViewer({ id }: { id: string }) {
     setMaterial((current) => current ? { ...current, progress: { ...current.progress, pageNumber, positionSeconds: current.progress?.positionSeconds ?? null } } : current);
   }
 
-  if (loading) return <main className="mx-auto max-w-6xl animate-pulse px-4 py-8"><div className="h-8 w-64 rounded bg-gray-200 dark:bg-gray-800" /><div className="mt-6 h-[60vh] rounded-xl bg-gray-100 dark:bg-gray-900" /></main>;
-  if (error || !material) return <main className="mx-auto max-w-3xl px-4 py-10"><p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{error || 'Material not found.'}</p><Link href="/materials" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-blue-700 hover:underline dark:text-blue-300"><ArrowLeft className="h-4 w-4" />Back to materials</Link></main>;
+  if (loading) return <main className="mx-auto max-w-page animate-pulse px-4 py-8"><div className="h-8 w-64 rounded bg-gray-200 dark:bg-card" /><div className="mt-6 h-[60vh] rounded-xl bg-muted dark:bg-card" /></main>;
+  if (error || !material) return <main className="mx-auto max-w-narrow px-4 py-10"><p role="alert" className="rounded-lg border border-destructive/40 bg-red-50 p-4 text-destructive dark:border-red-900 dark:bg-red-950 dark:text-red-200">{error || 'Material not found.'}</p><Link href="/materials" className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline dark:text-blue-300"><ArrowLeft className="h-4 w-4" />Back to materials</Link></main>;
 
   return (
     <main className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
-      <Link href="/materials" className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-300"><ArrowLeft className="h-4 w-4" />Back to library</Link>
+      <Link href="/materials" className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-300"><ArrowLeft className="h-4 w-4" />Back to library</Link>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="min-w-0">
           <header className="mb-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{material.type.replaceAll('_', ' ')}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{material.type.replaceAll('_', ' ')}</p>
             <h1 className="mt-1 break-words text-2xl font-bold text-gray-950 dark:text-white sm:text-3xl">{material.title}</h1>
-            {material.course && <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{material.course.code} · {material.course.title}</p>}
+            {material.course && <p className="mt-2 text-sm text-muted-foreground dark:text-gray-300">{material.course.code} · {material.course.title}</p>}
           </header>
 
-          <div className="min-h-[50vh] rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900 sm:p-5">
-            {previewLoading && <p role="status" className="py-8 text-center text-sm text-gray-600 dark:text-gray-300">Preparing secure preview…</p>}
+          <div className="min-h-[50vh] rounded-xl border border-border bg-white p-3 dark:border-border dark:bg-card sm:p-5">
+            {previewLoading && <p role="status" className="py-8 text-center text-sm text-muted-foreground dark:text-gray-300">Preparing secure preview…</p>}
             {!previewLoading && material.externalUrl && (
               <div className="aspect-video overflow-hidden rounded-lg bg-black">
                 <iframe
@@ -161,7 +162,7 @@ export default function MaterialViewer({ id }: { id: string }) {
             )}
             {!previewLoading && previewUrl && mimeType === 'application/pdf' && <PdfViewer url={previewUrl} initialPage={material.progress?.pageNumber} onPageChange={savePageProgress} />}
             {!previewLoading && previewUrl && mimeType.startsWith('image/') && (
-              <div className="relative mx-auto aspect-[4/3] w-full max-w-5xl overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800">
+              <div className="relative mx-auto aspect-[4/3] w-full max-w-5xl overflow-hidden rounded-lg bg-muted dark:bg-card">
                 <Image src={previewUrl} alt={material.title} fill unoptimized sizes="(max-width: 768px) 100vw, (max-width: 1280px) 70vw, 1024px" className="object-contain" />
               </div>
             )}
@@ -169,46 +170,46 @@ export default function MaterialViewer({ id }: { id: string }) {
             {!previewLoading && previewUrl && mimeType.startsWith('audio/') && <audio controls preload="metadata" src={previewUrl} className="w-full">Your browser does not support audio playback.</audio>}
             {!previewLoading && showTextPreview && (
               isCsvType(mimeType) && csvRows.length > 0 ? (
-                <div tabIndex={0} role="region" aria-label="CSV preview" className="max-h-[70vh] overflow-auto rounded-lg border border-gray-200 dark:border-gray-700">
-                  <table className="min-w-full divide-y divide-gray-200 text-left text-sm dark:divide-gray-700">
+                <div tabIndex={0} role="region" aria-label="CSV preview" className="max-h-[70vh] overflow-auto rounded-lg border border-border">
+                  <table className="min-w-full divide-y divide-border text-left text-sm dark:divide-gray-700">
                     <caption className="sr-only">CSV file preview; showing at most 100 rows and 20 columns</caption>
-                    <thead className="bg-gray-100 dark:bg-gray-800"><tr>{csvRows[0].map((cell, index) => <th key={index} scope="col" className="max-w-xs px-3 py-2 font-semibold text-gray-900 dark:text-gray-100">{cell || `Column ${index + 1}`}</th>)}</tr></thead>
-                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700">{csvRows.slice(1).map((row, rowIndex) => <tr key={rowIndex}>{csvRows[0].map((_, columnIndex) => <td key={columnIndex} className="max-w-xs break-words px-3 py-2 text-gray-700 dark:text-gray-300">{row[columnIndex] ?? ''}</td>)}</tr>)}</tbody>
+                    <thead className="bg-muted dark:bg-card"><tr>{csvRows[0].map((cell, index) => <th key={index} scope="col" className="max-w-xs px-3 py-2 font-semibold text-foreground">{cell || `Column ${index + 1}`}</th>)}</tr></thead>
+                    <tbody className="divide-y divide-border dark:divide-gray-700">{csvRows.slice(1).map((row, rowIndex) => <tr key={rowIndex}>{csvRows[0].map((_, columnIndex) => <td key={columnIndex} className="max-w-xs break-words px-3 py-2 text-foreground">{row[columnIndex] ?? ''}</td>)}</tr>)}</tbody>
                   </table>
                 </div>
               ) : (
-                <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-4 text-sm text-gray-900 dark:bg-gray-950 dark:text-gray-100">{textPreview || 'This file is empty.'}</pre>
+                <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-4 text-sm text-foreground dark:bg-gray-950 dark:text-gray-100">{textPreview || 'This file is empty.'}</pre>
               )
             )}
             {!previewLoading && !material.externalUrl && !previewUrl && (
               <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 text-center">
-                <FileDown className="h-12 w-12 text-gray-400" aria-hidden="true" />
-                <p className="max-w-md text-sm text-gray-600 dark:text-gray-300">This format uses secure download-only access. The original file stays private and is not sent to an external viewer.</p>
-                <button type="button" onClick={downloadFile} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"><Download className="h-4 w-4" />Download file</button>
+                <FileDown className="h-12 w-12 text-muted-foreground" aria-hidden="true" />
+                <p className="max-w-md text-sm text-muted-foreground dark:text-gray-300">This format uses secure download-only access. The original file stays private and is not sent to an external viewer.</p>
+                <Button variant="ghost" type="button" onClick={downloadFile}><Download className="h-4 w-4" />Download file</Button>
               </div>
             )}
-            {message && <p role="status" className="mt-3 text-sm text-amber-800 dark:text-amber-200">{message}</p>}
+            {message && <p role="status" className="mt-3 text-sm text-warning dark:text-amber-200">{message}</p>}
           </div>
 
-          {material.description && <section className="mt-5"><h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">About this material</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-700 dark:text-gray-300">{material.description}</p></section>}
+          {material.description && <section className="mt-5"><h2 className="text-lg font-semibold text-foreground">About this material</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-foreground">{material.description}</p></section>}
         </section>
 
-        <aside className="h-fit rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900 lg:sticky lg:top-4">
-          <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">Material details</h2>
+        <aside className="h-fit rounded-xl border border-border bg-white p-4 dark:border-border dark:bg-card lg:sticky lg:top-4">
+          <h2 className="text-base font-semibold text-foreground">Material details</h2>
           <dl className="mt-4 space-y-3 text-sm">
-            <div><dt className="text-gray-500 dark:text-gray-400">Visibility</dt><dd className="mt-0.5 text-gray-900 dark:text-gray-100">{material.visibility.replaceAll('_', ' ').toLowerCase()}</dd></div>
-            {material.year && <div><dt className="text-gray-500 dark:text-gray-400">Year</dt><dd className="mt-0.5 text-gray-900 dark:text-gray-100">{material.year}</dd></div>}
-            {material.week && <div><dt className="text-gray-500 dark:text-gray-400">Week</dt><dd className="mt-0.5 text-gray-900 dark:text-gray-100">{material.week}</dd></div>}
-            {material.file && <div><dt className="text-gray-500 dark:text-gray-400">File</dt><dd className="mt-0.5 break-all text-gray-900 dark:text-gray-100">{material.file.originalName}</dd></div>}
-            {material.file && <div><dt className="text-gray-500 dark:text-gray-400">Size</dt><dd className="mt-0.5 text-gray-900 dark:text-gray-100">{(material.file.sizeBytes / (1024 * 1024)).toFixed(1)} MiB</dd></div>}
+            <div><dt className="text-muted-foreground">Visibility</dt><dd className="mt-0.5 text-foreground">{material.visibility.replaceAll('_', ' ').toLowerCase()}</dd></div>
+            {material.year && <div><dt className="text-muted-foreground">Year</dt><dd className="mt-0.5 text-foreground">{material.year}</dd></div>}
+            {material.week && <div><dt className="text-muted-foreground">Week</dt><dd className="mt-0.5 text-foreground">{material.week}</dd></div>}
+            {material.file && <div><dt className="text-muted-foreground">File</dt><dd className="mt-0.5 break-all text-foreground">{material.file.originalName}</dd></div>}
+            {material.file && <div><dt className="text-muted-foreground">Size</dt><dd className="mt-0.5 text-foreground">{(material.file.sizeBytes / (1024 * 1024)).toFixed(1)} MiB</dd></div>}
           </dl>
           <div className="mt-5 flex flex-col gap-2">
-            {material.file && <button type="button" onClick={downloadFile} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"><Download className="h-4 w-4" />Download</button>}
-            <button type="button" onClick={toggleBookmark} disabled={savingBookmark} aria-pressed={material.isBookmarked} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:text-gray-100"><Bookmark className="h-4 w-4" aria-hidden="true" />{material.isBookmarked ? 'Saved' : 'Save material'}</button>
+            {material.file && <Button variant="ghost" type="button" onClick={downloadFile}><Download className="h-4 w-4" />Download</Button>}
+            <button type="button" onClick={toggleBookmark} disabled={savingBookmark} aria-pressed={material.isBookmarked} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-control-border px-3 text-sm font-semibold text-gray-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-gray-600 dark:text-gray-100"><Bookmark className="h-4 w-4" aria-hidden="true" />{material.isBookmarked ? 'Saved' : 'Save material'}</button>
             <ReportDialog materialId={id} />
-            {material.externalUrl && <a href={material.externalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-semibold text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-600 dark:text-gray-100"><ExternalLink className="h-4 w-4" />Open video source</a>}
+            {material.externalUrl && <a href={material.externalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-control-border px-3 text-sm font-semibold text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-gray-600 dark:text-gray-100"><ExternalLink className="h-4 w-4" />Open video source</a>}
           </div>
-          {material.tags.length > 0 && <div className="mt-5"><h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Tags</h3><ul className="mt-2 flex flex-wrap gap-2">{material.tags.map((tag) => <li key={tag.id} className="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">{tag.name}</li>)}</ul></div>}
+          {material.tags.length > 0 && <div className="mt-5"><h3 className="text-sm font-semibold text-foreground">Tags</h3><ul className="mt-2 flex flex-wrap gap-2">{material.tags.map((tag) => <li key={tag.id} className="rounded-full bg-muted px-2.5 py-1 text-xs text-foreground dark:bg-card dark:text-gray-300">{tag.name}</li>)}</ul></div>}
         </aside>
       </div>
     </main>

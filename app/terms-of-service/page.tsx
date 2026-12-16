@@ -84,7 +84,7 @@ const sections = [
 
 export default function TermsOfServicePage() {
   return (
-    <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-dvh bg-muted dark:bg-gray-950">
       {/* Header */}
       <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
         <div className="max-w-4xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
@@ -106,13 +106,13 @@ export default function TermsOfServicePage() {
 
       {/* Content */}
       <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8 mb-8">
-          <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed mb-6">
+        <div className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8 mb-8">
+          <p className="text-muted-foreground text-base leading-relaxed mb-6">
             Welcome to A+ Mentality. These Terms of Service govern your use of our learning
             management platform, including all features, services, and content provided through
             the website or mobile application.
           </p>
-          <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed">
+          <p className="text-muted-foreground text-base leading-relaxed">
             Please read these terms carefully before using our platform. By creating an account or
             accessing any part of the service, you confirm that you have read, understood, and
             agree to be bound by these terms.
@@ -124,13 +124,13 @@ export default function TermsOfServicePage() {
           {sections.map((section) => (
             <div
               key={section.title}
-              className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8"
+              className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8"
             >
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl flex items-center justify-center text-indigo-600 dark:text-indigo-400">
                   {section.icon}
                 </div>
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                <h2 className="text-xl font-semibold text-foreground">
                   {section.title}
                 </h2>
               </div>
@@ -138,7 +138,7 @@ export default function TermsOfServicePage() {
                 {section.items.map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <span className="w-1.5 h-1.5 bg-indigo-500 rounded-full mt-2 flex-shrink-0" />
-                    <span className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
+                    <span className="text-muted-foreground text-sm leading-relaxed">
                       {item}
                     </span>
                   </li>
@@ -149,17 +149,17 @@ export default function TermsOfServicePage() {
         </div>
 
         {/* Governing Law */}
-        <div className="mt-6 bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800 rounded-2xl p-6 sm:p-8">
-          <h2 className="text-xl font-semibold text-blue-800 dark:text-blue-300 mb-3">
+        <div className="mt-6 bg-primary-light dark:bg-blue-900/10 border border-primary/30 dark:border-primary/30 rounded-2xl p-6 sm:p-8">
+          <h2 className="text-xl font-semibold text-primary dark:text-blue-300 mb-3">
             Governing Law & Dispute Resolution
           </h2>
-          <p className="text-blue-700 dark:text-blue-400 text-sm leading-relaxed mb-3">
+          <p className="text-primary dark:text-primary text-sm leading-relaxed mb-3">
             These terms are governed by the laws of the Republic of Zambia. Any disputes arising
             from these terms or your use of the platform shall first be subject to good-faith
             negotiation. If negotiation fails, disputes shall be resolved through arbitration in
             Lusaka, Zambia.
           </p>
-          <p className="text-blue-700 dark:text-blue-400 text-sm leading-relaxed">
+          <p className="text-primary dark:text-primary text-sm leading-relaxed">
             For questions about these terms, contact us at legal@aplusmentality.com.
           </p>
         </div>
@@ -168,7 +168,7 @@ export default function TermsOfServicePage() {
         <div className="mt-8 flex flex-col sm:flex-row gap-4">
           <Link
             href="/privacy-policy"
-            className="flex-1 text-center px-4 py-3 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition text-sm font-medium"
+            className="flex-1 text-center px-4 py-3 bg-muted dark:bg-card text-foreground rounded-xl hover:bg-muted dark:hover:bg-card-hover transition text-sm font-medium"
           >
             View Privacy Policy →
           </Link>

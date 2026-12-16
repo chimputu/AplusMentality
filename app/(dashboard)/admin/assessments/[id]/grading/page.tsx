@@ -113,7 +113,7 @@ export default async function GradingPage({
                   <tr key={attempt.id} className="hover:bg-muted">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <User className="w-4 h-4 text-gray-400" />
+                        <User className="w-4 h-4 text-muted-foreground" />
                         <div>
                           <p className="text-sm text-foreground">
                             {attempt.user.firstName || 'Student'}
@@ -124,7 +124,7 @@ export default async function GradingPage({
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-foreground">
+                    <td className="px-4 py-3 text-sm text-foreground">
                       {attempt.score ?? '—'}/{attempt.totalPoints ?? '—'}
                     </td>
                     <td className="px-4 py-3">
@@ -132,9 +132,9 @@ export default async function GradingPage({
                         className={`text-sm font-medium ${
                           attempt.percentage !== null
                             ? attempt.percentage >= 50
-                              ? 'text-green-600 dark:text-green-400'
-                              : 'text-red-600 dark:text-red-400'
-                            : 'text-gray-500'
+                              ? 'text-success'
+                              : 'text-destructive'
+                            : 'text-muted-foreground'
                         }`}
                       >
                         {attempt.percentage !== null ? `${attempt.percentage.toFixed(1)}%` : '—'}
@@ -153,15 +153,15 @@ export default async function GradingPage({
                         <span
                           className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${
                             attempt.passed
-                              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                              : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                              ? 'bg-success-bg text-success dark:bg-success-bg dark:text-green-300'
+                              : 'bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-red-300'
                           }`}
                         >
                           <CheckCircle className="w-3 h-3" />
                           {attempt.passed ? 'Passed' : 'Failed'}
                         </span>
                       ) : (
-                        <span className="text-xs text-gray-400">—</span>
+                        <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
                   </tr>
@@ -193,7 +193,7 @@ export default async function GradingPage({
               </div>
             ))}
           </div>
-          <p className="text-xs text-gray-400 mt-4">
+          <p className="text-xs text-muted-foreground mt-4">
             Note: Essay grading integration with individual student answers will be added in a future update.
           </p>
         </div>

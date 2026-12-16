@@ -1,8 +1,10 @@
 'use client';
+import { Input } from '@/components/ui/input';
 
 import { useMemo, useState } from 'react';
 import { MATERIAL_TYPES, MATERIAL_VISIBILITIES } from '@/lib/materials/schemas';
 import { UploadQueue, type UploadMetadata } from './UploadQueue';
+import { Textarea } from '@/components/ui/textarea';
 
 interface CourseOption {
   id: string;
@@ -125,31 +127,31 @@ export function UploadForm({ role, courses, programmes, maxFileBytes, maxDailyFi
   return (
     <form onSubmit={submitMetadata} className="space-y-6" noValidate>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200 md:col-span-2">
+        <label className="space-y-1.5 text-sm font-medium text-foreground md:col-span-2">
           Title <span aria-hidden="true" className="text-rose-600">*</span>
-          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} required className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+          <Input className="min-h-11 w-full sm:text-sm" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} required />
         </label>
-        <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200 md:col-span-2">
+        <label className="space-y-1.5 text-sm font-medium text-foreground md:col-span-2">
           Description
-          <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} rows={3} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+          <Textarea className="w-full sm:text-sm" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} rows={3} />
         </label>
-        <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
+        <label className="space-y-1.5 text-sm font-medium text-foreground">
           Material type
-          <select value={type} onChange={(event) => setType(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+          <select value={type} onChange={(event) => setType(event.target.value)} className="min-h-11 w-full rounded-lg border border-control-border bg-white px-3 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring dark:border-border dark:bg-card dark:text-gray-100">
             {typeOptions.map((option) => <option key={option} value={option}>{TYPE_LABELS[option] ?? option}</option>)}
           </select>
         </label>
-        <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
+        <label className="space-y-1.5 text-sm font-medium text-foreground">
           Who can access it?
-          <select value={visibility} onChange={(event) => setVisibility(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+          <select value={visibility} onChange={(event) => setVisibility(event.target.value)} className="min-h-11 w-full rounded-lg border border-control-border bg-white px-3 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring dark:border-border dark:bg-card dark:text-gray-100">
             {visibilityOptions.map((option) => <option key={option} value={option}>{VISIBILITY_LABELS[option]}</option>)}
           </select>
         </label>
 
         {!globalAdmin && courses.length > 0 && (
-          <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
+          <label className="space-y-1.5 text-sm font-medium text-foreground">
             Course {courseRequired && <span aria-hidden="true" className="text-rose-600">*</span>}
-            <select value={courseId} onChange={(event) => setCourseId(event.target.value)} required={courseRequired} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+            <select value={courseId} onChange={(event) => setCourseId(event.target.value)} required={courseRequired} className="min-h-11 w-full rounded-lg border border-control-border bg-white px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-ring dark:border-border dark:bg-card dark:text-gray-100">
               <option value="">{courseRequired ? 'Choose a course' : 'No course'}</option>
               {courses.map((course) => <option key={course.id} value={course.id}>{course.code} — {course.title}</option>)}
             </select>
@@ -157,44 +159,44 @@ export function UploadForm({ role, courses, programmes, maxFileBytes, maxDailyFi
         )}
 
         {!globalAdmin && !courseId && !courseRequired && programmes.length > 0 && (
-          <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
+          <label className="space-y-1.5 text-sm font-medium text-foreground">
             Programme
-            <select value={programmeId} onChange={(event) => setProgrammeId(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+            <select value={programmeId} onChange={(event) => setProgrammeId(event.target.value)} className="min-h-11 w-full rounded-lg border border-control-border bg-white px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-ring dark:border-border dark:bg-card dark:text-gray-100">
               <option value="">All programmes</option>
               {programmes.map((programme) => <option key={programme.id} value={programme.id}>{programme.name}</option>)}
             </select>
           </label>
         )}
 
-        <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
-          Academic year <span className="font-normal text-gray-500">(optional)</span>
-          <input type="number" inputMode="numeric" min={1900} max={2100} value={year} onChange={(event) => setYear(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+        <label className="space-y-1.5 text-sm font-medium text-foreground">
+          Academic year <span className="font-normal text-muted-foreground">(optional)</span>
+          <Input className="min-h-11 w-full sm:text-sm" type="number" inputMode="numeric" min={1900} max={2100} value={year} onChange={(event) => setYear(event.target.value)} />
         </label>
-        <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200">
-          Week <span className="font-normal text-gray-500">(optional)</span>
-          <input type="number" inputMode="numeric" min={1} max={60} value={week} onChange={(event) => setWeek(event.target.value)} className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+        <label className="space-y-1.5 text-sm font-medium text-foreground">
+          Week <span className="font-normal text-muted-foreground">(optional)</span>
+          <Input className="min-h-11 w-full sm:text-sm" type="number" inputMode="numeric" min={1} max={60} value={week} onChange={(event) => setWeek(event.target.value)} />
         </label>
-        <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200 md:col-span-2">
-          Tags <span className="font-normal text-gray-500">(comma-separated, up to 10)</span>
-          <input value={tagsText} onChange={(event) => setTagsText(event.target.value)} maxLength={500} placeholder="e.g. revision, calculus" className="min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+        <label className="space-y-1.5 text-sm font-medium text-foreground md:col-span-2">
+          Tags <span className="font-normal text-muted-foreground">(comma-separated, up to 10)</span>
+          <Input className="min-h-11 w-full sm:text-sm" value={tagsText} onChange={(event) => setTagsText(event.target.value)} maxLength={500} placeholder="e.g. revision, calculus" />
         </label>
         {visibility === 'SELECTED_STUDENTS' && (
-          <label className="space-y-1.5 text-sm font-medium text-gray-800 dark:text-gray-200 md:col-span-2">
+          <label className="space-y-1.5 text-sm font-medium text-foreground md:col-span-2">
             Enrolled student IDs <span aria-hidden="true" className="text-rose-600">*</span>
-            <textarea value={selectedIdsText} onChange={(event) => setSelectedIdsText(event.target.value)} placeholder="Paste Clerk user IDs separated by commas" rows={2} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
-            <span className="block text-xs font-normal text-gray-500">The server verifies every selected student is enrolled in this course.</span>
+            <Textarea className="w-full" value={selectedIdsText} onChange={(event) => setSelectedIdsText(event.target.value)} placeholder="Paste Clerk user IDs separated by commas" rows={2} />
+            <span className="block text-xs font-normal text-muted-foreground">The server verifies every selected student is enrolled in this course.</span>
           </label>
         )}
       </div>
 
-      <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-100">
+      <div className="rounded-xl border border-primary/30 bg-primary-light p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-100">
         <p className="font-semibold">Copyright and takedown notice</p>
         <p className="mt-1">Only share material you created or have permission to share. Valid copyright takedown notices can be sent to <a className="underline underline-offset-2" href="mailto:legal@aplusmentality.com">legal@aplusmentality.com</a>.</p>
         <p className="mt-1">Uploads are private and quarantined; no file is available until scanning marks it clean.</p>
       </div>
 
-      <label className="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 p-3 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-200 cursor-pointer">
-        <input type="checkbox" checked={rightsToShare} onChange={(event) => setRightsToShare(event.target.checked)} className="h-5 w-5 shrink-0 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+      <label className="flex min-h-11 items-center gap-3 rounded-lg border border-border p-3 text-sm text-gray-800 dark:border-border dark:text-gray-200 cursor-pointer">
+        <input type="checkbox" checked={rightsToShare} onChange={(event) => setRightsToShare(event.target.checked)} className="h-5 w-5 shrink-0 rounded border-control-border text-primary focus:ring-ring" />
         <span>I have the right to share this material. <span aria-hidden="true" className="text-rose-600">*</span></span>
       </label>
 

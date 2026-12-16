@@ -1,5 +1,6 @@
 // components/PastPaperAdminActions.tsx
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState } from 'react';
 import { Eye, ExternalLink, Download } from 'lucide-react';
@@ -21,13 +22,9 @@ export default function PastPaperAdminActions({ paper }: PastPaperAdminActionsPr
   return (
     <div className="flex gap-3 items-center">
       {/* View inline */}
-      <button
-        onClick={() => setOpen(true)}
-        className="text-blue-600 hover:underline inline-flex items-center gap-1 text-sm"
-        title="View in app"
-      >
+      <Button variant="link" className="gap-1" onClick={() => setOpen(true)} title="View in app">
         <Eye className="w-4 h-4" /> View
-      </button>
+      </Button>
 
       {/* Open in new tab (inline) */}
       <a

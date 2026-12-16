@@ -7,17 +7,17 @@ import { Check, ChevronDown, ChevronUp, BookOpen, Video, Users, Zap, MapPin, Mon
 // Manual accordion item component
 function AccordionItem({ question, answer, isOpen, onToggle }: { question: string; answer: string; isOpen: boolean; onToggle: () => void }) {
   return (
-    <div className="border border-gray-200 dark:border-neutral-800 rounded-xl overflow-hidden transition-colors">
+    <div className="border border-border dark:border-neutral-800 rounded-xl overflow-hidden transition-colors">
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between px-6 py-4 text-left bg-white dark:bg-neutral-900 hover:bg-gray-50 dark:hover:bg-neutral-800/50 transition-colors"
+        className="w-full flex items-center justify-between px-6 py-4 text-left bg-white dark:bg-card hover:bg-muted dark:hover:bg-neutral-800/50 transition-colors"
         aria-expanded={isOpen}
       >
-        <span className="text-base font-semibold text-gray-900 dark:text-white pr-4">{question}</span>
+        <span className="text-base font-semibold text-foreground pr-4">{question}</span>
         {isOpen ? (
-          <ChevronUp className="w-5 h-5 text-gray-500 flex-shrink-0" />
+          <ChevronUp className="w-5 h-5 text-muted-foreground flex-shrink-0" />
         ) : (
-          <ChevronDown className="w-5 h-5 text-gray-500 flex-shrink-0" />
+          <ChevronDown className="w-5 h-5 text-muted-foreground flex-shrink-0" />
         )}
       </button>
       <div
@@ -25,7 +25,7 @@ function AccordionItem({ question, answer, isOpen, onToggle }: { question: strin
           isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
         }`}
       >
-        <div className="px-6 pb-4 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+        <div className="px-6 pb-4 text-sm text-muted-foreground leading-relaxed">
           {answer}
         </div>
       </div>
@@ -96,30 +96,30 @@ export default function PricingClient() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
   return (
-    <div className="min-h-[100dvh] bg-white dark:bg-neutral-950">
+    <div className="min-h-dvh bg-white dark:bg-neutral-950">
       {/* ===== HERO SECTION ===== */}
       <section className="px-4 py-16 sm:py-24 text-center">
-        <div className="max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 px-4 py-1.5 text-sm font-medium text-blue-700 dark:text-blue-400 mb-6">
+        <div className="max-w-narrow mx-auto">
+          <div className="inline-flex items-center gap-2 rounded-full bg-primary-light dark:bg-primary/10 border border-primary/30 dark:border-primary/20 px-4 py-1.5 text-sm font-medium text-primary dark:text-primary mb-6">
             <BookOpen className="w-4 h-4" />
             Free Study Materials Included
           </div>
-          <h1 className="text-3xl sm:text-5xl font-bold text-gray-900 dark:text-white tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-bold text-foreground tracking-tight leading-tight">
             Invest in Your Academic Success
           </h1>
-          <p className="mt-5 max-w-2xl mx-auto text-lg text-gray-600 dark:text-gray-400 leading-relaxed">
-            Access thousands of past papers, videos, and notes for <span className="font-semibold text-gray-900 dark:text-white">free</span>. Upgrade to premium 1-on-1 tutoring to guarantee your A+.
+          <p className="mt-5 max-w-prose mx-auto text-lg text-muted-foreground leading-relaxed">
+            Access thousands of past papers, videos, and notes for <span className="font-semibold text-foreground">free</span>. Upgrade to premium 1-on-1 tutoring to guarantee your A+.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/sign-up"
-              className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-full font-semibold transition shadow-md hover:shadow-lg"
+              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-3 rounded-full font-semibold transition shadow-md hover:shadow-lg"
             >
               Get Started Free
             </Link>
             <Link
               href="/student/tutors"
-              className="inline-flex items-center gap-2 bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-900 dark:text-white px-8 py-3 rounded-full font-semibold transition"
+              className="inline-flex items-center gap-2 bg-muted dark:bg-muted hover:bg-muted dark:hover:bg-neutral-700 text-foreground px-8 py-3 rounded-full font-semibold transition"
             >
               Browse Tutors
             </Link>
@@ -129,20 +129,20 @@ export default function PricingClient() {
 
       {/* ===== VARIABLE PRICING BANNER ===== */}
       <section className="px-4 pb-16">
-        <div className="max-w-3xl mx-auto">
-          <div className="relative rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-gradient-to-br from-blue-50 to-white dark:from-blue-500/5 dark:to-neutral-900 p-6 sm:p-8">
+        <div className="max-w-narrow mx-auto">
+          <div className="relative rounded-2xl border border-primary/30 dark:border-primary/30 bg-gradient-to-br from-blue-50 to-white dark:from-blue-500/5 dark:to-neutral-900 p-6 sm:p-8">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <Zap className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                <h2 className="text-lg font-bold text-foreground">
                   Tutor Rates Vary by Course &amp; Experience
                 </h2>
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                  Unlike fixed-price platforms, tutor rates on A+ Mentality reflect the university curriculum, course difficulty, and tutor experience. Rates typically range from <span className="font-semibold text-gray-900 dark:text-white">K100 to K300 per hour</span>.
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+                  Unlike fixed-price platforms, tutor rates on A+ Mentality reflect the university curriculum, course difficulty, and tutor experience. Rates typically range from <span className="font-semibold text-foreground">K100 to K300 per hour</span>.
                 </p>
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                   When you book a session, you&apos;ll see the tutor&apos;s exact rate before confirming — no hidden fees, no surprises.
                 </p>
               </div>
@@ -155,10 +155,10 @@ export default function PricingClient() {
       <section className="px-4 pb-20">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
               Choose Your Learning Style
             </h2>
-            <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-xl mx-auto">
+            <p className="mt-3 text-muted-foreground max-w-xl mx-auto">
               Three ways to get the tutoring you need, tailored to how you learn best.
             </p>
           </div>
@@ -169,28 +169,28 @@ export default function PricingClient() {
               return (
                 <div
                   key={modality.name}
-                  className="group relative rounded-2xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 sm:p-8 transition-shadow hover:shadow-lg hover:shadow-blue-500/5"
+                  className="group relative rounded-2xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-6 sm:p-8 transition-shadow hover:shadow-lg hover:shadow-blue-500/5"
                 >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-500 mb-5">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-light dark:bg-primary/10 text-primary mb-5">
                     <Icon className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                  <h3 className="text-lg font-bold text-foreground">
                     {modality.name}
                   </h3>
-                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                     {modality.description}
                   </p>
                   <ul className="mt-5 space-y-3">
                     {modality.pros.map((pro) => (
-                      <li key={pro} className="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300">
-                        <Check className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
+                      <li key={pro} className="flex items-start gap-3 text-sm text-foreground">
+                        <Check className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
                         <span>{pro}</span>
                       </li>
                     ))}
                   </ul>
                   <Link
                     href="/sign-up"
-                    className="mt-6 block w-full rounded-lg py-2.5 text-center text-sm font-semibold border border-gray-200 dark:border-neutral-700 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-neutral-800 transition-colors"
+                    className="mt-6 block w-full rounded-lg py-2.5 text-center text-sm font-semibold border border-border dark:border-neutral-700 text-foreground hover:bg-muted dark:hover:bg-neutral-800 transition-colors"
                   >
                     Book a Session
                   </Link>
@@ -203,12 +203,12 @@ export default function PricingClient() {
 
       {/* ===== FAQ SECTION ===== */}
       <section className="px-4 pb-24">
-        <div className="max-w-3xl mx-auto">
+        <div className="max-w-narrow mx-auto">
           <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
               Frequently Asked Questions
             </h2>
-            <p className="mt-3 text-gray-600 dark:text-gray-400">
+            <p className="mt-3 text-muted-foreground">
               Everything you need to know about our tutoring services.
             </p>
           </div>
@@ -229,24 +229,24 @@ export default function PricingClient() {
 
       {/* ===== CTA SECTION ===== */}
       <section className="px-4 pb-24">
-        <div className="max-w-3xl mx-auto text-center">
-          <div className="rounded-2xl bg-gray-900 dark:bg-neutral-800 p-8 sm:p-12">
+        <div className="max-w-narrow mx-auto text-center">
+          <div className="rounded-2xl bg-gray-900 dark:bg-muted p-8 sm:p-12">
             <h2 className="text-2xl font-bold text-white">
               Ready to Start Learning?
             </h2>
-            <p className="mt-3 text-gray-400 max-w-lg mx-auto">
+            <p className="mt-3 text-neutral-400 max-w-lg mx-auto">
               Join thousands of Zambian students accessing free study materials and premium tutoring.
             </p>
             <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
                 href="/sign-up"
-                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-full font-semibold transition"
+                className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-3 rounded-full font-semibold transition"
               >
                 Create Free Account
               </Link>
               <Link
                 href="/docs"
-                className="inline-flex items-center gap-2 text-gray-400 hover:text-white px-8 py-3 rounded-full font-semibold transition"
+                className="inline-flex items-center gap-2 text-neutral-400 hover:text-white px-8 py-3 rounded-full font-semibold transition"
               >
                 Read Our Docs
               </Link>

@@ -1,4 +1,6 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useUser, useClerk } from '@clerk/nextjs';
@@ -172,68 +174,56 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
   const isDark = currentTheme === 'dark';
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
+    <div className="max-w-narrow mx-auto space-y-8">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-foreground">
           Admin Settings
         </h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">
+        <p className="text-muted-foreground dark:text-muted-foreground text-sm">
           Manage your account and application settings
         </p>
       </div>
 
       {saved && (
-        <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-700 text-green-700 dark:text-green-400 px-4 py-3 rounded-lg flex items-center gap-2">
+        <div className="bg-green-50 dark:bg-success-bg border border-success/30 dark:border-green-700 text-success dark:text-success px-4 py-3 rounded-lg flex items-center gap-2">
           <CheckCircle className="w-5 h-5" />
           Settings saved successfully!
         </div>
       )}
 
       {/* Profile Section */}
-      <section className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground mb-4 flex items-center gap-2">
-          <User className="w-5 h-5 text-blue-500" />
+      <section className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <User className="w-5 h-5 text-primary" />
           Profile
         </h2>
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+            <label className="block text-sm font-medium text-foreground mb-1">
               Display Name
             </label>
-            <input
-              type="text"
-              value={settings.name}
-              onChange={(e) =>
-                setSettings({ ...settings, name: e.target.value })
-              }
-              className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-white dark:bg-muted text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition text-base"
-            />
+            <Input className="w-full" type="text" value={settings.name} onChange={(e) => setSettings({ ...settings, name: e.target.value }) } />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+            <label className="block text-sm font-medium text-foreground mb-1">
               Email
             </label>
-            <input
-              type="email"
-              value={settings.email}
-              disabled
-              className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-gray-50 dark:bg-muted text-muted-foreground cursor-not-allowed text-base"
-            />
+            <Input className="w-full cursor-not-allowed" type="email" value={settings.email} disabled />
           </div>
         </div>
       </section>
 
       {/* Notifications */}
-      <section className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground mb-4 flex items-center gap-2">
-          <Bell className="w-5 h-5 text-blue-500" />
+      <section className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <Bell className="w-5 h-5 text-primary" />
           Notifications
         </h2>
         <div className="space-y-3">
           <div className="flex items-center justify-between py-2">
             <div>
-              <p className="text-sm font-medium text-gray-700 dark:text-foreground">
+              <p className="text-sm font-medium text-foreground">
                 Email Notifications
               </p>
               <p className="text-xs text-muted-foreground">
@@ -249,7 +239,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
               }
               className={`relative w-11 h-6 rounded-full transition ${
                 settings.emailNotifications
-                  ? 'bg-blue-600'
+                  ? 'bg-primary'
                   : 'bg-gray-300 dark:bg-muted'
               }`}
             >
@@ -260,9 +250,9 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
               />
             </button>
           </div>
-          <div className="flex items-center justify-between py-2 border-t border-gray-100 dark:border-border">
+          <div className="flex items-center justify-between py-2 border-t border-border dark:border-border">
             <div>
-              <p className="text-sm font-medium text-gray-700 dark:text-foreground">
+              <p className="text-sm font-medium text-foreground">
                 Push Notifications
               </p>
               <p className="text-xs text-muted-foreground">
@@ -278,7 +268,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
               }
               className={`relative w-11 h-6 rounded-full transition ${
                 settings.pushNotifications
-                  ? 'bg-blue-600'
+                  ? 'bg-primary'
                   : 'bg-gray-300 dark:bg-muted'
               }`}
             >
@@ -293,9 +283,9 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
       </section>
 
       {/* Appearance */}
-      <section className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground mb-4 flex items-center gap-2">
-          <Palette className="w-5 h-5 text-blue-500" />
+      <section className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <Palette className="w-5 h-5 text-primary" />
           Appearance
         </h2>
         <div className="grid grid-cols-3 gap-4">
@@ -303,12 +293,12 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
             onClick={() => handleThemeChange('light')}
             className={`p-4 rounded-xl border-2 transition ${
               theme === 'light'
-                ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                : 'border-border hover:border-gray-300 dark:hover:border-gray-600'
+                ? 'border-primary bg-primary-light'
+                : 'border-border hover:border-control-border dark:hover:border-gray-600'
             }`}
           >
             <Sun className="w-8 h-8 mx-auto text-yellow-500" />
-            <p className="text-sm font-medium text-gray-700 dark:text-foreground mt-2">
+            <p className="text-sm font-medium text-foreground mt-2">
               Light
             </p>
           </button>
@@ -316,12 +306,12 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
             onClick={() => handleThemeChange('dark')}
             className={`p-4 rounded-xl border-2 transition ${
               theme === 'dark'
-                ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                : 'border-border hover:border-gray-300 dark:hover:border-gray-600'
+                ? 'border-primary bg-primary-light'
+                : 'border-border hover:border-control-border dark:hover:border-gray-600'
             }`}
           >
-            <Moon className="w-8 h-8 mx-auto text-gray-700 dark:text-foreground" />
-            <p className="text-sm font-medium text-gray-700 dark:text-foreground mt-2">
+            <Moon className="w-8 h-8 mx-auto text-foreground" />
+            <p className="text-sm font-medium text-foreground mt-2">
               Dark
             </p>
           </button>
@@ -329,12 +319,12 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
             onClick={() => handleThemeChange('system')}
             className={`p-4 rounded-xl border-2 transition ${
               theme === 'system'
-                ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                : 'border-border hover:border-gray-300 dark:hover:border-gray-600'
+                ? 'border-primary bg-primary-light'
+                : 'border-border hover:border-control-border dark:hover:border-gray-600'
             }`}
           >
-            <Monitor className="w-8 h-8 mx-auto text-gray-500" />
-            <p className="text-sm font-medium text-gray-700 dark:text-foreground mt-2">
+            <Monitor className="w-8 h-8 mx-auto text-muted-foreground" />
+            <p className="text-sm font-medium text-foreground mt-2">
               System
             </p>
           </button>
@@ -348,15 +338,15 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
       </section>
 
       {/* Security */}
-      <section className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground mb-4 flex items-center gap-2">
-          <Shield className="w-5 h-5 text-blue-500" />
+      <section className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <Shield className="w-5 h-5 text-primary" />
           Security
         </h2>
         <div className="space-y-3">
           <div className="flex items-center justify-between py-2">
             <div>
-              <p className="text-sm font-medium text-gray-700 dark:text-foreground">
+              <p className="text-sm font-medium text-foreground">
                 Two-Factor Authentication
               </p>
               <p className="text-xs text-muted-foreground">
@@ -372,7 +362,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
               }
               className={`relative w-11 h-6 rounded-full transition ${
                 settings.twoFactorAuth
-                  ? 'bg-blue-600'
+                  ? 'bg-primary'
                   : 'bg-gray-300 dark:bg-muted'
               }`}
             >
@@ -383,9 +373,9 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
               />
             </button>
           </div>
-          <div className="flex items-center justify-between py-2 border-t border-gray-100 dark:border-border">
+          <div className="flex items-center justify-between py-2 border-t border-border dark:border-border">
             <div>
-              <p className="text-sm font-medium text-gray-700 dark:text-foreground">
+              <p className="text-sm font-medium text-foreground">
                 Session Timeout
               </p>
               <p className="text-xs text-muted-foreground">
@@ -397,7 +387,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
               onChange={(e) =>
                 setSettings({ ...settings, sessionTimeout: e.target.value })
               }
-              className="border border-gray-300 dark:border-border rounded-lg px-3 py-1.5 bg-white dark:bg-muted text-foreground text-base"
+              className="border border-control-border dark:border-border rounded-lg px-3 py-1.5 bg-white dark:bg-muted text-foreground text-base"
             >
               <option value="15">15 minutes</option>
               <option value="30">30 minutes</option>
@@ -409,18 +399,18 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
       </section>
 
       {/* Join Link */}
-      <section className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground mb-4 flex items-center gap-2">
-          <Link2 className="w-5 h-5 text-blue-500" />
+      <section className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <Link2 className="w-5 h-5 text-primary" />
           Join Link
         </h2>
-        <p className="text-sm text-gray-600 dark:text-muted-foreground mb-4">
+        <p className="text-sm text-muted-foreground dark:text-muted-foreground mb-4">
           Share this link with students so they can join your institution directly.
         </p>
 
         {isSuperAdmin && institutions && institutions.length > 0 && (
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+            <label className="block text-sm font-medium text-foreground mb-1.5">
               University (Platform Owner — select any university)
             </label>
             <select
@@ -430,7 +420,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
                   router.push(`/admin/settings?institutionId=${e.target.value}`);
                 }
               }}
-              className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm"
+              className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm"
               aria-label="Select university"
             >
               {institutions.map((inst) => (
@@ -445,53 +435,38 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
         {joinLink ? (
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={joinLink}
-                readOnly
-                className="flex-1 border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-gray-50 dark:bg-muted text-gray-600 dark:text-muted-foreground text-sm font-mono"
-              />
+              <Input className="flex-1 font-mono" type="text" value={joinLink} readOnly />
               <button
                 onClick={handleCopyLink}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition min-h-[44px] text-sm font-medium shrink-0"
+                className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition min-h-11 text-sm font-medium shrink-0"
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? 'Copied!' : 'Copy'}
               </button>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Edit Join Slug
               </label>
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground shrink-0">/join/</span>
-                <input
-                  type="text"
-                  value={editSlug}
-                  onChange={(e) => setEditSlug(e.target.value.toLowerCase())}
-                  className="flex-1 border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm font-mono text-base"
-                  placeholder="unza-2024"
-                />
-                <button
-                  onClick={handleSaveSlug}
-                  disabled={slugLoading}
-                  className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition min-h-[44px] text-sm font-medium disabled:opacity-50 shrink-0"
-                >
+                <Input className="flex-1 font-mono" type="text" value={editSlug} onChange={(e) => setEditSlug(e.target.value.toLowerCase())} placeholder="unza-2024" />
+                <Button variant="ghost" className="shrink-0" onClick={handleSaveSlug} disabled={slugLoading}>
                   {slugLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   Save
-                </button>
+                </Button>
               </div>
               {slugError && (
-                <p className="mt-1.5 text-sm text-red-600 dark:text-red-400">{slugError}</p>
+                <p className="mt-1.5 text-sm text-destructive">{slugError}</p>
               )}
               {slugSuccess && (
-                <p className="mt-1.5 text-sm text-green-600 dark:text-green-400">{slugSuccess}</p>
+                <p className="mt-1.5 text-sm text-success">{slugSuccess}</p>
               )}
             </div>
           </div>
         ) : (
-          <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-            <p className="text-sm text-blue-700 dark:text-blue-400">
+          <div className="p-3 bg-primary-light border border-primary/30 dark:border-primary/30 rounded-lg">
+            <p className="text-sm text-primary dark:text-primary">
               No join slug configured yet. Contact the Super Admin to set up your institution&apos;s join link.
             </p>
           </div>
@@ -499,15 +474,15 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
       </section>
 
       {/* Account */}
-      <section className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground mb-4 flex items-center gap-2">
-          <Key className="w-5 h-5 text-blue-500" />
+      <section className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+          <Key className="w-5 h-5 text-primary" />
           Account
         </h2>
         <div className="space-y-3">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 px-4 py-3 rounded-lg transition font-medium min-h-[44px]"
+            className="w-full flex items-center justify-center gap-2 bg-red-50 dark:bg-destructive/10 text-destructive hover:bg-destructive/10 dark:hover:bg-red-900/50 px-4 py-3 rounded-lg transition font-medium min-h-11"
           >
             <LogOut className="w-4 h-4" />
             Sign Out
@@ -518,7 +493,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
       {/* Save Button */}
       <div className="flex items-center justify-between">
         {saved && (
-          <span className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+          <span className="flex items-center gap-2 text-sm text-success">
             <CheckCircle className="w-4 h-4" />
             Settings saved!
           </span>
@@ -526,7 +501,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
         <button
           onClick={handleSave}
           disabled={loading}
-          className="ml-auto bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 transition flex items-center gap-2 disabled:opacity-50 font-medium min-h-[44px]"
+          className="ml-auto bg-primary text-white px-6 py-2.5 rounded-lg hover:bg-primary-hover transition flex items-center gap-2 disabled:opacity-50 font-medium min-h-11"
         >
           {loading ? (
             <>

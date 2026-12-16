@@ -4,6 +4,9 @@ import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import UserManagement from '@/components/UserManagement';
 import { listInvitations } from '@/lib/invitations/service';
+import { PageHeader } from '@/components/ui/page-shell';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export default async function AdminUsersPage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
@@ -110,25 +113,21 @@ export default async function AdminUsersPage() {
   }));
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">User Management</h1>
-          <p className="text-gray-600 dark:text-muted-foreground text-sm">
-            {isSuperAdmin
-              ? 'Manage all platform users across all universities'
-              : 'Manage users within your university'}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <a
-            href="/api/export/students"
-            className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-md transition-colors"
-          >
+    <div className="max-w-wide mx-auto">
+      <PageHeader
+        title="User Management"
+        description={
+          isSuperAdmin
+            ? 'Manage all platform users across all universities'
+            : 'Manage users within your university'
+        }
+        className="mb-6"
+        actions={
+          <a href="/api/export/students" className={cn(buttonVariants({ variant: 'destructive' }))}>
             Export Students
           </a>
-        </div>
-      </div>
+        }
+      />
       <UserManagement
         users={users}
         institutions={institutionsData}

@@ -1,4 +1,5 @@
 'use client';
+import { Input } from '@/components/ui/input';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -7,6 +8,7 @@ import { InstitutionSelect } from '@/components/ui/selects/institution-select';
 import { ProgrammeSelect } from '@/components/ui/selects/programme-select';
 import { CourseSelect } from '@/components/ui/selects/course-select';
 import { toast } from 'sonner';
+import { Textarea } from '@/components/ui/textarea';
 
 interface University {
   id: string;
@@ -123,8 +125,8 @@ export default function CreateAssignmentPage() {
   const selectedUni = universities.find((u) => u.id === form.institutionId);
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <Link href="/admin/assignments" className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4">
+    <div className="max-w-narrow mx-auto">
+      <Link href="/admin/assignments" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-4">
         <ArrowLeft className="w-4 h-4" /> Back
       </Link>
       <h1 className="text-2xl font-bold mb-6">Create Assignment</h1>
@@ -150,21 +152,21 @@ export default function CreateAssignmentPage() {
           label="Programme *"
         />
         {form.institutionId && (
-          <p className="text-xs text-gray-400 dark:text-muted-foreground">
+          <p className="text-xs text-muted-foreground dark:text-muted-foreground">
             Showing programmes for {selectedUni?.name}
           </p>
         )}
 
         {/* Year */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+          <label className="block text-sm font-medium text-foreground mb-1">
             Year *
           </label>
           <select
             value={form.year}
             onChange={(e) => setForm({ ...form, year: parseInt(e.target.value), courseId: '' })}
             required
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            className="w-full border border-control-border dark:border-border rounded-lg px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
           >
             {[1, 2, 3, 4, 5, 6, 7].map((y) => (
               <option key={y} value={y}>
@@ -176,7 +178,7 @@ export default function CreateAssignmentPage() {
 
         {/* Period */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+          <label className="block text-sm font-medium text-foreground mb-1">
             Period *
           </label>
           <select
@@ -184,7 +186,7 @@ export default function CreateAssignmentPage() {
             onChange={(e) => setForm({ ...form, period: e.target.value, courseId: '' })}
             required
             disabled={!form.institutionId}
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
+            className="w-full border border-control-border dark:border-border rounded-lg px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition disabled:opacity-50"
           >
             <option value="">Select period</option>
             {getPeriodOptions().map((opt) => (
@@ -214,30 +216,17 @@ export default function CreateAssignmentPage() {
         </h2>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Title *</label>
-          <input
-            type="text"
-            required
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-card text-foreground"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            placeholder="e.g., Assignment 2 — Data Structures"
-          />
+          <label className="block text-sm font-medium text-foreground mb-1">Title *</label>
+          <Input className="w-full" type="text" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g., Assignment 2 — Data Structures" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Description</label>
-          <textarea
-            rows={3}
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-card text-foreground resize-none"
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            placeholder="Assignment description and instructions..."
-          />
+          <label className="block text-sm font-medium text-foreground mb-1">Description</label>
+          <Textarea className="w-full resize-none" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Assignment description and instructions..." />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Content Type</label>
+          <label className="block text-sm font-medium text-foreground mb-1">Content Type</label>
           <select
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-card text-foreground"
+            className="w-full border border-control-border dark:border-border rounded-lg px-4 py-2 bg-card text-foreground"
             value={form.contentType}
             onChange={(e) => setForm({ ...form, contentType: e.target.value })}
           >
@@ -249,32 +238,18 @@ export default function CreateAssignmentPage() {
         {form.contentType === 'google_form' && (
           <>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Embed URL *</label>
-              <input
-                type="url"
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-card text-foreground"
-                value={form.embedUrl}
-                onChange={(e) => setForm({ ...form, embedUrl: e.target.value })}
-                required
-                placeholder="https://docs.google.com/forms/d/e/..."
-              />
+              <label className="block text-sm font-medium text-foreground mb-1">Embed URL *</label>
+              <Input className="w-full" type="url" value={form.embedUrl} onChange={(e) => setForm({ ...form, embedUrl: e.target.value })} required placeholder="https://docs.google.com/forms/d/e/..." />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Shareable Link *</label>
-              <input
-                type="url"
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-card text-foreground"
-                value={form.formUrl}
-                onChange={(e) => setForm({ ...form, formUrl: e.target.value })}
-                required
-                placeholder="https://forms.gle/..."
-              />
+              <label className="block text-sm font-medium text-foreground mb-1">Shareable Link *</label>
+              <Input className="w-full" type="url" value={form.formUrl} onChange={(e) => setForm({ ...form, formUrl: e.target.value })} required placeholder="https://forms.gle/..." />
             </div>
           </>
         )}
         {(form.contentType === 'pdf' || form.contentType === 'image') && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Upload File *</label>
+            <label className="block text-sm font-medium text-foreground mb-1">Upload File *</label>
             <input
               type="file"
               accept={form.contentType === 'pdf' ? '.pdf' : 'image/*'}
@@ -282,32 +257,21 @@ export default function CreateAssignmentPage() {
               className="w-full"
               required
             />
-            {file && <p className="text-sm text-green-600 mt-1">Selected: {file.name}</p>}
+            {file && <p className="text-sm text-success mt-1">Selected: {file.name}</p>}
           </div>
         )}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Due Date (optional)</label>
-          <input
-            type="datetime-local"
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-card text-foreground"
-            value={form.dueDate}
-            onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
-          />
+          <label className="block text-sm font-medium text-foreground mb-1">Due Date (optional)</label>
+          <Input className="w-full" type="datetime-local" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Max Score (optional)</label>
-          <input
-            type="number"
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-4 py-2 bg-card text-foreground"
-            value={form.maxScore}
-            onChange={(e) => setForm({ ...form, maxScore: e.target.value })}
-            placeholder="100"
-          />
+          <label className="block text-sm font-medium text-foreground mb-1">Max Score (optional)</label>
+          <Input className="w-full" type="number" value={form.maxScore} onChange={(e) => setForm({ ...form, maxScore: e.target.value })} placeholder="100" />
         </div>
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition flex items-center justify-center gap-2 font-medium"
+          className="w-full bg-primary text-white py-3 rounded-lg hover:bg-primary-hover disabled:opacity-50 transition flex items-center justify-center gap-2 font-medium"
         >
           {loading ? (
             <>

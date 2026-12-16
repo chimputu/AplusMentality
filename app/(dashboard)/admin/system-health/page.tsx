@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useEffect, useState, useCallback } from 'react';
 import {
@@ -13,6 +14,8 @@ import {
   Server,
   Globe,
 } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-shell';
+import {Alert, AlertDescription } from '@/components/ui/alert';
 
 interface HealthData {
   status: 'ok' | 'warning' | 'critical';
@@ -33,41 +36,41 @@ interface HealthData {
 function StatusBadge({ status }: { status: string }) {
   if (status === 'ok') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-full">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-success-bg dark:bg-success-bg text-success dark:text-success rounded-full">
         <CheckCircle2 className="w-3 h-3" /> OK
       </span>
     );
   }
   if (status === 'warning' || status === 'test') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 rounded-full">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-warning-bg dark:bg-warning-bg text-yellow-700 dark:text-warning rounded-full">
         <AlertTriangle className="w-3 h-3" /> Warning
       </span>
     );
   }
   if (status === 'critical' || status === 'error') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 rounded-full">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-destructive/10 dark:bg-destructive/10 text-red-700 dark:text-destructive rounded-full">
         <XCircle className="w-3 h-3" /> Critical
       </span>
     );
   }
   if (status === 'missing') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 rounded-full">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-destructive/10 dark:bg-destructive/10 text-red-700 dark:text-destructive rounded-full">
         <XCircle className="w-3 h-3" /> Missing
       </span>
     );
   }
   if (status === 'production') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-full">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-success-bg dark:bg-success-bg text-success dark:text-success rounded-full">
         <CheckCircle2 className="w-3 h-3" /> Production
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-muted text-gray-700 dark:text-muted-foreground rounded-full">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-muted text-foreground dark:text-muted-foreground rounded-full">
       Unknown
     </span>
   );
@@ -118,31 +121,27 @@ export default function SystemHealthPage() {
 
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Activity className="w-6 h-6 text-blue-600" />
+      <PageHeader
+        title={
+          <span className="flex items-center gap-2">
+            <Activity className="h-6 w-6 text-primary" />
             System Health
-          </h1>
-          <p className="text-gray-600 dark:text-muted-foreground text-sm mt-1">
-            Monitor environment configuration, database tables, and service status
-          </p>
-        </div>
-        <button
-          onClick={fetchHealth}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium bg-card border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition disabled:opacity-50"
-          aria-label="Refresh health status"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </button>
-      </div>
+          </span>
+        }
+        description="Monitor environment configuration, database tables, and service status"
+        className="mb-6"
+        actions={
+          <Button variant="outline" onClick={fetchHealth} disabled={loading} aria-label="Refresh health status">
+            <RefreshCw className={loading ? 'animate-spin' : undefined} />
+            Refresh
+          </Button>
+        }
+      />
 
       {error && (
-        <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 text-sm">
-          Failed to load health data: {error}
-        </div>
+        <Alert variant="destructive" className="mb-6">
+          <AlertDescription>Failed to load health data: {error}</AlertDescription>
+        </Alert>
       )}
 
       {data && (
@@ -151,16 +150,16 @@ export default function SystemHealthPage() {
           <div className={`mb-6 p-4 rounded-lg border-2 ${overallStatusColor[data.status] || ''}`}>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600 dark:text-muted-foreground">Overall Status</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground">Overall Status</p>
                 <div className="flex items-center gap-2 mt-1">
                   <StatusBadge status={data.status} />
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-muted-foreground">
                     Uptime: {formatUptime(data.uptime)}
                   </span>
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-sm text-gray-600 dark:text-muted-foreground">Response Time</p>
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground">Response Time</p>
                 <p className="text-lg font-mono font-bold text-foreground">
                   {data.responseTime}
                 </p>
@@ -170,14 +169,14 @@ export default function SystemHealthPage() {
 
           {/* Warnings */}
           {data.warnings.length > 0 && (
-            <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-              <h2 className="text-sm font-semibold text-blue-800 dark:text-blue-400 mb-2 flex items-center gap-2">
+            <div className="mb-6 p-4 bg-primary-light border border-primary/30 dark:border-primary/30 rounded-lg">
+              <h2 className="text-sm font-semibold text-primary dark:text-primary mb-2 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" />
                 Warnings ({data.warnings.length})
               </h2>
               <ul className="space-y-1">
                 {data.warnings.map((w, i) => (
-                  <li key={i} className="text-sm text-blue-700 dark:text-blue-400">
+                  <li key={i} className="text-sm text-primary dark:text-primary">
                     • {w}
                   </li>
                 ))}
@@ -189,21 +188,21 @@ export default function SystemHealthPage() {
             {/* Database */}
             <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                <Database className="w-5 h-5 text-blue-600" />
+                <Database className="w-5 h-5 text-primary" />
                 Database
               </h2>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600 dark:text-muted-foreground">Connectivity</span>
+                  <span className="text-sm text-muted-foreground dark:text-muted-foreground">Connectivity</span>
                   <StatusBadge status={data.checks.database} />
                 </div>
                 {data.checks.databaseDetails && (
-                  <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-2 rounded">
+                  <p className="text-xs text-destructive bg-destructive/10 p-2 rounded">
                     {data.checks.databaseDetails}
                   </p>
                 )}
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600 dark:text-muted-foreground">Redis Cache</span>
+                  <span className="text-sm text-muted-foreground dark:text-muted-foreground">Redis Cache</span>
                   <StatusBadge status={data.checks.redis} />
                 </div>
               </div>
@@ -218,7 +217,7 @@ export default function SystemHealthPage() {
               <div className="space-y-2">
                 {Object.entries(envVars).map(([name, status]) => (
                   <div key={name} className="flex items-center justify-between">
-                    <span className="text-sm font-mono text-gray-700 dark:text-foreground">{name}</span>
+                    <span className="text-sm font-mono text-foreground">{name}</span>
                     <StatusBadge status={status} />
                   </div>
                 ))}
@@ -228,13 +227,13 @@ export default function SystemHealthPage() {
             {/* Database Tables */}
             <div className="bg-card border border-border rounded-xl p-6 shadow-sm md:col-span-2">
               <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                <Table className="w-5 h-5 text-green-600" />
+                <Table className="w-5 h-5 text-success" />
                 Required Database Tables
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {Object.entries(tables).map(([name, status]) => (
-                  <div key={name} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-input/50 rounded">
-                    <span className="text-sm text-gray-700 dark:text-foreground">{name}</span>
+                  <div key={name} className="flex items-center justify-between p-2 bg-muted dark:bg-input/50 rounded">
+                    <span className="text-sm text-foreground">{name}</span>
                     <StatusBadge status={status} />
                   </div>
                 ))}
@@ -249,13 +248,13 @@ export default function SystemHealthPage() {
               </h2>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600 dark:text-muted-foreground">API Key Mode</span>
+                  <span className="text-sm text-muted-foreground dark:text-muted-foreground">API Key Mode</span>
                   <StatusBadge status={data.checks.clerkKeyMode} />
                 </div>
                 {data.checks.clerkKeyMode === 'test' && (
-                  <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded text-xs text-yellow-700 dark:text-yellow-400">
+                  <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-warning/30 dark:border-yellow-800 rounded text-xs text-yellow-700 dark:text-warning">
                     <p className="font-medium mb-1">Test keys detected</p>
-                    <p>Some Clerk features may be limited. Switch to <code className="bg-yellow-100 dark:bg-yellow-900/40 px-1 rounded">pk_live_</code> keys for production.</p>
+                    <p>Some Clerk features may be limited. Switch to <code className="bg-warning-bg dark:bg-yellow-900/40 px-1 rounded">pk_live_</code> keys for production.</p>
                   </div>
                 )}
               </div>
@@ -264,24 +263,24 @@ export default function SystemHealthPage() {
             {/* Server Info */}
             <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                <Server className="w-5 h-5 text-gray-600" />
+                <Server className="w-5 h-5 text-muted-foreground" />
                 Server Info
               </h2>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600 dark:text-muted-foreground">Uptime</span>
+                  <span className="text-sm text-muted-foreground dark:text-muted-foreground">Uptime</span>
                   <span className="text-sm font-mono text-foreground">
                     {formatUptime(data.uptime)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600 dark:text-muted-foreground">Last Check</span>
+                  <span className="text-sm text-muted-foreground dark:text-muted-foreground">Last Check</span>
                   <span className="text-sm font-mono text-foreground">
                     {new Date(data.timestamp).toLocaleTimeString()}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600 dark:text-muted-foreground">Response Time</span>
+                  <span className="text-sm text-muted-foreground dark:text-muted-foreground">Response Time</span>
                   <span className="text-sm font-mono text-foreground">
                     {data.responseTime}
                   </span>
@@ -294,7 +293,7 @@ export default function SystemHealthPage() {
 
       {loading && !data && (
         <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
       )}
     </div>

@@ -75,7 +75,7 @@ export default function TestSubmitButton({ testId, formUrl, isGoogleForm }: Test
             <span className="text-sm text-muted-foreground">Click to upload your answer (PDF or image)</span>
             <input type="file" accept=".pdf,image/*" onChange={handleFileChange} className="hidden" />
           </label>
-          {file && <p className="text-sm text-green-600 mt-2">Selected: {file.name}</p>}
+          {file && <p className="text-sm text-success mt-2">Selected: {file.name}</p>}
         </div>
       )}
 
@@ -85,7 +85,7 @@ export default function TestSubmitButton({ testId, formUrl, isGoogleForm }: Test
             href={formUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-medium"
+            className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary-hover transition font-medium"
           >
             Open Test in New Tab <ExternalLink className="w-4 h-4" />
           </a>

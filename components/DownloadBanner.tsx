@@ -38,7 +38,7 @@ export default function DownloadBanner() {
   if (!isAndroid || dismissed) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-blue-600 dark:bg-blue-700 text-white shadow-lg shadow-black/20">
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-primary dark:bg-blue-700 text-white shadow-lg shadow-black/20">
       <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Download className="w-5 h-5 shrink-0" />
@@ -53,13 +53,13 @@ export default function DownloadBanner() {
           <a
             href={APK_DOWNLOAD_URL}
             download={APK_FILENAME}
-            className="inline-flex min-h-11 items-center gap-1.5 bg-white text-blue-700 text-sm font-semibold px-4 py-1.5 rounded-lg hover:bg-blue-50 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 bg-white text-primary text-sm font-semibold px-4 py-1.5 rounded-lg hover:bg-primary-light transition-colors"
           >
             Download APK
           </a>
           <button
             onClick={handleDismiss}
-            className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-blue-500/50 transition-colors"
+            className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-primary/50 transition-colors"
             aria-label="Dismiss banner"
           >
             <X className="w-4 h-4" />

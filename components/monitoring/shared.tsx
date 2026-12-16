@@ -93,11 +93,11 @@ export function roleLabel(role: string): string {
 
 const ROLE_BADGE_CLASSES: Record<string, string> = {
   SUPER_ADMIN: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800',
-  ADMIN: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
-  UNIVERSITY_ADMIN: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
+  ADMIN: 'bg-amber-50 text-warning border-warning/30 dark:bg-amber-950/50 dark:text-amber-300 dark:border-warning/30',
+  UNIVERSITY_ADMIN: 'bg-amber-50 text-warning border-warning/30 dark:bg-amber-950/50 dark:text-amber-300 dark:border-warning/30',
   LECTURER: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
   TUTOR: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800',
-  STUDENT: 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800',
+  STUDENT: 'bg-primary-light text-primary border-primary/30 dark:bg-blue-950/50 dark:text-blue-300 dark:border-primary/30',
 };
 
 export function RoleBadge({ role }: { role: string }) {
@@ -105,7 +105,7 @@ export function RoleBadge({ role }: { role: string }) {
     <span
       className={cn(
         'inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-        ROLE_BADGE_CLASSES[role] ?? 'bg-slate-50 text-slate-600 border-slate-200',
+        ROLE_BADGE_CLASSES[role] ?? 'bg-slate-50 text-muted-foreground border-slate-200',
       )}
     >
       {roleLabel(role)}
@@ -115,8 +115,8 @@ export function RoleBadge({ role }: { role: string }) {
 
 const STATUS_CLASSES: Record<string, string> = {
   SUCCESS: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
-  FAILED: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800',
-  WARNING: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
+  FAILED: 'bg-red-50 text-red-700 border-destructive/30 dark:bg-red-950/50 dark:text-red-300 dark:border-destructive/30',
+  WARNING: 'bg-amber-50 text-warning border-warning/30 dark:bg-amber-950/50 dark:text-amber-300 dark:border-warning/30',
 };
 
 export function StatusPill({ status }: { status: string }) {

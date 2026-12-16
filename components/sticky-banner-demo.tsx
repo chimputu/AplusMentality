@@ -18,10 +18,10 @@ export default function StickyBannerDemo() {
 
 const DummyContent = () => {
   return (
-    <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-10 py-8">
-      <div className="h-96 w-full animate-pulse rounded-lg bg-neutral-100 dark:bg-neutral-800" />
-      <div className="h-96 w-full animate-pulse rounded-lg bg-neutral-100 dark:bg-neutral-800" />
-      <div className="h-96 w-full animate-pulse rounded-lg bg-neutral-100 dark:bg-neutral-800" />
+    <div className="relative mx-auto flex w-full max-w-wide flex-col gap-10 py-8">
+      <div className="h-96 w-full animate-pulse rounded-lg bg-muted dark:bg-muted" />
+      <div className="h-96 w-full animate-pulse rounded-lg bg-muted dark:bg-muted" />
+      <div className="h-96 w-full animate-pulse rounded-lg bg-muted dark:bg-muted" />
     </div>
   );
 };

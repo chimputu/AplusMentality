@@ -1,4 +1,5 @@
 'use client';
+import { PageHeader } from '@/components/ui/page-shell';
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -7,6 +8,13 @@ import { ProgrammeSelect } from '@/components/ui/selects/programme-select';
 import { InstitutionSelect } from '@/components/ui/selects/institution-select';
 import { DataSelect } from '@/components/ui/data-select';
 import { Building2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 interface NewCourseFormProps {
   isSuperAdmin: boolean;
@@ -62,22 +70,15 @@ export default function NewCourseForm({
   };
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Add New Course</h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">
-          Add a course to a programme and year
-        </p>
-      </div>
+    <div className="max-w-prose mx-auto">
+      <PageHeader title={<>Add New Course</>} description={<>Add a course to a programme and year</>} className="mb-6" />
 
       {/* Locked institution badge for ADMIN users */}
       {!isSuperAdmin && lockedInstitutionName && (
-        <div className="mb-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
-          <Building2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-          <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
-            Locked to: {lockedInstitutionName}
-          </span>
-        </div>
+        <Badge variant="default" className="mb-4 px-3 py-1.5 text-sm font-medium">
+          <Building2 className="size-4" />
+          Locked to: {lockedInstitutionName}
+        </Badge>
       )}
 
       {/* Step indicator */}
@@ -87,25 +88,26 @@ export default function NewCourseForm({
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                 step >= s
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-200 dark:bg-muted text-muted-foreground'
+                  ? 'bg-primary text-white'
+                  : 'bg-muted text-muted-foreground'
               }`}
             >
               {s}
             </div>
-            <span className="text-sm text-gray-600 dark:text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {s === 1 ? 'Programme' : s === 2 ? 'Year' : 'Details'}
             </span>
-            {s < 3 && <div className="w-8 h-px bg-gray-300 dark:bg-muted" />}
+            {s < 3 && <div className="h-px w-8 bg-border" />}
           </div>
         ))}
       </div>
 
-      <div className="bg-card rounded-xl border border-border p-6">
+      <Card>
+        <CardContent className="pt-6">
         {error && (
-          <div className="mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
-            {error}
-          </div>
+          <Alert variant="destructive" className="mb-4">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
 
         {step === 1 && (
@@ -131,13 +133,14 @@ export default function NewCourseForm({
                 setSelectedPeriodId('');
               }}
             />
-            <button
+            <Button
+              type="button"
+              className="w-full"
               onClick={() => selectedProgrammeId && setStep(2)}
               disabled={!selectedProgrammeId}
-              className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-700 text-white rounded-lg text-sm font-medium transition"
             >
               Next: Select Year
-            </button>
+            </Button>
           </div>
         )}
 
@@ -183,19 +186,17 @@ export default function NewCourseForm({
               errorMessage="Couldn't load periods."
             />
             <div className="flex gap-3">
-              <button
-                onClick={() => setStep(1)}
-                className="flex-1 px-4 py-2 border border-gray-300 dark:border-border text-gray-700 dark:text-foreground rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-muted transition"
-              >
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setStep(1)}>
                 Back
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                className="flex-1"
                 onClick={() => selectedLevelId && setStep(3)}
                 disabled={!selectedLevelId}
-                className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 dark:disabled:bg-gray-700 text-white rounded-lg text-sm font-medium transition"
               >
                 Next: Course Details
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -203,61 +204,46 @@ export default function NewCourseForm({
         {step === 3 && (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
-                Course Code
-              </label>
-              <input
+              <Label className="mb-1">Course Code</Label>
+              <Input
                 type="text"
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm"
                 placeholder="CS101"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
-                Course Name
-              </label>
-              <input
+              <Label className="mb-1">Course Name</Label>
+              <Input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm"
                 placeholder="Introduction to Computer Science"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
-                Description (optional)
-              </label>
-              <textarea
+              <Label className="mb-1">Description (optional)</Label>
+              <Textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm resize-none"
+                className="resize-none"
               />
             </div>
             <div className="flex gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="flex-1 px-4 py-2 border border-gray-300 dark:border-border text-gray-700 dark:text-foreground rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-muted transition"
-              >
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setStep(2)}>
                 Back
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-medium transition"
-              >
+              </Button>
+              <Button type="submit" loading={loading} className="flex-1">
                 {loading ? 'Creating...' : 'Create Course'}
-              </button>
+              </Button>
             </div>
           </form>
         )}
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

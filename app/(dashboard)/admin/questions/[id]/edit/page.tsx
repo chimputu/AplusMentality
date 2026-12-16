@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
@@ -18,12 +19,7 @@ export default async function EditQuestionPage({
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Edit Question</h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">
-          Update question details
-        </p>
-      </div>
+      <PageHeader title={<>Edit Question</>} description={<>Update question details</>} className="mb-6" />
 
       <QuestionForm
         question={question}

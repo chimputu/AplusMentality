@@ -8,11 +8,11 @@ interface LogoProps {
 
 export function Logo({ className = "", showText = true, variant = "default" }: LogoProps) {
   const textColor =
-    variant === "dark" ? "text-white" : "text-gray-900 dark:text-white";
+    variant === "dark" ? "text-white" : "text-foreground";
 
   return (
     <Link href="/" className={`flex items-center gap-2.5 ${className}`}>
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
         A+
       </div>
       {showText && (

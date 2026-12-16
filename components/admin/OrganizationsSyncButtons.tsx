@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState } from 'react';
 import { syncOrganizationToClerk, syncAllOrgsToClerk, importMissingClerkOrgs } from '@/lib/actions/institution-crud';
@@ -29,7 +30,7 @@ export function SyncButton({ institutionId }: { institutionId: string }) {
       type="button"
       onClick={handleSync}
       disabled={busy}
-      className="px-3 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors disabled:opacity-50"
+      className="px-3 py-1 text-xs font-medium text-white bg-primary hover:bg-primary-hover rounded-md transition-colors disabled:opacity-50"
     >
       {busy ? 'Syncing…' : 'Sync'}
     </button>
@@ -96,13 +97,8 @@ export function SyncAllButton({ notLinkedCount }: { notLinkedCount: number }) {
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleSyncAll}
-      disabled={notLinkedCount === 0 || busy}
-      className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed rounded-md transition-colors"
-    >
+    <Button variant="ghost" type="button" onClick={handleSyncAll} disabled={notLinkedCount === 0 || busy}>
       {busy ? 'Syncing…' : `Sync All (${notLinkedCount})`}
-    </button>
+    </Button>
   );
 }

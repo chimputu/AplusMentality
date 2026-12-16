@@ -76,8 +76,8 @@ export default function AdminUploadsPage() {
   const getFileIcon = (mimeType: string) => {
     if (mimeType.startsWith('video/')) return <Video className="w-5 h-5 text-purple-500" />;
     if (mimeType.startsWith('image/')) return <Image className="w-5 h-5 text-green-500" />;
-    if (mimeType === 'application/pdf') return <FileText className="w-5 h-5 text-red-500" />;
-    return <File className="w-5 h-5 text-gray-500" />;
+    if (mimeType === 'application/pdf') return <FileText className="w-5 h-5 text-destructive" />;
+    return <File className="w-5 h-5 text-muted-foreground" />;
   };
 
   const handleFiles = async (files: FileList | File[]) => {
@@ -144,19 +144,19 @@ export default function AdminUploadsPage() {
     switch (status) {
       case 'UNTAGGED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-warning-bg text-warning dark:bg-warning-bg dark:text-warning">
             <AlertCircle className="w-3 h-3" /> Untagged
           </span>
         );
       case 'TAGGED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-success-bg text-success dark:bg-success-bg dark:text-success">
             <CheckCircle2 className="w-3 h-3" /> Tagged
           </span>
         );
       case 'ARCHIVED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-muted dark:text-muted-foreground">
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-muted text-gray-800 dark:bg-muted dark:text-muted-foreground">
             <Archive className="w-3 h-3" /> Archived
           </span>
         );
@@ -166,7 +166,7 @@ export default function AdminUploadsPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold">Uploads</h1>
@@ -187,8 +187,8 @@ export default function AdminUploadsPage() {
         onClick={() => fileInputRef.current?.click()}
         className={`relative border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
           dragOver
-            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-            : 'border-gray-300 dark:border-border hover:border-blue-400 bg-card'
+            ? 'border-primary bg-primary-light'
+            : 'border-control-border dark:border-border hover:border-blue-400 bg-card'
         }`}
       >
         <input
@@ -205,9 +205,9 @@ export default function AdminUploadsPage() {
           accept=".pdf,.pptx,.ppt,.docx,.mp4,.mov,.jpg,.jpeg,.png,.zip"
         />
         <Upload
-          className={`w-10 h-10 mx-auto mb-3 ${dragOver ? 'text-blue-500' : 'text-gray-400'}`}
+          className={`w-10 h-10 mx-auto mb-3 ${dragOver ? 'text-primary' : 'text-muted-foreground'}`}
         />
-        <p className="text-sm font-medium text-gray-700 dark:text-foreground">
+        <p className="text-sm font-medium text-foreground">
           {uploading ? 'Uploading...' : 'Drag & drop files here, or click to browse'}
         </p>
         <p className="text-xs text-muted-foreground mt-1">
@@ -222,7 +222,7 @@ export default function AdminUploadsPage() {
             <div key={p.file} className="flex items-center gap-3">
               <div className="flex-1 bg-gray-200 dark:bg-muted rounded-full h-2">
                 <div
-                  className="bg-blue-600 h-2 rounded-full transition-all"
+                  className="bg-primary h-2 rounded-full transition-all"
                   style={{ width: `${p.progress}%` }}
                 />
               </div>
@@ -230,7 +230,7 @@ export default function AdminUploadsPage() {
                 {p.file}
               </span>
               {p.progress === 100 && <CheckCircle2 className="w-4 h-4 text-green-500" />}
-              {p.progress < 100 && <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />}
+              {p.progress < 100 && <Loader2 className="w-4 h-4 text-primary animate-spin" />}
             </div>
           ))}
         </div>
@@ -244,8 +244,8 @@ export default function AdminUploadsPage() {
             onClick={() => setFilter(tab)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               filter === tab
-                ? 'bg-blue-600 text-white'
-                : 'bg-muted text-gray-700 dark:text-foreground hover:bg-gray-200 dark:hover:bg-muted'
+                ? 'bg-primary text-white'
+                : 'bg-muted text-foreground hover:bg-muted dark:hover:bg-muted'
             }`}
           >
             {tab === 'ALL' ? 'All' : tab === 'UNTAGGED' ? 'Untagged' : 'Tagged'}
@@ -257,7 +257,7 @@ export default function AdminUploadsPage() {
       <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-6 h-6 text-gray-400 animate-spin" />
+            <Loader2 className="w-6 h-6 text-muted-foreground animate-spin" />
           </div>
         ) : uploads.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
@@ -267,32 +267,32 @@ export default function AdminUploadsPage() {
         ) : (
           <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-muted">
+            <thead className="bg-muted dark:bg-muted">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-foreground uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground dark:text-foreground uppercase">
                   File
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-foreground uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground dark:text-foreground uppercase">
                   Type
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-foreground uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground dark:text-foreground uppercase">
                   Size
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-foreground uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground dark:text-foreground uppercase">
                   Suggested Code
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-foreground uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground dark:text-foreground uppercase">
                   Course
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-foreground uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground dark:text-foreground uppercase">
                   Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-foreground uppercase">
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground dark:text-foreground uppercase">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody className="divide-y divide-border dark:divide-gray-700">
               {uploads.map((upload) => (
                 <tr
                   key={upload.id}
@@ -316,16 +316,16 @@ export default function AdminUploadsPage() {
                       {upload.fileType}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-sm text-gray-600 dark:text-muted-foreground">
+                  <td className="px-6 py-4 text-sm text-muted-foreground dark:text-muted-foreground">
                     {formatFileSize(upload.fileSize)}
                   </td>
                   <td className="px-6 py-4">
                     {upload.suggestedCode ? (
-                      <span className="text-sm font-mono bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2 py-1 rounded">
+                      <span className="text-sm font-mono bg-primary-light dark:bg-info-bg text-primary dark:text-primary px-2 py-1 rounded">
                         {upload.suggestedCode}
                       </span>
                     ) : (
-                      <span className="text-sm text-gray-400">—</span>
+                      <span className="text-sm text-muted-foreground">—</span>
                     )}
                   </td>
                   <td className="px-6 py-4">
@@ -334,7 +334,7 @@ export default function AdminUploadsPage() {
                         {upload.course.code} — {upload.course.title}
                       </span>
                     ) : (
-                      <span className="text-sm text-gray-400">—</span>
+                      <span className="text-sm text-muted-foreground">—</span>
                     )}
                   </td>
                   <td className="px-6 py-4">{getStatusBadge(upload.status)}</td>
@@ -343,7 +343,7 @@ export default function AdminUploadsPage() {
                       {upload.status === 'UNTAGGED' && (
                         <Link
                           href={`/admin/uploads/${upload.id}/tag`}
-                          className="inline-flex items-center gap-1 text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700"
+                          className="inline-flex items-center gap-1 text-sm bg-primary text-white px-3 py-1.5 rounded-lg hover:bg-primary-hover"
                         >
                           <Tag className="w-4 h-4" /> Tag
                         </Link>
@@ -352,13 +352,13 @@ export default function AdminUploadsPage() {
                         href={upload.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-gray-600 dark:text-muted-foreground hover:underline px-2"
+                        className="text-sm text-muted-foreground dark:text-muted-foreground hover:underline px-2"
                       >
                         Open
                       </a>
                       <button
                         onClick={() => handleDelete(upload.id)}
-                        className="text-sm text-red-600 hover:text-red-700 px-2"
+                        className="text-sm text-destructive hover:text-red-700 px-2"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

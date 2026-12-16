@@ -1,6 +1,9 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 import { Plus, X } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Props {
   formData: any;
@@ -79,38 +82,33 @@ export default function Step7Offerings({ formData, updateField }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+        <p className="text-sm text-muted-foreground mb-4">
           List the courses you teach with pricing and details. Add at least 1 course.
         </p>
         <div className="flex items-center justify-between mb-4">
-          <span className="text-sm text-gray-500 dark:text-gray-400">
+          <span className="text-sm text-muted-foreground">
             {offerings.length}/20 courses
           </span>
-          <button
-            type="button"
-            onClick={addOffering}
-            disabled={offerings.length >= 20}
-            className="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <Button variant="ghost" className="gap-1" type="button" onClick={addOffering} disabled={offerings.length >= 20}>
             <Plus className="w-4 h-4" />
             Add Course
-          </button>
+          </Button>
         </div>
       </div>
 
       {offerings.map((off: any, index: number) => (
         <div
           key={index}
-          className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg space-y-4"
+          className="p-4 rounded-control border border-control-border space-y-4"
         >
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <span className="text-sm font-medium text-foreground">
               Course {index + 1}
             </span>
             <button
               type="button"
               onClick={() => removeOffering(index)}
-              className="text-red-500 hover:text-red-700"
+              className="text-destructive hover:text-red-700"
             >
               <X className="w-4 h-4" />
             </button>
@@ -118,26 +116,20 @@ export default function Step7Offerings({ formData, updateField }: Props) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                Course Title <span className="text-red-500">*</span>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">
+                Course Title <span className="text-destructive">*</span>
               </label>
-              <input
-                type="text"
-                value={off.title || ''}
-                onChange={(e) => updateOffering(index, 'title', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Introduction to Calculus"
-              />
+              <Input className="w-full" type="text" value={off.title || ''} onChange={(e) => updateOffering(index, 'title', e.target.value)} placeholder="Introduction to Calculus" />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                Level <span className="text-red-500">*</span>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">
+                Level <span className="text-destructive">*</span>
               </label>
               <select
                 value={off.level || 'Beginner'}
                 onChange={(e) => updateOffering(index, 'level', e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 rounded-lg border border-control-border dark:border-gray-600 bg-white dark:bg-card text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 {LEVELS.map((level) => (
                   <option key={level} value={level}>{level}</option>
@@ -146,63 +138,37 @@ export default function Step7Offerings({ formData, updateField }: Props) {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                Price (ZMW) <span className="text-red-500">*</span>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">
+                Price (ZMW) <span className="text-destructive">*</span>
               </label>
-              <input
-                type="number"
-                value={off.priceZMW || 0}
-                onChange={(e) => updateOffering(index, 'priceZMW', parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                min={0}
-              />
+              <Input className="w-full" type="number" value={off.priceZMW || 0} onChange={(e) => updateOffering(index, 'priceZMW', parseInt(e.target.value) || 0)} min={0} />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                Duration (minutes) <span className="text-red-500">*</span>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">
+                Duration (minutes) <span className="text-destructive">*</span>
               </label>
-              <input
-                type="number"
-                value={off.durationMinutes || 60}
-                onChange={(e) => updateOffering(index, 'durationMinutes', parseInt(e.target.value) || 60)}
-                className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                min={15}
-                max={300}
-              />
+              <Input className="w-full" type="number" value={off.durationMinutes || 60} onChange={(e) => updateOffering(index, 'durationMinutes', parseInt(e.target.value) || 60)} min={15} max={300} />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+              <label className="block text-xs font-medium text-muted-foreground mb-1">
                 Max Students Per Session
               </label>
-              <input
-                type="number"
-                value={off.maxStudentsPerSession || 1}
-                onChange={(e) => updateOffering(index, 'maxStudentsPerSession', parseInt(e.target.value) || 1)}
-                className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                min={1}
-                max={100}
-              />
+              <Input className="w-full" type="number" value={off.maxStudentsPerSession || 1} onChange={(e) => updateOffering(index, 'maxStudentsPerSession', parseInt(e.target.value) || 1)} min={1} max={100} />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-              Description <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-muted-foreground mb-1">
+              Description <span className="text-destructive">*</span>
             </label>
-            <textarea
-              value={off.description || ''}
-              onChange={(e) => updateOffering(index, 'description', e.target.value)}
-              rows={3}
-              className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
-              placeholder="Describe what students will learn in this course..."
-            />
+            <Textarea className="w-full resize-y" value={off.description || ''} onChange={(e) => updateOffering(index, 'description', e.target.value)} rows={3} placeholder="Describe what students will learn in this course..." />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-2">
-              Teaching Modes <span className="text-red-500">*</span>
+            <label className="block text-xs font-medium text-muted-foreground mb-2">
+              Teaching Modes <span className="text-destructive">*</span>
             </label>
             <div className="flex gap-4">
               {TEACHING_MODES.map((mode) => (
@@ -211,55 +177,38 @@ export default function Step7Offerings({ formData, updateField }: Props) {
                     type="checkbox"
                     checked={(off.modes || []).includes(mode)}
                     onChange={() => toggleMode(index, mode)}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="rounded border-control-border text-primary focus:ring-ring"
                   />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">{mode}</span>
+                  <span className="text-sm text-foreground">{mode}</span>
                 </label>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+            <label className="block text-xs font-medium text-muted-foreground mb-1">
               Prerequisites
             </label>
-            <textarea
-              value={off.prerequisites || ''}
-              onChange={(e) => updateOffering(index, 'prerequisites', e.target.value)}
-              rows={2}
-              className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
-              placeholder="Any prerequisites for this course..."
-            />
+            <Textarea className="w-full resize-y" value={off.prerequisites || ''} onChange={(e) => updateOffering(index, 'prerequisites', e.target.value)} rows={2} placeholder="Any prerequisites for this course..." />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+              <label className="text-xs font-medium text-muted-foreground">
                 Learning Outcomes
               </label>
-              <button
-                type="button"
-                onClick={() => addLearningOutcome(index)}
-                disabled={(off.learningOutcomes || []).length >= 10}
-                className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 disabled:opacity-50"
-              >
+              <Button variant="ghost" size="sm" className="gap-1" type="button" onClick={() => addLearningOutcome(index)} disabled={(off.learningOutcomes || []).length >= 10}>
                 <Plus className="w-3 h-3" />
                 Add
-              </button>
+              </Button>
             </div>
             {(off.learningOutcomes || []).map((outcome: string, outcomeIndex: number) => (
               <div key={outcomeIndex} className="flex gap-2 mb-2">
-                <input
-                  type="text"
-                  value={outcome}
-                  onChange={(e) => updateLearningOutcome(index, outcomeIndex, e.target.value)}
-                  className="flex-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Student will be able to..."
-                />
+                <Input className="flex-1" type="text" value={outcome} onChange={(e) => updateLearningOutcome(index, outcomeIndex, e.target.value)} placeholder="Student will be able to..." />
                 <button
                   type="button"
                   onClick={() => removeLearningOutcome(index, outcomeIndex)}
-                  className="text-red-500 hover:text-red-700"
+                  className="text-destructive hover:text-red-700"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -270,7 +219,7 @@ export default function Step7Offerings({ formData, updateField }: Props) {
       ))}
 
       {offerings.length === 0 && (
-        <p className="text-sm text-gray-500 dark:text-gray-500 text-center py-4">
+        <p className="text-sm text-muted-foreground dark:text-muted-foreground text-center py-4">
           No courses added yet. Add at least 1 course you teach.
         </p>
       )}

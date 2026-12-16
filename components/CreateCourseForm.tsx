@@ -1,8 +1,11 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Textarea } from '@/components/ui/textarea';
 
 interface University {
   id: string;
@@ -213,7 +216,7 @@ export default function CreateCourseForm({
   const selectedUni = universities.find((u) => u.id === formData.universityId);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-prose">
       {/* University */}
       <div>
         <label className="block text-sm font-medium text-foreground mb-1">
@@ -224,7 +227,7 @@ export default function CreateCourseForm({
             value={formData.universityId}
             onChange={(e) => setFormData({ ...formData, universityId: e.target.value, programmeId: '', period: '' })}
             required
-            className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
           >
             <option value="">Select university</option>
             {universities.map((uni) => (
@@ -234,7 +237,7 @@ export default function CreateCourseForm({
             ))}
           </select>
         ) : (
-          <div className="w-full border border-border rounded-lg px-4 py-2 bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-gray-300">
+          <div className="w-full rounded-control border border-control-border px-4 py-2 bg-muted dark:bg-muted text-foreground">
             {lockedUniversityName || 'Loading...'}
             <input type="hidden" name="universityId" value={formData.universityId} />
           </div>
@@ -251,7 +254,7 @@ export default function CreateCourseForm({
           onChange={(e) => setFormData({ ...formData, programmeId: e.target.value })}
           required
           disabled={!formData.universityId}
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
+          className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition disabled:opacity-50"
         >
           <option value="">Select programme</option>
           {programmes.map((prog) => (
@@ -276,7 +279,7 @@ export default function CreateCourseForm({
           value={formData.year}
           onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) })}
           required
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+          className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
         >
           {[1, 2, 3, 4, 5, 6, 7].map((y) => (
             <option key={y} value={y}>
@@ -296,7 +299,7 @@ export default function CreateCourseForm({
           onChange={(e) => setFormData({ ...formData, period: e.target.value })}
           required
           disabled={!formData.universityId}
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
+          className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition disabled:opacity-50"
         >
           <option value="">Select period</option>
           {getPeriodOptions().map((opt) => (
@@ -321,7 +324,7 @@ export default function CreateCourseForm({
           onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
           required
           disabled={isEditing}
-          className={`w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition ${
+          className={`w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition ${
             isEditing ? 'opacity-60 cursor-not-allowed' : ''
           }`}
         />
@@ -337,14 +340,7 @@ export default function CreateCourseForm({
         <label className="block text-sm font-medium text-foreground mb-1">
           Course Title *
         </label>
-        <input
-          type="text"
-          placeholder="e.g., Introduction to Computer Science"
-          value={formData.title}
-          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-          required
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-        />
+        <Input className="w-full" type="text" placeholder="e.g., Introduction to Computer Science" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required />
       </div>
 
       {/* Description */}
@@ -352,13 +348,7 @@ export default function CreateCourseForm({
         <label className="block text-sm font-medium text-foreground mb-1">
           Description
         </label>
-        <textarea
-          placeholder="Course description"
-          value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          rows={4}
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-none"
-        />
+        <Textarea className="w-full resize-none" placeholder="Course description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={4} />
       </div>
 
       {/* Category */}
@@ -366,13 +356,7 @@ export default function CreateCourseForm({
         <label className="block text-sm font-medium text-foreground mb-1">
           Category
         </label>
-        <input
-          type="text"
-          placeholder="e.g., Computer Science, Mathematics"
-          value={formData.category}
-          onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-        />
+        <Input className="w-full" type="text" placeholder="e.g., Computer Science, Mathematics" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} />
       </div>
 
       {/* Level */}
@@ -383,7 +367,7 @@ export default function CreateCourseForm({
         <select
           value={formData.level}
           onChange={(e) => setFormData({ ...formData, level: e.target.value })}
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+          className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
         >
           <option value="Beginner">Beginner</option>
           <option value="Intermediate">Intermediate</option>
@@ -393,11 +377,7 @@ export default function CreateCourseForm({
       </div>
 
       {/* Submit */}
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition flex items-center justify-center gap-2 font-medium"
-      >
+      <Button variant="default" size="lg" className="w-full" type="submit" disabled={loading}>
         {loading ? (
           <>
             <Loader2 className="w-5 h-5 animate-spin" />
@@ -409,7 +389,7 @@ export default function CreateCourseForm({
             {isEditing ? 'Update Course' : 'Create Course'}
           </>
         )}
-      </button>
+      </Button>
     </form>
   );
 }

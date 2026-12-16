@@ -63,23 +63,23 @@ export function BlogCard({ post }: { post: BlogCardPost }) {
             <Newspaper className="h-12 w-12 text-white/30" />
           </div>
         )}
-        <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-blue-600 shadow-xs backdrop-blur-xs">
+        <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-primary shadow-xs backdrop-blur-xs">
           {blogCategoryLabel(post.category)}
         </span>
       </div>
 
       {/* Card body */}
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="mb-2 line-clamp-2 text-base font-bold text-slate-900 dark:text-slate-50">
-          <Link href={`/blog/${post.slug}`} className="transition-colors hover:text-blue-700 dark:hover:text-blue-300">
+        <h3 className="mb-2 line-clamp-2 text-base font-bold text-foreground">
+          <Link href={`/blog/${post.slug}`} className="transition-colors hover:text-primary dark:hover:text-blue-300">
             {post.title}
           </Link>
         </h3>
-        <p className="mb-4 line-clamp-3 flex-1 text-sm text-slate-600 dark:text-slate-300">{post.summary}</p>
+        <p className="mb-4 line-clamp-3 flex-1 text-sm text-muted-foreground dark:text-slate-300">{post.summary}</p>
 
         {/* slate-500 (not 400): slate-400 on white is ~2.9:1, fails WCAG AA
             for this text-xs meta line (axe serious/color-contrast). */}
-        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mb-3 text-xs text-muted-foreground">
           {dateLabel ? <>{dateLabel} · </> : null}
           {post.sourceName}
         </p>
@@ -87,7 +87,7 @@ export function BlogCard({ post }: { post: BlogCardPost }) {
         <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
           <Link
             href={`/blog/${post.slug}`}
-            className="inline-flex items-center gap-1 font-semibold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+            className="inline-flex items-center gap-1 font-semibold text-primary transition-colors hover:text-primary dark:text-primary dark:hover:text-blue-300"
           >
             Read more <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -96,7 +96,7 @@ export function BlogCard({ post }: { post: BlogCardPost }) {
               href={post.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-slate-500 transition-colors hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-slate-800 dark:text-muted-foreground dark:hover:text-slate-200"
             >
               Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>

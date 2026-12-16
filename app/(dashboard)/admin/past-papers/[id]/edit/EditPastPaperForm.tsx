@@ -1,10 +1,12 @@
 // app/(dashboard)/admin/past-papers/[id]/edit/EditPastPaperForm.tsx
 'use client';
+import { Input } from '@/components/ui/input';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Upload, FileText, Image as ImageIcon, File } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Props {
   initialData: {
@@ -122,10 +124,10 @@ export default function EditPastPaperForm({ initialData }: Props) {
   };
 
   const getFileIcon = () => {
-    if (fileType === 'pdf') return <FileText className="w-5 h-5 text-red-500" />;
-    if (fileType === 'image') return <ImageIcon className="w-5 h-5 text-blue-500" />;
+    if (fileType === 'pdf') return <FileText className="w-5 h-5 text-destructive" />;
+    if (fileType === 'image') return <ImageIcon className="w-5 h-5 text-primary" />;
     if (fileType === 'docx') return <File className="w-5 h-5 text-indigo-500" />;
-    return <File className="w-5 h-5 text-gray-500" />;
+    return <File className="w-5 h-5 text-muted-foreground" />;
   };
 
   const formatSize = (bytes: number | null) => {
@@ -139,7 +141,7 @@ export default function EditPastPaperForm({ initialData }: Props) {
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* Category picker */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-2">
+        <label className="block text-sm font-medium text-foreground mb-2">
           Category *
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -150,8 +152,8 @@ export default function EditPastPaperForm({ initialData }: Props) {
               onClick={() => setForm({ ...form, category: cat.value })}
               className={`p-3 rounded-lg border-2 text-sm font-medium transition ${
                 form.category === cat.value
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400'
-                  : 'border-border hover:border-gray-300 text-gray-700 dark:text-foreground'
+                  ? 'border-primary bg-primary-light text-primary dark:text-primary'
+                  : 'border-border hover:border-control-border text-foreground'
               }`}
             >
               <div className="text-xl mb-1">{cat.icon}</div>
@@ -163,66 +165,45 @@ export default function EditPastPaperForm({ initialData }: Props) {
 
       {/* Title */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+        <label className="block text-sm font-medium text-foreground mb-1">
           Title *
         </label>
-        <input
-          type="text"
-          value={form.title}
-          onChange={(e) => setForm({ ...form, title: e.target.value })}
-          required
-          className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-        />
+        <Input className="w-full" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
       </div>
 
       {/* Description */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+        <label className="block text-sm font-medium text-foreground mb-1">
           Description
         </label>
-        <textarea
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          rows={3}
-          className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-        />
+        <Textarea className="w-full" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} />
       </div>
 
       {/* Course code + Year */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+          <label className="block text-sm font-medium text-foreground mb-1">
             Course Code
           </label>
-          <input
-            type="text"
-            value={form.courseCode}
-            onChange={(e) => setForm({ ...form, courseCode: e.target.value })}
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-          />
+          <Input className="w-full" type="text" value={form.courseCode} onChange={(e) => setForm({ ...form, courseCode: e.target.value })} />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+          <label className="block text-sm font-medium text-foreground mb-1">
             Year
           </label>
-          <input
-            type="number"
-            value={form.year}
-            onChange={(e) => setForm({ ...form, year: e.target.value })}
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-          />
+          <Input className="w-full" type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
         </div>
       </div>
 
       {/* Semester */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+        <label className="block text-sm font-medium text-foreground mb-1">
           Semester
         </label>
         <select
           value={form.semester}
           onChange={(e) => setForm({ ...form, semester: e.target.value })}
-          className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+          className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
         >
           <option value="">Select…</option>
           <option value="Semester 1">Semester 1</option>
@@ -234,33 +215,33 @@ export default function EditPastPaperForm({ initialData }: Props) {
 
       {/* Current file */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-2">
+        <label className="block text-sm font-medium text-foreground mb-2">
           Current File
         </label>
-        <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-input rounded-lg border border-border">
+        <div className="flex items-center gap-3 p-3 bg-muted dark:bg-input rounded-lg border border-border">
           {getFileIcon()}
           <a
             href={fileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-blue-600 hover:underline flex-1 truncate"
+            className="text-sm text-primary hover:underline flex-1 truncate"
           >
             {fileUrl.split('/').pop() || 'Current file'}
           </a>
           {fileSize && (
-            <span className="text-xs text-gray-500">{formatSize(fileSize)}</span>
+            <span className="text-xs text-muted-foreground">{formatSize(fileSize)}</span>
           )}
         </div>
       </div>
 
       {/* Replace file */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-2">
+        <label className="block text-sm font-medium text-foreground mb-2">
           Replace File (optional)
         </label>
-        <label className="flex items-center justify-center gap-2 w-full border-2 border-dashed border-gray-300 dark:border-border rounded-lg px-4 py-6 cursor-pointer hover:border-blue-500 transition">
-          <Upload className="w-5 h-5 text-gray-400" />
-          <span className="text-sm text-gray-600 dark:text-muted-foreground">
+        <label className="flex items-center justify-center gap-2 w-full border-2 border-dashed border-control-border dark:border-border rounded-lg px-4 py-6 cursor-pointer hover:border-primary transition">
+          <Upload className="w-5 h-5 text-muted-foreground" />
+          <span className="text-sm text-muted-foreground dark:text-muted-foreground">
             Click to upload a new file
           </span>
           <input
@@ -272,20 +253,20 @@ export default function EditPastPaperForm({ initialData }: Props) {
         </label>
 
         {uploading && (
-          <p className="text-sm text-blue-600 mt-2 flex items-center gap-1">
+          <p className="text-sm text-primary mt-2 flex items-center gap-1">
             <Loader2 className="w-3 h-3 animate-spin" /> Uploading…
           </p>
         )}
 
         {fileName && fileUrl && !uploading && (
-          <p className="text-xs text-green-600 dark:text-green-400 mt-2">
+          <p className="text-xs text-success mt-2">
             ✅ New file uploaded: {fileName}
           </p>
         )}
       </div>
 
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm rounded-lg px-3 py-2">
+        <div className="bg-destructive/10 border border-destructive/30 dark:border-destructive/30 text-red-700 dark:text-destructive text-sm rounded-lg px-3 py-2">
           {error}
         </div>
       )}
@@ -293,14 +274,14 @@ export default function EditPastPaperForm({ initialData }: Props) {
       <div className="flex justify-end gap-3 pt-4">
         <Link
           href="/admin/past-papers"
-          className="px-5 py-2 rounded-lg bg-gray-200 dark:bg-muted text-gray-800 dark:text-foreground hover:bg-gray-300 dark:hover:bg-muted transition"
+          className="px-5 py-2 rounded-lg bg-gray-200 dark:bg-muted text-foreground hover:bg-gray-300 dark:hover:bg-muted transition"
         >
           Cancel
         </Link>
         <button
           type="submit"
           disabled={loading || uploading}
-          className="px-5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2 transition"
+          className="px-5 py-2 rounded-lg bg-primary text-white hover:bg-primary-hover disabled:opacity-50 flex items-center gap-2 transition"
         >
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
           {loading ? 'Saving…' : 'Save Changes'}

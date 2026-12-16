@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -27,7 +28,7 @@ import type { BuildingZoomTarget } from './universities-map';
 const UniversitiesMap = dynamic(() => import('./universities-map'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center bg-slate-100 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+    <div className="flex h-full w-full items-center justify-center bg-slate-100 text-sm text-muted-foreground dark:bg-slate-900 dark:text-muted-foreground">
       Loading map…
     </div>
   ),
@@ -261,8 +262,8 @@ export default function UniversitiesDirectory({
               className={cn(
                 'min-h-9 rounded-lg px-3 text-sm font-medium transition',
                 baseLayer === option.value
-                  ? 'bg-blue-500 text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
+                  ? 'bg-primary text-white'
+                  : 'text-muted-foreground hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
               )}
             >
               {option.label}
@@ -276,24 +277,17 @@ export default function UniversitiesDirectory({
           className={cn(
             'inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium shadow-sm transition',
             userLocation
-              ? 'border-blue-500 bg-blue-500 text-white hover:bg-blue-600'
-              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
+              ? 'border-primary bg-primary text-white hover:bg-primary'
+              : 'border-slate-200 bg-white text-foreground hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
           )}
         >
           <LocateFixed className="h-4 w-4" aria-hidden="true" />
           Locate Me
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedId(null);
-            setResetKey((value) => value + 1);
-          }}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-        >
+        <Button variant="outline" className="gap-1.5" type="button" onClick={() => { setSelectedId(null); setResetKey((value) => value + 1); }}>
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Reset View
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -323,8 +317,8 @@ export default function UniversitiesDirectory({
                 className={cn(
                   'min-h-10 rounded-full border px-4 text-sm font-medium transition',
                   active
-                    ? 'border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                    ? 'border-primary/30 bg-primary-light text-primary dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300'
+                    : 'border-slate-200 bg-white text-muted-foreground hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
                 )}
               >
                 {name}
@@ -340,8 +334,8 @@ export default function UniversitiesDirectory({
             className={cn(
               'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition',
               sortNearest && userLocation
-                ? 'border-blue-500 bg-blue-500 text-white'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                ? 'border-primary bg-primary text-white'
+                : 'border-slate-200 bg-white text-muted-foreground hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
               !userLocation && 'cursor-not-allowed opacity-50 hover:border-slate-200 dark:hover:border-slate-700',
             )}
           >
@@ -351,7 +345,7 @@ export default function UniversitiesDirectory({
         </div>
         {(locStatus === 'denied' || locStatus === 'unsupported') && (
           <p className="flex justify-center" role="status">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-amber-50 px-3 py-1.5 text-xs font-medium text-warning dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
               <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
               Enable location to see live distance
             </span>
@@ -376,8 +370,8 @@ export default function UniversitiesDirectory({
               className={cn(
                 'min-h-10 rounded-lg px-5 text-sm font-medium transition',
                 mobileView === option.value
-                  ? 'bg-blue-500 text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
+                  ? 'bg-primary text-white'
+                  : 'text-muted-foreground hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
               )}
             >
               {option.label}
@@ -389,22 +383,15 @@ export default function UniversitiesDirectory({
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center dark:border-slate-800 dark:bg-slate-900">
           <Building2 className="mx-auto mb-4 h-12 w-12 text-slate-300" aria-hidden="true" />
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50">
+          <h3 className="text-lg font-semibold text-foreground">
             No universities match your search
           </h3>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-muted-foreground">
             Try a different name, code, or city.
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearch('');
-              setCity(ALL_CITIES);
-            }}
-            className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-blue-500 px-4 text-sm font-semibold text-white transition hover:bg-blue-600"
-          >
+          <Button variant="default" className="mt-5" type="button" onClick={() => { setSearch(''); setCity(ALL_CITIES); }}>
             Clear filters
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
@@ -440,7 +427,7 @@ export default function UniversitiesDirectory({
                       />
                     ) : (
                       <div className="flex aspect-[16/10] w-full items-center justify-center bg-gradient-to-br from-blue-100 via-slate-100 to-blue-50 dark:from-blue-950 dark:via-slate-900 dark:to-slate-800">
-                        <Building2 className="h-14 w-14 text-blue-300 dark:text-blue-800" aria-hidden="true" />
+                        <Building2 className="h-14 w-14 text-blue-300 dark:text-primary" aria-hidden="true" />
                       </div>
                     )}
                     {uni.shortName && (
@@ -450,18 +437,18 @@ export default function UniversitiesDirectory({
                     )}
                   </div>
                   <div className="p-4">
-                    <h3 className="font-bold text-slate-900 dark:text-slate-50">{uni.name}</h3>
-                    <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{uni.kindLabel}</p>
+                    <h3 className="font-bold text-foreground">{uni.name}</h3>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{uni.kindLabel}</p>
                     {uni.city && (
-                      <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400">
-                        <MapPin className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+                      <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                         {uni.city}
                         {uni.province && uni.province !== uni.city ? `, ${uni.province}` : ''}
                       </p>
                     )}
                     {distanceKm != null && (
                       <p className="mt-2">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-600 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary-light px-2 py-0.5 text-xs font-semibold text-primary dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
                           <Navigation className="h-3 w-3" aria-hidden="true" />
                           {formatDistanceKm(distanceKm)}
                         </span>
@@ -475,7 +462,7 @@ export default function UniversitiesDirectory({
                           event.stopPropagation();
                           handleSelectFromCard(uni.id);
                         }}
-                        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-blue-600 transition hover:text-blue-500 dark:text-blue-400"
+                        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary transition hover:text-primary dark:text-primary"
                       >
                         <MapPin className="h-4 w-4" aria-hidden="true" />
                         Show on Map
@@ -487,7 +474,7 @@ export default function UniversitiesDirectory({
                           rel="noopener noreferrer"
                           aria-label={`Visit ${uni.name} official website`}
                           onClick={(event) => event.stopPropagation()}
-                          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-blue-600 transition hover:text-blue-500 dark:text-blue-400"
+                          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-primary transition hover:text-primary dark:text-primary"
                         >
                           <ExternalLink className="h-4 w-4" aria-hidden="true" />
                           Website
@@ -522,15 +509,15 @@ export default function UniversitiesDirectory({
       {/* CTA */}
       <section className="pb-4 pt-2 text-center">
         <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 dark:border-slate-800 dark:bg-slate-900">
-          <h3 className="text-xl font-bold text-slate-900 dark:text-slate-50">
+          <h3 className="text-xl font-bold text-foreground">
             Don&apos;t see your institution?
           </h3>
-          <p className="mt-2 text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-muted-foreground">
             We are actively expanding our network. Sign up to get notified when your university joins.
           </p>
           <Link
             href="/sign-up"
-            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-blue-500 px-6 text-sm font-semibold text-white transition hover:bg-blue-600"
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-white transition hover:bg-primary"
           >
             Sign up now
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

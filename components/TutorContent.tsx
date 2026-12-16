@@ -47,10 +47,10 @@ export default function TutorContent({
       {/* Welcome Header */}
       <div className="relative overflow-hidden rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6">
         {/* Decorative glow effect */}
-        <div className="absolute -top-20 -right-20 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl" />
+        <div className="absolute -top-20 -right-20 w-64 h-64 bg-primary/20 rounded-full blur-3xl" />
         <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <p className="text-blue-400 text-sm font-medium uppercase tracking-wider">Welcome back</p>
+            <p className="text-primary text-sm font-medium uppercase tracking-wider">Welcome back</p>
             <h1 className="text-3xl md:text-4xl font-bold text-white mt-1">{displayName}!</h1>
             <p className="text-slate-300 mt-2">
               {institutionName ? `Teaching at ${institutionName}` : 'Manage your tutoring sessions'}
@@ -65,7 +65,7 @@ export default function TutorContent({
             )}
             {stats.isActive && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10">
-                <Clock className="w-4 h-4 text-blue-400" />
+                <Clock className="w-4 h-4 text-primary" />
                 Active
               </span>
             )}
@@ -75,13 +75,13 @@ export default function TutorContent({
 
       {/* Application Status Banner */}
       {application && application.status === 'PENDING' && (
-        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+        <div className="bg-primary-light border border-primary/30 dark:border-primary/30 rounded-xl p-4 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-primary dark:text-primary flex-shrink-0 mt-0.5" />
           <div>
-            <h3 className="font-semibold text-blue-800 dark:text-blue-300">
+            <h3 className="font-semibold text-primary dark:text-blue-300">
               Application Under Review
             </h3>
-            <p className="text-sm text-blue-700 dark:text-blue-400 mt-0.5">
+            <p className="text-sm text-primary dark:text-primary mt-0.5">
               Your tutor application is currently being reviewed. You&apos;ll be notified once it&apos;s approved.
             </p>
           </div>
@@ -89,13 +89,13 @@ export default function TutorContent({
       )}
 
       {application && application.status === 'REJECTED' && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+        <div className="bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-xl p-4 flex items-start gap-3">
+          <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
           <div>
-            <h3 className="font-semibold text-red-800 dark:text-red-300">
+            <h3 className="font-semibold text-destructive dark:text-red-300">
               Application Rejected
             </h3>
-            <p className="text-sm text-red-700 dark:text-red-400 mt-0.5">
+            <p className="text-sm text-red-700 dark:text-destructive mt-0.5">
               {application.rejectionReason || 'Your tutor application was not approved. Please contact support for more information.'}
             </p>
           </div>
@@ -108,22 +108,22 @@ export default function TutorContent({
           icon={<MessageSquare className="w-5 h-5" />}
           label="Pending Requests"
           value={stats.pendingRequests}
-          color="text-blue-600"
-          bgColor="bg-blue-50 dark:bg-blue-900/20"
+          color="text-primary"
+          bgColor="bg-primary-light"
         />
         <StatCard
           icon={<CheckCircle className="w-5 h-5" />}
           label="Accepted Sessions"
           value={stats.acceptedRequests}
-          color="text-green-600"
-          bgColor="bg-green-50 dark:bg-green-900/20"
+          color="text-success"
+          bgColor="bg-success-bg"
         />
         <StatCard
           icon={<Users className="w-5 h-5" />}
           label="Total Requests"
           value={stats.totalRequests}
-          color="text-blue-600"
-          bgColor="bg-blue-50 dark:bg-blue-900/20"
+          color="text-primary"
+          bgColor="bg-primary-light"
         />
         <StatCard
           icon={<BookOpen className="w-5 h-5" />}
@@ -136,8 +136,8 @@ export default function TutorContent({
           icon={<Video className="w-5 h-5" />}
           label="Uploaded Videos"
           value={stats.uploadedVideos}
-          color="text-red-600"
-          bgColor="bg-red-50 dark:bg-red-900/20"
+          color="text-destructive"
+          bgColor="bg-destructive/10"
         />
       </div>
 
@@ -200,7 +200,7 @@ export default function TutorContent({
           </h2>
           <Link
             href="/tutor/requests"
-            className="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+            className="text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
           >
             View all
           </Link>
@@ -222,8 +222,8 @@ export default function TutorContent({
                 className="flex items-center justify-between p-4 bg-muted dark:bg-background rounded-lg"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center">
-                    <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <div className="w-10 h-10 bg-info-bg dark:bg-info-bg rounded-full flex items-center justify-center">
+                    <Users className="w-5 h-5 text-primary dark:text-primary" />
                   </div>
                   <div>
                     <p className="font-medium text-foreground">
@@ -279,7 +279,7 @@ function StatCard({ icon, label, value, color, bgColor }: {
   bgColor: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground">{label}</p>
@@ -304,7 +304,7 @@ function QuickActionCard({ icon, title, description, href }: {
       href={href}
       className="flex items-start gap-3 p-4 bg-muted dark:bg-background rounded-lg hover:bg-muted dark:hover:bg-card transition group"
     >
-      <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition">
+      <div className="w-10 h-10 bg-info-bg dark:bg-info-bg text-primary dark:text-primary rounded-lg flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition">
         {icon}
       </div>
       <div>
@@ -318,13 +318,13 @@ function QuickActionCard({ icon, title, description, href }: {
 function getStatusStyle(status: string) {
   switch (status) {
     case 'PENDING':
-      return 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300';
+      return 'bg-info-bg dark:bg-info-bg text-primary dark:text-blue-300';
     case 'ACCEPTED':
-      return 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300';
+      return 'bg-success-bg dark:bg-success-bg text-success dark:text-green-300';
     case 'REJECTED':
-      return 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300';
+      return 'bg-destructive/10 dark:bg-destructive/10 text-red-700 dark:text-red-300';
     case 'COMPLETED':
-      return 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300';
+      return 'bg-info-bg dark:bg-info-bg text-primary dark:text-blue-300';
     default:
       return 'bg-muted dark:bg-card text-foreground';
   }

@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
@@ -8,15 +9,15 @@ import { listQuestions, deleteQuestion, duplicateQuestion } from '@/lib/actions/
 import { QuestionType } from '@/generated/prisma/client';
 
 const typeColors: Record<string, string> = {
-  MULTIPLE_CHOICE: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-  TRUE_FALSE: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
-  FILL_IN_BLANK: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+  MULTIPLE_CHOICE: 'bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300',
+  TRUE_FALSE: 'bg-success-bg text-success dark:bg-success-bg dark:text-green-300',
+  FILL_IN_BLANK: 'bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300',
   SHORT_ANSWER: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
   NUMERIC: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
   MATCHING: 'bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-300',
-  ESSAY: 'bg-gray-100 text-gray-800 dark:bg-input/30 dark:text-foreground',
+  ESSAY: 'bg-muted text-gray-800 dark:bg-input/30 dark:text-foreground',
   IMAGE_CHOICE: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
-  FILE_UPLOAD: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
+  FILE_UPLOAD: 'bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-red-300',
 };
 
 export default async function AdminQuestionsPage({
@@ -45,17 +46,17 @@ export default async function AdminQuestionsPage({
   const safeQuestions = Array.isArray(questions) ? questions : [];
 
   return (
-    <div className="max-w-7xl mx-auto">
+    <div className="max-w-wide mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Question Bank</h1>
-          <p className="text-gray-600 dark:text-muted-foreground text-sm">
+          <p className="text-muted-foreground dark:text-muted-foreground text-sm">
             Create and manage reusable questions for assessments
           </p>
         </div>
         <Link
           href="/admin/questions/new"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition"
         >
           <Plus className="w-4 h-4" />
           New Question
@@ -69,7 +70,7 @@ export default async function AdminQuestionsPage({
           <Link
             href="/admin/questions"
             className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition ${
-              !type ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 dark:border-border text-gray-600 dark:text-muted-foreground hover:border-gray-400'
+              !type ? 'bg-primary text-white border-primary' : 'border-control-border dark:border-border text-muted-foreground dark:text-muted-foreground hover:border-gray-400'
             }`}
           >
             All
@@ -80,8 +81,8 @@ export default async function AdminQuestionsPage({
               href={`/admin/questions?type=${t}`}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition ${
                 type === t
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'border-gray-300 dark:border-border text-gray-600 dark:text-muted-foreground hover:border-gray-400'
+                  ? 'bg-primary text-white border-primary'
+                  : 'border-control-border dark:border-border text-muted-foreground dark:text-muted-foreground hover:border-gray-400'
               }`}
             >
               {t.replace(/_/g, ' ')}
@@ -98,7 +99,7 @@ export default async function AdminQuestionsPage({
           placeholder="Search questions..."
           aria-label="Search questions"
         />
-        <button type="submit" className="sr-only">Search</button>
+        <Button variant="ghost" className="sr-only" type="submit">Search</Button>
       </form>
 
       {safeQuestions.length === 0 ? (
@@ -112,7 +113,7 @@ export default async function AdminQuestionsPage({
           </p>
           <Link
             href="/admin/questions/new"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition"
           >
             <Plus className="w-4 h-4" />
             Create Question
@@ -166,10 +167,10 @@ export default async function AdminQuestionsPage({
                         {q.prompt ?? ''}
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-foreground">
+                    <td className="px-4 py-3 text-sm text-foreground">
                       {q.points ?? 1}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-foreground">
+                    <td className="px-4 py-3 text-sm text-foreground">
                       {'★'.repeat(safeDifficulty)}{'☆'.repeat(5 - safeDifficulty)}
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
@@ -208,7 +209,7 @@ export default async function AdminQuestionsPage({
                         >
                           <button
                             type="submit"
-                            className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-red-600 dark:hover:text-red-400 transition"
+                            className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
                             title="Delete"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -233,7 +234,7 @@ export default async function AdminQuestionsPage({
                 {pagination.page > 1 && (
                   <Link
                     href={`/admin/questions?page=${pagination.page - 1}`}
-                    className="px-3 py-1 text-sm border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition"
+                    className="px-3 py-1 text-sm border border-control-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
                   >
                     Previous
                   </Link>
@@ -241,7 +242,7 @@ export default async function AdminQuestionsPage({
                 {pagination.page < pagination.totalPages && (
                   <Link
                     href={`/admin/questions?page=${pagination.page + 1}`}
-                    className="px-3 py-1 text-sm border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition"
+                    className="px-3 py-1 text-sm border border-control-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
                   >
                     Next
                   </Link>

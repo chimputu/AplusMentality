@@ -1,5 +1,6 @@
 // app/(dashboard)/student/past-papers/page.tsx
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -45,19 +46,19 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
-  test: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
+  test: 'bg-info-bg text-primary dark:bg-info-bg dark:text-primary',
   quiz: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
-  assignment: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+  assignment: 'bg-success-bg text-success dark:bg-success-bg dark:text-success',
   final_exam: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
 };
 
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
 function getFileIcon(type: string | null) {
   const t = type?.toLowerCase() || '';
-  if (t === 'pdf') return <FileText className="w-5 h-5 text-red-500" />;
-  if (t === 'image' || IMAGE_EXTS.includes(t)) return <ImageIcon className="w-5 h-5 text-blue-500" />;
+  if (t === 'pdf') return <FileText className="w-5 h-5 text-destructive" />;
+  if (t === 'image' || IMAGE_EXTS.includes(t)) return <ImageIcon className="w-5 h-5 text-primary" />;
   if (t === 'docx' || t === 'doc') return <FileIcon className="w-5 h-5 text-indigo-500" />;
-  return <FileText className="w-5 h-5 text-gray-500" />;
+  return <FileText className="w-5 h-5 text-muted-foreground" />;
 }
 
 export default function StudentPastPapersPage() {
@@ -148,17 +149,17 @@ export default function StudentPastPapersPage() {
   };
 
   if (loading) {
-    return <div className="text-center py-8 text-gray-500">Loading…</div>;
+    return <div className="text-center py-8 text-muted-foreground">Loading…</div>;
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-page mx-auto space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+        <h1 className="text-2xl font-bold text-foreground">
           Past Papers
         </h1>
-        <p className="text-gray-600 dark:text-gray-400 text-sm">
+        <p className="text-muted-foreground text-sm">
           Browse and download tests, quizzes, assignments, and final exam papers
         </p>
       </div>
@@ -177,7 +178,7 @@ export default function StudentPastPapersPage() {
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+          className="border border-control-border dark:border-gray-600 rounded-lg px-4 py-2 bg-card text-foreground"
         >
           <option value="">All Categories</option>
           <option value="test">Tests</option>
@@ -190,7 +191,7 @@ export default function StudentPastPapersPage() {
           <select
             value={yearFilter}
             onChange={(e) => setYearFilter(e.target.value)}
-            className="border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+            className="border border-control-border dark:border-gray-600 rounded-lg px-4 py-2 bg-card text-foreground"
           >
             <option value="">All Years</option>
             {years.map((y) => (
@@ -204,45 +205,39 @@ export default function StudentPastPapersPage() {
 
       {/* Count */}
       {!loading && (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-muted-foreground">
           {filtered.length} paper{filtered.length !== 1 ? 's' : ''} found
         </p>
       )}
 
       {/* List */}
       {error ? (
-        <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
-          <AlertCircle className="w-12 h-12 text-red-400 dark:text-red-500 mx-auto mb-3" />
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">
+        <div className="text-center py-12 bg-card rounded-2xl border border-border dark:border-border">
+          <AlertCircle className="w-12 h-12 text-red-400 dark:text-destructive mx-auto mb-3" />
+          <h3 className="text-lg font-semibold text-foreground mb-1">
             Failed to load past papers
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 mb-4">
+          <p className="text-muted-foreground mb-4">
             Something went wrong while fetching data. Please try again.
           </p>
-          <button
-            onClick={fetchPapers}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 h-12 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition shadow-lg shadow-blue-600/20"
-          >
+          <Button variant="default" size="lg" onClick={fetchPapers}>
             <RefreshCw className="w-4 h-4" />
             Retry
-          </button>
+          </Button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
-          <FileText className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-          <p className="text-gray-500 dark:text-gray-400 mb-4">
+        <div className="text-center py-12 bg-card rounded-2xl border border-border dark:border-border">
+          <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+          <p className="text-muted-foreground mb-4">
             {search || categoryFilter || yearFilter
               ? 'No past papers match your filters.'
               : 'No past papers found for your current selection.'}
           </p>
           {!search && !categoryFilter && !yearFilter && (
-            <button
-              onClick={() => window.history.back()}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 h-12 text-sm font-medium bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-            >
+            <Button variant="outline" size="lg" onClick={() => window.history.back()}>
               <ArrowLeft className="w-4 h-4" />
               Back
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -250,18 +245,18 @@ export default function StudentPastPapersPage() {
           {filtered.map((paper) => (
             <div
               key={paper.id}
-              className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-5 shadow-sm hover:shadow-md transition flex flex-col"
+              className="bg-card border border-border dark:border-border rounded-xl p-5 shadow-sm hover:shadow-md transition flex flex-col"
             >
               <div className="flex items-start gap-3 mb-3">
-                <div className="w-10 h-10 rounded-lg bg-gray-50 dark:bg-gray-700 flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-muted dark:bg-gray-700 flex items-center justify-center flex-shrink-0">
                   {getFileIcon(paper.fileType)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100 line-clamp-2">
+                  <h3 className="font-semibold text-foreground line-clamp-2">
                     {paper.title}
                   </h3>
                   {paper.courseCode && (
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-mono">
+                    <p className="text-xs text-muted-foreground mt-0.5 font-mono">
                       {paper.courseCode}
                     </p>
                   )}
@@ -272,7 +267,7 @@ export default function StudentPastPapersPage() {
                 <span
                   className={`inline-block px-2.5 py-1 rounded-full text-xs font-medium ${
                     CATEGORY_COLORS[paper.category] ||
-                    'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                    'bg-muted text-gray-800 dark:bg-gray-700 dark:text-gray-300'
                   }`}
                 >
                   {CATEGORY_LABELS[paper.category] || paper.category}
@@ -280,12 +275,12 @@ export default function StudentPastPapersPage() {
               </div>
 
               {paper.description && (
-                <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 mb-3">
+                <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
                   {paper.description}
                 </p>
               )}
 
-              <div className="flex flex-wrap gap-3 text-xs text-gray-500 dark:text-gray-400 mb-4 mt-auto">
+              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground mb-4 mt-auto">
                 {paper.year && (
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" /> {paper.year}
@@ -296,16 +291,13 @@ export default function StudentPastPapersPage() {
 
               {/* Actions — Preview inline + Download */}
               <div className="flex gap-2">
-                <button
-                  onClick={() => handlePreview(paper)}
-                  className="flex-1 inline-flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm font-medium transition"
-                >
+                <Button variant="default" className="flex-1 gap-1" onClick={() => handlePreview(paper)}>
                   <ExternalLink className="w-3.5 h-3.5" /> Open
-                </button>
+                </Button>
                 <a
                   href={paper.fileUrl}
                   download
-                  className="inline-flex items-center justify-center gap-1 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-3 py-2 rounded-lg text-sm font-medium transition"
+                  className="inline-flex items-center justify-center gap-1 bg-muted dark:bg-gray-700 hover:bg-muted dark:hover:bg-gray-600 text-foreground px-3 py-2 rounded-lg text-sm font-medium transition"
                   title="Download"
                 >
                   <Download className="w-3.5 h-3.5" />

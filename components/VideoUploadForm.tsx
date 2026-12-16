@@ -1,7 +1,12 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Upload, Loader2, CheckCircle, XCircle, Film } from 'lucide-react';
+import { Upload, CheckCircle, XCircle, Film, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CourseSelect } from '@/components/ui/selects/course-select';
 
 interface University {
@@ -241,71 +246,72 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
   const youtubeId = getYouTubeId(youtubeUrl);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-prose">
       {/* Success Message */}
       {success && (
-        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg flex items-center gap-2">
-          <CheckCircle className="w-5 h-5" />
-          Video added successfully!
-        </div>
+        <Alert variant="success">
+          <CheckCircle aria-hidden="true" />
+          <AlertDescription>Video added successfully!</AlertDescription>
+        </Alert>
       )}
 
       {/* Error Message */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center gap-2">
-          <XCircle className="w-5 h-5" />
-          {error}
-          <button
+        <Alert variant="destructive">
+          <XCircle aria-hidden="true" />
+          <AlertDescription className="flex-1">{error}</AlertDescription>
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setError(null)}
-            className="ml-auto text-red-700 hover:text-red-900"
+            className="ml-auto shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            aria-label="Dismiss error"
           >
-            ×
-          </button>
-        </div>
+            <X />
+          </Button>
+        </Alert>
       )}
 
       {/* Title */}
       <div>
-        <label className="block text-sm font-medium text-foreground mb-1">
+        <Label className="mb-1">
           Video Title *
-        </label>
-        <input
+        </Label>
+        <Input
           type="text"
           placeholder="Enter video title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           required
-          className="w-full border border-border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
         />
       </div>
 
       {/* Description */}
       <div>
-        <label className="block text-sm font-medium text-foreground mb-1">
+        <Label className="mb-1">
           Description
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           placeholder="Enter video description (optional)"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          className="w-full border border-border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-none"
         />
       </div>
 
       {/* Source Selection */}
       <div>
-        <label className="block text-sm font-medium text-foreground mb-2">
+        <Label className="mb-2">
           Video Source *
-        </label>
+        </Label>
         <div className="flex gap-4">
           <button
             type="button"
             onClick={() => setSource('upload')}
-            className={`flex-1 px-4 py-2 rounded-lg transition flex items-center justify-center gap-2 ${
+            className={`flex-1 rounded-control px-4 py-2 transition flex items-center justify-center gap-2 ${
               source === 'upload'
-                ? 'bg-blue-600 text-white shadow-md'
+                ? 'bg-primary text-white shadow-md'
                 : 'bg-muted text-muted-foreground hover:bg-muted'
             }`}
           >
@@ -315,7 +321,7 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
           <button
             type="button"
             onClick={() => setSource('youtube')}
-            className={`flex-1 px-4 py-2 rounded-lg transition flex items-center justify-center gap-2 ${
+            className={`flex-1 rounded-control px-4 py-2 transition flex items-center justify-center gap-2 ${
               source === 'youtube'
                 ? 'bg-red-600 text-white shadow-md'
                 : 'bg-muted text-muted-foreground hover:bg-muted'
@@ -329,19 +335,19 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
 
       {/* File Upload */}
       {source === 'upload' && (
-        <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-blue-500 transition">
+        <div className="border-2 border-dashed border-border rounded-card p-6 text-center hover:border-primary transition">
           <input
             type="file"
             accept="video/*"
             onChange={(e) => setFile(e.target.files?.[0] || null)}
             required
-            className="w-full cursor-pointer"
+            className="w-full cursor-pointer text-sm text-muted-foreground file:mr-3 file:rounded-control file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-primary-hover"
           />
           <p className="text-sm text-muted-foreground mt-2">
             Max 50MB • MP4, WebM, OGG, MOV
           </p>
           {file && (
-            <div className="bg-muted rounded-lg p-3 mt-3 text-left">
+            <div className="bg-muted rounded-card p-3 mt-3 text-left">
               <p className="text-sm text-foreground">
                 <span className="font-medium">Selected:</span> {file.name}
               </p>
@@ -358,18 +364,17 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
 
       {/* YouTube URL */}
       {source === 'youtube' && (
-        <div className="bg-muted rounded-lg p-4">
-          <label className="block text-sm font-medium text-foreground mb-2">
+        <div className="bg-muted rounded-card p-4">
+          <Label className="mb-2">
             YouTube URL *
-          </label>
-          <input
+          </Label>
+          <Input
             type="url"
             placeholder="https://www.youtube.com/watch?v=VIDEO_ID"
             value={youtubeUrl}
             onChange={(e) => setYoutubeUrl(e.target.value)}
             required
-            className="w-full border border-border rounded-lg px-4 py-2 focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
-          />
+            />
           <p className="text-xs text-muted-foreground mt-2">
             Supports: youtube.com/watch?v=... • youtu.be/... • youtube.com/shorts/...
           </p>
@@ -378,7 +383,7 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
           {youtubeId && (
             <div className="mt-4">
               <p className="text-sm text-muted-foreground font-medium mb-2">Preview:</p>
-              <div className="w-full max-w-md aspect-video bg-black rounded-lg overflow-hidden shadow-lg">
+              <div className="w-full max-w-md aspect-video bg-black rounded-card overflow-hidden shadow-lg">
                 <iframe
                   src={`https://www.youtube.com/embed/${youtubeId}`}
                   className="w-full h-full"
@@ -398,9 +403,9 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
         <div className="space-y-3">
           {/* University */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <Label className="mb-1">
               University *
-            </label>
+            </Label>
             {isSuperAdmin ? (
               <select
                 value={universityId}
@@ -411,7 +416,6 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
                   setPeriod('');
                 }}
                 required
-                className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
               >
                 <option value="">Select university</option>
                 {universitiesList.map((uni) => (
@@ -421,7 +425,7 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
                 ))}
               </select>
             ) : (
-              <div className="w-full border border-border rounded-lg px-4 py-2 bg-gray-50 dark:bg-neutral-800 text-gray-700 dark:text-gray-300">
+              <div className="w-full rounded-control border border-border bg-muted px-3 py-2 text-foreground">
                 {lockedUniversityName || 'Loading...'}
                 <input type="hidden" name="universityId" value={universityId} />
               </div>
@@ -430,15 +434,15 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
 
           {/* Programme */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <Label className="mb-1">
               Programme *
-            </label>
+            </Label>
             <select
               value={programmeId}
               onChange={(e) => setProgrammeId(e.target.value)}
               required
               disabled={!universityId}
-              className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
+              className="w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">Select programme</option>
               {programmes.map((prog) => (
@@ -456,14 +460,14 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
 
           {/* Year */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <Label className="mb-1">
               Year *
-            </label>
+            </Label>
             <select
               value={year}
               onChange={(e) => setYear(parseInt(e.target.value))}
               required
-              className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+              className="w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {[1, 2, 3, 4, 5, 6, 7].map((y) => (
                 <option key={y} value={y}>
@@ -475,15 +479,15 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
 
           {/* Period */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <Label className="mb-1">
               Period *
-            </label>
+            </Label>
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
               required
               disabled={!universityId}
-              className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:opacity-50"
+              className="w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">Select period</option>
               {getPeriodOptions().map((opt) => (
@@ -501,28 +505,28 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
         <h3 className="text-sm font-medium text-foreground mb-3">Course *</h3>
 
         <div className="flex gap-4 mb-3">
-          <label className="flex items-center gap-2 cursor-pointer">
+          <Label className="flex cursor-pointer items-center gap-2">
             <input
               type="radio"
               name="courseMode"
               value="existing"
               checked={courseMode === 'existing'}
               onChange={() => setCourseMode('existing')}
-              className="text-blue-600 focus:ring-blue-500"
+              className="text-primary focus:ring-ring"
             />
             <span className="text-sm">Attach to existing</span>
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer">
+          </Label>
+          <Label className="flex cursor-pointer items-center gap-2">
             <input
               type="radio"
               name="courseMode"
               value="new"
               checked={courseMode === 'new'}
               onChange={() => setCourseMode('new')}
-              className="text-blue-600 focus:ring-blue-500"
+              className="text-primary focus:ring-ring"
             />
             <span className="text-sm">Create new</span>
-          </label>
+          </Label>
         </div>
 
         {courseMode === 'existing' ? (
@@ -549,29 +553,27 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
         ) : (
           <div className="space-y-3">
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">
+              <Label className="mb-1 text-xs font-normal text-muted-foreground">
                 Course Code
-              </label>
-              <input
+              </Label>
+              <Input
                 type="text"
                 value={newCourseCode}
                 onChange={(e) => setNewCourseCode(e.target.value)}
                 required
                 placeholder="e.g. CS 101"
-                className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
               />
             </div>
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">
+              <Label className="mb-1 text-xs font-normal text-muted-foreground">
                 Course Title
-              </label>
-              <input
+              </Label>
+              <Input
                 type="text"
                 value={newCourseTitle}
                 onChange={(e) => setNewCourseTitle(e.target.value)}
                 required
                 placeholder="e.g. Intro to Programming"
-                className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
               />
             </div>
           </div>
@@ -579,52 +581,41 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
 
         {/* Order */}
         <div className="mt-3">
-          <label className="block text-sm font-medium text-foreground mb-1">
+          <Label className="mb-1">
             Order / Number
-          </label>
-          <input
+          </Label>
+          <Input
             type="number"
             value={order}
             onChange={(e) => setOrder(parseInt(e.target.value) || 0)}
             min={0}
-            className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            className="w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
       </div>
 
       {/* Submit Button */}
-      <button
+      <Button
         type="submit"
-        disabled={loading}
-        className={`w-full px-6 py-3 rounded-lg font-medium transition flex items-center justify-center gap-2 ${
-          loading
-            ? 'bg-muted cursor-not-allowed text-foreground'
-            : source === 'youtube'
-            ? 'bg-red-600 hover:bg-red-700 text-white'
-            : 'bg-blue-600 hover:bg-blue-700 text-white'
-        }`}
+        size="lg"
+        variant={source === 'youtube' ? 'destructive' : 'default'}
+        loading={loading}
+        className="w-full"
       >
         {loading ? (
+          source === 'youtube' ? 'Adding YouTube Video...' : 'Uploading Video...'
+        ) : source === 'youtube' ? (
           <>
-            <Loader2 className="w-5 h-5 animate-spin" />
-            {source === 'youtube' ? 'Adding YouTube Video...' : 'Uploading Video...'}
+            <Film />
+            Add YouTube Video
           </>
         ) : (
           <>
-            {source === 'youtube' ? (
-              <>
-                <Film className="w-5 h-5" />
-                Add YouTube Video
-              </>
-            ) : (
-              <>
-                <Upload className="w-5 h-5" />
-                Upload Video
-              </>
-            )}
+            <Upload />
+            Upload Video
           </>
         )}
-      </button>
+      </Button>
     </form>
   );
 }

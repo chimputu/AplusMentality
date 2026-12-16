@@ -4,7 +4,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { X, Loader2, AlertCircle } from 'lucide-react';
+import { X, AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   createCourseAction,
   createAnnouncementAction,
@@ -13,8 +18,8 @@ import {
 import type { DashboardData } from '@/lib/dashboard/get-dashboard-data';
 
 const inputCls =
-  'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100';
-const labelCls = 'block text-xs font-semibold tracking-wide text-slate-600 uppercase';
+  'w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground shadow-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
+const labelCls = 'block text-caption font-semibold uppercase tracking-wide text-muted-foreground';
 
 function ModalShell({
   title,
@@ -37,18 +42,18 @@ function ModalShell({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <button type="button" aria-label="Close dialog" onClick={onClose} className="absolute inset-0 bg-slate-900/50 " />
-      <div className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 bg-white shadow-xl sm:rounded-2xl">
-        <div className="sticky top-0 flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-5 py-4">
+      <button type="button" aria-label="Close dialog" onClick={onClose} className="absolute inset-0 bg-black/50" />
+      <div className="relative max-h-[92dvh] w-full max-w-narrow overflow-y-auto rounded-t-panel border border-border bg-card shadow-popover sm:rounded-panel">
+        <div className="sticky top-0 flex items-start justify-between gap-4 border-b border-border bg-card px-5 py-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">{title}</h2>
-            {subtitle ? <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p> : null}
+            <h2 className="text-h3 font-bold text-foreground">{title}</h2>
+            {subtitle ? <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground sm:h-9 sm:w-9"
           >
             <X className="h-4 w-4" />
           </button>
@@ -61,14 +66,9 @@ function ModalShell({
 
 function SubmitButton({ pending, label }: { pending: boolean; label: string }) {
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-    >
-      {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+    <Button type="submit" loading={pending} disabled={pending}>
       {label}
-    </button>
+    </Button>
   );
 }
 
@@ -116,36 +116,36 @@ export function CreateCourseModal({
   return (
     <ModalShell title="Create Course" subtitle="Added instantly to your course catalog." onClose={onClose}>
       {programmes.length === 0 ? (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>
+        <Alert variant="warning">
+          <AlertCircle aria-hidden="true" />
+          <AlertDescription><p>
             No programmes exist in your institution yet. Courses must belong to a programme —{' '}
             <Link href={programmesHref} className="font-semibold underline" onClick={onClose}>
               create or open a programme first
             </Link>
             .
-          </p>
-        </div>
+          </p></AlertDescription>
+        </Alert>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="cc-title" className={labelCls}>Course title *</label>
-              <input id="cc-title" required value={form.title} onChange={set('title')} placeholder="e.g. Introduction to Programming" className={inputCls} />
+              <Label htmlFor="cc-title" className={labelCls}>Course title *</Label>
+              <Input id="cc-title" required value={form.title} onChange={set('title')} placeholder="e.g. Introduction to Programming" />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="cc-code" className={labelCls}>Course code *</label>
-              <input id="cc-code" required value={form.code} onChange={set('code')} placeholder="e.g. CS101" className={inputCls} />
+              <Label htmlFor="cc-code" className={labelCls}>Course code *</Label>
+              <Input id="cc-code" required value={form.code} onChange={set('code')} placeholder="e.g. CS101" />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="cc-status" className={labelCls}>Status</label>
+              <Label htmlFor="cc-status" className={labelCls}>Status</Label>
               <select id="cc-status" value={form.status} onChange={set('status')} className={inputCls}>
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
               </select>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="cc-programme" className={labelCls}>Programme *</label>
+              <Label htmlFor="cc-programme" className={labelCls}>Programme *</Label>
               <select id="cc-programme" required value={form.programmeId} onChange={set('programmeId')} className={inputCls}>
                 {programmes.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -156,7 +156,7 @@ export function CreateCourseModal({
               </select>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="cc-year" className={labelCls}>Year *</label>
+              <Label htmlFor="cc-year" className={labelCls}>Year *</Label>
               <select id="cc-year" value={form.year} onChange={set('year')} className={inputCls}>
                 {[1, 2, 3, 4, 5, 6].map((y) => (
                   <option key={y} value={y}>Year {y}</option>
@@ -164,7 +164,7 @@ export function CreateCourseModal({
               </select>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="cc-period" className={labelCls}>Period</label>
+              <Label htmlFor="cc-period" className={labelCls}>Period</Label>
               <select id="cc-period" value={form.period} onChange={set('period')} className={inputCls}>
                 <option value="">Yearly / none</option>
                 <option value="1">Period 1</option>
@@ -173,26 +173,26 @@ export function CreateCourseModal({
               </select>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="cc-category" className={labelCls}>Department / category</label>
-              <input id="cc-category" value={form.category} onChange={set('category')} placeholder="e.g. Computer Science" className={inputCls} />
+              <Label htmlFor="cc-category" className={labelCls}>Department / category</Label>
+              <Input id="cc-category" value={form.category} onChange={set('category')} placeholder="e.g. Computer Science" />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="cc-level" className={labelCls}>Level</label>
-              <input id="cc-level" value={form.level} onChange={set('level')} placeholder="e.g. Undergraduate" className={inputCls} />
+              <Label htmlFor="cc-level" className={labelCls}>Level</Label>
+              <Input id="cc-level" value={form.level} onChange={set('level')} placeholder="e.g. Undergraduate" />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="cc-thumb" className={labelCls}>Cover image URL (optional)</label>
-              <input id="cc-thumb" value={form.thumbnail} onChange={set('thumbnail')} placeholder="https://…" inputMode="url" className={inputCls} />
+              <Label htmlFor="cc-thumb" className={labelCls}>Cover image URL (optional)</Label>
+              <Input id="cc-thumb" value={form.thumbnail} onChange={set('thumbnail')} placeholder="https://…" inputMode="url" />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="cc-desc" className={labelCls}>Description</label>
-              <textarea id="cc-desc" value={form.description} onChange={set('description')} rows={3} placeholder="What students will learn in this course…" className={inputCls} />
+              <Label htmlFor="cc-desc" className={labelCls}>Description</Label>
+              <Textarea id="cc-desc" value={form.description} onChange={set('description')} rows={3} placeholder="What students will learn in this course…" />
             </div>
           </div>
           <div className="flex items-center justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancel
-            </button>
+            </Button>
             <SubmitButton pending={pending} label="Create course" />
           </div>
         </form>
@@ -268,14 +268,14 @@ export function AddVideoModal({
   return (
     <ModalShell title="Add Video" subtitle="Attach a lesson video to an existing course." onClose={onClose}>
       {courses.length === 0 ? (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>No courses with a programme are available to you yet. Create a course first, then add videos to it.</p>
-        </div>
+        <Alert variant="warning">
+          <AlertCircle aria-hidden="true" />
+          <AlertDescription><p>No courses with a programme are available to you yet. Create a course first, then add videos to it.</p></AlertDescription>
+        </Alert>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="av-course" className={labelCls}>Course *</label>
+            <Label htmlFor="av-course" className={labelCls}>Course *</Label>
             <select id="av-course" required value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputCls}>
               {courses.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -285,8 +285,8 @@ export function AddVideoModal({
             </select>
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="av-title" className={labelCls}>Video title *</label>
-            <input id="av-title" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Lecture 1: Introduction" className={inputCls} />
+            <Label htmlFor="av-title" className={labelCls}>Video title *</Label>
+            <Input id="av-title" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Lecture 1: Introduction" />
           </div>
           <div className="space-y-1.5">
             <span className={labelCls}>Source</span>
@@ -298,8 +298,8 @@ export function AddVideoModal({
                   role="tab"
                   aria-selected={mode === m}
                   onClick={() => setMode(m)}
-                  className={`rounded-lg border px-2 py-2 text-sm font-semibold capitalize transition ${
-                    mode === m ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  className={`rounded-control border px-2 py-2 text-sm font-semibold capitalize transition ${
+                    mode === m ? 'border-primary bg-primary-light text-primary' : 'border-control-border text-muted-foreground hover:bg-muted'
                   }`}
                 >
                   {m === 'file' ? 'File upload' : m === 'external' ? 'External URL' : 'YouTube'}
@@ -309,37 +309,37 @@ export function AddVideoModal({
           </div>
           {mode === 'file' ? (
             <div className="space-y-1.5">
-              <label htmlFor="av-file" className={labelCls}>Video file *</label>
+              <Label htmlFor="av-file" className={labelCls}>Video file *</Label>
               <input
                 id="av-file"
                 type="file"
                 accept="video/mp4,video/webm,video/ogg,video/quicktime"
                 required
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-700"
+                className="w-full text-sm text-muted-foreground file:mr-3 file:rounded-control file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-primary-hover"
               />
-              <p className="text-xs text-slate-400">MP4, WebM, OGG or MOV, up to 50MB.</p>
+              <p className="text-xs text-muted-foreground">MP4, WebM, OGG or MOV, up to 50MB.</p>
             </div>
           ) : (
             <>
               <div className="space-y-1.5">
-                <label htmlFor="av-url" className={labelCls}>{mode === 'youtube' ? 'YouTube URL *' : 'Video URL *'}</label>
-                <input id="av-url" required type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" inputMode="url" className={inputCls} />
+                <Label htmlFor="av-url" className={labelCls}>{mode === 'youtube' ? 'YouTube URL *' : 'Video URL *'}</Label>
+                <Input id="av-url" required type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" inputMode="url" />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="av-duration" className={labelCls}>Duration in minutes (optional)</label>
-                <input id="av-duration" type="number" min="0" step="1" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} placeholder="45" className={inputCls} />
+                <Label htmlFor="av-duration" className={labelCls}>Duration in minutes (optional)</Label>
+                <Input id="av-duration" type="number" min="0" step="1" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} placeholder="45" />
               </div>
             </>
           )}
           <div className="space-y-1.5">
-            <label htmlFor="av-desc" className={labelCls}>Description</label>
-            <textarea id="av-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="What this video covers…" className={inputCls} />
+            <Label htmlFor="av-desc" className={labelCls}>Description</Label>
+            <Textarea id="av-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="What this video covers…" />
           </div>
           <div className="flex items-center justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancel
-            </button>
+            </Button>
             <SubmitButton pending={pending} label="Add video" />
           </div>
         </form>
@@ -384,16 +384,16 @@ export function CreateAnnouncementModal({
     <ModalShell title="New Announcement" subtitle="Publishes immediately to the dashboard announcements feed." onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label htmlFor="an-title" className={labelCls}>Title *</label>
-          <input id="an-title" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Week 5 tutorials now available" className={inputCls} />
+          <Label htmlFor="an-title" className={labelCls}>Title *</Label>
+          <Input id="an-title" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Week 5 tutorials now available" />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="an-content" className={labelCls}>Message *</label>
-          <textarea id="an-content" required value={content} onChange={(e) => setContent(e.target.value)} rows={4} placeholder="Write the announcement…" className={inputCls} />
+          <Label htmlFor="an-content" className={labelCls}>Message *</Label>
+          <Textarea id="an-content" required value={content} onChange={(e) => setContent(e.target.value)} rows={4} placeholder="Write the announcement…" />
         </div>
         {isPlatformAdmin ? (
           <div className="space-y-1.5">
-            <label htmlFor="an-audience" className={labelCls}>Audience</label>
+            <Label htmlFor="an-audience" className={labelCls}>Audience</Label>
             <select id="an-audience" value={institutionId} onChange={(e) => setInstitutionId(e.target.value)} className={inputCls}>
               <option value="">All institutions (global)</option>
               {institutions.map((i) => (
@@ -404,14 +404,14 @@ export function CreateAnnouncementModal({
             </select>
           </div>
         ) : (
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-            Audience: <span className="font-semibold text-slate-900">{institutionName ?? 'Your institution'}</span> — university admins can only announce to their own institution.
+          <p className="rounded-control bg-muted px-3 py-2 text-sm text-muted-foreground">
+            Audience: <span className="font-semibold text-foreground">{institutionName ?? 'Your institution'}</span> — university admins can only announce to their own institution.
           </p>
         )}
         <div className="flex items-center justify-end gap-2 pt-1">
-          <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancel
-          </button>
+          </Button>
           <SubmitButton pending={pending} label="Publish announcement" />
         </div>
       </form>

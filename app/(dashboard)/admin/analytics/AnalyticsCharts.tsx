@@ -1,4 +1,5 @@
 'use client';
+import { PageHeader } from '@/components/ui/page-shell';
 
 import { useEffect, useState } from 'react';
 import {
@@ -30,6 +31,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
+import { CHART_AXIS_COLOR, CHART_GRID_COLOR, CHART_SERIES_COLORS } from '@/lib/chart-palette';
 
 interface Stats {
   totalUsers: number;
@@ -85,11 +87,11 @@ export default function AnalyticsCharts() {
   }, []);
 
   const statCards = [
-    { label: 'Total Users', value: stats?.totalUsers || 0, icon: Users, color: 'text-blue-600' },
-    { label: 'Institutions', value: stats?.totalInstitutions || 0, icon: Building2, color: 'text-green-600' },
+    { label: 'Total Users', value: stats?.totalUsers || 0, icon: Users, color: 'text-primary' },
+    { label: 'Institutions', value: stats?.totalInstitutions || 0, icon: Building2, color: 'text-success' },
     { label: 'Courses', value: stats?.totalCourses || 0, icon: BookOpen, color: 'text-purple-600' },
     { label: 'Enrollments', value: stats?.totalEnrollments || 0, icon: GraduationCap, color: 'text-yellow-600' },
-    { label: 'Assessments', value: stats?.totalAssessments || 0, icon: FileCheck, color: 'text-red-600' },
+    { label: 'Assessments', value: stats?.totalAssessments || 0, icon: FileCheck, color: 'text-destructive' },
     { label: 'New Users (Recent)', value: recentUsers.length, icon: UserPlus, color: 'text-indigo-600' },
   ];
 
@@ -101,23 +103,18 @@ export default function AnalyticsCharts() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-wide mx-auto">
         <h1 className="text-2xl font-bold text-foreground mb-6">Analytics</h1>
         <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Analytics Dashboard</h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">
-          Platform statistics and user activity overview
-        </p>
-      </div>
+    <div className="max-w-wide mx-auto">
+      <PageHeader title={<>Analytics Dashboard</>} description={<>Platform statistics and user activity overview</>} className="mb-6" />
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
@@ -144,24 +141,24 @@ export default function AnalyticsCharts() {
         {/* Line Chart: User Growth */}
         <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-blue-600" />
+            <TrendingUp className="w-5 h-5 text-primary" />
             User Growth (7 Days)
           </h2>
           {userGrowth.length > 0 ? (
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={userGrowth}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.3} />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_COLOR} opacity={0.3} />
                 <XAxis
                   dataKey="date"
-                  stroke="#9ca3af"
+                  stroke={CHART_AXIS_COLOR}
                   fontSize={12}
                   tickFormatter={(value) => value.slice(5)}
                 />
-                <YAxis stroke="#9ca3af" fontSize={12} allowDecimals={false} />
+                <YAxis stroke={CHART_AXIS_COLOR} fontSize={12} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#1f2937',
-                    border: '1px solid #374151',
+                    border: `1px solid ${CHART_GRID_COLOR}`,
                     borderRadius: '8px',
                     color: '#f9fafb',
                   }}
@@ -189,26 +186,26 @@ export default function AnalyticsCharts() {
         {/* Bar Chart: Top Courses */}
         <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-green-600" />
+            <BarChart3 className="w-5 h-5 text-success" />
             Top Courses by Enrollment
           </h2>
           {topCourses.length > 0 ? (
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={topCourses}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.3} />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_COLOR} opacity={0.3} />
                 <XAxis
                   dataKey="name"
-                  stroke="#9ca3af"
+                  stroke={CHART_AXIS_COLOR}
                   fontSize={12}
                   angle={-45}
                   textAnchor="end"
                   height={80}
                 />
-                <YAxis stroke="#9ca3af" fontSize={12} allowDecimals={false} />
+                <YAxis stroke={CHART_AXIS_COLOR} fontSize={12} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#1f2937',
-                    border: '1px solid #374151',
+                    border: `1px solid ${CHART_GRID_COLOR}`,
                     borderRadius: '8px',
                     color: '#f9fafb',
                   }}
@@ -247,7 +244,7 @@ export default function AnalyticsCharts() {
                   labelLine={false}
                   label={({ name, percent }) => percent === undefined ? name : `${name} ${(percent * 100).toFixed(0)}%`}
                   outerRadius={90}
-                  fill="#8884d8"
+                  fill={CHART_SERIES_COLORS[0]}
                   dataKey="value"
                 >
                   {roleDistribution.map((_entry, index) => (
@@ -260,7 +257,7 @@ export default function AnalyticsCharts() {
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#1f2937',
-                    border: '1px solid #374151',
+                    border: `1px solid ${CHART_GRID_COLOR}`,
                     borderRadius: '8px',
                     color: '#f9fafb',
                   }}
@@ -284,18 +281,18 @@ export default function AnalyticsCharts() {
           {enrollmentActivity.length > 0 ? (
             <ResponsiveContainer width="100%" height={280}>
               <AreaChart data={enrollmentActivity}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.3} />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_COLOR} opacity={0.3} />
                 <XAxis
                   dataKey="date"
-                  stroke="#9ca3af"
+                  stroke={CHART_AXIS_COLOR}
                   fontSize={12}
                   tickFormatter={(value) => value.slice(5)}
                 />
-                <YAxis stroke="#9ca3af" fontSize={12} allowDecimals={false} />
+                <YAxis stroke={CHART_AXIS_COLOR} fontSize={12} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#1f2937',
-                    border: '1px solid #374151',
+                    border: `1px solid ${CHART_GRID_COLOR}`,
                     borderRadius: '8px',
                     color: '#f9fafb',
                   }}
@@ -334,7 +331,7 @@ export default function AnalyticsCharts() {
               return (
                 <div key={role}>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-medium text-gray-700 dark:text-foreground">
+                    <span className="text-sm font-medium text-foreground">
                       {role}
                     </span>
                     <span className="text-sm text-muted-foreground">
@@ -343,7 +340,7 @@ export default function AnalyticsCharts() {
                   </div>
                   <div className="w-full bg-gray-200 dark:bg-muted rounded-full h-2.5">
                     <div
-                      className="bg-blue-600 h-2.5 rounded-full"
+                      className="bg-primary h-2.5 rounded-full"
                       style={{ width: `${percentage}%` }}
                     ></div>
                   </div>
@@ -362,7 +359,7 @@ export default function AnalyticsCharts() {
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 dark:bg-input/50">
+              <thead className="bg-muted dark:bg-input/50">
                 <tr>
                   <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground uppercase">
                     Name
@@ -381,7 +378,7 @@ export default function AnalyticsCharts() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="divide-y divide-border dark:divide-gray-700">
                 {recentUsers.map((user) => (
                   <tr key={user.id}>
                     <td className="px-4 py-3 text-foreground">
@@ -389,7 +386,7 @@ export default function AnalyticsCharts() {
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-1 text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-full">
+                      <span className="px-2 py-1 text-xs font-medium bg-info-bg dark:bg-info-bg text-primary dark:text-primary rounded-full">
                         {user.role}
                       </span>
                     </td>

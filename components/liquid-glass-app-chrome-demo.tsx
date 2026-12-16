@@ -37,14 +37,14 @@ export default function LiquidGlassAppChromeDemo() {
   const [active, setActive] = useState(0);
 
   return (
-    <div className="flex w-full justify-center bg-neutral-100 py-10 dark:bg-neutral-900">
+    <div className="flex w-full justify-center bg-muted py-10 dark:bg-card">
       <div className="relative h-[640px] w-[320px] overflow-hidden rounded-[48px] border-[6px] border-neutral-900 bg-white shadow-2xl dark:border-neutral-700">
         <div className="h-full overflow-y-auto px-3 pt-24 pb-28 [scrollbar-width:none]">
           <div className="flex flex-col gap-3">
             {FEED.map((item) => (
               <article
                 key={item.title}
-                className="overflow-hidden rounded-3xl bg-neutral-100"
+                className="overflow-hidden rounded-3xl bg-muted"
               >
                 <img
                   src={`https://assets.aceternity.com/${item.image}`}

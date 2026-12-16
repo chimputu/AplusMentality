@@ -52,12 +52,12 @@ export default async function StudentSubmitAssignmentPage({ params }: PageProps)
     return (
       <div className="max-w-4xl mx-auto text-center py-12">
         <ClipboardList className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-        <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">
+        <h2 className="text-xl font-semibold text-foreground">
           You have already submitted this assignment
         </h2>
         <Link
           href={`/student/assignments/${id}/result`}
-          className="inline-block mt-4 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          className="inline-block mt-4 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
         >
           View Results →
         </Link>
@@ -78,17 +78,17 @@ export default async function StudentSubmitAssignmentPage({ params }: PageProps)
     <div className="max-w-4xl mx-auto space-y-6">
       <Link
         href="/student/assignments"
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 transition text-sm"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition text-sm"
       >
         <ArrowLeft className="w-4 h-4" /> Back to Assignments
       </Link>
 
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{assignment.title}</h1>
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h1 className="text-2xl font-bold text-foreground">{assignment.title}</h1>
         {assignment.description && (
-          <p className="text-gray-600 dark:text-gray-300 mt-2">{assignment.description}</p>
+          <p className="text-muted-foreground dark:text-gray-300 mt-2">{assignment.description}</p>
         )}
-        <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-gray-500 dark:text-gray-400">
+        <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-muted-foreground">
           <span>Created by {assignment.creator?.name || 'Unknown'}</span>
           {assignment.maxScore && <span>Max Score: {assignment.maxScore}</span>}
           {assignment.dueDate && (
@@ -96,19 +96,19 @@ export default async function StudentSubmitAssignmentPage({ params }: PageProps)
               <Clock className="w-4 h-4" /> Due: {new Date(assignment.dueDate).toLocaleString()}
             </span>
           )}
-          {isExpired && <span className="text-red-500 font-medium">Expired</span>}
+          {isExpired && <span className="text-destructive font-medium">Expired</span>}
         </div>
       </div>
 
       {isExpired ? (
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-6 text-center">
-          <p className="text-yellow-700 dark:text-yellow-400">This assignment is no longer open for submission.</p>
+        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-warning/30 dark:border-yellow-700 rounded-lg p-6 text-center">
+          <p className="text-yellow-700 dark:text-warning">This assignment is no longer open for submission.</p>
         </div>
       ) : (
         <>
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">Assignment</h2>
-            <div className="aspect-video w-full bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
+          <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+            <h2 className="text-lg font-semibold text-foreground mb-4">Assignment</h2>
+            <div className="aspect-video w-full bg-muted dark:bg-gray-700 rounded-lg overflow-hidden">
               {isGoogleForm && <iframe src={assignment.embedUrl} className="w-full h-full" allowFullScreen />}
               {isPDF && assignment.fileUrl && <iframe src={assignment.fileUrl} className="w-full h-full" />}
               {isImage && assignment.fileUrl && (
@@ -123,7 +123,7 @@ export default async function StudentSubmitAssignmentPage({ params }: PageProps)
                 </div>
               )}
             </div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-3 text-center">
+            <p className="text-sm text-muted-foreground mt-3 text-center">
               {isGoogleForm
                 ? 'Complete the assignment above, then click the button below to submit.'
                 : 'Review the content above, then click the button below to submit.'}
@@ -132,7 +132,7 @@ export default async function StudentSubmitAssignmentPage({ params }: PageProps)
 
           {/* ✅ Replace submit button section with conditional */}
           {!isPastPaper && (
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+            <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
               <AssignmentSubmitButton
                 assignmentId={assignment.id}
                 formUrl={assignment.formUrl || ''}
@@ -141,8 +141,8 @@ export default async function StudentSubmitAssignmentPage({ params }: PageProps)
             </div>
           )}
           {isPastPaper && (
-            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-6 text-center">
-              <p className="text-blue-700 dark:text-blue-300 font-medium">
+            <div className="bg-primary-light border border-primary/30 dark:border-primary/30 rounded-xl p-6 text-center">
+              <p className="text-primary dark:text-blue-300 font-medium">
                 📄 This is a past paper. Use it for revision.
               </p>
               {assignment.fileUrl && (
@@ -150,7 +150,7 @@ export default async function StudentSubmitAssignmentPage({ params }: PageProps)
                   href={assignment.fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+                  className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
                 >
                   📥 Open Past Paper
                 </a>

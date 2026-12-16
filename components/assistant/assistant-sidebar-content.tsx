@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 // Unified AI Assistant sidebar content rendered inside DashboardSidebar when
 // navigated to /assistant — replaces the multi-section dashboard menu so only
@@ -71,7 +72,7 @@ export function AssistantSidebarContent({
               onClick={handleBack}
               aria-label="Back"
               title="Back"
-              className="flex size-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
@@ -81,7 +82,7 @@ export function AssistantSidebarContent({
               disabled={loading}
               aria-label="New Chat"
               title="New Chat"
-              className="flex size-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex size-10 items-center justify-center rounded-full bg-primary text-white shadow-xs transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
@@ -91,20 +92,15 @@ export function AssistantSidebarContent({
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              className="inline-flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Back</span>
             </button>
-            <button
-              type="button"
-              onClick={handleNewChat}
-              disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            <Button variant="default" className="w-full" type="button" onClick={handleNewChat} disabled={loading}>
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>New Chat</span>
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -113,7 +109,7 @@ export function AssistantSidebarContent({
         <div className="min-h-0 flex-1" />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
-          <p className="px-4 pt-3 pb-1.5 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+          <p className="px-4 pt-3 pb-1.5 text-caption font-semibold tracking-wider text-muted-foreground uppercase dark:text-muted-foreground">
             Recent Chats
           </p>
           <nav
@@ -121,7 +117,7 @@ export function AssistantSidebarContent({
             aria-label="Recent conversations"
           >
             {conversations.length === 0 ? (
-              <p className="px-2.5 py-2 text-xs text-slate-400">No conversations yet.</p>
+              <p className="px-2.5 py-2 text-xs text-muted-foreground">No conversations yet.</p>
             ) : (
               conversations.map((c) => {
                 const isActive = c.id === activeConversationId;
@@ -131,8 +127,8 @@ export function AssistantSidebarContent({
                     className={cn(
                       'group flex items-center gap-1 rounded-xl px-2.5 py-2 transition-colors',
                       isActive
-                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                        ? 'bg-primary-light text-primary dark:bg-blue-950/60 dark:text-blue-300'
+                        : 'text-foreground hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
                     )}
                   >
                     <button
@@ -145,7 +141,7 @@ export function AssistantSidebarContent({
                         className={cn(
                           'block truncate text-sm',
                           isActive
-                            ? 'font-semibold text-blue-700 dark:text-blue-300'
+                            ? 'font-semibold text-primary dark:text-blue-300'
                             : 'font-medium text-slate-800 dark:text-slate-200',
                         )}
                       >
@@ -155,8 +151,8 @@ export function AssistantSidebarContent({
                         className={cn(
                           'block text-xs tabular-nums',
                           isActive
-                            ? 'text-blue-600/75 dark:text-blue-300/75'
-                            : 'text-slate-400',
+                            ? 'text-primary/75 dark:text-blue-300/75'
+                            : 'text-muted-foreground',
                         )}
                       >
                         {new Date(c.lastMessageAt).toLocaleDateString(undefined, {
@@ -169,7 +165,7 @@ export function AssistantSidebarContent({
                       type="button"
                       onClick={() => handleRemoveConversation(c.id)}
                       aria-label={`Delete conversation ${c.title}`}
-                      className="shrink-0 rounded-full p-1.5 text-slate-400 opacity-0 transition group-hover:opacity-100 hover:bg-red-50 hover:text-red-500 focus:opacity-100"
+                      className="shrink-0 rounded-full p-1.5 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:bg-red-50 hover:text-destructive focus:opacity-100"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
@@ -28,21 +29,16 @@ export default async function TutorAnnouncementsPage() {
   }));
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Announcements</h1>
-        <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
-          Stay updated with the latest announcements
-        </p>
-      </div>
+    <div className="max-w-page mx-auto">
+      <PageHeader title={<>Announcements</>} description={<>Stay updated with the latest announcements</>} className="mb-6" />
 
       {announcements.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-12 text-center">
-          <Megaphone className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
+          <Megaphone className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             No announcements
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Announcements will appear here when they are published
           </p>
         </div>
@@ -51,20 +47,20 @@ export default async function TutorAnnouncementsPage() {
           {announcements.map((announcement: any) => (
             <div
               key={announcement.id}
-              className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 hover:shadow-md transition"
+              className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"
             >
               <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Megaphone className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <div className="w-10 h-10 bg-info-bg dark:bg-info-bg rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Megaphone className="w-5 h-5 text-primary dark:text-primary" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+                  <h3 className="font-semibold text-foreground">
                     {announcement.title}
                   </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-300 mt-2 whitespace-pre-wrap">
+                  <p className="text-sm text-muted-foreground dark:text-gray-300 mt-2 whitespace-pre-wrap">
                     {announcement.content}
                   </p>
-                  <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-gray-500 dark:text-gray-400">
+                  <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <User className="w-3.5 h-3.5" />
                       {announcement.author?.name || 'Unknown'}

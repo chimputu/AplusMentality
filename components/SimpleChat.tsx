@@ -1,9 +1,11 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { X, Send, Bot, User as UserIcon, Loader2, Copy, Check, ChevronUp } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { Textarea } from '@/components/ui/textarea';
 
 type Message = {
   role: 'user' | 'assistant';
@@ -194,7 +196,7 @@ export default function SimpleChat() {
       {/* Floating Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-4 sm:bottom-8 sm:right-6 z-[55] md:z-[9999] w-14 h-14 rounded-full bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center group active:scale-95"
+        className="fixed bottom-6 right-4 sm:bottom-8 sm:right-6 z-[55] md:z-50 w-14 h-14 rounded-full bg-primary hover:bg-primary dark:bg-primary dark:hover:bg-primary-hover text-white shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center group active:scale-95"
         aria-label="Open AI Study Assistant"
       >
         {isOpen ? (
@@ -218,7 +220,7 @@ export default function SimpleChat() {
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 bg-card/20 rounded-full flex items-center justify-center relative">
                 <Bot className="w-5 h-5" />
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-400 rounded-full border-2 border-blue-600 dark:border-blue-700" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-400 rounded-full border-2 border-primary dark:border-blue-700" />
               </div>
               <div>
                 <div className="font-semibold text-sm">A+ Study Assistant</div>
@@ -230,13 +232,9 @@ export default function SimpleChat() {
             </div>
             <div className="flex items-center gap-1">
               {messages.length > 0 && (
-                <button
-                  onClick={handleClear}
-                  className="text-xs text-blue-100 dark:text-blue-200 hover:text-foreground px-2.5 py-1.5 rounded-lg hover:bg-card/10 transition"
-                  aria-label="Clear chat"
-                >
+                <Button variant="ghost" size="sm" onClick={handleClear} aria-label="Clear chat">
                   Clear
-                </button>
+                </Button>
               )}
               <button
                 onClick={handleClose}
@@ -270,7 +268,7 @@ export default function SimpleChat() {
                     <button
                       key={i}
                       onClick={() => sendMessage(q)}
-                      className="block w-full text-left text-sm text-foreground bg-card hover:bg-blue-50 dark:hover:bg-blue-950/30 border border-border dark:border-border hover:border-blue-300 dark:hover:border-blue-700 rounded-xl px-4 py-3 transition shadow-sm"
+                      className="block w-full text-left text-sm text-foreground bg-card hover:bg-primary-light dark:hover:bg-blue-950/30 border border-border dark:border-border hover:border-blue-300 dark:hover:border-blue-700 rounded-xl px-4 py-3 transition shadow-sm"
                     >
                       {q}
                     </button>
@@ -295,14 +293,14 @@ export default function SimpleChat() {
                 <div
                   className={`max-w-[min(85%,560px)] rounded-2xl px-4 py-3 text-sm leading-relaxed break-words ${
                     msg.role === 'user'
-                      ? 'bg-blue-500 dark:bg-blue-600 text-white rounded-br-md'
+                      ? 'bg-primary dark:bg-primary text-white rounded-br-md'
                       : 'bg-card text-foreground border border-border dark:border-border rounded-bl-md shadow-sm'
                   }`}
                 >
                   {msg.role === 'user' ? (
                     <div className="whitespace-pre-wrap">{msg.content}</div>
                   ) : msg.content ? (
-                    <div className="[&>p]:mb-2 [&>p]:last:mb-0 [&>ul]:mb-2 [&>ol]:mb-2 [&>pre]:mb-2 [&>h1]:text-base [&>h1]:font-bold [&>h1]:mb-2 [&>h2]:text-sm [&>h2]:font-bold [&>h2]:mb-2 [&>h3]:text-sm [&>h3]:font-semibold [&>h3]:mb-2 [&>h4]:text-sm [&>h4]:font-semibold [&>hr]:my-3 [&>blockquote]:border-l-2 [&>blockquote]:border-blue-500 [&>blockquote]:pl-3 [&>blockquote]:text-muted-foreground [&>blockquote]:dark:text-muted-foreground [&>table]:text-xs [&>table]:w-full [&>table]:my-2 [&>th]:bg-muted [&>th]:dark:bg-card [&>th]:px-2 [&>th]:py-1 [&>td]:px-2 [&>td]:py-1 [&>td]:border [&>td]:border-border [&>td]:dark:border-border [&>a]:text-blue-500 [&>a]:underline [&>strong]:text-foreground [&>strong]:dark:text-foreground [&>code]:bg-muted [&>code]:dark:bg-card [&>code]:px-1.5 [&>code]:py-0.5 [&>code]:rounded [&>code]:text-pink-500 [&>code]:text-xs">
+                    <div className="[&>p]:mb-2 [&>p]:last:mb-0 [&>ul]:mb-2 [&>ol]:mb-2 [&>pre]:mb-2 [&>h1]:text-base [&>h1]:font-bold [&>h1]:mb-2 [&>h2]:text-sm [&>h2]:font-bold [&>h2]:mb-2 [&>h3]:text-sm [&>h3]:font-semibold [&>h3]:mb-2 [&>h4]:text-sm [&>h4]:font-semibold [&>hr]:my-3 [&>blockquote]:border-l-2 [&>blockquote]:border-primary [&>blockquote]:pl-3 [&>blockquote]:text-muted-foreground [&>blockquote]:dark:text-muted-foreground [&>table]:text-xs [&>table]:w-full [&>table]:my-2 [&>th]:bg-muted [&>th]:dark:bg-card [&>th]:px-2 [&>th]:py-1 [&>td]:px-2 [&>td]:py-1 [&>td]:border [&>td]:border-border [&>td]:dark:border-border [&>a]:text-primary [&>a]:underline [&>strong]:text-foreground [&>strong]:dark:text-foreground [&>code]:bg-muted [&>code]:dark:bg-card [&>code]:px-1.5 [&>code]:py-0.5 [&>code]:rounded [&>code]:text-pink-500 [&>code]:text-xs">
                       <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
                         pre: ({ children, ...props }) => <CodeBlock {...props}>{children}</CodeBlock>,
                         code: ({ className, children, ...props }) => {
@@ -334,7 +332,7 @@ export default function SimpleChat() {
 
             {/* Error */}
             {error && (
-              <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-400 text-sm rounded-xl px-4 py-3">
+              <div className="bg-red-50 dark:bg-red-950/30 border border-destructive/30 dark:border-red-900 text-red-700 dark:text-destructive text-sm rounded-xl px-4 py-3">
                 ⚠️ {error}
               </div>
             )}
@@ -370,20 +368,11 @@ export default function SimpleChat() {
           {/* Input Area */}
           <div className="border-t border-border dark:border-border bg-card p-3 flex-shrink-0">
             <div className="flex items-end gap-2">
-              <textarea
-                ref={textareaRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Ask me anything... (Shift+Enter for new line)"
-                disabled={loading}
-                rows={1}
-                className="flex-1 px-4 py-2.5 bg-muted dark:bg-background border border-border dark:border-border focus:border-blue-500 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl text-sm text-foreground dark:text-foreground placeholder-gray-400 outline-none transition disabled:opacity-60 resize-none max-h-[120px] overflow-y-auto"
-              />
+              <Textarea className="flex-1 placeholder-gray-400 disabled:opacity-60 resize-none max-h-[120px] overflow-y-auto" ref={textareaRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown} placeholder="Ask me anything... (Shift+Enter for new line)" disabled={loading} rows={1} />
               <button
                 onClick={() => sendMessage()}
                 disabled={loading || !input.trim()}
-                className="w-10 h-10 bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 disabled:bg-muted disabled:cursor-not-allowed text-white rounded-xl flex items-center justify-center transition active:scale-95 flex-shrink-0 mb-0.5"
+                className="w-10 h-10 bg-primary hover:bg-primary dark:bg-primary dark:hover:bg-primary-hover disabled:bg-muted disabled:cursor-not-allowed text-white rounded-xl flex items-center justify-center transition active:scale-95 flex-shrink-0 mb-0.5"
                 aria-label="Send message"
               >
                 {loading ? (
@@ -393,7 +382,7 @@ export default function SimpleChat() {
                 )}
               </button>
             </div>
-            <p className="text-[10px] text-muted-foreground dark:text-muted-foreground text-center mt-2">
+            <p className="text-caption text-muted-foreground dark:text-muted-foreground text-center mt-2">
               AI can make mistakes. Verify important info with your lecturer.
             </p>
           </div>

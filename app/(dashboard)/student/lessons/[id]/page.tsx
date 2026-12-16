@@ -75,15 +75,15 @@ export default async function StudentLessonPage({ params }: PageProps) {
   if (!enrollment) {
     return (
       <div className="max-w-4xl mx-auto text-center py-12">
-        <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">
+        <h2 className="text-xl font-semibold text-foreground">
           Not Enrolled
         </h2>
-        <p className="text-gray-500 dark:text-gray-400 mt-2">
+        <p className="text-muted-foreground mt-2">
           You need to be enrolled in this course to access the lesson.
         </p>
         <Link
           href={`/student/courses/${course.id}`}
-          className="inline-block mt-4 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          className="inline-block mt-4 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
         >
           ← Back to Course
         </Link>
@@ -182,39 +182,39 @@ export default async function StudentLessonPage({ params }: PageProps) {
       {/* Back button */}
       <Link
         href={`/student/courses/${course.id}`}
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition text-sm"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition text-sm"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to {course.title}
       </Link>
 
       {/* Lesson Header */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-        <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-          <span className="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 rounded">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="px-2 py-0.5 bg-muted dark:bg-gray-700 rounded">
             {lesson.module.title}
           </span>
           <span>•</span>
           <span>Lesson {lesson.order + 1}</span>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">
+        <h1 className="text-2xl font-bold text-foreground mt-2">
           {lesson.title}
         </h1>
         {lesson.description && (
-          <p className="text-gray-600 dark:text-gray-300 mt-2">
+          <p className="text-muted-foreground dark:text-gray-300 mt-2">
             {lesson.description}
           </p>
         )}
       </div>
 
       {/* Lesson Content */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
         {/* ============ VIDEO ============ */}
         {lesson.video && (
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-3">
-              <Video className="w-5 h-5 text-red-500" />
-              <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+              <Video className="w-5 h-5 text-destructive" />
+              <h2 className="text-lg font-semibold text-foreground">
                 Video
               </h2>
             </div>
@@ -234,7 +234,7 @@ export default async function StudentLessonPage({ params }: PageProps) {
                 </video>
               )}
             </div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+            <p className="text-sm text-muted-foreground mt-2">
               {lesson.video.title}
             </p>
           </div>
@@ -244,15 +244,15 @@ export default async function StudentLessonPage({ params }: PageProps) {
         {hasSlides && (
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-3">
-              <Presentation className="w-5 h-5 text-blue-500" />
-              <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+              <Presentation className="w-5 h-5 text-primary" />
+              <h2 className="text-lg font-semibold text-foreground">
                 Lecture Slides
               </h2>
             </div>
 
             {/* Preview — Google Slides embed OR Google Docs Viewer */}
             {slidePreviewUrl && (
-              <div className="relative w-full aspect-[4/3] bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
+              <div className="relative w-full aspect-[4/3] bg-muted dark:bg-gray-700 rounded-lg overflow-hidden">
                 <iframe
                   src={slidePreviewUrl}
                   title={lesson.slides!.title}
@@ -274,21 +274,21 @@ export default async function StudentLessonPage({ params }: PageProps) {
                   href={slidePreviewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
+                  className="inline-flex items-center justify-center gap-2 bg-white dark:bg-gray-700 border border-border dark:border-gray-600 hover:bg-muted dark:hover:bg-gray-600 text-foreground px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
                 >
                   Open in new tab ↗
                 </a>
                 <a
                   href={slideDownloadUrl}
                   download
-                  className="inline-flex items-center justify-center gap-2 bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
+                  className="inline-flex items-center justify-center gap-2 bg-muted dark:bg-gray-700 border border-border dark:border-gray-600 hover:bg-muted dark:hover:bg-gray-600 text-foreground px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
                 >
                   Download ⬇
                 </a>
               </div>
             )}
 
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+            <p className="text-sm text-muted-foreground mt-2">
               {lesson.slides!.title}
             </p>
           </div>
@@ -299,16 +299,16 @@ export default async function StudentLessonPage({ params }: PageProps) {
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-3">
               <FileQuestion className="w-5 h-5 text-purple-500" />
-              <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+              <h2 className="text-lg font-semibold text-foreground">
                 Quiz
               </h2>
             </div>
-            <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-6 text-center">
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
+            <div className="bg-muted dark:bg-gray-700/50 rounded-lg p-6 text-center">
+              <p className="text-muted-foreground dark:text-gray-300 mb-4">
                 {lesson.quiz.title}
               </p>
               {lesson.quiz.description && (
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                <p className="text-sm text-muted-foreground mb-4">
                   {lesson.quiz.description}
                 </p>
               )}
@@ -326,17 +326,17 @@ export default async function StudentLessonPage({ params }: PageProps) {
         {!lesson.video && !hasSlides && !lesson.quiz && (
           <div className="text-center py-12">
             <div className="text-6xl mb-4">📝</div>
-            <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+            <h3 className="text-lg font-semibold text-foreground">
               No content yet
             </h3>
-            <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+            <p className="text-muted-foreground text-sm mt-1">
               This lesson doesn&apos;t have any content attached yet.
             </p>
           </div>
         )}
 
         {/* ============ MARK COMPLETE ============ */}
-        <div className="mt-6 pt-6 border-t border-gray-100 dark:border-gray-700">
+        <div className="mt-6 pt-6 border-t border-border dark:border-border">
           <MarkLessonCompleteButton
             courseId={course.id}
             lessonId={lesson.id}

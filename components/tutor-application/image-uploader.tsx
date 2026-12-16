@@ -83,7 +83,7 @@ export function ImageUploader({
       )}
 
       {uploaded && value ? (
-        <div className="relative border border-border rounded-lg overflow-hidden">
+        <div className="relative rounded-control border border-control-border overflow-hidden">
           {documentType ? (
             <div className="p-4 bg-muted text-center">
               <p className="text-sm text-muted-foreground">
@@ -124,12 +124,12 @@ export function ImageUploader({
         <label className={`
           flex flex-col items-center justify-center 
           border-2 border-dashed border-border rounded-lg p-6 cursor-pointer 
-          hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition
+          hover:border-primary hover:bg-primary-light dark:hover:bg-blue-900/20 transition
           ${uploading ? 'opacity-50 pointer-events-none' : ''}
         `}>
           {uploading ? (
             <>
-              <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
               <p className="mt-2 text-sm text-muted-foreground">Uploading...</p>
             </>
           ) : (

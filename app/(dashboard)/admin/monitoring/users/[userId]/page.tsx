@@ -32,12 +32,12 @@ export default async function AdminUserLogsPage({
     if (error instanceof MonitoringNotFoundError) notFound();
     if (error instanceof MonitoringScopeError) {
       return (
-        <div className="mx-auto w-full max-w-3xl">
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900/60 dark:bg-red-950/40">
+        <div className="mx-auto w-full max-w-narrow">
+          <div className="rounded-2xl border border-destructive/30 bg-red-50 p-6 text-center dark:border-red-900/60 dark:bg-red-950/40">
             <h1 className="text-lg font-semibold text-red-700 dark:text-red-300">
               403 — Access denied
             </h1>
-            <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+            <p className="mt-1 text-sm text-destructive">
               You do not have permission to view this user&apos;s activity logs.
             </p>
           </div>

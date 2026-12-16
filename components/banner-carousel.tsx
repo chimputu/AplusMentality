@@ -37,27 +37,27 @@ interface Banner {
 
 const variantStyles: Record<string, { bg: string; border: string; text: string; cta: string }> = {
   INFO: {
-    bg: 'bg-blue-50 dark:bg-blue-900/30',
+    bg: 'bg-primary-light dark:bg-info-bg',
     border: 'border-l-blue-500',
-    text: 'text-blue-800 dark:text-blue-200',
-    cta: 'bg-blue-600 hover:bg-blue-700 text-white',
+    text: 'text-primary dark:text-blue-200',
+    cta: 'bg-primary hover:bg-primary-hover text-white',
   },
   SUCCESS: {
-    bg: 'bg-green-50 dark:bg-green-900/30',
+    bg: 'bg-green-50 dark:bg-success-bg',
     border: 'border-l-green-500',
-    text: 'text-green-800 dark:text-green-200',
+    text: 'text-success dark:text-green-200',
     cta: 'bg-green-600 hover:bg-green-700 text-foreground',
   },
   WARNING: {
-    bg: 'bg-blue-50 dark:bg-blue-900/30',
+    bg: 'bg-primary-light dark:bg-info-bg',
     border: 'border-l-blue-500',
-    text: 'text-blue-800 dark:text-blue-200',
-    cta: 'bg-blue-600 hover:bg-blue-700 text-foreground',
+    text: 'text-primary dark:text-blue-200',
+    cta: 'bg-primary hover:bg-primary-hover text-foreground',
   },
   DANGER: {
-    bg: 'bg-red-50 dark:bg-red-900/30',
+    bg: 'bg-red-50 dark:bg-destructive/10',
     border: 'border-l-red-500',
-    text: 'text-red-800 dark:text-red-200',
+    text: 'text-destructive dark:text-red-200',
     cta: 'bg-red-600 hover:bg-red-700 text-white',
   },
   PROMO: {

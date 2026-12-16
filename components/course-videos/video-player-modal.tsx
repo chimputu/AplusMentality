@@ -66,21 +66,21 @@ export function VideoPlayerModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-xl dark:bg-slate-900"
+        className="max-h-[90dvh] w-full max-w-narrow overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-xl dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-4 dark:border-slate-800">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="truncate text-base font-semibold text-foreground">
               {video.title}
             </h3>
-            {duration && <p className="mt-0.5 text-xs text-slate-500 tabular-nums">{duration}</p>}
+            {duration && <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">{duration}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close video player"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -116,7 +116,7 @@ export function VideoPlayerModal({
         </div>
 
         {video.description && (
-          <p className="p-4 text-sm whitespace-pre-wrap text-pretty text-slate-600 dark:text-slate-300">
+          <p className="p-4 text-sm whitespace-pre-wrap text-pretty text-muted-foreground dark:text-slate-300">
             {video.description}
           </p>
         )}
@@ -145,7 +145,7 @@ export function CourseVideosGrid({
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
         <PlayCircle className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
-        <p className="mt-2 text-sm text-slate-500">{emptyMessage}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{emptyMessage}</p>
       </div>
     );
   }
@@ -187,24 +187,24 @@ export function CourseVideosGrid({
                   <span
                     className={cn(
                       'flex size-11 items-center justify-center rounded-full bg-slate-950/60 text-white',
-                      'transition group-hover:scale-105 group-hover:bg-blue-600',
+                      'transition group-hover:scale-105 group-hover:bg-primary',
                     )}
                   >
                     <PlayCircle className="h-6 w-6" aria-hidden="true" />
                   </span>
                 </span>
                 {duration && (
-                  <span className="absolute right-2 bottom-2 rounded bg-slate-950/75 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums">
+                  <span className="absolute right-2 bottom-2 rounded bg-slate-950/75 px-1.5 py-0.5 text-caption font-medium text-white tabular-nums">
                     {duration}
                   </span>
                 )}
               </div>
               <div className="p-3">
-                <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                <p className="truncate text-sm font-medium text-foreground">
                   {video.title}
                 </p>
                 {video.moduleTitle && (
-                  <p className="mt-0.5 truncate text-xs text-slate-500">{video.moduleTitle}</p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{video.moduleTitle}</p>
                 )}
               </div>
             </button>

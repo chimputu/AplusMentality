@@ -1,10 +1,10 @@
 const STATUS_STYLES: Record<string, string> = {
-  DRAFT: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
-  PENDING_REVIEW: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
+  DRAFT: 'bg-slate-100 text-foreground dark:bg-slate-800 dark:text-slate-200',
+  PENDING_REVIEW: 'bg-warning-bg text-warning dark:bg-amber-900/40 dark:text-amber-200',
   PUBLISHED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
   REJECTED: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200',
-  UNPUBLISHED: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
-  ARCHIVED: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  UNPUBLISHED: 'bg-slate-100 text-foreground dark:bg-slate-800 dark:text-slate-200',
+  ARCHIVED: 'bg-slate-100 text-foreground dark:bg-slate-800 dark:text-slate-200',
 };
 
 const STATUS_LABELS: Record<string, string> = {

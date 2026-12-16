@@ -133,7 +133,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           {pendingAttachments.map((a) => (
             <span
               key={a.id}
-              className="flex max-w-[220px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-1.5 pl-2 text-xs text-slate-700 shadow-sm"
+              className="flex max-w-[220px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-1.5 pl-2 text-xs text-foreground shadow-sm"
             >
               {a.previewUrl ? (
                 // Local object-URL preview; next/image cannot optimize blob: URLs.
@@ -149,7 +149,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
                 type="button"
                 onClick={() => removeAttachment(a.id)}
                 aria-label={`Remove ${a.file.name}`}
-                className="flex size-5 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-slate-100 hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -167,7 +167,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           onClick={() => fileInputRef.current?.click()}
           aria-label="Attach image or document"
           title="Attach image or document"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50/80 text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50/80 text-muted-foreground transition hover:border-blue-300 hover:bg-primary-light hover:text-primary"
         >
           <Plus className="h-4.5 w-4.5" aria-hidden="true" />
         </button>
@@ -193,7 +193,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           autoFocus={autoFocus}
           rows={1}
           aria-label="Message AI Assistant"
-          className="max-h-40 min-h-[24px] w-full flex-1 appearance-none resize-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-slate-900 shadow-none ring-0 outline-none placeholder:text-slate-400 focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none"
+          className="max-h-40 min-h-[24px] w-full flex-1 appearance-none resize-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-slate-900 shadow-none ring-0 outline-none placeholder:text-muted-foreground focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none"
         />
 
         {voiceSupported ? (
@@ -206,8 +206,8 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
             className={cn(
               'flex size-9 shrink-0 items-center justify-center rounded-full transition',
               recording
-                ? 'animate-pulse bg-red-100 text-red-500'
-                : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700',
+                ? 'animate-pulse bg-destructive/10 text-destructive'
+                : 'text-muted-foreground hover:bg-slate-100 hover:text-foreground',
             )}
           >
             <Mic className="h-4.5 w-4.5" aria-hidden="true" />
@@ -218,13 +218,13 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           type="submit"
           disabled={!canSend}
           aria-label="Send message"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400 disabled:opacity-45"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-blue-400 disabled:opacity-45"
         >
           <CornerDownLeft className="h-4.5 w-4.5" aria-hidden="true" />
         </button>
       </form>
 
-      <p className="mt-2 text-center text-xs text-slate-400">
+      <p className="mt-2 text-center text-xs text-muted-foreground">
         Press Enter ↵ to send · Attach media, voice, or text
       </p>
     </div>

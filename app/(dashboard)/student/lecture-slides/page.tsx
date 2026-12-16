@@ -125,11 +125,11 @@ export default function StudentLectureSlidesPage() {
     setFiltered(result);
   }, [search, categoryFilter, courseFilter, slides]);
 
-  if (loading) return <div className="text-center py-8 text-gray-500 dark:text-gray-400">Loading lecture slides...</div>;
+  if (loading) return <div className="text-center py-8 text-muted-foreground">Loading lecture slides...</div>;
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">Lecture Slides</h1>
+    <div className="max-w-page mx-auto">
+      <h1 className="text-2xl font-bold text-foreground mb-4">Lecture Slides</h1>
       <div className="flex flex-wrap gap-4 mb-6 items-center">
         <div className="min-w-[200px] flex-1">
           <SearchInput
@@ -143,7 +143,7 @@ export default function StudentLectureSlidesPage() {
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="border rounded-lg px-4 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+            className="border rounded-lg px-4 py-2 bg-card text-foreground border-border focus:outline-none focus:ring-2 focus:ring-ring dark:focus:ring-ring"
           >
             <option value="">All Categories</option>
             {categories.map((cat) => (
@@ -157,7 +157,7 @@ export default function StudentLectureSlidesPage() {
           <select
             value={courseFilter}
             onChange={(e) => setCourseFilter(e.target.value)}
-            className="border rounded-lg px-4 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+            className="border rounded-lg px-4 py-2 bg-card text-foreground border-border focus:outline-none focus:ring-2 focus:ring-ring dark:focus:ring-ring"
           >
             <option value="">All Courses</option>
             {courses.map((course) => (
@@ -170,12 +170,12 @@ export default function StudentLectureSlidesPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="text-center py-12 bg-gray-50 dark:bg-gray-800/50 rounded-xl">
-          <FileText className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="text-center py-12 bg-muted dark:bg-card/50 rounded-xl">
+          <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             {slides.length === 0 ? 'No lecture slides for your current period' : 'No slides match your filters'}
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             {slides.length === 0
               ? 'No slides have been uploaded for your year and semester yet. Check back later.'
               : 'Try adjusting your search or filter criteria.'}
@@ -186,22 +186,22 @@ export default function StudentLectureSlidesPage() {
           {filtered.map((slide) => (
             <div
               key={slide.id}
-              className="border border-gray-100 dark:border-gray-700 rounded-xl p-4 hover:shadow-md transition bg-white dark:bg-gray-800"
+              className="border border-border dark:border-border rounded-xl p-4 hover:shadow-md transition bg-card"
             >
-              <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100">{slide.title}</h3>
+              <h3 className="font-semibold text-lg text-foreground">{slide.title}</h3>
               {slide.description && (
-                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {slide.description}
                 </p>
               )}
               <div className="flex flex-wrap gap-2 mt-2 text-xs">
                 {slide.category && (
-                  <span className="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-1 rounded">
+                  <span className="bg-muted dark:bg-gray-700 text-muted-foreground dark:text-gray-300 px-2 py-1 rounded">
                     Category: {slide.category}
                   </span>
                 )}
                 {slide.course && (
-                  <span className="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-1 rounded">
+                  <span className="bg-muted dark:bg-gray-700 text-muted-foreground dark:text-gray-300 px-2 py-1 rounded">
                     Course: {slide.course.title}
                   </span>
                 )}
@@ -211,13 +211,13 @@ export default function StudentLectureSlidesPage() {
                   href={getSlideOpenUrl(slide)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
+                  className="inline-flex items-center gap-1 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition"
                 >
                   <ExternalLink className="w-4 h-4" /> Open
                 </a>
                 <Link
                   href={`/student/lecture-slides/${slide.id}`}
-                  className="inline-flex items-center gap-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition"
+                  className="inline-flex items-center gap-1 bg-gray-200 dark:bg-gray-700 text-foreground px-4 py-2 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition"
                 >
                   View
                 </Link>

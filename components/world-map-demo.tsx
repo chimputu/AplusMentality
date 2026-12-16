@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 export default function WorldMapDemo() {
   return (
     <div className="py-8 sm:py-10 bg-background w-full">
-      <div className="max-w-7xl mx-auto text-center px-4">
+      <div className="max-w-wide mx-auto text-center px-4">
         <p className="font-bold text-lg md:text-2xl text-foreground">
           Connecting Educators{" "}
           <span className="text-primary">
@@ -22,7 +22,7 @@ export default function WorldMapDemo() {
             ))}
           </span>
         </p>
-        <p className="text-sm md:text-base text-muted-foreground max-w-2xl mx-auto py-2">
+        <p className="text-sm md:text-base text-muted-foreground max-w-prose mx-auto py-2">
           A+ Mentality bridges the gap between local expertise and global
           opportunity. Empowering educators to reach out to the world.
         </p>

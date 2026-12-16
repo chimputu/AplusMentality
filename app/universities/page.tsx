@@ -74,25 +74,25 @@ export default async function UniversitiesPage() {
   const universities = await getUniversities();
 
   return (
-    <div className="min-h-[100dvh] bg-background dark:bg-slate-950">
+    <div className="min-h-dvh bg-background dark:bg-slate-950">
       <section className="px-4 pb-4 pt-14 text-center sm:pt-20">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-white">
           Zambian Universities
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-500 dark:text-slate-400">
+        <p className="mx-auto mt-4 max-w-prose text-lg text-muted-foreground">
           Access curated past papers, connect with expert tutors, and explore campuses across Zambia.
         </p>
       </section>
 
       <section className="px-4 pb-16">
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-wide">
           {universities.length === 0 ? (
             <div className="py-16 text-center">
               <Building2 className="mx-auto mb-4 h-12 w-12 text-slate-300" aria-hidden="true" />
               <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
                 No universities available yet
               </h3>
-              <p className="mt-2 text-slate-500 dark:text-slate-400">
+              <p className="mt-2 text-muted-foreground">
                 We are currently onboarding institutions. Check back soon!
               </p>
             </div>

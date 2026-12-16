@@ -199,7 +199,7 @@ export function LiquidGlass({
           : "bg-white/85 border border-white/60 text-slate-950"
         : mode === "opaque"
           ? "bg-card border border-border text-foreground"
-          : "bg-white/84 dark:bg-neutral-900/84 border border-slate-200/80 dark:border-white/15 text-foreground";
+          : "bg-white/84 dark:bg-card/84 border border-slate-200/80 dark:border-white/15 text-foreground";
 
   const inlineTintBackground =
     mode === "pending" && variant === "dark"

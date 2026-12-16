@@ -57,7 +57,7 @@ export default function AnnouncementList({ announcements, isAdmin = false }: Ann
       {announcements.map((announcement) => (
         <div
           key={announcement.id}
-          className="border border-border rounded-lg p-4 hover:shadow-sm transition dark:bg-card"
+          className="rounded-control border border-control-border p-4 hover:shadow-sm transition dark:bg-card"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
@@ -88,7 +88,7 @@ export default function AnnouncementList({ announcements, isAdmin = false }: Ann
               <button
                 onClick={() => handleDelete(announcement.id)}
                 disabled={deleting === announcement.id}
-                className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition flex-shrink-0 disabled:opacity-50"
+                className="text-destructive hover:text-red-700 dark:text-destructive dark:hover:text-red-300 transition flex-shrink-0 disabled:opacity-50"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

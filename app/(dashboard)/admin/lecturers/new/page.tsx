@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -92,21 +93,21 @@ export default function AddLecturerPage() {
 
   const getRoleBadge = (role: string) => {
     const colors: Record<string, string> = {
-      STUDENT: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-      TUTOR: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+      STUDENT: 'bg-info-bg text-primary dark:bg-info-bg dark:text-primary',
+      TUTOR: 'bg-success-bg text-success dark:bg-success-bg dark:text-success',
       LECTURER: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
       ADMIN: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
-      SUPER_ADMIN: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+      SUPER_ADMIN: 'bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-destructive',
     };
     return (
-      <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${colors[role] || 'bg-gray-100 text-gray-800'}`}>
+      <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${colors[role] || 'bg-muted text-gray-800'}`}>
         {role}
       </span>
     );
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-narrow mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
         <Link
@@ -130,13 +131,13 @@ export default function AddLecturerPage() {
         placeholder="Search by name or email..."
         aria-label="Search users by name or email"
         rightSlot={
-          loading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-slate-400" aria-hidden="true" /> : undefined
+          loading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" /> : undefined
         }
       />
 
       {/* Error */}
       {error && (
-        <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-600 dark:text-red-400 text-sm">
+        <div className="p-3 bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-lg text-destructive text-sm">
           {error}
         </div>
       )}
@@ -147,11 +148,11 @@ export default function AddLecturerPage() {
           {users.map((user) => (
             <div
               key={user.id}
-              className="flex items-center justify-between p-4 border border-border rounded-lg bg-card"
+              className="flex items-center justify-between p-4 rounded-control border border-control-border bg-card"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                  <UserPlus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <div className="w-10 h-10 rounded-full bg-info-bg dark:bg-info-bg flex items-center justify-center">
+                  <UserPlus className="w-5 h-5 text-primary dark:text-primary" />
                 </div>
                 <div>
                   <p className="font-medium text-foreground">
@@ -159,30 +160,26 @@ export default function AddLecturerPage() {
                   </p>
                   <p className="text-sm text-muted-foreground">{user.email}</p>
                   {user.institution && (
-                    <p className="text-xs text-gray-400">{user.institution.name}</p>
+                    <p className="text-xs text-muted-foreground">{user.institution.name}</p>
                   )}
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 {getRoleBadge(user.role)}
                 {user.role === 'LECTURER' ? (
-                  <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
+                  <span className="flex items-center gap-1 text-xs text-success">
                     <CheckCircle className="w-4 h-4" />
                     Already Lecturer
                   </span>
                 ) : (
-                  <button
-                    onClick={() => promoteToLecturer(user)}
-                    disabled={promoting === user.clerkId || user.role === 'ADMIN' || user.role === 'SUPER_ADMIN'}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                  <Button variant="default" size="sm" className="gap-1" onClick={() => promoteToLecturer(user)} disabled={promoting === user.clerkId || user.role === 'ADMIN' || user.role === 'SUPER_ADMIN'}>
                     {promoting === user.clerkId ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
                       <UserPlus className="w-4 h-4" />
                     )}
                     Promote
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>

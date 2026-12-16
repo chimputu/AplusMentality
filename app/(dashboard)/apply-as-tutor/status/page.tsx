@@ -23,7 +23,7 @@ const statusConfig: Record<string, { icon: any; color: string; label: string; de
   },
   UNDER_REVIEW: {
     icon: AlertCircle,
-    color: 'text-blue-500',
+    color: 'text-primary',
     label: 'Under Review',
     description: 'An admin is currently reviewing your application.',
   },
@@ -35,13 +35,13 @@ const statusConfig: Record<string, { icon: any; color: string; label: string; de
   },
   REJECTED: {
     icon: XCircle,
-    color: 'text-red-500',
+    color: 'text-destructive',
     label: 'Rejected',
     description: 'Your application was not approved. You can re-apply after addressing the feedback.',
   },
   WITHDRAWN: {
     icon: XCircle,
-    color: 'text-gray-500',
+    color: 'text-muted-foreground',
     label: 'Withdrawn',
     description: 'You withdrew your application. You can submit a new one anytime.',
   },
@@ -86,31 +86,31 @@ export default async function ApplicationStatusPage() {
   const Icon = config.icon;
 
   return (
-    <div className="p-4 md:p-8 max-w-2xl mx-auto">
+    <div className="p-4 md:p-8 max-w-prose mx-auto">
       <Link
         href="/apply-as-tutor"
-        className="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-6"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to application
       </Link>
 
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+      <h1 className="text-2xl font-bold text-foreground mb-6">
         Application Status
       </h1>
 
       {!application ? (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-8 text-center">
-          <FileText className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+        <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-8 text-center">
+          <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-foreground mb-2">
             No Application Found
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
+          <p className="text-muted-foreground mb-6">
             You haven&apos;t submitted a tutor application yet.
           </p>
           <Link
             href="/apply-as-tutor"
-            className="inline-flex items-center px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
+            className="inline-flex items-center px-6 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg"
           >
             Apply Now
           </Link>
@@ -118,56 +118,56 @@ export default async function ApplicationStatusPage() {
       ) : (
         <div className="space-y-6">
           {/* Status card */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-8 text-center">
+          <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-8 text-center">
             <Icon className={`w-16 h-16 ${config.color} mx-auto mb-4`} />
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+            <h2 className="text-xl font-semibold text-foreground mb-2">
               {config.label}
             </h2>
-            <p className="text-gray-600 dark:text-gray-400">{config.description}</p>
+            <p className="text-muted-foreground">{config.description}</p>
           </div>
 
           {/* Details */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-            <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-4">
+          <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
+            <h3 className="font-semibold text-foreground mb-4">
               Application Details
             </h3>
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between">
-                <dt className="text-gray-500 dark:text-gray-400">Name</dt>
-                <dd className="text-gray-900 dark:text-gray-100 font-medium">
+                <dt className="text-muted-foreground">Name</dt>
+                <dd className="text-foreground font-medium">
                   {application.fullName}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-gray-500 dark:text-gray-400">Email</dt>
-                <dd className="text-gray-900 dark:text-gray-100 font-medium">
+                <dt className="text-muted-foreground">Email</dt>
+                <dd className="text-foreground font-medium">
                   {application.email}
                 </dd>
               </div>
               {application.institution && (
                 <div className="flex justify-between">
-                  <dt className="text-gray-500 dark:text-gray-400">Institution</dt>
-                  <dd className="text-gray-900 dark:text-gray-100 font-medium">
+                  <dt className="text-muted-foreground">Institution</dt>
+                  <dd className="text-foreground font-medium">
                     {application.institution.shortName || application.institution.name}
                   </dd>
                 </div>
               )}
               <div className="flex justify-between">
-                <dt className="text-gray-500 dark:text-gray-400">Experience</dt>
-                <dd className="text-gray-900 dark:text-gray-100 font-medium">
+                <dt className="text-muted-foreground">Experience</dt>
+                <dd className="text-foreground font-medium">
                   {application.experienceYears} years
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-gray-500 dark:text-gray-400">Submitted</dt>
-                <dd className="text-gray-900 dark:text-gray-100 font-medium">
+                <dt className="text-muted-foreground">Submitted</dt>
+                <dd className="text-foreground font-medium">
                   {application.submittedAt.toLocaleDateString('en-GB')}
                 </dd>
               </div>
               {application.reviewedAt && (
                 <div className="flex justify-between">
-                  <dt className="text-gray-500 dark:text-gray-400">Reviewed</dt>
-                  <dd className="text-gray-900 dark:text-gray-100 font-medium">
+                  <dt className="text-muted-foreground">Reviewed</dt>
+                  <dd className="text-foreground font-medium">
                     {application.reviewedAt.toLocaleDateString('en-GB')}
                   </dd>
                 </div>
@@ -177,8 +177,8 @@ export default async function ApplicationStatusPage() {
 
           {/* Rejection reason */}
           {application.rejectionReason && application.status === 'REJECTED' && (
-            <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-2xl p-6">
-              <h3 className="font-semibold text-red-800 dark:text-red-200 mb-2">
+            <div className="bg-red-50 dark:bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-2xl p-6">
+              <h3 className="font-semibold text-destructive dark:text-red-200 mb-2">
                 Feedback
               </h3>
               <p className="text-sm text-red-700 dark:text-red-300">
@@ -189,11 +189,11 @@ export default async function ApplicationStatusPage() {
 
           {/* Admin notes */}
           {application.adminNotes && (
-            <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-6">
-              <h3 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">
+            <div className="bg-primary-light dark:bg-info-bg border border-primary/30 dark:border-primary/30 rounded-2xl p-6">
+              <h3 className="font-semibold text-primary dark:text-blue-200 mb-2">
                 Admin Notes
               </h3>
-              <p className="text-sm text-blue-700 dark:text-blue-300">
+              <p className="text-sm text-primary dark:text-blue-300">
                 {application.adminNotes}
               </p>
             </div>
@@ -204,7 +204,7 @@ export default async function ApplicationStatusPage() {
             <div className="text-center">
               <Link
                 href="/apply-as-tutor"
-                className="inline-flex items-center px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
+                className="inline-flex items-center px-6 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg"
               >
                 Submit New Application
               </Link>

@@ -55,25 +55,25 @@ export default async function AdminVideosPage() {
         } : undefined}
       />
 
-      <div id="upload" className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6 scroll-mt-20">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground mb-4">
+      <div id="upload" className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 scroll-mt-20">
+        <h2 className="text-lg font-semibold text-foreground mb-4">
           Upload New Video
         </h2>
         <VideoUploadForm universities={universities} />
       </div>
 
-      <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground">
+          <h2 className="text-lg font-semibold text-foreground">
             All Videos
           </h2>
-          <span className="text-xs text-muted-foreground bg-gray-50 dark:bg-muted px-3 py-1 rounded-full">
+          <span className="text-xs text-muted-foreground bg-muted dark:bg-muted px-3 py-1 rounded-full">
             {videos.length} total
           </span>
         </div>
         {videos.length === 0 ? (
           <EmptyState
-            icon={<Video className="w-10 h-10 text-gray-400 dark:text-muted-foreground" />}
+            icon={<Video className="w-10 h-10 text-muted-foreground dark:text-muted-foreground" />}
             title="No videos yet"
             description="Upload your first video to get started!"
             action={{

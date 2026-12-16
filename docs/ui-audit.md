@@ -52,7 +52,7 @@ These were **not** verified end-to-end in a browser, and nothing below should be
 |---|---|---|
 | Inventory & shared layout (§1) | Partial | 2 |
 | Colour/type/spacing tokens (§2) | Partial | 4 |
-| Raw HTML vs shadcn/ui, duplicate components (§2) | Fail (pre-existing, not fixed) | 3 |
+| Raw HTML vs shadcn/ui, duplicate components (§2) | Partial after Phase 2 (primitives + migration done; Duplicates/confirm/selects remain) | 3 |
 | Loading/empty/error states, toasts (§2) | Partial → toast fixed | 2 |
 | Liquid glass (§3) | Pass after fixes | 1 |
 | Mobile layout/navigation/touch (§4) | Partial | 3 |
@@ -336,6 +336,73 @@ Branch: `fix/ui-audit-followup` (baseline audit committed as `c464be6`).
 
 **Verification (2026-12-16):** `tsc` pass · unit tests (`DashboardLayout`, `mobile-part-c`, assistant) pass · authed sweep + targeted rerun above. 390/768 projects and a full `npm run test:e2e:authed` remain to be run green.
 
+## Phase 2 follow-up (2026-12-16) — shared primitives + token migration: DONE
+
+**Scope:** UI-007's recommended fix (add the missing primitives, then migrate), plus the token
+groundwork from UI-010/011/012. ~300 files migrated; legacy utility CSS (`.card`, `.btn-primary`,
+`.badge-*`, `.table-*`, `.sidebar-*`, `.navbar`, `.dropdown`, `.modal-*` and the
+`.dashboard-content` shadow hack) deleted from `app/globals.css`.
+
+- **New primitives in `components/ui/`:** `input`, `textarea`, `label`, `field` (label + helper +
+  error wiring), `card`, `badge`, `alert`, `dialog` (+`DialogHeader/Body/Footer`; also fixes
+  scrim/focus/scroll-lock centrally), `skeleton`, `spinner`, `empty-state`, `page-shell`
+  (`PageHeader` + `max-w-page/wide/narrow/prose` containers). `ConfirmModal` rewritten on top of
+  `Dialog`; `chart-palette.ts` centralises chart colours in `lib/`. Covered by
+  `components/ui/__tests__/primitives.test.tsx`.
+- **Tokens (`app/globals.css`):** extended semantic set (`--primary-foreground`, `--secondary`,
+  `--popover`, `--card-foreground`, `--ring`, `--success/--warning/--info`(+bg), `--chart-grid/axis`),
+  radius scale (`--radius-control/card/modal/panel`), elevation (`--shadow-card/popover`), type
+  scale (`text-display/h1/h2/h3/body/caption`), container widths. Existing `rounded-*` defaults
+  deliberately unchanged until pages migrate onto the semantic names.
+- **Raw-element counts (whole app):** `<button>` 134 files → 15 files / 27 uses (mostly tabs,
+  backdrop dismiss, icon toggles); `<input>` 72 → 22 (hidden/file/checkbox + `profile-view`
+  disabled field); `<textarea>` → 0 (all via the primitive); `<select>` 48 → 19, concentrated in
+  `DashboardModals`, `components/materials/*` and `ProgrammeTreeClient` — there is still no
+  `ui/select` primitive (existing `DataSelect` is the custom replacement where used), so these
+  stay native-but-token-styled for now. `DashboardHome` still uses local `primaryBtn/outlineBtn`
+  class strings for its modal triggers.
+- **UI-008 (native `confirm()`) NOT done:** ~22 sites / 20 files remain (e.g. `DeleteButton`,
+  `QuizSubmitButton`, `assessment-runner`, admin delete buttons). `ConfirmModal`'s API is ready;
+  this is a follow-up branch, deliberately kept out of the mass migration to limit blast radius.
+
+**Verification (2026-12-16, Mobile 360×640 unless noted):**
+- `npx tsc --noEmit` pass · unit tests **618 passed / 1 skipped** (97 files) · `npm run build` pass.
+  One build-only break found & fixed: codemod placed an import above `'use client'` in
+  `step-9-statement.tsx` (tsc does not catch directive order; webpack does).
+- `npm run lint`: **742 errors (= pre-audit baseline exactly)**, 188 warnings (baseline 181;
+  no materially new findings — the delta is unused-import noise in already-dirty files).
+- E2E public sweep vs production server (`UI_AUDIT_REUSE=1`): **26 passed / 1 failed**. The
+  failure is the material-viewer test, which is a dev-mode (`MATERIALS_E2E`) suite — against
+  prod it lands on the dashboard error boundary unauthenticated. In dev mode it passes
+  (2.2 min, all 9 formats), as do `materials.spec.ts` + `materials-accessibility.spec.ts` (4/4).
+  `/` 500s in dev-e2e mode from the pre-existing UI-014 `useUser()`-outside-`ClerkProvider`
+  issue (present at HEAD; `providers.tsx` untouched by Phase 2) — hence verifying publics
+  against prod, as in Phase 1.
+- **Axe regressions found by the sweep, all fixed & re-verified** (this is what the sweep is for):
+  1. `text-gray-400 → text-muted-foreground` tokenisation inside always-dark surfaces broke
+     light-theme contrast (~3:1 on `bg-neutral-950`): homepage footer + `AppFooter` (32 sites)
+     and the pricing CTA panel on `bg-gray-900` now use fixed `text-neutral-400`. Theme-aware
+     surfaces (`bg-white dark:bg-neutral-950`, `bg-muted dark:bg-neutral-950`) were unaffected.
+  2. Dark `--primary-foreground` was `#ffffff`: white on dark `--primary` `#3b82f6` is 3.66:1.
+     Phase 1 had hardcoded `bg-blue-600` on homepage/pricing CTAs; Phase 2 tokenised them to
+     `bg-primary`. Fixed properly: dark `--primary-foreground` → `#0f172a` (~5:1 on `#3b82f6`,
+     also repairs the shared `Button` default variant in dark mode app-wide) and 14 hardcoded
+     `bg-primary text-white` sites (Logo badge, `/about`, pricing ×3, `apk-download`,
+     `HomePageClient` ×8) now use `text-primary-foreground`. `DownloadBanner` intentionally
+     keeps `text-white` (its `dark:bg-blue-700` override makes white correct).
+  - After fixes, axe on `/`, `/pricing`, `/about` × light/dark at 360: clean except the
+    pre-existing moderate `heading-order` on `/` (UI-013).
+
+**Screenshots:** `tests/e2e/screenshots/Mobile-360x640/` regenerated post-migration (committed).
+`tests/e2e/screenshots-authed/` (359 PNGs, 12.6 MB, incl. stale 390/768 sets from Phase 1) is
+now gitignored rather than committed — regenerate with `npm run test:e2e:authed` when needed.
+
+**Issue deltas:** UI-007 **largely resolved** (primitives exist; most raw elements migrated —
+native `<select>` clusters + `confirm()` remain). UI-010/UI-012 **partially resolved** (tokens
+exist; remaining hardcoded hex is the documented hero scrim + `chart-palette` is now the single
+chart source). UI-021 **partially resolved** (`Skeleton`/`Spinner`/`EmptyState` primitives exist
+and are adopted in migrated pages; a full sweep of hand-rolled empty states is still open).
+
 ## 8. Final checklist
 
 **Mobile fully implemented: No.**
@@ -345,8 +412,10 @@ Blocking items:
    (Clerk handshake/key-pair issue locally; no seeded e2e users) — UI-015, §0. Mobile nav code and
    unit tests are in place, but “verified” cannot be claimed.
 2. Remaining sub-44px touch targets on the homepage footer/inline links and two grading toggles — UI-009.
-3. shadcn migration incomplete (no Input/Select/Table/Dialog primitives; raw elements throughout) and
-   25 native `confirm()` dialogs remain — UI-007/UI-008.
+3. ~~shadcn migration incomplete (no Input/Select/Table/Dialog primitives; raw elements throughout)~~
+   — Phase 2 (above) added Input/Textarea/Label/Field/Card/Badge/Alert/Dialog/Skeleton/Spinner/
+   EmptyState/PageShell and migrated ~300 files; still no `ui/select` primitive (19 native
+   `<select>` remain, token-styled). ~22 native `confirm()` dialogs remain — UI-008 (follow-up).
 4. Duplicate course-card/file-viewer/uploader components — UI-020.
 5. Homepage heading-order + missing `<main>` landmark — UI-013/UI-014.
 6. Lighthouse performance 66 (pricing) and homepage paint blocked by slow DB-backed SSR in this

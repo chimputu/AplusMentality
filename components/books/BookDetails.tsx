@@ -87,7 +87,7 @@ export default function BookDetails({ book }: BookDetailsProps) {
               {book.language.toUpperCase()}
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5 text-sm bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1 rounded-full">
+          <span className="inline-flex items-center gap-1.5 text-sm bg-primary-light dark:bg-info-bg text-primary dark:text-primary px-3 py-1 rounded-full">
             {book.source === 'gutenberg' ? 'Project Gutenberg' : 'Open Library'}
           </span>
         </div>

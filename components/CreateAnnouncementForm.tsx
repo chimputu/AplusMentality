@@ -1,7 +1,9 @@
 'use client';
+import { Input } from '@/components/ui/input';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Institution {
   id: string;
@@ -75,23 +77,9 @@ export default function CreateAnnouncementForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
-      <input
-        type="text"
-        placeholder="Announcement Title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        required
-        className="w-full border border-border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none bg-background text-foreground"
-      />
-      <textarea
-        placeholder="Announcement Content"
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        required
-        rows={4}
-        className="w-full border border-border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none bg-background text-foreground"
-      />
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-prose">
+      <Input className="w-full" type="text" placeholder="Announcement Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+      <Textarea className="w-full" placeholder="Announcement Content" value={content} onChange={(e) => setContent(e.target.value)} required rows={4} />
 
       {/* Institution selector — only visible to Super Admin */}
       {isSuperAdmin && !loadingInstitutions && (
@@ -104,7 +92,7 @@ export default function CreateAnnouncementForm() {
             onChange={(e) =>
               setInstitutionId(e.target.value || null)
             }
-            className="w-full border border-border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none bg-background text-foreground"
+            className="w-full rounded-control border border-control-border px-4 py-2 focus:ring-2 focus:ring-ring focus:outline-none bg-background text-foreground"
           >
             <option value="">All Universities (Global)</option>
             {institutions.map((inst) => (
@@ -123,7 +111,7 @@ export default function CreateAnnouncementForm() {
       <button
         type="submit"
         disabled={loading}
-        className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition"
+        className="bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover disabled:opacity-50 transition"
       >
         {loading ? 'Posting...' : 'Post Announcement'}
       </button>

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 import { redirect } from 'next/navigation';
@@ -8,12 +9,7 @@ export default async function NewQuestionPage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">New Question</h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">
-          Create a new question for the question bank
-        </p>
-      </div>
+      <PageHeader title={<>New Question</>} description={<>Create a new question for the question bank</>} className="mb-6" />
 
       <QuestionForm
         onSubmit={async (data: any) => {

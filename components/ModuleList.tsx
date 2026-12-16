@@ -91,7 +91,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
         {isAdmin && (
           <Link
             href={`/admin/courses/${courseId}/modules/create`}
-            className="inline-block mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+            className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
           >
             Add Module
           </Link>
@@ -140,7 +140,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                 <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   <Link
                     href={`/admin/courses/${courseId}/modules/${module.id}/edit`}
-                    className="p-1.5 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/30 transition"
+                    className="p-1.5 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 rounded-lg hover:bg-primary-light dark:hover:bg-blue-900/30 transition"
                     title="Edit Module"
                   >
                     <Edit className="w-4 h-4" />
@@ -148,7 +148,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                   <button
                     onClick={() => handleDelete(module.id)}
                     disabled={deleting === module.id}
-                    className="p-1.5 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 transition disabled:opacity-50"
+                    className="p-1.5 text-destructive hover:text-destructive dark:text-destructive dark:hover:text-red-300 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 transition disabled:opacity-50"
                     title="Delete Module"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -173,7 +173,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                     {isAdmin && (
                       <Link
                         href={`/admin/courses/${courseId}/modules/${module.id}/lessons/create`}
-                        className="ml-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                        className="ml-2 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
                       >
                         Add Lesson →
                       </Link>
@@ -195,13 +195,13 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                           </span>
                           <div className="flex items-center gap-1 flex-shrink-0">
                             {lesson.video && (
-                              <span className="text-xs px-2 py-0.5 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 rounded flex items-center gap-1">
+                              <span className="text-xs px-2 py-0.5 bg-destructive/10 dark:bg-destructive/10 text-red-700 dark:text-destructive rounded flex items-center gap-1">
                                 <Video className="w-3 h-3" />
                                 Video
                               </span>
                             )}
                             {lesson.slides && (
-                              <span className="text-xs px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded flex items-center gap-1">
+                              <span className="text-xs px-2 py-0.5 bg-info-bg dark:bg-info-bg text-primary dark:text-primary rounded flex items-center gap-1">
                                 <Presentation className="w-3 h-3" />
                                 Slides
                               </span>
@@ -217,7 +217,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                         {isAdmin && (
                           <Link
                             href={`/admin/lessons/${lesson.id}/edit`}
-                            className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 flex-shrink-0 opacity-0 group-hover:opacity-100 transition"
+                            className="text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 flex-shrink-0 opacity-0 group-hover:opacity-100 transition"
                           >
                             Edit
                           </Link>
@@ -232,7 +232,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                   <div className="p-3 border-t border-border">
                     <Link
                       href={`/admin/courses/${courseId}/modules/${module.id}/lessons/create`}
-                      className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition"
+                      className="inline-flex items-center gap-1 text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 transition"
                     >
                       <Plus className="w-4 h-4" />
                       Add Lesson
@@ -250,7 +250,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
         <div className="text-center pt-2">
           <Link
             href={`/admin/courses/${courseId}/modules/create`}
-            className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium transition"
+            className="inline-flex items-center gap-2 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 font-medium transition"
           >
             <Plus className="w-4 h-4" />
             Add Module

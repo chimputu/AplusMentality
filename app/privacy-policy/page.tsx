@@ -83,7 +83,7 @@ const sections = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-dvh bg-muted dark:bg-gray-950">
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
         <div className="max-w-4xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
@@ -105,13 +105,13 @@ export default function PrivacyPolicyPage() {
 
       {/* Content */}
       <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8 mb-8">
-          <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed mb-6">
+        <div className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8 mb-8">
+          <p className="text-muted-foreground text-base leading-relaxed mb-6">
             At A+ Mentality, we take your privacy seriously. This policy explains how we collect,
             use, store, and protect your personal information when you use our learning management
             platform. By using our services, you agree to the practices described in this policy.
           </p>
-          <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed">
+          <p className="text-muted-foreground text-base leading-relaxed">
             We are committed to complying with applicable data protection laws including the Data
             Protection Act of Zambia and international best practices for data privacy.
           </p>
@@ -122,21 +122,21 @@ export default function PrivacyPolicyPage() {
           {sections.map((section) => (
             <div
               key={section.title}
-              className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8"
+              className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8"
             >
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center text-blue-600 dark:text-blue-400">
+                <div className="w-10 h-10 bg-info-bg dark:bg-info-bg rounded-xl flex items-center justify-center text-primary dark:text-primary">
                   {section.icon}
                 </div>
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+                <h2 className="text-xl font-semibold text-foreground">
                   {section.title}
                 </h2>
               </div>
               <ul className="space-y-3">
                 {section.items.map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
-                    <span className="w-1.5 h-1.5 bg-blue-500 rounded-full mt-2 flex-shrink-0" />
-                    <span className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
+                    <span className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0" />
+                    <span className="text-muted-foreground text-sm leading-relaxed">
                       {item}
                     </span>
                   </li>
@@ -147,11 +147,11 @@ export default function PrivacyPolicyPage() {
         </div>
 
         {/* Data Retention */}
-        <div className="mt-6 bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800 rounded-2xl p-6 sm:p-8">
-          <h2 className="text-xl font-semibold text-blue-800 dark:text-blue-300 mb-3">
+        <div className="mt-6 bg-primary-light dark:bg-blue-900/10 border border-primary/30 dark:border-primary/30 rounded-2xl p-6 sm:p-8">
+          <h2 className="text-xl font-semibold text-primary dark:text-blue-300 mb-3">
             Data Retention
           </h2>
-          <p className="text-blue-700 dark:text-blue-400 text-sm leading-relaxed">
+          <p className="text-primary dark:text-primary text-sm leading-relaxed">
             We retain your personal data for as long as your account is active or as needed to
             provide our services. When you delete your account, we remove direct account identifiers
             and tutor identity documents. Where allowed by law, necessary academic history and shared
@@ -165,13 +165,13 @@ export default function PrivacyPolicyPage() {
         <div className="mt-8 flex flex-col sm:flex-row gap-4">
           <Link
             href="/terms-of-service"
-            className="flex-1 text-center px-4 py-3 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition text-sm font-medium"
+            className="flex-1 text-center px-4 py-3 bg-muted dark:bg-card text-foreground rounded-xl hover:bg-muted dark:hover:bg-card-hover transition text-sm font-medium"
           >
             View Terms of Service →
           </Link>
           <Link
             href="/"
-            className="flex-1 text-center px-4 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition text-sm font-medium"
+            className="flex-1 text-center px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-hover transition text-sm font-medium"
           >
             Back to Home
           </Link>

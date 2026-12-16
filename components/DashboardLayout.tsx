@@ -1056,7 +1056,7 @@ export default function DashboardLayout({
   const totalResults = searchResults.length;
 
   return (
-    <div className="flex min-h-[100dvh] w-full overflow-x-clip bg-slate-50/70 dark:bg-slate-950">
+    <div className="flex min-h-dvh w-full overflow-x-clip bg-slate-50/70 dark:bg-slate-950">
       {/* Offline Detection Banner */}
       <OfflineDetector />
 
@@ -1102,11 +1102,11 @@ export default function DashboardLayout({
         </div>
 
         {/* Center Section - Search (hidden on mobile) */}
-        <div className="relative mx-3 hidden min-w-0 max-w-xl flex-1 items-center justify-center md:flex lg:mx-6 lg:max-w-2xl" ref={searchRef}>
+        <div className="relative mx-3 hidden min-w-0 max-w-xl flex-1 items-center justify-center md:flex lg:mx-6 lg:max-w-prose" ref={searchRef}>
           {/* YouTube-style pill: borderless SearchInput inside a crisp rounded
               left segment, with the search submit button attached seamlessly on the right. */}
           <form onSubmit={handleSearchSubmit} className="flex h-10 w-full items-stretch">
-            <div className="flex h-10 min-w-0 flex-1 items-center rounded-l-full border border-slate-300 bg-white pr-2 pl-4 transition focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/25 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-blue-500">
+            <div className="flex h-10 min-w-0 flex-1 items-center rounded-l-full border border-slate-300 bg-white pr-2 pl-4 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-ring/25 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-primary">
               <SearchInput
                 hideLeadingIcon
                 placeholder="Search..."
@@ -1125,7 +1125,7 @@ export default function DashboardLayout({
             </div>
             <button
               type="submit"
-              className="flex h-10 w-14 shrink-0 items-center justify-center rounded-r-full border border-l-0 border-slate-300 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+              className="flex h-10 w-14 shrink-0 items-center justify-center rounded-r-full border border-l-0 border-slate-300 bg-slate-50 text-muted-foreground transition hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
               aria-label="Search"
             >
               <Search className="h-4 w-4" />
@@ -1160,8 +1160,8 @@ export default function DashboardLayout({
                           }}
                         >
                           <div className="flex-shrink-0 mt-0.5">
-                            <div className="w-8 h-8 bg-blue-50 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
-                              <Megaphone className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                            <div className="w-8 h-8 bg-primary-light dark:bg-info-bg rounded-lg flex items-center justify-center">
+                              <Megaphone className="w-4 h-4 text-primary dark:text-primary" />
                             </div>
                           </div>
                           <div className="flex-1 min-w-0">
@@ -1193,8 +1193,8 @@ export default function DashboardLayout({
                           }}
                         >
                           <div className="flex-shrink-0 mt-0.5">
-                            <div className="w-8 h-8 bg-red-50 dark:bg-red-900/30 rounded-lg flex items-center justify-center">
-                              <Video className="w-4 h-4 text-red-600 dark:text-red-400" />
+                            <div className="w-8 h-8 bg-red-50 dark:bg-destructive/10 rounded-lg flex items-center justify-center">
+                              <Video className="w-4 h-4 text-destructive" />
                             </div>
                           </div>
                           <div className="flex-1 min-w-0">
@@ -1259,8 +1259,8 @@ export default function DashboardLayout({
                           }}
                         >
                           <div className="flex-shrink-0 mt-0.5">
-                            <div className="w-8 h-8 bg-blue-50 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
-                              <BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                            <div className="w-8 h-8 bg-primary-light dark:bg-info-bg rounded-lg flex items-center justify-center">
+                              <BookOpen className="w-4 h-4 text-primary dark:text-primary" />
                             </div>
                           </div>
                           <div className="flex-1 min-w-0">
@@ -1325,8 +1325,8 @@ export default function DashboardLayout({
                           }}
                         >
                           <div className="flex-shrink-0 mt-0.5">
-                            <div className="w-8 h-8 bg-green-50 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
-                              <FileQuestion className="w-4 h-4 text-green-600 dark:text-green-400" />
+                            <div className="w-8 h-8 bg-green-50 dark:bg-success-bg rounded-lg flex items-center justify-center">
+                              <FileQuestion className="w-4 h-4 text-success" />
                             </div>
                           </div>
                           <div className="flex-1 min-w-0">
@@ -1410,7 +1410,7 @@ export default function DashboardLayout({
                   <div className="p-3 border-t border-border bg-muted rounded-b-xl">
                     <Link
                       href={`/${role.toLowerCase()}?search=${encodeURIComponent(localSearch)}`}
-                      className="flex items-center justify-center space-x-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 py-1.5 transition"
+                      className="flex items-center justify-center space-x-2 text-sm font-medium text-primary dark:text-primary hover:text-primary dark:hover:text-blue-300 py-1.5 transition"
                       onClick={() => setIsSearchFocused(false)}
                     >
                       <Search className="w-4 h-4" />
@@ -1428,14 +1428,14 @@ export default function DashboardLayout({
           <button
             type="button"
             onClick={() => setIsSearchFocused(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 md:hidden dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition hover:bg-slate-100 hover:text-slate-800 md:hidden dark:text-muted-foreground dark:hover:bg-slate-800 dark:hover:text-slate-200"
             aria-label="Open search"
           >
             <Search className="h-5 w-5" />
           </button>
           <ThemeToggle className="flex h-11 w-11 items-center justify-center" />
           <NotificationBell role={role} />
-          <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium leading-none text-slate-600 md:inline-flex dark:bg-slate-800 dark:text-slate-300">
+          <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium leading-none text-muted-foreground md:inline-flex dark:bg-slate-800 dark:text-slate-300">
             {roleLabel(role)}
           </span>
           <div className="flex h-9 w-9 items-center justify-center">
@@ -1476,7 +1476,7 @@ export default function DashboardLayout({
               className="flex items-center gap-2"
             >
               <div className="flex h-10 min-w-0 flex-1 items-stretch">
-                <div className="flex h-10 min-w-0 flex-1 items-center rounded-l-full border border-slate-300 bg-white pr-2 pl-4 transition focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/25 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-blue-500">
+                <div className="flex h-10 min-w-0 flex-1 items-center rounded-l-full border border-slate-300 bg-white pr-2 pl-4 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-ring/25 dark:border-slate-700 dark:bg-slate-900 dark:focus-within:border-primary">
                   <SearchInput
                     hideLeadingIcon
                     placeholder="Search courses, videos, quizzes..."
@@ -1495,7 +1495,7 @@ export default function DashboardLayout({
                 </div>
                 <button
                   type="submit"
-                  className="flex h-10 w-12 shrink-0 items-center justify-center rounded-r-full border border-l-0 border-slate-300 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+                  className="flex h-10 w-12 shrink-0 items-center justify-center rounded-r-full border border-l-0 border-slate-300 bg-slate-50 text-muted-foreground transition hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
                   aria-label="Submit search"
                 >
                   <Search className="h-4 w-4" />
@@ -1507,7 +1507,7 @@ export default function DashboardLayout({
                   setIsSearchFocused(false);
                   setLocalSearch('');
                 }}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-slate-100 hover:text-slate-800 dark:text-muted-foreground dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 aria-label="Close search"
               >
                 <X className="h-5 w-5" />
@@ -1536,7 +1536,7 @@ export default function DashboardLayout({
                           setLocalSearch('');
                         }}
                       >
-                        <Megaphone className="w-5 h-5 text-blue-500 flex-shrink-0" />
+                        <Megaphone className="w-5 h-5 text-primary flex-shrink-0" />
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-foreground truncate">
                             {item.title}
@@ -1557,7 +1557,7 @@ export default function DashboardLayout({
                           setLocalSearch('');
                         }}
                       >
-                        <Video className="w-5 h-5 text-red-500 flex-shrink-0" />
+                        <Video className="w-5 h-5 text-destructive flex-shrink-0" />
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-foreground truncate">
                             {item.title}
@@ -1726,7 +1726,7 @@ function DashboardSidebar({
 
       {!isAssistantPage && expanded && (
         <div className="shrink-0 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800">
-          <span className="inline-flex max-w-full items-center rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+          <span className="inline-flex max-w-full items-center rounded-full border border-blue-100 bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
             <span className="truncate">{roleLabel(role)}</span>
           </span>
         </div>
@@ -1734,7 +1734,7 @@ function DashboardSidebar({
 
       {!isAssistantPage && role !== 'SUPER_ADMIN' && (expanded ? (
         <div className="shrink-0 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Organization</p>
+          <p className="mb-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">Organization</p>
           <div className="min-w-0 overflow-hidden">
             {clerkMounted ? (
               <OrganizationSwitcher
@@ -1761,7 +1761,7 @@ function DashboardSidebar({
           className="flex shrink-0 justify-center border-b border-slate-200 py-2.5 dark:border-slate-800"
           title="Organization"
         >
-          <Building2 className="h-5 w-5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+          <Building2 className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
         </div>
       ))}
 
@@ -1776,7 +1776,7 @@ function DashboardSidebar({
           {navSections.map((section) => (
             <div key={section.title}>
               {expanded && (
-                <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <p className="mb-1.5 px-3 text-caption font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground">
                   {section.title}
                 </p>
               )}
@@ -1785,8 +1785,8 @@ function DashboardSidebar({
                   const topLevelClass = (isActive: boolean) =>
                     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                       isActive
-                        ? 'bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
-                        : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                        ? 'bg-primary-light font-semibold text-primary dark:bg-blue-950/60 dark:text-blue-300'
+                        : 'font-medium text-muted-foreground hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                     }`;
                   const tooltip = (label: string) => (
                     <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
@@ -1806,8 +1806,8 @@ function DashboardSidebar({
                             aria-current={childActive ? 'page' : undefined}
                             className={`block rounded-md px-2 py-1.5 text-xs transition-colors ${
                               childActive
-                                ? 'font-semibold text-blue-600 dark:text-blue-300'
-                                : 'font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                                ? 'font-semibold text-primary dark:text-blue-300'
+                                : 'font-medium text-muted-foreground hover:text-slate-900 dark:text-muted-foreground dark:hover:text-white'
                             }`}
                           >
                             <span className="flex min-w-0 items-center gap-2">
@@ -1828,7 +1828,7 @@ function DashboardSidebar({
                       onClick={() => toggleGroup(entry)}
                       aria-expanded={isOpen}
                       aria-label={`Toggle ${entry.label} submenu`}
-                      className="shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                      className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-slate-100 hover:text-foreground dark:hover:bg-slate-800 dark:hover:text-slate-200"
                     >
                       <ChevronDown
                         className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
@@ -1853,8 +1853,8 @@ function DashboardSidebar({
                           title={item.label}
                           className={`group relative flex items-center justify-center rounded-lg px-3 py-2 text-sm transition-colors ${
                             isActive
-                              ? 'bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
-                              : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                              ? 'bg-primary-light font-semibold text-primary dark:bg-blue-950/60 dark:text-blue-300'
+                              : 'font-medium text-muted-foreground hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                           }`}
                         >
                           <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -1866,8 +1866,8 @@ function DashboardSidebar({
                     const childActive = entry.children.some((c) => isLeafActive(c.href));
                     const collapsedClass = `group relative flex items-center justify-center rounded-lg px-3 py-2 text-sm transition-colors ${
                       childActive
-                        ? 'bg-blue-50 font-semibold text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
-                        : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                        ? 'bg-primary-light font-semibold text-primary dark:bg-blue-950/60 dark:text-blue-300'
+                        : 'font-medium text-muted-foreground hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                     }`;
                     return entry.kind === 'parent' && entry.href ? (
                       <Link
@@ -1910,10 +1910,10 @@ function DashboardSidebar({
                         aria-current={isActive ? 'page' : undefined}
                         className={topLevelClass(isActive)}
                       >
-                        <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-blue-600 dark:text-blue-300' : ''}`} aria-hidden="true" />
+                        <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-primary dark:text-blue-300' : ''}`} aria-hidden="true" />
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {item.badge && (
-                          <span className="ml-auto max-w-28 truncate rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:bg-blue-950/60 dark:text-blue-300" title={item.badge}>
+                          <span className="ml-auto max-w-28 truncate rounded-full bg-primary-light px-2 py-0.5 text-caption font-medium text-primary dark:bg-blue-950/60 dark:text-blue-300" title={item.badge}>
                             {item.badge}
                           </span>
                         )}
@@ -2003,10 +2003,10 @@ function DashboardSidebar({
                 className="min-w-0 flex-1 rounded-md"
                 aria-label="View profile"
               >
-                <p className="truncate text-sm font-medium leading-tight text-slate-900 dark:text-slate-100">
+                <p className="truncate text-sm font-medium leading-tight text-foreground">
                   {userName}
                 </p>
-                <p className="truncate text-[10px] font-semibold uppercase tracking-wider leading-tight text-slate-500 dark:text-slate-400">
+                <p className="truncate text-caption font-semibold uppercase tracking-wider leading-tight text-muted-foreground">
                   {roleLabel(role)}
                 </p>
               </Link>
@@ -2017,7 +2017,7 @@ function DashboardSidebar({
                 onClick={onToggleCollapsed}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
-                className="shrink-0 rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-muted-foreground dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -2048,7 +2048,7 @@ function DashboardSidebar({
               onClick={onToggleCollapsed}
               aria-label="Expand sidebar"
               title="Expand sidebar"
-              className="shrink-0 rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-muted-foreground dark:hover:bg-slate-800 dark:hover:text-slate-200"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -2066,7 +2066,7 @@ function getBannerVariantBg(variant: string): string {
     case 'WARNING': return 'bg-amber-600';
     case 'DANGER': return 'bg-red-600';
     case 'PROMO': return 'bg-purple-600';
-    default: return 'bg-blue-600';
+    default: return 'bg-primary';
   }
 }
 
@@ -2076,6 +2076,6 @@ function getBannerVariantBorder(variant: string): string {
     case 'WARNING': return 'border-amber-500';
     case 'DANGER': return 'border-red-500';
     case 'PROMO': return 'border-purple-500';
-    default: return 'border-blue-500';
+    default: return 'border-primary';
   }
 }

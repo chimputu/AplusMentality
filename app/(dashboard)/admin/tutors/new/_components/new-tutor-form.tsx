@@ -1,4 +1,5 @@
 'use client';
+import { Input } from '@/components/ui/input';
 
 import { useState, useTransition, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,6 +10,7 @@ import { toast } from 'sonner';
 import { InstitutionSelect } from '@/components/ui/selects/institution-select';
 import { ProgrammeSelect } from '@/components/ui/selects/programme-select';
 import { BranchSelect } from '@/components/ui/selects/branch-select';
+import { Textarea } from '@/components/ui/textarea';
 
 const TUTOR_MODES = [
   { value: 'online', label: 'Online' },
@@ -111,7 +113,7 @@ export default function NewTutorForm() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/tutors"
-          className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 transition text-sm"
+          className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground transition text-sm"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Tutors
@@ -120,7 +122,7 @@ export default function NewTutorForm() {
 
       <div>
         <h1 className="text-2xl font-bold text-foreground">Add New Tutor</h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm mt-0.5">
+        <p className="text-muted-foreground dark:text-muted-foreground text-sm mt-0.5">
           Create a new tutor profile with academic affiliation and course specialties.
         </p>
       </div>
@@ -135,64 +137,38 @@ export default function NewTutorForm() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
-                Full Name <span className="text-red-500">*</span>
+              <label className="block text-sm font-medium text-foreground mb-1.5">
+                Full Name <span className="text-destructive">*</span>
               </label>
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Dr. John Banda"
-              />
+              <Input className="w-full" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} required placeholder="Dr. John Banda" />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
-                Email <span className="text-red-500">*</span>
+              <label className="block text-sm font-medium text-foreground mb-1.5">
+                Email <span className="text-destructive">*</span>
               </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="john.banda@unza.zm"
-              />
+              <Input className="w-full" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="john.banda@unza.zm" />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Phone
               </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="+260 97 0000000"
-              />
+              <Input className="w-full" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+260 97 0000000" />
             </div>
 
             <div>
-              <p className="text-xs text-gray-400 dark:text-muted-foreground">
+              <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                 Profile photos can be uploaded after creating the tutor.
               </p>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+            <label className="block text-sm font-medium text-foreground mb-1.5">
               Bio
             </label>
-            <textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              rows={3}
-              className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Brief biography, qualifications, and teaching experience..."
-            />
+            <Textarea className="w-full" value={bio} onChange={(e) => setBio(e.target.value)} rows={3} placeholder="Brief biography, qualifications, and teaching experience..." />
           </div>
         </div>
 
@@ -228,17 +204,10 @@ export default function NewTutorForm() {
             />
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Years of Experience
               </label>
-              <input
-                type="number"
-                min={0}
-                max={60}
-                value={yearsExperience}
-                onChange={(e) => setYearsExperience(parseInt(e.target.value) || 0)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
+              <Input className="w-full" type="number" min={0} max={60} value={yearsExperience} onChange={(e) => setYearsExperience(parseInt(e.target.value) || 0)} />
             </div>
           </div>
         </div>
@@ -251,13 +220,13 @@ export default function NewTutorForm() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Tutoring Mode
               </label>
               <select
                 value={mode}
                 onChange={(e) => setMode(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 {TUTOR_MODES.map((m) => (
                   <option key={m.value} value={m.value}>
@@ -268,13 +237,13 @@ export default function NewTutorForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Contact Via
               </label>
               <select
                 value={contactVia}
                 onChange={(e) => setContactVia(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 {CONTACT_VIA.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -285,16 +254,10 @@ export default function NewTutorForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Availability
               </label>
-              <input
-                type="text"
-                value={availability}
-                onChange={(e) => setAvailability(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Mon-Fri, 9AM-5PM"
-              />
+              <Input className="w-full" type="text" value={availability} onChange={(e) => setAvailability(e.target.value)} placeholder="Mon-Fri, 9AM-5PM" />
             </div>
           </div>
         </div>
@@ -309,13 +272,13 @@ export default function NewTutorForm() {
           </p>
 
           {selectedCourses.length > 0 && (
-            <div className="flex flex-wrap gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+            <div className="flex flex-wrap gap-2 p-3 bg-primary-light rounded-lg">
               {selectedCourses.map((courseId) => {
                 const course = courses.find((c) => c.id === courseId);
                 return course ? (
                   <span
                     key={courseId}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-info-bg dark:bg-blue-900/40 text-primary dark:text-blue-300 rounded"
                   >
                     {course.code} - {course.title}
                     <button
@@ -331,11 +294,11 @@ export default function NewTutorForm() {
             </div>
           )}
 
-          <div className="max-h-60 overflow-y-auto space-y-2 border border-border rounded-lg p-3">
+          <div className="max-h-60 overflow-y-auto space-y-2 rounded-control border border-control-border p-3">
             {coursesLoading ? (
-              <p className="text-sm text-gray-400 text-center py-4">Loading courses...</p>
+              <p className="text-sm text-muted-foreground text-center py-4">Loading courses...</p>
             ) : courses.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">No courses available</p>
+              <p className="text-sm text-muted-foreground text-center py-4">No courses available</p>
             ) : (
               courses.map((course) => (
                 <label
@@ -346,12 +309,12 @@ export default function NewTutorForm() {
                     type="checkbox"
                     checked={selectedCourses.includes(course.id)}
                     onChange={() => toggleCourse(course.id)}
-                    className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="w-4 h-4 rounded border-control-border text-primary focus:ring-ring"
                   />
                   <span className="text-sm font-mono text-muted-foreground shrink-0">
                     {course.code}
                   </span>
-                  <span className="text-sm text-gray-700 dark:text-foreground">{course.title}</span>
+                  <span className="text-sm text-foreground">{course.title}</span>
                 </label>
               ))
             )}
@@ -368,9 +331,9 @@ export default function NewTutorForm() {
                 type="checkbox"
                 checked={isActive}
                 onChange={(e) => setIsActive(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="w-4 h-4 rounded border-control-border text-primary focus:ring-ring"
               />
-              <span className="text-sm text-gray-700 dark:text-foreground">Active</span>
+              <span className="text-sm text-foreground">Active</span>
             </label>
 
             <label className="flex items-center gap-2 cursor-pointer">
@@ -378,9 +341,9 @@ export default function NewTutorForm() {
                 type="checkbox"
                 checked={isVerified}
                 onChange={(e) => setIsVerified(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="w-4 h-4 rounded border-control-border text-primary focus:ring-ring"
               />
-              <span className="text-sm text-gray-700 dark:text-foreground">Verified</span>
+              <span className="text-sm text-foreground">Verified</span>
             </label>
           </div>
         </div>
@@ -389,14 +352,14 @@ export default function NewTutorForm() {
         <div className="flex justify-end gap-3">
           <Link
             href="/admin/tutors"
-            className="px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-foreground bg-white dark:bg-muted border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition"
+            className="px-4 py-2.5 text-sm font-medium text-foreground bg-white dark:bg-muted border border-control-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={isPending}
-            className="px-6 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 inline-flex items-center gap-2"
+            className="px-6 py-2.5 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition disabled:opacity-50 inline-flex items-center gap-2"
           >
             {isPending ? (
               <>

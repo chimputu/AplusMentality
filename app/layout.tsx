@@ -64,10 +64,10 @@ export default async function RootLayout({
 
   const content = (
     <html lang="en" suppressHydrationWarning className="font-inter">
-      <body className="font-sans antialiased bg-white dark:bg-background text-gray-900 dark:text-white">
+      <body className="font-sans antialiased bg-white dark:bg-background text-foreground">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 z-[100] bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 z-[100] bg-primary text-white px-4 py-2 rounded-md text-sm font-medium"
         >
           Skip to main content
         </a>

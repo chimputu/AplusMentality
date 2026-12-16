@@ -28,10 +28,10 @@ import { formatDateTime } from '@/lib/date-format';
 const statusBadge = (status: string) => {
   const config: Record<string, { icon: any; color: string; label: string }> = {
     PENDING: { icon: Clock, color: 'text-yellow-500', label: 'Pending' },
-    UNDER_REVIEW: { icon: AlertCircle, color: 'text-blue-500', label: 'Under Review' },
+    UNDER_REVIEW: { icon: AlertCircle, color: 'text-primary', label: 'Under Review' },
     APPROVED: { icon: CheckCircle, color: 'text-green-500', label: 'Approved' },
-    REJECTED: { icon: XCircle, color: 'text-red-500', label: 'Rejected' },
-    WITHDRAWN: { icon: XCircle, color: 'text-gray-500', label: 'Withdrawn' },
+    REJECTED: { icon: XCircle, color: 'text-destructive', label: 'Rejected' },
+    WITHDRAWN: { icon: XCircle, color: 'text-muted-foreground', label: 'Withdrawn' },
   };
   const c = config[status] || config.PENDING;
   const Icon = c.icon;
@@ -62,7 +62,7 @@ export default async function ApplicationDetailPage({
         <h1 className="text-xl font-bold text-foreground">
           Application not found
         </h1>
-        <Link href="/admin/tutor-applications" className="text-blue-600 hover:underline mt-4 inline-block">
+        <Link href="/admin/tutor-applications" className="text-primary hover:underline mt-4 inline-block">
           Back to list
         </Link>
       </div>
@@ -78,7 +78,7 @@ export default async function ApplicationDetailPage({
     <div className="p-4 md:p-8 max-w-5xl">
       <Link
         href="/admin/tutor-applications"
-        className="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 mb-6"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground hover:text-foreground mb-6"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to applications
@@ -89,7 +89,7 @@ export default async function ApplicationDetailPage({
           <h1 className="text-2xl font-bold text-foreground">
             {application.fullName}
           </h1>
-          <p className="text-gray-600 dark:text-muted-foreground mt-1">
+          <p className="text-muted-foreground dark:text-muted-foreground mt-1">
             Tutor Application
           </p>
         </div>
@@ -98,9 +98,9 @@ export default async function ApplicationDetailPage({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Personal Info */}
-        <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+        <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
           <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-            <User className="w-5 h-5 text-gray-500" />
+            <User className="w-5 h-5 text-muted-foreground" />
             Personal Information
           </h2>
           <dl className="space-y-3 text-sm">
@@ -132,9 +132,9 @@ export default async function ApplicationDetailPage({
         </div>
 
         {/* Identity Verification */}
-        <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+        <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
           <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Shield className="w-5 h-5 text-gray-500" />
+            <Shield className="w-5 h-5 text-muted-foreground" />
             Identity Verification
           </h2>
           <dl className="space-y-4 text-sm">
@@ -156,14 +156,14 @@ export default async function ApplicationDetailPage({
                         href={application.profilePhotoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                        className="text-xs text-primary dark:text-primary hover:underline"
                       >
                         View Full Size
                       </a>
                       <a
                         href={application.profilePhotoUrl}
                         download
-                        className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                        className="text-xs text-primary dark:text-primary hover:underline"
                       >
                         Download
                       </a>
@@ -183,7 +183,7 @@ export default async function ApplicationDetailPage({
                 </dt>
                 <dd className="space-y-2">
                   {application.nrcNumber && (
-                    <p className="text-xs text-gray-600 dark:text-muted-foreground">
+                    <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                       NRC Number: <span className="font-medium text-foreground">{application.nrcNumber}</span>
                     </p>
                   )}
@@ -211,14 +211,14 @@ export default async function ApplicationDetailPage({
                             href={application.nrcFrontUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                            className="text-xs text-primary dark:text-primary hover:underline"
                           >
                             View
                           </a>
                           <a
                             href={application.nrcFrontUrl}
                             download
-                            className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                            className="text-xs text-primary dark:text-primary hover:underline"
                           >
                             Download
                           </a>
@@ -248,14 +248,14 @@ export default async function ApplicationDetailPage({
                             href={application.nrcBackUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                            className="text-xs text-primary dark:text-primary hover:underline"
                           >
                             View
                           </a>
                           <a
                             href={application.nrcBackUrl}
                             download
-                            className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                            className="text-xs text-primary dark:text-primary hover:underline"
                           >
                             Download
                           </a>
@@ -270,9 +270,9 @@ export default async function ApplicationDetailPage({
         </div>
 
         {/* Professional Info */}
-        <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+        <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
           <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Briefcase className="w-5 h-5 text-gray-500" />
+            <Briefcase className="w-5 h-5 text-muted-foreground" />
             Professional Information
           </h2>
           <dl className="space-y-3 text-sm">
@@ -295,7 +295,7 @@ export default async function ApplicationDetailPage({
                 <dt className="text-muted-foreground">Teaching Modes</dt>
                 <dd className="flex flex-wrap gap-1 mt-1">
                   {application.teachingModes.map((mode: string) => (
-                    <span key={mode} className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs rounded-full">
+                    <span key={mode} className="px-2 py-0.5 bg-info-bg dark:bg-info-bg text-primary dark:text-blue-300 text-xs rounded-full">
                       {mode}
                     </span>
                   ))}
@@ -325,14 +325,14 @@ export default async function ApplicationDetailPage({
 
         {/* Qualifications */}
         {qualifications && qualifications.length > 0 && (
-          <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+          <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-gray-500" />
+              <GraduationCap className="w-5 h-5 text-muted-foreground" />
               Qualifications
             </h2>
             <div className="space-y-3">
               {qualifications.map((q: any, i: number) => (
-                <div key={i} className="border-l-2 border-blue-500 pl-3">
+                <div key={i} className="border-l-2 border-primary pl-3">
                   <p className="text-sm font-medium text-foreground">
                     {q.degree}
                   </p>
@@ -347,9 +347,9 @@ export default async function ApplicationDetailPage({
 
         {/* Grade 12 Results */}
         {application.grade12School && (
-          <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+          <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-gray-500" />
+              <GraduationCap className="w-5 h-5 text-muted-foreground" />
               Grade 12 Results
             </h2>
             <dl className="space-y-2 text-sm">
@@ -373,7 +373,7 @@ export default async function ApplicationDetailPage({
                     href={application.grade12ResultsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                    className="text-sm text-primary dark:text-primary hover:underline"
                   >
                     View Results Document →
                   </a>
@@ -385,9 +385,9 @@ export default async function ApplicationDetailPage({
 
         {/* Current Academic Records */}
         {application.currentInstitution && (
-          <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+          <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-gray-500" />
+              <GraduationCap className="w-5 h-5 text-muted-foreground" />
               Current Academic Records
             </h2>
             <dl className="space-y-2 text-sm">
@@ -419,7 +419,7 @@ export default async function ApplicationDetailPage({
                     href={application.academicRecordsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                    className="text-sm text-primary dark:text-primary hover:underline"
                   >
                     View Academic Records →
                   </a>
@@ -431,16 +431,16 @@ export default async function ApplicationDetailPage({
 
         {/* CV */}
         {application.cvUrl && (
-          <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+          <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <FileText className="w-5 h-5 text-gray-500" />
+              <FileText className="w-5 h-5 text-muted-foreground" />
               CV / Resume
             </h2>
             <a
               href={application.cvUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+              className="text-sm text-primary dark:text-primary hover:underline"
             >
               View CV →
             </a>
@@ -449,9 +449,9 @@ export default async function ApplicationDetailPage({
 
         {/* References */}
         {application.references.length > 0 && (
-          <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+          <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <Users className="w-5 h-5 text-gray-500" />
+              <Users className="w-5 h-5 text-muted-foreground" />
               References ({application.references.length})
             </h2>
             <div className="space-y-4">
@@ -476,32 +476,32 @@ export default async function ApplicationDetailPage({
 
         {/* Course Offerings */}
         {application.offerings.length > 0 && (
-          <div className="md:col-span-2 bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+          <div className="md:col-span-2 bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-gray-500" />
+              <BookOpen className="w-5 h-5 text-muted-foreground" />
               Course Offerings ({application.offerings.length})
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {application.offerings.map((off: any) => (
-                <div key={off.id} className="p-4 border border-border rounded-lg">
+                <div key={off.id} className="p-4 rounded-control border border-control-border">
                   <div className="flex items-start justify-between mb-2">
                     <h3 className="text-sm font-semibold text-foreground">
                       {off.title}
                     </h3>
-                    <span className="text-xs font-medium text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-medium text-success bg-success-bg dark:bg-success-bg px-2 py-0.5 rounded-full">
                       K{off.priceZMW}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mb-2">
                     {off.level} • {off.durationMinutes}min
                   </p>
-                  <p className="text-xs text-gray-600 dark:text-muted-foreground line-clamp-2">
+                  <p className="text-xs text-muted-foreground dark:text-muted-foreground line-clamp-2">
                     {off.description}
                   </p>
                   {off.modes && off.modes.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-2">
                       {off.modes.map((mode: string) => (
-                        <span key={mode} className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs rounded-full">
+                        <span key={mode} className="px-2 py-0.5 bg-info-bg dark:bg-info-bg text-primary dark:text-blue-300 text-xs rounded-full">
                           {mode}
                         </span>
                       ))}
@@ -515,21 +515,21 @@ export default async function ApplicationDetailPage({
 
         {/* Teaching Philosophy */}
         {application.teachingPhilosophy && (
-          <div className="md:col-span-2 bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+          <div className="md:col-span-2 bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
             <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-gray-500" />
+              <MessageSquare className="w-5 h-5 text-muted-foreground" />
               Teaching Philosophy
             </h2>
-            <p className="text-sm text-gray-700 dark:text-foreground whitespace-pre-wrap">
+            <p className="text-sm text-foreground whitespace-pre-wrap">
               {application.teachingPhilosophy}
             </p>
           </div>
         )}
 
         {/* Timeline */}
-        <div className="md:col-span-2 bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6">
+        <div className="md:col-span-2 bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
           <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-gray-500" />
+            <Clock className="w-5 h-5 text-muted-foreground" />
             Timeline
           </h2>
           <dl className="space-y-3 text-sm">
@@ -560,11 +560,11 @@ export default async function ApplicationDetailPage({
 
         {/* Admin Notes */}
         {application.adminNotes && (
-          <div className="md:col-span-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-6">
-            <h3 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">
+          <div className="md:col-span-2 bg-primary-light dark:bg-info-bg border border-primary/30 dark:border-primary/30 rounded-2xl p-6">
+            <h3 className="font-semibold text-primary dark:text-blue-200 mb-2">
               Admin Notes
             </h3>
-            <p className="text-sm text-blue-700 dark:text-blue-300 whitespace-pre-wrap">
+            <p className="text-sm text-primary dark:text-blue-300 whitespace-pre-wrap">
               {application.adminNotes}
             </p>
           </div>
@@ -572,8 +572,8 @@ export default async function ApplicationDetailPage({
 
         {/* Rejection Reason */}
         {application.rejectionReason && (
-          <div className="md:col-span-2 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-2xl p-6">
-            <h3 className="font-semibold text-red-800 dark:text-red-200 mb-2">
+          <div className="md:col-span-2 bg-red-50 dark:bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-2xl p-6">
+            <h3 className="font-semibold text-destructive dark:text-red-200 mb-2">
               Rejection Reason
             </h3>
             <p className="text-sm text-red-700 dark:text-red-300 whitespace-pre-wrap">

@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -86,15 +87,15 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
   if (success) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center px-4">
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-8 max-w-md w-full text-center">
+        <div className="bg-card rounded-2xl shadow-xl border border-border p-8 max-w-md w-full text-center">
           <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+          <h2 className="text-2xl font-bold text-foreground mb-2">
             Welcome to {orgName}!
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
+          <p className="text-muted-foreground mb-4">
             You have been successfully enrolled. Redirecting to your dashboard...
           </p>
-          <Loader2 className="w-6 h-6 animate-spin text-blue-500 mx-auto" />
+          <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" />
         </div>
       </div>
     );
@@ -102,19 +103,19 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-4 py-12">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-8 max-w-lg w-full">
+      <div className="bg-card rounded-2xl shadow-xl border border-border p-8 max-w-lg w-full">
         <div className="text-center mb-8">
-          <GraduationCap className="w-12 h-12 text-blue-500 mx-auto mb-3" />
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+          <GraduationCap className="w-12 h-12 text-primary mx-auto mb-3" />
+          <h1 className="text-2xl font-bold text-foreground">
             Join {orgName}
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
+          <p className="text-muted-foreground mt-2">
             Complete your details to access your student dashboard.
           </p>
         </div>
 
         {error && (
-          <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">
+          <div className="mb-6 p-3 bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-lg text-sm text-red-700 dark:text-destructive">
             {error}
           </div>
         )}
@@ -122,7 +123,7 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Programme */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label className="block text-sm font-medium text-foreground mb-1.5">
               Programme
             </label>
             {programmes.length > 0 ? (
@@ -132,7 +133,7 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
                   setProgrammeId(e.target.value);
                   setBranchId('');
                 }}
-                className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base"
+                className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-card text-foreground text-base"
               >
                 <option value="">Select your programme</option>
                 {programmes.map((prog) => (
@@ -143,8 +144,8 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
                 ))}
               </select>
             ) : (
-              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm">
-                <p className="text-blue-700 dark:text-blue-400">
+              <div className="p-3 bg-primary-light border border-primary/30 dark:border-primary/30 rounded-lg text-sm">
+                <p className="text-primary dark:text-primary">
                   No programmes available yet. Contact your admin.
                 </p>
               </div>
@@ -154,13 +155,13 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
           {/* Branch */}
           {programmeId && programmeBranches.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Branch
               </label>
               <select
                 value={branchId}
                 onChange={(e) => setBranchId(e.target.value)}
-                className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base"
+                className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-card text-foreground text-base"
               >
                 <option value="">Select your branch</option>
                 {programmeBranches.map((br) => (
@@ -175,13 +176,13 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
           {/* Year/Level */}
           {levels && levels.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Academic Level
               </label>
               <select
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base"
+                className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-card text-foreground text-base"
               >
                 <option value="">Select your level</option>
                 {levels.map((level) => (
@@ -195,13 +196,13 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
 
           {/* Period */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label className="block text-sm font-medium text-foreground mb-1.5">
               Period
             </label>
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base"
+              className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2.5 bg-white dark:bg-card text-foreground text-base"
             >
               <option value="">Select your period</option>
               <option value="1">Period 1</option>
@@ -211,11 +212,7 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
           </div>
 
           {/* Submit */}
-          <button
-            type="submit"
-            disabled={isPending}
-            className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 min-h-[44px]"
-          >
+          <Button variant="default" size="lg" className="w-full" type="submit" disabled={isPending}>
             {isPending ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -227,7 +224,7 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
                 Join {orgName}
               </>
             )}
-          </button>
+          </Button>
         </form>
       </div>
     </div>

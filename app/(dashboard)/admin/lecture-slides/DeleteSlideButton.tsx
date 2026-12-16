@@ -34,7 +34,7 @@ export default function DeleteSlideButton({ slideId }: { slideId: string }) {
     <button
       onClick={handleDelete}
       disabled={loading}
-      className="text-red-600 hover:underline flex items-center gap-1 disabled:opacity-50"
+      className="text-destructive hover:underline flex items-center gap-1 disabled:opacity-50"
     >
       <Trash2 className="w-4 h-4" />
       {loading ? 'Deleting...' : 'Delete'}

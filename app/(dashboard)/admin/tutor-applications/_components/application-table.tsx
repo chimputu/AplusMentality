@@ -1,4 +1,6 @@
 'use client';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogBody, DialogHeader } from '@/components/ui/dialog';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -20,6 +22,7 @@ import {
 } from '@/lib/actions/tutor-application';
 import { formatDate } from '@/lib/date-format';
 import { toast } from 'sonner';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Application {
   id: string;
@@ -49,11 +52,11 @@ interface Props {
 
 const statusBadge = (status: string) => {
   const config: Record<string, { bg: string; text: string; label: string }> = {
-    PENDING: { bg: 'bg-yellow-100 dark:bg-yellow-900/30', text: 'text-yellow-700 dark:text-yellow-300', label: 'Pending' },
-    UNDER_REVIEW: { bg: 'bg-blue-100 dark:bg-blue-900/30', text: 'text-blue-700 dark:text-blue-300', label: 'Under Review' },
-    APPROVED: { bg: 'bg-green-100 dark:bg-green-900/30', text: 'text-green-700 dark:text-green-300', label: 'Approved' },
-    REJECTED: { bg: 'bg-red-100 dark:bg-red-900/30', text: 'text-red-700 dark:text-red-300', label: 'Rejected' },
-    WITHDRAWN: { bg: 'bg-muted', text: 'text-gray-600 dark:text-muted-foreground', label: 'Withdrawn' },
+    PENDING: { bg: 'bg-warning-bg dark:bg-warning-bg', text: 'text-yellow-700 dark:text-yellow-300', label: 'Pending' },
+    UNDER_REVIEW: { bg: 'bg-info-bg dark:bg-info-bg', text: 'text-primary dark:text-blue-300', label: 'Under Review' },
+    APPROVED: { bg: 'bg-success-bg dark:bg-success-bg', text: 'text-success dark:text-green-300', label: 'Approved' },
+    REJECTED: { bg: 'bg-destructive/10 dark:bg-destructive/10', text: 'text-red-700 dark:text-red-300', label: 'Rejected' },
+    WITHDRAWN: { bg: 'bg-muted', text: 'text-muted-foreground dark:text-muted-foreground', label: 'Withdrawn' },
   };
   const c = config[status] || config.PENDING;
   return (
@@ -136,17 +139,17 @@ export default function ApplicationTable({ applications, total }: Props) {
           </thead>
           <tbody>
             {applications.map((app) => (
-              <tr key={app.id} className="border-b border-gray-100 dark:border-border hover:bg-gray-50 dark:hover:bg-gray-800/50">
+              <tr key={app.id} className="border-b border-border dark:border-border hover:bg-muted dark:hover:bg-card-hover/50">
                 <td className="py-3 px-4">
                   <div>
                     <p className="font-medium text-foreground">{app.fullName}</p>
                     <p className="text-xs text-muted-foreground">{app.email}</p>
                   </div>
                 </td>
-                <td className="py-3 px-4 hidden md:table-cell text-gray-600 dark:text-foreground">
+                <td className="py-3 px-4 hidden md:table-cell text-muted-foreground dark:text-foreground">
                   {app.institution?.shortName || app.institution?.name || '—'}
                 </td>
-                <td className="py-3 px-4 hidden sm:table-cell text-gray-600 dark:text-foreground">
+                <td className="py-3 px-4 hidden sm:table-cell text-muted-foreground dark:text-foreground">
                   {app.experienceYears} yrs
                 </td>
                 <td className="py-3 px-4">{statusBadge(app.status)}</td>
@@ -157,7 +160,7 @@ export default function ApplicationTable({ applications, total }: Props) {
                   <div className="flex items-center justify-end gap-1">
                     <Link
                       href={`/admin/tutor-applications/${app.id}`}
-                      className="p-1.5 text-gray-500 hover:text-blue-600 dark:hover:text-blue-400"
+                      className="p-1.5 text-muted-foreground hover:text-primary dark:hover:text-primary"
                       title="View details"
                     >
                       <Eye className="w-4 h-4" />
@@ -167,7 +170,7 @@ export default function ApplicationTable({ applications, total }: Props) {
                         <button
                           onClick={() => { setActionId(app.id); handleApprove(app.id); }}
                           disabled={actionId === app.id}
-                          className="p-1.5 text-gray-500 hover:text-green-600 dark:hover:text-green-400 disabled:opacity-50"
+                          className="p-1.5 text-muted-foreground hover:text-success dark:hover:text-green-400 disabled:opacity-50"
                           title="Approve"
                         >
                           {actionId === app.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
@@ -175,7 +178,7 @@ export default function ApplicationTable({ applications, total }: Props) {
                         <button
                           onClick={() => { setActionId(app.id); handleReject(); }}
                           disabled={actionId === app.id}
-                          className="p-1.5 text-gray-500 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50"
+                          className="p-1.5 text-muted-foreground hover:text-destructive dark:hover:text-red-400 disabled:opacity-50"
                           title="Reject"
                         >
                           <X className="w-4 h-4" />
@@ -183,7 +186,7 @@ export default function ApplicationTable({ applications, total }: Props) {
                         <button
                           onClick={() => { setActionId(app.id); handleRequestInfo(); }}
                           disabled={actionId === app.id}
-                          className="p-1.5 text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-50"
+                          className="p-1.5 text-muted-foreground hover:text-primary dark:hover:text-primary disabled:opacity-50"
                           title="Request info"
                         >
                           <MessageSquare className="w-4 h-4" />
@@ -200,68 +203,48 @@ export default function ApplicationTable({ applications, total }: Props) {
 
       {/* Reject dialog */}
       {showRejectDialog && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card rounded-2xl p-6 max-w-md w-full">
-            <h3 className="text-lg font-semibold text-foreground mb-4">
-              Reject Application
-            </h3>
-            <textarea
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              rows={4}
-              className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-border bg-white dark:bg-input text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Provide a detailed reason for rejection..."
-            />
-            <div className="flex items-center justify-end gap-2 mt-4">
-              <button
-                onClick={() => setShowRejectDialog(false)}
-                className="px-4 py-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900"
-              >
+        <Dialog
+          open
+          onOpenChange={(open) => { if (!open) setShowRejectDialog(false); }}
+          ariaLabel="Reject application"
+          size="sm"
+        >
+          <DialogHeader title="Reject Application" />
+          <DialogBody className="pb-6">
+            <Textarea className="w-full" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={4} placeholder="Provide a detailed reason for rejection..." />
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <Button variant="ghost" onClick={() => setShowRejectDialog(false)}>
                 Cancel
-              </button>
-              <button
-                onClick={handleReject}
-                disabled={rejectReason.length < 10}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg disabled:opacity-50"
-              >
+              </Button>
+              <Button variant="destructive" onClick={handleReject} disabled={rejectReason.length < 10}>
                 Reject
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
+          </DialogBody>
+        </Dialog>
       )}
 
       {/* Request info dialog */}
       {showInfoDialog && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-card rounded-2xl p-6 max-w-md w-full">
-            <h3 className="text-lg font-semibold text-foreground mb-4">
-              Request More Information
-            </h3>
-            <textarea
-              value={infoMessage}
-              onChange={(e) => setInfoMessage(e.target.value)}
-              rows={4}
-              className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-border bg-white dark:bg-input text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Specify what additional information is needed..."
-            />
-            <div className="flex items-center justify-end gap-2 mt-4">
-              <button
-                onClick={() => setShowInfoDialog(false)}
-                className="px-4 py-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900"
-              >
+        <Dialog
+          open
+          onOpenChange={(open) => { if (!open) setShowInfoDialog(false); }}
+          ariaLabel="Request more information"
+          size="sm"
+        >
+          <DialogHeader title="Request More Information" />
+          <DialogBody className="pb-6">
+            <Textarea className="w-full" value={infoMessage} onChange={(e) => setInfoMessage(e.target.value)} rows={4} placeholder="Specify what additional information is needed..." />
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <Button variant="ghost" onClick={() => setShowInfoDialog(false)}>
                 Cancel
-              </button>
-              <button
-                onClick={handleRequestInfo}
-                disabled={infoMessage.length < 10}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50"
-              >
+              </Button>
+              <Button variant="default" onClick={handleRequestInfo} disabled={infoMessage.length < 10}>
                 Send Request
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
+          </DialogBody>
+        </Dialog>
       )}
     </div>
   );

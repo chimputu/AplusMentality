@@ -1,4 +1,7 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 
 import { useState, useTransition, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -202,13 +205,13 @@ export default function InstitutionTable({ institutions, role }: { institutions:
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted">
-              <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Institution</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Type</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Location</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Structure</th>
-              <th className="text-center px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Programmes</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Status</th>
-              <th className="text-right px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Actions</th>
+              <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Institution</th>
+              <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Type</th>
+              <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Location</th>
+              <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Structure</th>
+              <th className="text-center px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Programmes</th>
+              <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Status</th>
+              <th className="text-right px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -216,7 +219,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
               <tr>
                 <td colSpan={7} className="text-center py-12 text-muted-foreground">
                   <div className="flex flex-col items-center gap-2">
-                    <AlertTriangle className="w-8 h-8 text-gray-400" />
+                    <AlertTriangle className="w-8 h-8 text-muted-foreground" />
                     <p className="text-base font-medium">No institutions yet</p>
                     <p className="text-sm">Click <span className="font-semibold">Add Institution</span> to create one.</p>
                   </div>
@@ -226,7 +229,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
               institutions.map((inst) => (
                 <tr
                   key={inst.id}
-                  className="border-b border-gray-100 dark:border-border hover:bg-gray-50 dark:hover:bg-gray-800/30 transition"
+                  className="border-b border-border dark:border-border hover:bg-muted dark:hover:bg-card-hover/30 transition"
                 >
                   {/* Institution */}
                   <td className="px-4 py-3">
@@ -246,13 +249,13 @@ export default function InstitutionTable({ institutions, role }: { institutions:
 
                   {/* Type */}
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300">
                       {inst.type.replace(/_/g, ' ')}
                     </span>
                   </td>
 
                   {/* Location */}
-                  <td className="px-4 py-3 text-gray-600 dark:text-muted-foreground">
+                  <td className="px-4 py-3 text-muted-foreground dark:text-muted-foreground">
                     {inst.city && <span>{inst.city}</span>
                     }{inst.city && inst.country && <span>, </span>}
                     {inst.country}
@@ -260,9 +263,9 @@ export default function InstitutionTable({ institutions, role }: { institutions:
 
                   {/* Structure */}
                   <td className="px-4 py-3">
-                    <div className="text-gray-600 dark:text-muted-foreground">
+                    <div className="text-muted-foreground dark:text-muted-foreground">
                       <span className="text-xs">{inst._count.levels} levels</span>
-                      <span className="mx-1.5 text-gray-400">·</span>
+                      <span className="mx-1.5 text-muted-foreground">·</span>
                       <span className="text-xs">{inst._count.periods} periods</span>
                     </div>
                   </td>
@@ -278,8 +281,8 @@ export default function InstitutionTable({ institutions, role }: { institutions:
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
                           inst.isVerified
-                            ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                            : 'bg-gray-100 text-gray-600 dark:bg-muted dark:text-muted-foreground'
+                            ? 'bg-success-bg text-success dark:bg-success-bg dark:text-green-300'
+                            : 'bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground'
                         }`}
                       >
                         {inst.isVerified ? 'Verified' : 'Unverified'}
@@ -287,8 +290,8 @@ export default function InstitutionTable({ institutions, role }: { institutions:
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
                           inst.isActive
-                            ? 'bg-gray-100 text-gray-600 dark:bg-muted dark:text-muted-foreground'
-                            : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                            ? 'bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground'
+                            : 'bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-red-300'
                         }`}
                       >
                         {inst.isActive ? 'Active' : 'Inactive'}
@@ -310,7 +313,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
                         disabled={isPending}
                         className="p-1.5 rounded-md hover:bg-muted transition disabled:opacity-50"
                       >
-                        <MoreHorizontal className="w-4 h-4 text-gray-500" />
+                        <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                       </button>
                     </div>
                   </td>
@@ -329,7 +332,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
         return createPortal(
           <div
             ref={dropdownRef}
-            className="fixed z-50 w-52 bg-card rounded-lg shadow-lg border border-border py-1 text-sm"
+            className="fixed z-50 w-52 bg-card rounded-control shadow-popover border border-border py-1 text-sm"
             style={{
               top: dropdownPosition.top,
               left: dropdownPosition.left,
@@ -339,7 +342,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
             <Link
               href={`/admin/institutions/${inst.id}`}
               onClick={() => setOpenMenu(null)}
-              className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-muted transition text-gray-700 dark:text-foreground"
+              className="flex items-center gap-2 px-3 py-2 hover:bg-muted dark:hover:bg-muted transition text-foreground"
             >
               <Eye className="w-4 h-4" />
               View
@@ -347,7 +350,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
             <Link
               href={`/admin/institutions/${inst.id}/edit`}
               onClick={() => setOpenMenu(null)}
-              className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-muted transition text-gray-700 dark:text-foreground"
+              className="flex items-center gap-2 px-3 py-2 hover:bg-muted dark:hover:bg-muted transition text-foreground"
             >
               <Pencil className="w-4 h-4" />
               Edit
@@ -359,7 +362,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
                 setOpenMenu(null);
               }}
               disabled={isPending}
-              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-muted transition text-gray-700 dark:text-foreground disabled:opacity-50"
+              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted dark:hover:bg-muted transition text-foreground disabled:opacity-50"
             >
               {inst.isVerified ? <XCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
               {inst.isVerified ? 'Unverify' : 'Verify'}
@@ -371,7 +374,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
                 setOpenMenu(null);
               }}
               disabled={isPending}
-              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-muted transition text-gray-700 dark:text-foreground disabled:opacity-50"
+              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted dark:hover:bg-muted transition text-foreground disabled:opacity-50"
             >
               {inst.isActive ? <XCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
               {inst.isActive ? 'Deactivate' : 'Activate'}
@@ -384,7 +387,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
                 setOpenMenu(null);
               }}
               disabled={isPending}
-              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-50 dark:hover:bg-muted transition text-gray-700 dark:text-foreground disabled:opacity-50"
+              className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted dark:hover:bg-muted transition text-foreground disabled:opacity-50"
             >
               <UserPlus className="w-4 h-4" />
               Invite Admin
@@ -399,7 +402,7 @@ export default function InstitutionTable({ institutions, role }: { institutions:
                     setOpenMenu(null);
                   }}
                   disabled={isPending}
-                  className="w-full flex items-center gap-2 px-3 py-2 hover:bg-red-50 dark:hover:bg-red-900/20 transition text-red-600 dark:text-red-400 disabled:opacity-50"
+                  className="w-full flex items-center gap-2 px-3 py-2 hover:bg-red-50 dark:hover:bg-red-900/20 transition text-destructive disabled:opacity-50"
                 >
                   <Trash2 className="w-4 h-4" />
                   Delete
@@ -416,100 +419,82 @@ export default function InstitutionTable({ institutions, role }: { institutions:
         const inst = institutions.find(i => i.id === inviteModalId);
         if (!inst) return null;
 
-        return createPortal(
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 ">
-            <div className="bg-card rounded-xl shadow-2xl max-w-lg w-full mx-4 p-6 border border-border">
+        return (
+          <Dialog
+            open
+            onOpenChange={(open) => { if (!open) closeInviteModal(); }}
+            ariaLabel={`Invite admin for ${inst.name}`}
+            size="sm"
+            className="max-w-lg"
+          >
+            <div className="p-6">
               {!inviteResult ? (
                 <>
                   <div className="flex items-start gap-4 mb-4">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                      <UserPlus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-info-bg dark:bg-info-bg flex items-center justify-center">
+                      <UserPlus className="w-5 h-5 text-primary dark:text-primary" />
                     </div>
                     <div className="flex-1">
                       <h3 className="text-lg font-semibold text-foreground mb-1">
                         Invite Admin for {inst.name}
                       </h3>
-                      <p className="text-sm text-gray-600 dark:text-muted-foreground">
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                         Enter an email to send an invitation, or leave blank to generate a copyable link.
                       </p>
                     </div>
                   </div>
                   <div className="mb-4">
-                    <label htmlFor="invite-email" className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
-                      Email Address <span className="text-gray-400 font-normal">(optional)</span>
+                    <label htmlFor="invite-email" className="block text-sm font-medium text-foreground mb-1">
+                      Email Address <span className="text-muted-foreground font-normal">(optional)</span>
                     </label>
-                    <input
-                      id="invite-email"
-                      type="email"
-                      value={inviteEmail}
-                      onChange={(e) => setInviteEmail(e.target.value)}
-                      placeholder="admin@example.com"
-                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && inviteEmail.trim()) {
-                          handleInviteSubmit(true);
-                        }
-                      }}
-                    />
+                    <Input className="w-full" id="invite-email" type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="admin@example.com" onKeyDown={(e) => { if (e.key === 'Enter' && inviteEmail.trim()) { handleInviteSubmit(true); } }} />
                   </div>
                   <div className="flex justify-end gap-3">
-                    <button
-                      onClick={closeInviteModal}
-                      disabled={invitePending}
-                      className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-foreground bg-white dark:bg-muted border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition disabled:opacity-50"
-                    >
+                    <Button variant="outline" onClick={closeInviteModal} disabled={invitePending}>
                       Cancel
-                    </button>
-                    <button
-                      onClick={() => handleInviteSubmit(false)}
-                      disabled={invitePending}
-                      className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-foreground bg-muted border border-gray-300 dark:border-border rounded-lg hover:bg-gray-200 dark:hover:bg-muted transition disabled:opacity-50 inline-flex items-center gap-2"
-                    >
+                    </Button>
+                    <Button variant="outline" onClick={() => handleInviteSubmit(false)} disabled={invitePending}>
                       {invitePending ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <Copy className="w-4 h-4" />
                       )}
                       Generate Link
-                    </button>
-                    <button
-                      onClick={() => handleInviteSubmit(true)}
-                      disabled={invitePending || !inviteEmail.trim()}
-                      className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 inline-flex items-center gap-2"
-                    >
+                    </Button>
+                    <Button variant="default" onClick={() => handleInviteSubmit(true)} disabled={invitePending || !inviteEmail.trim()}>
                       {invitePending ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <Mail className="w-4 h-4" />
                       )}
                       Send Invitation
-                    </button>
+                    </Button>
                   </div>
                 </>
               ) : (
                 <>
                   <div className="flex items-start gap-4 mb-4">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                      <Check className="w-5 h-5 text-green-600 dark:text-green-400" />
+                    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-success-bg dark:bg-success-bg flex items-center justify-center">
+                      <Check className="w-5 h-5 text-success" />
                     </div>
                     <div className="flex-1">
                       <h3 className="text-lg font-semibold text-foreground mb-1">
                         {inviteResult.emailSent ? 'Invitation Sent!' : 'Link Generated!'}
                       </h3>
-                      <p className="text-sm text-gray-600 dark:text-muted-foreground mb-3">
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground mb-3">
                         {inviteResult.emailSent
                           ? `An invitation email has been sent. You can also copy the link below.`
                           : 'Copy the link and share it with the admin.'}
                       </p>
-                      <div className="flex items-center gap-2 p-2 bg-gray-50 dark:bg-input rounded-lg border border-border">
-                        <code className="flex-1 text-xs text-gray-600 dark:text-muted-foreground break-all">{inviteResult.url}</code>
+                      <div className="flex items-center gap-2 p-2 bg-muted dark:bg-input rounded-lg border border-border">
+                        <code className="flex-1 text-xs text-muted-foreground dark:text-muted-foreground break-all">{inviteResult.url}</code>
                         <button
                           onClick={() => copyLinkToClipboard(inviteResult.url)}
-                          className="flex-shrink-0 p-1.5 rounded-md hover:bg-gray-200 dark:hover:bg-muted transition"
+                          className="flex-shrink-0 p-1.5 rounded-md hover:bg-muted dark:hover:bg-muted transition"
                           title="Copy link"
                         >
                           {inviteCopied ? (
-                            <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
+                            <Check className="w-4 h-4 text-success" />
                           ) : (
                             <Copy className="w-4 h-4 text-muted-foreground" />
                           )}
@@ -518,34 +503,36 @@ export default function InstitutionTable({ institutions, role }: { institutions:
                     </div>
                   </div>
                   <div className="flex justify-end gap-3">
-                    <button
-                      onClick={closeInviteModal}
-                      className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-foreground bg-white dark:bg-muted border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition"
-                    >
+                    <Button variant="outline" onClick={closeInviteModal}>
                       Done
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}
             </div>
-          </div>,
-          document.body
+          </Dialog>
         );
       })()}
 
       {/* Archive / Delete Confirmation Dialog (portaled) */}
-      {deleteId && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 ">
-          <div className="bg-card rounded-xl shadow-2xl max-w-lg w-full mx-4 p-6 border border-border">
+      {deleteId && (
+        <Dialog
+          open
+          onOpenChange={(open) => { if (!open) setDeleteId(null); }}
+          ariaLabel="Delete institution"
+          size="sm"
+          className="max-w-lg"
+        >
+          <div className="p-6">
             <div className="flex items-start gap-4">
-              <div className="flex-shrink-0 w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
+              <div className="flex-shrink-0 w-10 h-10 rounded-full bg-destructive/10 dark:bg-destructive/10 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-destructive" />
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-foreground mb-2">
                   Delete Institution?
                 </h3>
-                <p className="text-sm text-gray-600 dark:text-muted-foreground mb-1">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground mb-1">
                   This will permanently delete <strong>all</strong> associated data:
                 </p>
                 <ul className="text-sm text-muted-foreground list-disc list-inside space-y-0.5 mb-4">
@@ -554,37 +541,21 @@ export default function InstitutionTable({ institutions, role }: { institutions:
                   <li>Courses and content</li>
                   <li>User associations</li>
                 </ul>
-                <p className="text-sm text-red-600 dark:text-red-400 font-medium">
+                <p className="text-sm text-destructive font-medium">
                   This action cannot be undone.
                 </p>
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setDeleteId(null)}
-                disabled={isPending}
-                className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-foreground bg-white dark:bg-muted border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition disabled:opacity-50"
-              >
+              <Button variant="outline" onClick={() => setDeleteId(null)} disabled={isPending}>
                 Cancel
-              </button>
-              <button
-                onClick={confirmDelete}
-                disabled={isPending}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition disabled:opacity-50 inline-flex items-center gap-2"
-              >
-                {isPending ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Deleting...
-                  </>
-                ) : (
-                  'Delete Institution'
-                )}
-              </button>
+              </Button>
+              <Button variant="destructive" onClick={confirmDelete} loading={isPending} disabled={isPending}>
+                {isPending ? 'Deleting...' : 'Delete Institution'}
+              </Button>
             </div>
           </div>
-        </div>,
-        document.body
+        </Dialog>
       )}
     </div>
   );

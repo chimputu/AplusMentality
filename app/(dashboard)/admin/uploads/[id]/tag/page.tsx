@@ -1,4 +1,6 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -197,8 +199,8 @@ export default function TagUploadPage() {
     if (!upload) return null;
     if (upload.mimeType.startsWith('video/')) return <Video className="w-6 h-6 text-purple-500" />;
     if (upload.mimeType.startsWith('image/')) return <Image className="w-6 h-6 text-green-500" />;
-    if (upload.mimeType === 'application/pdf') return <FileText className="w-6 h-6 text-red-500" />;
-    return <File className="w-6 h-6 text-gray-500" />;
+    if (upload.mimeType === 'application/pdf') return <FileText className="w-6 h-6 text-destructive" />;
+    return <File className="w-6 h-6 text-muted-foreground" />;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -241,16 +243,16 @@ export default function TagUploadPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-6 h-6 text-gray-400 animate-spin" />
+        <Loader2 className="w-6 h-6 text-muted-foreground animate-spin" />
       </div>
     );
   }
 
   if (!upload) {
     return (
-      <div className="text-center py-20 text-gray-500">
+      <div className="text-center py-20 text-muted-foreground">
         <p>Upload not found.</p>
-        <Link href="/admin/uploads" className="text-blue-600 hover:underline mt-2 inline-block">
+        <Link href="/admin/uploads" className="text-primary hover:underline mt-2 inline-block">
           Back to Uploads
         </Link>
       </div>
@@ -258,10 +260,10 @@ export default function TagUploadPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-narrow mx-auto">
       <Link
         href="/admin/uploads"
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-200 mb-4"
+        className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-gray-200 mb-4"
       >
         <ArrowLeft className="w-4 h-4" /> Back to Uploads
       </Link>
@@ -279,7 +281,7 @@ export default function TagUploadPage() {
             </p>
           </div>
           {upload.suggestedCode && (
-            <span className="text-sm font-mono bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-3 py-1.5 rounded-lg">
+            <span className="text-sm font-mono bg-primary-light dark:bg-info-bg text-primary dark:text-primary px-3 py-1.5 rounded-lg">
               Suggested: {upload.suggestedCode}
             </span>
           )}
@@ -287,7 +289,7 @@ export default function TagUploadPage() {
       </div>
 
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6 text-sm text-red-700 dark:text-red-400">
+        <div className="bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-lg p-4 mb-6 text-sm text-red-700 dark:text-destructive">
           {error}
         </div>
       )}
@@ -301,7 +303,7 @@ export default function TagUploadPage() {
             value={contentType}
             onChange={(e) => setContentType(e.target.value)}
             required
-            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-primary focus:ring-2 focus:ring-ring/20"
           >
             {contentTypes.map((ct) => (
               <option key={ct.value} value={ct.value}>
@@ -323,7 +325,7 @@ export default function TagUploadPage() {
               setPeriod('');
             }}
             required
-            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-primary focus:ring-2 focus:ring-ring/20"
           >
             <option value="">Select university</option>
             {universities.map((uni) => (
@@ -342,7 +344,7 @@ export default function TagUploadPage() {
             onChange={(e) => setProgrammeId(e.target.value)}
             required
             disabled={!universityId}
-            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50"
+            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-primary focus:ring-2 focus:ring-ring/20 disabled:opacity-50"
           >
             <option value="">Select programme</option>
             {programmes.map((prog) => (
@@ -366,7 +368,7 @@ export default function TagUploadPage() {
             value={year}
             onChange={(e) => setYear(parseInt(e.target.value))}
             required
-            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-primary focus:ring-2 focus:ring-ring/20"
           >
             {[1, 2, 3, 4, 5, 6, 7].map((y) => (
               <option key={y} value={y}>
@@ -384,7 +386,7 @@ export default function TagUploadPage() {
             onChange={(e) => setPeriod(e.target.value)}
             required
             disabled={!universityId}
-            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50"
+            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-primary focus:ring-2 focus:ring-ring/20 disabled:opacity-50"
           >
             <option value="">Select period</option>
             {getPeriodOptions().map((opt) => (
@@ -406,7 +408,7 @@ export default function TagUploadPage() {
                 value="existing"
                 checked={courseMode === 'existing'}
                 onChange={() => setCourseMode('existing')}
-                className="text-blue-600 focus:ring-blue-500"
+                className="text-primary focus:ring-ring"
               />
               <span className="text-sm">Attach to existing</span>
             </label>
@@ -417,7 +419,7 @@ export default function TagUploadPage() {
                 value="new"
                 checked={courseMode === 'new'}
                 onChange={() => setCourseMode('new')}
-                className="text-blue-600 focus:ring-blue-500"
+                className="text-primary focus:ring-ring"
               />
               <span className="text-sm">Create new</span>
             </label>
@@ -429,7 +431,7 @@ export default function TagUploadPage() {
               onChange={(e) => setCourseId(e.target.value)}
               required
               disabled={!programmeId}
-              className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:opacity-50"
+              className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-primary focus:ring-2 focus:ring-ring/20 disabled:opacity-50"
             >
               <option value="">Select course</option>
               {courses.map((c) => (
@@ -444,27 +446,13 @@ export default function TagUploadPage() {
                 <label className="block text-xs text-muted-foreground mb-1">
                   Course Code
                 </label>
-                <input
-                  type="text"
-                  value={newCourseCode}
-                  onChange={(e) => setNewCourseCode(e.target.value)}
-                  required
-                  placeholder="e.g. MSM 111"
-                  className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                />
+                <Input className="w-full" type="text" value={newCourseCode} onChange={(e) => setNewCourseCode(e.target.value)} required placeholder="e.g. MSM 111" />
               </div>
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">
                   Course Title
                 </label>
-                <input
-                  type="text"
-                  value={newCourseTitle}
-                  onChange={(e) => setNewCourseTitle(e.target.value)}
-                  required
-                  placeholder="e.g. Set Theory"
-                  className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                />
+                <Input className="w-full" type="text" value={newCourseTitle} onChange={(e) => setNewCourseTitle(e.target.value)} required placeholder="e.g. Set Theory" />
               </div>
             </div>
           )}
@@ -473,28 +461,18 @@ export default function TagUploadPage() {
         {/* Order */}
         <div>
           <label className="block text-sm font-medium mb-2">Order / Number</label>
-          <input
-            type="number"
-            value={order}
-            onChange={(e) => setOrder(parseInt(e.target.value) || 0)}
-            min={0}
-            className="w-full border rounded-lg px-3 py-2 bg-white dark:bg-muted focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-          />
+          <Input className="w-full" type="number" value={order} onChange={(e) => setOrder(parseInt(e.target.value) || 0)} min={0} />
         </div>
 
         {/* Buttons */}
         <div className="flex gap-3 pt-4">
-          <button
-            type="submit"
-            disabled={saving}
-            className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
-          >
+          <Button variant="default" type="submit" disabled={saving}>
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             Tag & Save
-          </button>
+          </Button>
           <Link
             href="/admin/uploads"
-            className="bg-muted text-gray-700 dark:text-foreground px-6 py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-muted text-center"
+            className="bg-muted text-foreground px-6 py-2 rounded-lg hover:bg-muted dark:hover:bg-muted text-center"
           >
             Cancel
           </Link>

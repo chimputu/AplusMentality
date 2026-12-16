@@ -29,17 +29,17 @@ export default async function LecturerAnnouncementsPage() {
   }));
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">My Announcements</h1>
-          <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
+          <h1 className="text-2xl font-bold text-foreground">My Announcements</h1>
+          <p className="text-muted-foreground text-sm mt-1">
             Announcements you have posted
           </p>
         </div>
         <Link
           href="/admin/announcements/new"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition"
         >
           <Plus className="w-4 h-4" />
           New Announcement
@@ -47,12 +47,12 @@ export default async function LecturerAnnouncementsPage() {
       </div>
 
       {announcements.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-12 text-center">
-          <Megaphone className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
+          <Megaphone className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             No announcements yet
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Post your first announcement to get started
           </p>
         </div>
@@ -61,22 +61,22 @@ export default async function LecturerAnnouncementsPage() {
           {announcements.map((announcement: any) => (
             <div
               key={announcement.id}
-              className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 hover:shadow-md transition"
+              className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"
             >
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Megaphone className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                <div className="w-12 h-12 bg-info-bg dark:bg-info-bg rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Megaphone className="w-6 h-6 text-primary dark:text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+                  <h3 className="font-semibold text-foreground">
                     {announcement.title}
                   </h3>
                   {announcement.content && (
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+                    <p className="text-sm text-muted-foreground mt-2">
                       {announcement.content}
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-gray-500 dark:text-gray-400">
+                  <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" />
                       {new Date(announcement.createdAt).toLocaleDateString()}

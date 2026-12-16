@@ -131,7 +131,7 @@ export function BrandLoadingAnimation({
           transition={{ duration: 0.3 }}
           className="text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50"
         >
-          A<span className="text-blue-500">+</span> Mentality
+          A<span className="text-primary">+</span> Mentality
         </motion.span>
       </motion.div>
     );
@@ -166,7 +166,7 @@ export function BrandLoadingAnimation({
               ? { duration: loopCircling ? 2.4 : 1.1, ease: "linear", repeat: loopCircling ? Infinity : 0 }
               : { duration: 0.3 }
           }
-          className="pointer-events-none absolute left-1/2 top-1/2 h-28 w-72 text-blue-400 sm:h-32 sm:w-80"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-28 w-72 text-primary sm:h-32 sm:w-80"
         >
           <motion.ellipse
             cx="144"
@@ -212,7 +212,7 @@ export function BrandLoadingAnimation({
             initial={{ x: 90, y: -120, opacity: 0, scale: 0.4 }}
             animate={{ x: 0, y: 0, opacity: 1, scale: 1 }}
             transition={{ ...SPRING, delay: 0.07 }}
-            className="text-blue-500"
+            className="text-primary"
           >
             +
           </motion.span>

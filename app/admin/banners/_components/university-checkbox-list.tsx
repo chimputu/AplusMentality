@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState, useEffect } from 'react';
 import { CheckSquare, Square, AlertCircle, RefreshCw } from 'lucide-react';
@@ -78,8 +79,8 @@ export default function UniversityCheckboxList({ value, onChange }: UniversityCh
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-        <div className="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-500 rounded-full animate-spin" />
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="w-4 h-4 border-2 border-control-border dark:border-gray-600 border-t-blue-500 rounded-full animate-spin" />
         Loading institutions...
       </div>
     );
@@ -87,19 +88,15 @@ export default function UniversityCheckboxList({ value, onChange }: UniversityCh
 
   if (error) {
     return (
-      <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm">
-        <div className="flex items-center gap-2 text-red-600 dark:text-red-400 mb-2">
+      <div className="p-4 bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-lg text-sm">
+        <div className="flex items-center gap-2 text-destructive mb-2">
           <AlertCircle className="h-4 w-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
-        <button
-          type="button"
-          onClick={loadInstitutions}
-          className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-white dark:bg-gray-800 border border-red-200 dark:border-red-700 rounded-md text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-        >
+        <Button variant="outline" size="sm" className="gap-1" type="button" onClick={loadInstitutions}>
           <RefreshCw className="h-3 w-3" />
           Retry
-        </button>
+        </Button>
       </div>
     );
   }
@@ -116,26 +113,18 @@ export default function UniversityCheckboxList({ value, onChange }: UniversityCh
             aria-label="Search universities"
           />
         </div>
-        <button
-          type="button"
-          onClick={selectAll}
-          className="px-3 py-2 text-xs font-medium border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition"
-        >
+        <Button variant="ghost" size="sm" type="button" onClick={selectAll}>
           Select all
-        </button>
-        <button
-          type="button"
-          onClick={deselectAll}
-          className="px-3 py-2 text-xs font-medium border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition"
-        >
+        </Button>
+        <Button variant="ghost" size="sm" type="button" onClick={deselectAll}>
           Deselect all
-        </button>
+        </Button>
       </div>
 
       {/* Checkbox list */}
-      <div className="max-h-60 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg divide-y divide-gray-100 dark:divide-gray-700">
+      <div className="max-h-60 overflow-y-auto rounded-control border border-control-border divide-y divide-gray-100 dark:divide-gray-700">
         {filtered.length === 0 ? (
-          <div className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+          <div className="px-4 py-6 text-center text-sm text-muted-foreground">
             No institutions found
           </div>
         ) : (
@@ -147,18 +136,18 @@ export default function UniversityCheckboxList({ value, onChange }: UniversityCh
                 key={inst.id}
                 type="button"
                 onClick={() => toggleInstitution(inst.id)}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-muted dark:hover:bg-card-hover/50 transition"
               >
                 {checked ? (
-                  <CheckSquare className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                  <CheckSquare className="w-4 h-4 text-primary flex-shrink-0" />
                 ) : (
-                  <Square className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                  <Square className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                 )}
                 <span className="text-sm">{icon}</span>
-                <span className="text-sm text-gray-900 dark:text-gray-100 flex-1">
+                <span className="text-sm text-foreground flex-1">
                   {inst.name}
                   {inst.shortName && (
-                    <span className="text-gray-500 dark:text-gray-400 ml-1">({inst.shortName})</span>
+                    <span className="text-muted-foreground ml-1">({inst.shortName})</span>
                   )}
                 </span>
               </button>
@@ -168,7 +157,7 @@ export default function UniversityCheckboxList({ value, onChange }: UniversityCh
       </div>
 
       {/* Counter */}
-      <div className="text-xs text-gray-500 dark:text-gray-400">
+      <div className="text-xs text-muted-foreground">
         ✅ {selectedCount} of {totalCount} universities selected
       </div>
     </div>

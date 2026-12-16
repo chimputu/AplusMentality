@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 // "+ Add Content" dropdown for the admin course workspace. The
 // Upload / Add Video item opens a modal that posts to the existing
@@ -26,8 +27,8 @@ interface CourseAddContentMenuProps {
 }
 
 const inputClassName =
-  'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
-const labelClassName = 'mb-1.5 block text-xs font-medium text-slate-500';
+  'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none disabled:bg-slate-50 disabled:text-muted-foreground dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
+const labelClassName = 'mb-1.5 block text-xs font-medium text-muted-foreground';
 
 type SourceKind = 'upload' | 'youtube' | 'external';
 
@@ -165,7 +166,7 @@ export function CourseAddContentMenu({
           onClick={() => setMenuOpen((v) => !v)}
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add Content
@@ -181,9 +182,9 @@ export function CourseAddContentMenu({
               href={`/admin/courses/${courseId}/modules/create`}
               role="menuitem"
               onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              <Plus className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <Plus className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Add Module
             </Link>
             <button
@@ -193,18 +194,18 @@ export function CourseAddContentMenu({
                 setMenuOpen(false);
                 setModalOpen(true);
               }}
-              className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-foreground transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              <Video className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <Video className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Upload / Add Video
             </button>
             <a
               href="#course-videos"
               role="menuitem"
               onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              <Link2 className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <Link2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               View Course Videos
             </a>
           </div>
@@ -226,16 +227,16 @@ export function CourseAddContentMenu({
           >
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                <h3 className="text-base font-semibold text-foreground">
                   Upload / Add Video
                 </h3>
-                <p className="mt-0.5 text-sm text-slate-500">Add a video to this course.</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">Add a video to this course.</p>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close add video form"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -256,7 +257,7 @@ export function CourseAddContentMenu({
                         'rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
                         sourceKind === tab.id
                           ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                          : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200',
+                          : 'text-muted-foreground hover:text-slate-800 dark:hover:text-slate-200',
                       )}
                     >
                       {tab.label}
@@ -303,7 +304,7 @@ export function CourseAddContentMenu({
                     onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                     className={inputClassName}
                   />
-                  <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                     <Upload className="h-3 w-3" aria-hidden="true" /> MP4, WebM, OGG or MOV, up to 50MB.
                   </p>
                 </div>
@@ -354,22 +355,17 @@ export function CourseAddContentMenu({
             </div>
 
             {formError && (
-              <p role="alert" className="mt-4 text-sm text-red-600">{formError}</p>
+              <p role="alert" className="mt-4 text-sm text-destructive">{formError}</p>
             )}
 
             <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                disabled={submitting}
-                className="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
+              <Button variant="outline" className="flex-1" type="button" onClick={() => setModalOpen(false)} disabled={submitting}>
                 Cancel
-              </button>
+              </Button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {submitting ? (
                   <>

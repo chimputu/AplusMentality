@@ -13,7 +13,7 @@ function MessageBubble({ message }: { message: AssistantMessage }) {
   if (message.role === 'user') {
     return (
       <div className="ml-auto max-w-[85%]">
-        <div className="rounded-2xl rounded-br-md bg-blue-500 px-4 py-2.5 text-sm text-white shadow-sm">
+        <div className="rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm text-white shadow-sm">
           <p className="whitespace-pre-wrap break-words">{message.content}</p>
           {message.attachments && message.attachments.length > 0 ? (
             <div className="mt-2 space-y-1">
@@ -36,7 +36,7 @@ function MessageBubble({ message }: { message: AssistantMessage }) {
         className={cn(
           'rounded-2xl rounded-bl-md border px-4 py-2.5 text-sm shadow-sm',
           message.isError
-            ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'
+            ? 'border-destructive/30 bg-red-50 text-destructive dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'
             : 'border-slate-200/80 bg-white text-slate-800',
         )}
       >
@@ -72,7 +72,7 @@ export function MessageList({ hideGreeting = false }: { hideGreeting?: boolean }
             <span className="h-2 w-2 animate-bounce rounded-full bg-blue-400 [animation-delay:150ms]" />
             <span className="h-2 w-2 animate-bounce rounded-full bg-blue-400 [animation-delay:300ms]" />
           </span>
-          <span className="text-xs text-slate-500">Assistant is typing…</span>
+          <span className="text-xs text-muted-foreground">Assistant is typing…</span>
         </div>
       ) : null}
       <div ref={endRef} />

@@ -20,8 +20,8 @@ const sizeMap = {
 // Deterministic color from name hash
 function getColorFromName(name: string): string {
   const colors = [
-    'bg-blue-600',
-    'bg-blue-500',
+    'bg-primary',
+    'bg-primary',
     'bg-blue-700',
     'bg-indigo-600',
     'bg-red-600',

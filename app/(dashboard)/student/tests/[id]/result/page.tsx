@@ -82,13 +82,13 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
       {/* Back button */}
       <Link
         href="/student/tests"
-        className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200 transition text-sm mb-6"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-gray-200 transition text-sm mb-6"
       >
         <ArrowLeft className="w-4 h-4" /> Back to Tests
       </Link>
 
       {/* Test info */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 mb-6">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 mb-6">
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -96,18 +96,18 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
                 Test
               </span>
               {test.maxScore && (
-                <span className="text-xs text-gray-500 dark:text-gray-400">
+                <span className="text-xs text-muted-foreground">
                   Max Score: {test.maxScore}
                 </span>
               )}
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">
+            <h1 className="text-2xl font-bold text-foreground mt-2">
               {test.title}
             </h1>
             {test.description && (
-              <p className="text-gray-600 dark:text-gray-300 mt-2">{test.description}</p>
+              <p className="text-muted-foreground dark:text-gray-300 mt-2">{test.description}</p>
             )}
-            <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500 dark:text-gray-400">
+            <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-muted-foreground">
               <span className="flex items-center gap-1">
                 <User className="w-4 h-4" />
                 {test.creator?.name || 'Unknown'}
@@ -124,9 +124,9 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
       </div>
 
       {/* Results Card */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-6 flex items-center gap-2">
-          <FileCheck className="w-5 h-5 text-blue-600" />
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
+          <FileCheck className="w-5 h-5 text-primary" />
           Your Results
         </h2>
 
@@ -134,8 +134,8 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
         <div className="mb-6">
           <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
             isGraded || isReturned
-              ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-              : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+              ? 'bg-success-bg text-success dark:bg-success-bg dark:text-success'
+              : 'bg-warning-bg text-yellow-700 dark:bg-warning-bg dark:text-warning'
           }`}>
             {isGraded || isReturned ? (
               <CheckCircle className="w-4 h-4" />
@@ -148,17 +148,17 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
 
         {/* Score */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Score</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{scoreDisplay}</p>
+          <div className="bg-muted dark:bg-gray-700/50 rounded-lg p-4 text-center">
+            <p className="text-sm text-muted-foreground">Score</p>
+            <p className="text-2xl font-bold text-foreground">{scoreDisplay}</p>
           </div>
-          <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Total</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{totalDisplay}</p>
+          <div className="bg-muted dark:bg-gray-700/50 rounded-lg p-4 text-center">
+            <p className="text-sm text-muted-foreground">Total</p>
+            <p className="text-2xl font-bold text-foreground">{totalDisplay}</p>
           </div>
-          <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Percentage</p>
-            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+          <div className="bg-muted dark:bg-gray-700/50 rounded-lg p-4 text-center">
+            <p className="text-sm text-muted-foreground">Percentage</p>
+            <p className="text-2xl font-bold text-foreground">
               {isGraded || isReturned
                 ? submission.score && submission.total
                   ? Math.round((submission.score / submission.total) * 100) + '%'
@@ -166,9 +166,9 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
                 : '—'}
             </p>
           </div>
-          <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 text-center">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Submitted</p>
-            <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <div className="bg-muted dark:bg-gray-700/50 rounded-lg p-4 text-center">
+            <p className="text-sm text-muted-foreground">Submitted</p>
+            <p className="text-lg font-semibold text-foreground">
               {new Date(submission.submittedAt).toLocaleDateString()}
             </p>
           </div>
@@ -176,16 +176,16 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
 
         {/* Feedback */}
         {submission.feedback && (
-          <div className="border-t border-gray-100 dark:border-gray-700 pt-4 mt-4">
+          <div className="border-t border-border dark:border-border pt-4 mt-4">
             <div className="flex items-start gap-2">
-              <MessageCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <MessageCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
               <div>
-                <p className="text-sm font-medium text-gray-700 dark:text-gray-200">Feedback</p>
-                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 whitespace-pre-wrap">
+                <p className="text-sm font-medium text-foreground dark:text-gray-200">Feedback</p>
+                <p className="text-sm text-muted-foreground dark:text-gray-300 mt-1 whitespace-pre-wrap">
                   {submission.feedback}
                 </p>
                 {submission.gradedAt && (
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-muted-foreground mt-2">
                     Graded on: {new Date(submission.gradedAt).toLocaleString()}
                   </p>
                 )}
@@ -195,10 +195,10 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
         )}
 
         {/* Review Actions */}
-        <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-700 flex flex-wrap gap-3">
+        <div className="mt-6 pt-4 border-t border-border dark:border-border flex flex-wrap gap-3">
           <Link
             href={`/student/tests/${id}`}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm"
+            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition text-sm"
           >
             Review Test
           </Link>
@@ -207,7 +207,7 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
               href={test.formUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+              className="inline-flex items-center gap-1 text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
             >
               View Form <ArrowLeft className="w-4 h-4 rotate-180" />
             </a>

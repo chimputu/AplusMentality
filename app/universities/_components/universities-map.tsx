@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useEffect, useRef } from 'react';
 import Image from 'next/image';
@@ -269,7 +270,7 @@ export default function UniversitiesMap({
           >
             <Popup>
               <p className="font-sans text-sm font-bold text-slate-900">You are here</p>
-              <p className="font-sans text-xs text-slate-500">
+              <p className="font-sans text-xs text-muted-foreground">
                 Live location
                 {userLocation.accuracy != null
                   ? ` · accuracy ±${Math.round(userLocation.accuracy)} m`
@@ -348,15 +349,15 @@ function UniversityPopupContent({
             className="h-16 w-16 shrink-0 rounded-lg object-cover"
           />
         ) : (
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-100 to-blue-50 text-xs font-bold text-blue-600">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-100 to-blue-50 text-xs font-bold text-primary">
             {university.shortName ?? 'UNI'}
           </div>
         )}
         <div className="min-w-0">
           <p className="text-sm font-bold text-slate-900">{university.name}</p>
-          {university.shortName && <p className="text-xs font-medium text-blue-600">{university.shortName}</p>}
-          {addressLine && <p className="mt-0.5 text-xs text-slate-500">{addressLine}</p>}
-          {distanceLine && <p className="mt-1 text-xs font-semibold text-blue-600">{distanceLine}</p>}
+          {university.shortName && <p className="text-xs font-medium text-primary">{university.shortName}</p>}
+          {addressLine && <p className="mt-0.5 text-xs text-muted-foreground">{addressLine}</p>}
+          {distanceLine && <p className="mt-1 text-xs font-semibold text-primary">{distanceLine}</p>}
         </div>
       </div>
       {university.latitude != null && university.longitude != null && (
@@ -365,17 +366,13 @@ function UniversityPopupContent({
             href={`https://www.google.com/maps/dir/?api=1&destination=${university.latitude},${university.longitude}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md bg-blue-500 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-600"
+            className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary"
           >
             Directions →
           </a>
-          <button
-            type="button"
-            onClick={() => onZoomToBuildings(university)}
-            className="inline-flex items-center gap-1 rounded-md border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-600 transition hover:bg-blue-50"
-          >
+          <Button variant="outline" size="sm" className="gap-1" type="button" onClick={() => onZoomToBuildings(university)}>
             Zoom to Buildings
-          </button>
+          </Button>
         </div>
       )}
     </div>

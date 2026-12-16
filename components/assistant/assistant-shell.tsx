@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 // Shared assistant workspace used by both the floating widget and the
 // full-page /assistant view. In full-page mode there is NO top/sub-header
@@ -57,14 +58,10 @@ export function AssistantShell({ variant, userRole }: AssistantShellProps) {
     <div className="flex h-full w-full min-h-0 flex-col bg-slate-50/80">
       {isPage ? (
         <div className="flex shrink-0 items-center border-b border-slate-200/70 bg-white/90 px-4 py-2 lg:hidden">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-          >
+          <Button variant="ghost" size="sm" className="gap-1.5" type="button" onClick={handleBack}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back</span>
-          </button>
+          </Button>
         </div>
       ) : (
         <AssistantHeader
@@ -73,20 +70,20 @@ export function AssistantShell({ variant, userRole }: AssistantShellProps) {
         />
       )}
 
-      <div className="mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-narrow min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {showWelcome ? (
             <div className="px-4 pt-5">
               <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-slate-200/80 bg-white px-4 py-3 shadow-xs">
                 <p className="text-sm whitespace-pre-wrap text-pretty text-slate-800">{welcomeText}</p>
               </div>
-              <p className="mt-1.5 text-xs text-slate-400">Just now</p>
+              <p className="mt-1.5 text-xs text-muted-foreground">Just now</p>
               <hr className="my-4 border-slate-200/70" />
               <QuickActionsGrid />
             </div>
           ) : null}
           {!initialized ? (
-            <p className="px-4 py-6 text-center text-sm text-slate-400">Loading conversation…</p>
+            <p className="px-4 py-6 text-center text-sm text-muted-foreground">Loading conversation…</p>
           ) : (
             <MessageList hideGreeting={showWelcome} />
           )}

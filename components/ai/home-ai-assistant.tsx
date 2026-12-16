@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 // Home-page AI Assistant — blue message-style floating widget
 // Reuses the same chat API as AIAssistant but with a distinct blue-500 message icon design
@@ -203,7 +204,7 @@ export function HomeAIAssistant() {
       {/* Floating button — blue-500 message icon */}
       <button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-20 right-6 z-50 w-14 h-14 rounded-full bg-blue-500 text-white shadow-lg flex items-center justify-center hover:bg-blue-600 transition active:scale-95 md:bottom-6"
+        className="fixed bottom-20 right-6 z-50 w-14 h-14 rounded-full bg-primary text-white shadow-lg flex items-center justify-center hover:bg-primary transition active:scale-95 md:bottom-6"
         aria-label="Open AI assistant"
         title="A+ AI Assistant"
       >
@@ -226,12 +227,12 @@ export function HomeAIAssistant() {
           <div
             role="dialog"
             aria-label="AI Assistant"
-            className="fixed z-[9999] flex flex-col bottom-20 right-0 left-0 md:right-6 md:left-auto md:bottom-24 md:w-96 md:h-[500px] h-[calc(100dvh-180px)] rounded-t-2xl md:rounded-2xl bg-card text-foreground border border-border shadow-2xl overflow-hidden"
+            className="fixed z-50 flex flex-col bottom-20 right-0 left-0 md:right-6 md:left-auto md:bottom-24 md:w-96 md:h-[500px] h-[calc(100dvh-180px)] rounded-t-2xl md:rounded-2xl bg-card text-foreground border border-border shadow-2xl overflow-hidden"
           >
             {/* Minimal widget header */}
             <div className="px-4 py-2.5 border-b border-slate-200 bg-white text-slate-900 rounded-t-2xl md:rounded-t-xl flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-light text-primary">
                   <MessageCircle className="w-4 h-4" />
                 </span>
                 <span className="text-xs font-semibold text-slate-800">AI Assistant</span>
@@ -239,7 +240,7 @@ export function HomeAIAssistant() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-slate-100 hover:text-slate-900 transition"
                 aria-label="Close chat"
               >
                 <X className="w-4 h-4" />
@@ -256,9 +257,9 @@ export function HomeAIAssistant() {
                   <div
                     className={`max-w-[85%] md:max-w-[80%] rounded-lg px-3 py-2 text-sm break-words ${
                       m.role === 'user'
-                        ? 'bg-blue-500 text-white'
+                        ? 'bg-primary text-white'
                         : m.isError
-                          ? 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
+                          ? 'bg-red-50 dark:bg-destructive/10 text-red-700 dark:text-red-300 border border-destructive/30 dark:border-destructive/30'
                           : 'bg-muted text-foreground'
                     }`}
                   >
@@ -293,7 +294,7 @@ export function HomeAIAssistant() {
                       key={s}
                       onClick={() => handleSend(s)}
                       disabled={loading}
-                      className="text-xs px-3 py-1.5 rounded-full border-2 border-blue-500 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition disabled:opacity-50 font-medium"
+                      className="text-xs px-3 py-1.5 rounded-full border-2 border-primary text-primary hover:bg-primary-light dark:hover:bg-blue-900/20 transition disabled:opacity-50 font-medium"
                     >
                       {s}
                     </button>
@@ -312,15 +313,12 @@ export function HomeAIAssistant() {
 
               {error && (
                 <div className="flex justify-center">
-                  <div className="text-xs text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-1.5 rounded-lg flex items-center gap-1">
+                  <div className="text-xs text-destructive bg-destructive/10 px-3 py-1.5 rounded-lg flex items-center gap-1">
                     <X className="w-3 h-3" />
                     {error}
-                    <button
-                      onClick={() => setError(null)}
-                      className="ml-1 hover:underline"
-                    >
+                    <Button variant="ghost" className="ml-1" onClick={() => setError(null)}>
                       Dismiss
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -345,12 +343,12 @@ export function HomeAIAssistant() {
                   placeholder="Ask about features…"
                   disabled={loading}
                   aria-label="Message AI Assistant"
-                  className="min-h-[24px] w-full min-w-0 flex-1 appearance-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-slate-900 shadow-none ring-0 outline-none placeholder:text-slate-400 focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none disabled:opacity-50 dark:text-slate-100"
+                  className="min-h-[24px] w-full min-w-0 flex-1 appearance-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-slate-900 shadow-none ring-0 outline-none placeholder:text-muted-foreground focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none disabled:opacity-50 dark:text-slate-100"
                 />
                 <button
                   type="submit"
                   disabled={loading || !input.trim()}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400 disabled:opacity-45 active:scale-95"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-blue-400 disabled:opacity-45 active:scale-95"
                   aria-label="Send message"
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />

@@ -113,15 +113,15 @@ export default async function AdminTutorApplicationsPage({
       count: stats.PENDING,
       icon: Clock,
       color: 'text-yellow-500',
-      bg: 'bg-yellow-50 dark:bg-yellow-900/30',
+      bg: 'bg-yellow-50 dark:bg-warning-bg',
       href: '?status=PENDING',
     },
     {
       label: 'Under Review',
       count: stats.UNDER_REVIEW,
       icon: AlertCircle,
-      color: 'text-blue-500',
-      bg: 'bg-blue-50 dark:bg-blue-900/30',
+      color: 'text-primary',
+      bg: 'bg-primary-light dark:bg-info-bg',
       href: '?status=UNDER_REVIEW',
     },
     {
@@ -129,15 +129,15 @@ export default async function AdminTutorApplicationsPage({
       count: stats.APPROVED,
       icon: CheckCircle,
       color: 'text-green-500',
-      bg: 'bg-green-50 dark:bg-green-900/30',
+      bg: 'bg-green-50 dark:bg-success-bg',
       href: '?status=APPROVED',
     },
     {
       label: 'Rejected',
       count: stats.REJECTED,
       icon: XCircle,
-      color: 'text-red-500',
-      bg: 'bg-red-50 dark:bg-red-900/30',
+      color: 'text-destructive',
+      bg: 'bg-red-50 dark:bg-destructive/10',
       href: '?status=REJECTED',
     },
   ];
@@ -150,13 +150,13 @@ export default async function AdminTutorApplicationsPage({
             <h1 className="text-2xl font-bold text-foreground">
               Tutor Applications
             </h1>
-            <p className="text-gray-600 dark:text-muted-foreground mt-1">
+            <p className="text-muted-foreground dark:text-muted-foreground mt-1">
               Review and manage tutor applications from students.
             </p>
           </div>
           <Link
             href="/admin/tutor-applications/window"
-            className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium transition"
+            className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 font-medium transition"
           >
             <CalendarDays className="w-4 h-4" />
             Manage Windows
@@ -179,7 +179,7 @@ export default async function AdminTutorApplicationsPage({
                   <p className="text-2xl font-bold text-foreground">
                     {card.count}
                   </p>
-                  <p className="text-sm text-gray-600 dark:text-muted-foreground">
+                  <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                     {card.label}
                   </p>
                 </div>
@@ -192,13 +192,13 @@ export default async function AdminTutorApplicationsPage({
 
       {/* Filters */}
       <div className="flex items-center gap-2 mb-4 overflow-x-auto">
-        <Filter className="w-4 h-4 text-gray-500" />
+        <Filter className="w-4 h-4 text-muted-foreground" />
         <Link
           href="?"
           className={`px-3 py-1.5 rounded-full text-xs font-medium ${
             !status
               ? 'bg-gray-900 dark:bg-muted text-white dark:text-foreground'
-              : 'bg-muted text-gray-600 dark:text-muted-foreground hover:bg-gray-200 dark:hover:bg-muted'
+              : 'bg-muted text-muted-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted'
           }`}
         >
           All ({stats.total})
@@ -210,7 +210,7 @@ export default async function AdminTutorApplicationsPage({
             className={`px-3 py-1.5 rounded-full text-xs font-medium ${
               status === s
                 ? 'bg-gray-900 dark:bg-muted text-white dark:text-foreground'
-                : 'bg-muted text-gray-600 dark:text-muted-foreground hover:bg-gray-200 dark:hover:bg-muted'
+                : 'bg-muted text-muted-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted'
             }`}
           >
             {s.replace('_', ' ')} ({(stats as any)[s] || 0})
@@ -219,7 +219,7 @@ export default async function AdminTutorApplicationsPage({
       </div>
 
       {/* Table */}
-      <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-4">
+      <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-4">
         {serializedApps.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
             <FileText className="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-muted-foreground" />
@@ -239,7 +239,7 @@ export default async function AdminTutorApplicationsPage({
           {page > 1 && (
             <Link
               href={`?page=${page - 1}${status ? `&status=${status}` : ''}`}
-              className="px-4 py-2 text-sm bg-muted text-gray-600 dark:text-muted-foreground rounded-lg hover:bg-gray-200 dark:hover:bg-muted"
+              className="px-4 py-2 text-sm bg-muted text-muted-foreground dark:text-muted-foreground rounded-lg hover:bg-muted dark:hover:bg-muted"
             >
               Previous
             </Link>
@@ -250,7 +250,7 @@ export default async function AdminTutorApplicationsPage({
           {page < Math.ceil(total / 20) && (
             <Link
               href={`?page=${page + 1}${status ? `&status=${status}` : ''}`}
-              className="px-4 py-2 text-sm bg-muted text-gray-600 dark:text-muted-foreground rounded-lg hover:bg-gray-200 dark:hover:bg-muted"
+              className="px-4 py-2 text-sm bg-muted text-muted-foreground dark:text-muted-foreground rounded-lg hover:bg-muted dark:hover:bg-muted"
             >
               Next
             </Link>

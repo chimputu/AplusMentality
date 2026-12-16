@@ -176,7 +176,7 @@ export default function OnboardingForm({
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-8">
+    <div className="bg-card rounded-2xl shadow-xl border border-border p-8">
       {errorMessage && (
         <div
           role="alert"
@@ -189,14 +189,14 @@ export default function OnboardingForm({
         {/* Institution */}
         {isLocked ? (
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label className="block text-sm font-medium text-foreground mb-1.5">
               Institution
             </label>
-            <div className="w-full border border-blue-300 dark:border-blue-700 rounded-lg px-3 py-2.5 bg-blue-50 dark:bg-blue-900/20 text-gray-900 dark:text-gray-100 flex items-center gap-2">
-              <Lock className="w-4 h-4 text-blue-500 shrink-0" />
+            <div className="w-full border border-blue-300 dark:border-blue-700 rounded-lg px-3 py-2.5 bg-primary-light text-foreground flex items-center gap-2">
+              <Lock className="w-4 h-4 text-primary shrink-0" />
               <span className="font-medium">{lockedInstitutionName}</span>
             </div>
-            <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+            <p className="mt-1.5 text-xs text-muted-foreground">
               This institution was pre-selected by your join link and cannot be changed.
             </p>
           </div>
@@ -229,11 +229,11 @@ export default function OnboardingForm({
         {/* Year/Level — dynamic dropdown */}
         {institutionId && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label className="block text-sm font-medium text-foreground mb-1.5">
               Academic Level
             </label>
             {loadingMeta ? (
-              <div className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 text-base flex items-center gap-2">
+              <div className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-card text-muted-foreground text-base flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 Loading levels...
               </div>
@@ -241,7 +241,7 @@ export default function OnboardingForm({
               <select
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base"
+                className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-card text-foreground text-base"
               >
                 <option value="">Select your level</option>
                 {levels.map((level) => (
@@ -251,8 +251,8 @@ export default function OnboardingForm({
                 ))}
               </select>
             ) : (
-              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm">
-                <p className="text-blue-700 dark:text-blue-400">
+              <div className="p-3 bg-primary-light border border-primary/30 dark:border-primary/30 rounded-lg text-sm">
+                <p className="text-primary dark:text-primary">
                   No academic levels defined for this institution yet.
                 </p>
               </div>
@@ -263,11 +263,11 @@ export default function OnboardingForm({
         {/* Period — dynamic dropdown */}
         {institutionId && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label className="block text-sm font-medium text-foreground mb-1.5">
               Period
             </label>
             {loadingMeta ? (
-              <div className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-900 text-gray-500 dark:text-gray-400 text-base flex items-center gap-2">
+              <div className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-card text-muted-foreground text-base flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 Loading periods...
               </div>
@@ -275,7 +275,7 @@ export default function OnboardingForm({
               <select
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
-                className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base"
+                className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-card text-foreground text-base"
               >
                 <option value="">Select your period</option>
                 {periods.map((p) => (
@@ -285,8 +285,8 @@ export default function OnboardingForm({
                 ))}
               </select>
             ) : (
-              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-sm">
-                <p className="text-blue-700 dark:text-blue-400">
+              <div className="p-3 bg-primary-light border border-primary/30 dark:border-primary/30 rounded-lg text-sm">
+                <p className="text-primary dark:text-primary">
                   No periods defined for this institution yet.
                 </p>
               </div>
@@ -298,7 +298,7 @@ export default function OnboardingForm({
         <button
           type="submit"
           disabled={isPending}
-          className="w-full bg-blue-600 text-white py-3 rounded-xl font-medium hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 min-h-[44px]"
+          className="w-full bg-primary text-white py-3 rounded-xl font-medium hover:bg-primary-hover transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 min-h-11"
         >
           {isPending ? (
             <>

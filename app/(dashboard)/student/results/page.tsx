@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
@@ -170,9 +171,9 @@ export default async function StudentResultsPage() {
       label: 'Quiz',
       icon: FileQuestion,
       color: 'blue',
-      bgColor: 'bg-blue-100 dark:bg-blue-900/30',
-      textColor: 'text-blue-700 dark:text-blue-400',
-      iconColor: 'text-blue-600 dark:text-blue-400',
+      bgColor: 'bg-info-bg dark:bg-info-bg',
+      textColor: 'text-primary dark:text-primary',
+      iconColor: 'text-primary dark:text-primary',
       resultPath: '/student/quizzes',
     },
     test: {
@@ -188,9 +189,9 @@ export default async function StudentResultsPage() {
       label: 'Assignment',
       icon: ClipboardList,
       color: 'green',
-      bgColor: 'bg-green-100 dark:bg-green-900/30',
-      textColor: 'text-green-700 dark:text-green-400',
-      iconColor: 'text-green-600 dark:text-green-400',
+      bgColor: 'bg-success-bg dark:bg-success-bg',
+      textColor: 'text-success dark:text-success',
+      iconColor: 'text-success',
       resultPath: '/student/assignments',
     },
   };
@@ -198,8 +199,8 @@ export default async function StudentResultsPage() {
   const statusConfig = {
     GRADED: {
       label: 'Graded',
-      bgColor: 'bg-green-100 dark:bg-green-900/30',
-      textColor: 'text-green-700 dark:text-green-400',
+      bgColor: 'bg-success-bg dark:bg-success-bg',
+      textColor: 'text-success dark:text-success',
       icon: CheckCircle,
     },
     RETURNED: {
@@ -210,73 +211,66 @@ export default async function StudentResultsPage() {
     },
     PENDING: {
       label: 'Pending Review',
-      bgColor: 'bg-yellow-100 dark:bg-yellow-900/30',
-      textColor: 'text-yellow-700 dark:text-yellow-400',
+      bgColor: 'bg-warning-bg dark:bg-warning-bg',
+      textColor: 'text-yellow-700 dark:text-warning',
       icon: Clock,
     },
   };
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          My Results
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400 mt-1">
-          View all your quiz, test, and assignment results in one place.
-        </p>
-      </div>
+      <PageHeader title={<>My Results</>} description={<>View all your quiz, test, and assignment results in one place.</>} className="mb-6" />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
-              <FileQuestion className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <div className="w-10 h-10 bg-info-bg dark:bg-info-bg rounded-lg flex items-center justify-center">
+              <FileQuestion className="w-5 h-5 text-primary dark:text-primary" />
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Quizzes</p>
-              <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
+              <p className="text-sm text-muted-foreground">Quizzes</p>
+              <p className="text-xl font-bold text-foreground">
                 {quizSubmissions.length}
               </p>
             </div>
           </div>
         </div>
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
               <FileCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Tests</p>
-              <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
+              <p className="text-sm text-muted-foreground">Tests</p>
+              <p className="text-xl font-bold text-foreground">
                 {testSubmissions.length}
               </p>
             </div>
           </div>
         </div>
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
-              <ClipboardList className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <div className="w-10 h-10 bg-success-bg dark:bg-success-bg rounded-lg flex items-center justify-center">
+              <ClipboardList className="w-5 h-5 text-success" />
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Assignments</p>
-              <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
+              <p className="text-sm text-muted-foreground">Assignments</p>
+              <p className="text-xl font-bold text-foreground">
                 {assignmentSubmissions.length}
               </p>
             </div>
           </div>
         </div>
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-purple-600 dark:text-purple-400" />
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Average</p>
-              <p className="text-xl font-bold text-gray-900 dark:text-gray-100">
+              <p className="text-sm text-muted-foreground">Average</p>
+              <p className="text-xl font-bold text-foreground">
                 {gradedSubmissions.length > 0 ? `${averagePercentage}%` : '—'}
               </p>
             </div>
@@ -286,12 +280,12 @@ export default async function StudentResultsPage() {
 
       {/* Results List */}
       {allSubmissions.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-12 text-center">
-          <Award className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-2">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
+          <Award className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground mb-2">
             No results yet
           </h3>
-          <p className="text-gray-500 dark:text-gray-400">
+          <p className="text-muted-foreground">
             Once you submit quizzes, tests, or assignments, your results will appear here.
           </p>
         </div>
@@ -312,7 +306,7 @@ export default async function StudentResultsPage() {
             return (
               <div
                 key={`${submission.type}-${submission.id}`}
-                className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 hover:shadow-md transition-shadow"
+                className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-5 hover:shadow-md transition-shadow"
               >
                 <div className="flex flex-col md:flex-row md:items-center gap-4">
                   {/* Type Icon & Title */}
@@ -336,10 +330,10 @@ export default async function StudentResultsPage() {
                           {status.label}
                         </span>
                       </div>
-                      <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 truncate">
+                      <h3 className="text-base font-semibold text-foreground truncate">
                         {submission.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
                           Submitted{' '}
@@ -358,29 +352,29 @@ export default async function StudentResultsPage() {
                   <div className="flex items-center gap-6">
                     {isGraded ? (
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                        <div className="text-2xl font-bold text-foreground">
                           {submission.score}
-                          <span className="text-sm text-gray-400 font-normal">
+                          <span className="text-sm text-muted-foreground font-normal">
                             /{submission.total}
                           </span>
                         </div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                        <div className="text-sm text-muted-foreground">
                           {percentage}%
                         </div>
                       </div>
                     ) : (
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-gray-300 dark:text-gray-600">
+                        <div className="text-2xl font-bold text-muted-foreground">
                           —
                         </div>
-                        <div className="text-sm text-gray-400">Awaiting grade</div>
+                        <div className="text-sm text-muted-foreground">Awaiting grade</div>
                       </div>
                     )}
 
                     {/* Actions */}
                     <Link
                       href={`${config.resultPath}/${submission.id}/result`}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium flex-shrink-0"
+                      className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition text-sm font-medium flex-shrink-0"
                     >
                       View Details
                     </Link>
@@ -389,14 +383,14 @@ export default async function StudentResultsPage() {
 
                 {/* Feedback Preview */}
                 {submission.feedback && (
-                  <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                  <div className="mt-4 pt-4 border-t border-border dark:border-border">
                     <div className="flex items-start gap-2">
-                      <MessageCircle className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                      <MessageCircle className="w-4 h-4 text-primary dark:text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                        <p className="text-xs font-medium text-muted-foreground">
                           Feedback
                         </p>
-                        <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5 line-clamp-2">
+                        <p className="text-sm text-muted-foreground dark:text-gray-300 mt-0.5 line-clamp-2">
                           {submission.feedback}
                         </p>
                       </div>

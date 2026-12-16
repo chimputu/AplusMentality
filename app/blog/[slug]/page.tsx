@@ -38,24 +38,24 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const paragraphs = post.content.split(/\n\s*\n/).filter(Boolean);
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-slate-50 dark:bg-slate-950">
+    <div className="flex min-h-dvh flex-col bg-slate-50 dark:bg-slate-950">
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-page items-center justify-between px-4 sm:px-6">
           <Link href="/" aria-label="A+ Mentality home">
             <Logo />
           </Link>
-          <nav className="flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300" aria-label="Blog navigation">
-            <Link href="/blog" aria-current="page" className="text-blue-600 dark:text-blue-400">Blog</Link>
+          <nav className="flex items-center gap-5 text-sm font-medium text-muted-foreground dark:text-slate-300" aria-label="Blog navigation">
+            <Link href="/blog" aria-current="page" className="text-primary dark:text-primary">Blog</Link>
             <Link href="/explore" className="hover:text-slate-900 dark:hover:text-white">Explore Universities</Link>
             <Link href="/sign-in" className="hover:text-slate-900 dark:hover:text-white">Sign In</Link>
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 lg:py-10">
+      <main className="mx-auto w-full max-w-narrow flex-1 px-4 py-8 sm:px-6 lg:py-10">
         <Link
           href="/blog"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Blog
@@ -63,11 +63,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
         <article className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-600 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+            <span className="inline-flex items-center rounded-full border border-blue-100 bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
               {blogCategoryLabel(post.category)}
             </span>
             {post.university && (
-              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-muted-foreground dark:bg-slate-800 dark:text-slate-300">
                 {post.university.name}
               </span>
             )}
@@ -86,7 +86,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <h1 className="mt-4 text-2xl font-bold text-pretty text-slate-900 sm:text-3xl dark:text-slate-50">
             {post.title}
           </h1>
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="mt-3 text-sm text-muted-foreground">
             <time dateTime={post.publishedAt.toISOString()}>
               {post.publishedAt.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
             </time>
@@ -100,7 +100,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
           <div className="mt-5 space-y-4">
             {paragraphs.map((paragraph, i) => (
-              <p key={i} className="text-[15px] leading-relaxed whitespace-pre-wrap text-pretty text-slate-700 dark:text-slate-300">
+              <p key={i} className="text-[15px] leading-relaxed whitespace-pre-wrap text-pretty text-foreground dark:text-slate-300">
                 {paragraph}
               </p>
             ))}
@@ -111,12 +111,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               href={post.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
             >
               Read the original at {post.sourceName}
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </a>
-            <p className="mt-3 text-xs text-slate-400">
+            <p className="mt-3 text-xs text-muted-foreground">
               Summarised by A+ Mentality with a link to the official source above. Always confirm
               critical dates and eligibility on the official page.
             </p>

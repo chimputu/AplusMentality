@@ -146,14 +146,14 @@ export default function StudentContent({
 
   const actions = [
     {
-      icon: <BookOpen className="w-6 h-6 text-blue-500" />,
-      bg: 'bg-blue-50',
+      icon: <BookOpen className="w-6 h-6 text-primary" />,
+      bg: 'bg-primary-light',
       title: 'My Courses',
       subtitle: 'Continue learning',
       href: '/student/courses',
     },
     {
-      icon: <Video className="w-6 h-6 text-red-500" />,
+      icon: <Video className="w-6 h-6 text-destructive" />,
       bg: 'bg-red-50',
       title: 'Watch Videos',
       subtitle: 'Learn visually',
@@ -174,8 +174,8 @@ export default function StudentContent({
       href: '/student/assignments',
     },
     {
-      icon: <GraduationCap className="w-6 h-6 text-blue-500" />,
-      bg: 'bg-blue-50',
+      icon: <GraduationCap className="w-6 h-6 text-primary" />,
+      bg: 'bg-primary-light',
       title: 'Apply as Tutor',
       subtitle: 'Share your knowledge',
       href: '/apply-as-tutor',
@@ -199,7 +199,7 @@ export default function StudentContent({
         <div className="flex items-start justify-between gap-6">
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <span className="text-sm font-semibold text-yellow-400">
+              <span className="text-sm font-semibold text-warning">
                 Welcome Back
               </span>
             </div>
@@ -237,7 +237,7 @@ export default function StudentContent({
               Stay updated with the latest announcements and videos from your mentors.
             </p>
             <div className="inline-flex items-center gap-2 mt-5 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-              <Bell className="w-4 h-4 text-blue-400" />
+              <Bell className="w-4 h-4 text-primary" />
               <span className="text-sm text-white">
                 {newThisWeek} new this week
               </span>
@@ -275,7 +275,7 @@ export default function StudentContent({
           <Link
             key={action.title}
             href={action.href}
-            className="group rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+            className="group rounded-xl border border-slate-200/80 bg-white p-5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
           >
             <div
               className={`w-12 h-12 ${action.bg} rounded-xl flex items-center justify-center mb-3`}
@@ -303,7 +303,7 @@ export default function StudentContent({
           </div>
           <Link
             href="/student/videos"
-            className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 font-medium"
+            className="text-sm text-primary hover:text-primary dark:text-primary font-medium"
           >
             View all →
           </Link>
@@ -327,7 +327,7 @@ export default function StudentContent({
               return (
                 <div
                   key={video.id}
-                  className="rounded-xl overflow-hidden border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+                  className="rounded-xl overflow-hidden border border-slate-200/80 bg-white shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
                 >
                   <div className="relative w-full aspect-video bg-black">
                     {yt && ytId ? (
@@ -386,7 +386,7 @@ export default function StudentContent({
           </div>
           <Link
             href="/student/announcements"
-            className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 font-medium"
+            className="text-sm text-primary hover:text-primary dark:text-primary font-medium"
           >
             View all →
           </Link>
@@ -427,7 +427,7 @@ export default function StudentContent({
                       {a.content}
                     </p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-foreground dark:text-muted-foreground group-hover:text-blue-500 transition flex-shrink-0 mt-1" />
+                  <ChevronRight className="w-5 h-5 text-foreground dark:text-muted-foreground group-hover:text-primary transition flex-shrink-0 mt-1" />
                 </div>
               </div>
             ))}

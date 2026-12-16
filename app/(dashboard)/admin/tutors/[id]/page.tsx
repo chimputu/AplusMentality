@@ -8,6 +8,9 @@ import { ArrowLeft, CheckCircle, XCircle, MessageSquare } from 'lucide-react';
 import TutorImageUploader from '@/components/tutor-image-uploader';
 import { updateTutor } from '@/lib/actions/tutor-crud';
 import { revalidatePath } from 'next/cache';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 type TutorDetail = {
   id: string;
@@ -102,7 +105,7 @@ export default async function AdminTutorDetailPage({
       <div className="flex items-center gap-4">
         <Link
           href="/admin/tutors"
-          className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 transition text-sm"
+          className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground transition text-sm"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Tutors
@@ -120,7 +123,7 @@ export default async function AdminTutorDetailPage({
         </div>
         <div className="flex items-center gap-2">
           {tutor.isVerified && (
-            <span className="inline-flex items-center gap-1 text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-1 rounded">
+            <span className="inline-flex items-center gap-1 text-xs bg-success-bg dark:bg-success-bg text-success dark:text-success px-2 py-1 rounded">
               <CheckCircle className="w-3 h-3" />
               Verified
             </span>
@@ -128,8 +131,8 @@ export default async function AdminTutorDetailPage({
           <span
             className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded ${
               tutor.isActive
-                ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
+                ? 'bg-success-bg dark:bg-success-bg text-success dark:text-success'
+                : 'bg-destructive/10 dark:bg-destructive/10 text-red-700 dark:text-destructive'
             }`}
           >
             {tutor.isActive ? (
@@ -168,62 +171,35 @@ export default async function AdminTutorDetailPage({
               <input type="hidden" name="branchId" value={tutor.branchId ?? ''} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                  <label className="block text-sm font-medium text-foreground mb-1.5">
                     Full Name
                   </label>
-                  <input
-                    name="fullName"
-                    type="text"
-                    defaultValue={tutor.fullName}
-                    className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
+                  <Input className="w-full" name="fullName" type="text" defaultValue={tutor.fullName} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                  <label className="block text-sm font-medium text-foreground mb-1.5">
                     Email
                   </label>
-                  <input
-                    name="email"
-                    type="email"
-                    defaultValue={tutor.email}
-                    className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
+                  <Input className="w-full" name="email" type="email" defaultValue={tutor.email} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                  <label className="block text-sm font-medium text-foreground mb-1.5">
                     Phone
                   </label>
-                  <input
-                    name="phone"
-                    type="tel"
-                    defaultValue={tutor.phone || ''}
-                    className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
+                  <Input className="w-full" name="phone" type="tel" defaultValue={tutor.phone || ''} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                  <label className="block text-sm font-medium text-foreground mb-1.5">
                     Years of Experience
                   </label>
-                  <input
-                    name="yearsExperience"
-                    type="number"
-                    min={0}
-                    max={60}
-                    defaultValue={tutor.yearsExperience}
-                    className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
+                  <Input className="w-full" name="yearsExperience" type="number" min={0} max={60} defaultValue={tutor.yearsExperience} />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                <label className="block text-sm font-medium text-foreground mb-1.5">
                   Bio
                 </label>
-                <textarea
-                  name="bio"
-                  rows={3}
-                  defaultValue={tutor.bio || ''}
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                <Textarea className="w-full" name="bio" rows={3} defaultValue={tutor.bio || ''} />
               </div>
               <div className="flex items-center gap-4">
                 <label className="inline-flex items-center gap-2">
@@ -231,26 +207,23 @@ export default async function AdminTutorDetailPage({
                     name="isVerified"
                     type="checkbox"
                     defaultChecked={tutor.isVerified}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="rounded border-control-border text-primary focus:ring-ring"
                   />
-                  <span className="text-sm text-gray-700 dark:text-foreground">Verified</span>
+                  <span className="text-sm text-foreground">Verified</span>
                 </label>
                 <label className="inline-flex items-center gap-2">
                   <input
                     name="isActive"
                     type="checkbox"
                     defaultChecked={tutor.isActive}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="rounded border-control-border text-primary focus:ring-ring"
                   />
-                  <span className="text-sm text-gray-700 dark:text-foreground">Active</span>
+                  <span className="text-sm text-foreground">Active</span>
                 </label>
               </div>
-              <button
-                type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm"
-              >
+              <Button variant="default" type="submit">
                 Save Changes
-              </button>
+              </Button>
             </form>
           </div>
 
@@ -294,7 +267,7 @@ export default async function AdminTutorDetailPage({
             </h2>
             <div className="space-y-2">
               {tutor.institution && (
-                <p className="text-sm text-gray-600 dark:text-muted-foreground">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                   <span className="font-medium">University:</span>{' '}
                   {tutor.institution.name}
                   {(tutor.institution.shortName || tutor.institution.slug) && (
@@ -303,17 +276,17 @@ export default async function AdminTutorDetailPage({
                 </p>
               )}
               {!tutor.institution && (
-                <p className="text-sm text-gray-600 dark:text-muted-foreground">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                   <span className="font-medium">University:</span> Not assigned
                 </p>
               )}
               {tutor.programme && (
-                <p className="text-sm text-gray-600 dark:text-muted-foreground">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                   <span className="font-medium">Programme:</span> {tutor.programme.name}
                 </p>
               )}
               {tutor.branch && (
-                <p className="text-sm text-gray-600 dark:text-muted-foreground">
+                <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                   <span className="font-medium">Branch:</span> {tutor.branch.name}
                 </p>
               )}
@@ -334,7 +307,7 @@ export default async function AdminTutorDetailPage({
                 {(tutor.specialties ?? []).map((s) => (
                   <span
                     key={s.id}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-primary-light dark:bg-info-bg text-primary dark:text-blue-300 rounded"
                   >
                     {s.course?.code ?? 'Unknown course'}
                     {s.course?.title ? ` - ${s.course.title}` : ''}
@@ -349,7 +322,7 @@ export default async function AdminTutorDetailPage({
             <h2 className="text-lg font-semibold text-foreground mb-4">
               Activity
             </h2>
-            <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-muted-foreground">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground">
               <MessageSquare className="w-4 h-4" />
               {tutor._count?.requests ?? 0} requests received
             </div>

@@ -25,15 +25,15 @@ export function CourseCard({
 }: CourseCardProps) {
   const [imgError, setImgError] = useState(false);
 
-  const badgeBg = 'bg-blue-600';
-  const buttonBg = 'bg-blue-600 hover:bg-blue-700';
+  const badgeBg = 'bg-primary';
+  const buttonBg = 'bg-primary hover:bg-primary-hover';
   const gradientFrom = 'from-blue-100 to-blue-200';
   const gradientTo = 'to-blue-200';
-  const fallbackIconColor = 'text-blue-600';
+  const fallbackIconColor = 'text-primary';
 
   return (
     <div
-      className="group flex flex-col bg-card rounded-xl overflow-hidden border border-border shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 hover:border-blue-300 h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="group flex flex-col bg-card rounded-xl overflow-hidden border border-border shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 hover:border-blue-300 h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       onClick={onEnroll}
       role={onEnroll ? 'button' : undefined}
       tabIndex={onEnroll ? 0 : undefined}
@@ -73,7 +73,7 @@ export function CourseCard({
 
         {/* Category badge */}
         {category && (
-          <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-black/60 text-white backdrop-blur-sm">
+          <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-caption font-medium bg-black/60 text-white backdrop-blur-sm">
             {category}
           </div>
         )}

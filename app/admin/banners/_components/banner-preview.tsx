@@ -15,24 +15,24 @@ interface BannerPreviewProps {
 
 const variantStyles: Record<string, { bg: string; border: string; text: string }> = {
   INFO: {
-    bg: 'bg-blue-50 dark:bg-blue-900/30',
+    bg: 'bg-primary-light dark:bg-info-bg',
     border: 'border-l-blue-500',
-    text: 'text-blue-800 dark:text-blue-200',
+    text: 'text-primary dark:text-blue-200',
   },
   SUCCESS: {
-    bg: 'bg-green-50 dark:bg-green-900/30',
+    bg: 'bg-green-50 dark:bg-success-bg',
     border: 'border-l-green-500',
-    text: 'text-green-800 dark:text-green-200',
+    text: 'text-success dark:text-green-200',
   },
   WARNING: {
-    bg: 'bg-blue-50 dark:bg-blue-900/30',
+    bg: 'bg-primary-light dark:bg-info-bg',
     border: 'border-l-blue-500',
-    text: 'text-blue-800 dark:text-blue-200',
+    text: 'text-primary dark:text-blue-200',
   },
   DANGER: {
-    bg: 'bg-red-50 dark:bg-red-900/30',
+    bg: 'bg-red-50 dark:bg-destructive/10',
     border: 'border-l-red-500',
-    text: 'text-red-800 dark:text-red-200',
+    text: 'text-destructive dark:text-red-200',
   },
   PROMO: {
     bg: 'bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30',
@@ -66,7 +66,7 @@ export default function BannerPreview({
 
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+      <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
         Live Preview
       </h3>
       <div
@@ -99,11 +99,11 @@ export default function BannerPreview({
           )}
         </div>
       </div>
-      <div className="text-xs text-gray-400 dark:text-gray-500 space-y-1">
+      <div className="text-xs text-muted-foreground space-y-1">
         <p>Placement: {placement === 'HOMEPAGE' ? 'Homepage' : placement === 'DASHBOARD' ? 'Dashboard' : 'Both'}</p>
         <p>Priority: {priority}</p>
         <p>Status: {isActive ? 'Active' : 'Inactive'}</p>
-        <p className="font-medium text-gray-600 dark:text-gray-300">
+        <p className="font-medium text-muted-foreground dark:text-gray-300">
           Will appear to: {getScopeLabel()}
         </p>
       </div>

@@ -1,4 +1,5 @@
 'use client';
+import { Input } from '@/components/ui/input';
 
 import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import dynamic from 'next/dynamic';
@@ -121,17 +122,17 @@ function UniversitiesCarousel() {
             key={idx}
             className="flex-shrink-0 w-[200px] sm:w-[240px]"
           >
-            <div className="bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-2xl p-4 text-center hover:shadow-md transition-shadow h-full flex flex-col items-center justify-center shadow-sm">
+            <div className="bg-white dark:bg-card border border-border dark:border-neutral-800 rounded-2xl p-4 text-center hover:shadow-md transition-shadow h-full flex flex-col items-center justify-center shadow-sm">
               <InstitutionLogo
                 name={inst.name}
                 shortName={inst.shortName}
                 logoUrl={inst.logoUrl}
                 size="md"
               />
-              <p className="mt-3 text-sm font-semibold text-gray-900 dark:text-white leading-tight">
+              <p className="mt-3 text-sm font-semibold text-foreground leading-tight">
                 {inst.name}
               </p>
-              <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-1">
+              <p className="text-caption text-muted-foreground mt-1">
                 Zambian Institution
               </p>
             </div>
@@ -202,7 +203,7 @@ function GradingCycle() {
         <button
           onClick={() => setActiveView('degree')}
           className={`h-2.5 rounded-full transition-all duration-300 ${
-            activeView === 'degree' ? 'w-8 bg-blue-600' : 'w-2.5 bg-muted-foreground/40 hover:bg-muted-foreground/60'
+            activeView === 'degree' ? 'w-8 bg-primary' : 'w-2.5 bg-muted-foreground/40 hover:bg-muted-foreground/60'
           }`}
           aria-label="Show Degree Classification"
           title="Degree Classification"
@@ -210,7 +211,7 @@ function GradingCycle() {
         <button
           onClick={() => setActiveView('gradeBands')}
           className={`h-2.5 rounded-full transition-all duration-300 ${
-            activeView === 'gradeBands' ? 'w-8 bg-blue-600' : 'w-2.5 bg-muted-foreground/40 hover:bg-muted-foreground/60'
+            activeView === 'gradeBands' ? 'w-8 bg-primary' : 'w-2.5 bg-muted-foreground/40 hover:bg-muted-foreground/60'
           }`}
           aria-label="Show Grade Bands"
           title="Grade Bands"
@@ -228,10 +229,10 @@ function GradingCycle() {
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.5 }}
             >
-              <h3 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white text-center mb-1 sm:mb-2">
+              <h3 className="text-base sm:text-xl font-bold text-foreground text-center mb-1 sm:mb-2">
                 Degree Classification
               </h3>
-              <p className="text-[10px] sm:text-xs text-muted-foreground text-center mb-3 sm:mb-6 max-w-2xl mx-auto">
+              <p className="text-caption sm:text-xs text-muted-foreground text-center mb-3 sm:mb-6 max-w-prose mx-auto">
                 Based on cumulative points from 20 courses at 3rd &amp; 4th Year Levels (4-Year programmes)
                 or 4th &amp; 5th Year Levels (5-Year programmes)
               </p>
@@ -239,18 +240,18 @@ function GradingCycle() {
               {/* Degree classification cards — responsive grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4">
                 {/* Distinction */}
-                <div className="relative rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
+                <div className="relative rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-3 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center gap-2 sm:gap-4">
-                    <div className="flex-shrink-0 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-blue-500 flex items-center justify-center">
+                    <div className="flex-shrink-0 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-primary flex items-center justify-center">
                       <span className="text-white font-bold text-sm sm:text-lg">★</span>
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-[10px] sm:text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-info-bg text-primary dark:bg-blue-900/50 dark:text-blue-300 text-caption sm:text-xs font-semibold">
                           Distinction
                         </span>
                       </div>
-                      <p className="text-sm sm:text-xl font-bold text-blue-500 dark:text-blue-400 mt-0.5 sm:mt-1">
+                      <p className="text-sm sm:text-xl font-bold text-primary dark:text-primary mt-0.5 sm:mt-1">
                         40 Points and above
                       </p>
                     </div>
@@ -258,18 +259,18 @@ function GradingCycle() {
                 </div>
 
                 {/* Merit */}
-                <div className="relative rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
+                <div className="relative rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-3 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center gap-2 sm:gap-4">
-                    <div className="flex-shrink-0 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-blue-500 flex items-center justify-center">
+                    <div className="flex-shrink-0 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-primary flex items-center justify-center">
                       <span className="text-white font-bold text-sm sm:text-lg">◆</span>
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-[10px] sm:text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-info-bg text-primary dark:bg-blue-900/50 dark:text-blue-300 text-caption sm:text-xs font-semibold">
                           Merit
                         </span>
                       </div>
-                      <p className="text-sm sm:text-xl font-bold text-blue-500 dark:text-blue-400 mt-0.5 sm:mt-1">
+                      <p className="text-sm sm:text-xl font-bold text-primary dark:text-primary mt-0.5 sm:mt-1">
                         30-39.9 Points
                       </p>
                     </div>
@@ -277,18 +278,18 @@ function GradingCycle() {
                 </div>
 
                 {/* Credit */}
-                <div className="relative rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
+                <div className="relative rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-3 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center gap-2 sm:gap-4">
                     <div className="flex-shrink-0 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-gray-600 dark:bg-gray-400 flex items-center justify-center">
-                      <span className="text-white dark:text-gray-900 font-bold text-sm sm:text-lg">●</span>
+                      <span className="text-white dark:text-foreground font-bold text-sm sm:text-lg">●</span>
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 text-[10px] sm:text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted text-foreground dark:bg-card dark:text-gray-300 text-caption sm:text-xs font-semibold">
                           Credit
                         </span>
                       </div>
-                      <p className="text-sm sm:text-xl font-bold text-gray-600 dark:text-gray-400 mt-0.5 sm:mt-1">
+                      <p className="text-sm sm:text-xl font-bold text-muted-foreground mt-0.5 sm:mt-1">
                         20-29.9 Points
                       </p>
                     </div>
@@ -296,18 +297,18 @@ function GradingCycle() {
                 </div>
 
                 {/* Pass */}
-                <div className="relative rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
+                <div className="relative rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-3 sm:p-5 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex items-center gap-2 sm:gap-4">
                     <div className="flex-shrink-0 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-gray-900 dark:bg-white flex items-center justify-center">
-                      <span className="text-white dark:text-gray-900 font-bold text-sm sm:text-lg">○</span>
+                      <span className="text-white dark:text-foreground font-bold text-sm sm:text-lg">○</span>
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 text-[10px] sm:text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-200 text-foreground dark:bg-gray-700 dark:text-gray-300 text-caption sm:text-xs font-semibold">
                           Pass
                         </span>
                       </div>
-                      <p className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mt-0.5 sm:mt-1">
+                      <p className="text-sm sm:text-xl font-bold text-foreground mt-0.5 sm:mt-1">
                         Less than 20 Points
                       </p>
                     </div>
@@ -323,21 +324,21 @@ function GradingCycle() {
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.5 }}
             >
-              <h3 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white text-center mb-1 sm:mb-2">
+              <h3 className="text-base sm:text-xl font-bold text-foreground text-center mb-1 sm:mb-2">
                 Grade Bands
               </h3>
-              <p className="text-[10px] sm:text-xs text-muted-foreground text-center mb-2 sm:mb-6">
+              <p className="text-caption sm:text-xs text-muted-foreground text-center mb-2 sm:mb-6">
                 Each grade band shows the letter grade, percentage range, and points awarded.
               </p>
 
               {/* Color legend */}
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-6 mb-2 sm:mb-6 text-sm font-medium text-gray-600 dark:text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-6 mb-2 sm:mb-6 text-sm font-medium text-muted-foreground dark:text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <span className="inline-block w-3 h-3 rounded-full bg-blue-500" />
+                  <span className="inline-block w-3 h-3 rounded-full bg-primary" />
                   <span>Distinction / Merit</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="inline-block w-3 h-3 rounded-full bg-gray-500" />
+                  <span className="inline-block w-3 h-3 rounded-full bg-muted0" />
                   <span>Pass</span>
                 </span>
                 <span className="flex items-center gap-1.5">
@@ -349,193 +350,193 @@ function GradingCycle() {
               {/* Grade badges grid */}
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
                 {/* A+ */}
-                <div className="group rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
+                <div className="group rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
                   <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-blue-500 text-white text-sm sm:text-lg font-bold">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-primary text-primary-foreground text-sm sm:text-lg font-bold">
                       A+
                     </span>
                     <div>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-[10px] sm:text-xs font-semibold">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-info-bg text-primary dark:bg-blue-900/50 dark:text-blue-300 text-caption sm:text-xs font-semibold">
                         Upper Distinction
                       </span>
                     </div>
                   </div>
-                  <div className="space-y-0.5 sm:space-y-1 text-[11px] sm:text-sm">
+                  <div className="space-y-0.5 sm:space-y-1 text-caption sm:text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Percentage</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">86 and above</span>
+                      <span className="font-semibold text-foreground">86 and above</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Points</span>
-                      <span className="font-bold text-blue-500 dark:text-blue-400">2.5</span>
+                      <span className="font-bold text-primary dark:text-primary">2.5</span>
                     </div>
                   </div>
                 </div>
 
                 {/* A */}
-                <div className="group rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
+                <div className="group rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
                   <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-blue-500 text-white text-sm sm:text-lg font-bold">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-primary text-primary-foreground text-sm sm:text-lg font-bold">
                       A
                     </span>
                     <div>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-[10px] sm:text-xs font-semibold">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-info-bg text-primary dark:bg-blue-900/50 dark:text-blue-300 text-caption sm:text-xs font-semibold">
                         Distinction
                       </span>
                     </div>
                   </div>
-                  <div className="space-y-0.5 sm:space-y-1 text-[11px] sm:text-sm">
+                  <div className="space-y-0.5 sm:space-y-1 text-caption sm:text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Percentage</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">76-85</span>
+                      <span className="font-semibold text-foreground">76-85</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Points</span>
-                      <span className="font-bold text-blue-500 dark:text-blue-400">2.0</span>
+                      <span className="font-bold text-primary dark:text-primary">2.0</span>
                     </div>
                   </div>
                 </div>
 
                 {/* B+ */}
-                <div className="group rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
+                <div className="group rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
                   <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-blue-500 text-white text-sm sm:text-lg font-bold">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-primary text-primary-foreground text-sm sm:text-lg font-bold">
                       B+
                     </span>
                     <div>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-[10px] sm:text-xs font-semibold">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-info-bg text-primary dark:bg-blue-900/50 dark:text-blue-300 text-caption sm:text-xs font-semibold">
                         Merit
                       </span>
                     </div>
                   </div>
-                  <div className="space-y-0.5 sm:space-y-1 text-[11px] sm:text-sm">
+                  <div className="space-y-0.5 sm:space-y-1 text-caption sm:text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Percentage</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">66-75</span>
+                      <span className="font-semibold text-foreground">66-75</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Points</span>
-                      <span className="font-bold text-blue-500 dark:text-blue-400">1.5</span>
+                      <span className="font-bold text-primary dark:text-primary">1.5</span>
                     </div>
                   </div>
                 </div>
 
                 {/* B */}
-                <div className="group rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
+                <div className="group rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
                   <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-blue-500 text-white text-sm sm:text-lg font-bold">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-primary text-primary-foreground text-sm sm:text-lg font-bold">
                       B
                     </span>
                     <div>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-[10px] sm:text-xs font-semibold">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-info-bg text-primary dark:bg-blue-900/50 dark:text-blue-300 text-caption sm:text-xs font-semibold">
                         Credit
                       </span>
                     </div>
                   </div>
-                  <div className="space-y-0.5 sm:space-y-1 text-[11px] sm:text-sm">
+                  <div className="space-y-0.5 sm:space-y-1 text-caption sm:text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Percentage</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">60-65</span>
+                      <span className="font-semibold text-foreground">60-65</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Points</span>
-                      <span className="font-bold text-blue-500 dark:text-blue-400">1.0</span>
+                      <span className="font-bold text-primary dark:text-primary">1.0</span>
                     </div>
                   </div>
                 </div>
 
                 {/* C+ */}
-                <div className="group rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
+                <div className="group rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
                   <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-gray-500 text-white text-sm sm:text-lg font-bold">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-muted0 text-white text-sm sm:text-lg font-bold">
                       C+
                     </span>
                     <div>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 text-[10px] sm:text-xs font-semibold">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-muted text-foreground dark:bg-card dark:text-gray-300 text-caption sm:text-xs font-semibold">
                         Clear Pass
                       </span>
                     </div>
                   </div>
-                  <div className="space-y-0.5 sm:space-y-1 text-[11px] sm:text-sm">
+                  <div className="space-y-0.5 sm:space-y-1 text-caption sm:text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Percentage</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">55-59</span>
+                      <span className="font-semibold text-foreground">55-59</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Points</span>
-                      <span className="font-bold text-gray-500 dark:text-gray-400">0.5</span>
+                      <span className="font-bold text-muted-foreground">0.5</span>
                     </div>
                   </div>
                 </div>
 
                 {/* C */}
-                <div className="group rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
+                <div className="group rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
                   <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-gray-500 text-white text-sm sm:text-lg font-bold">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-muted0 text-white text-sm sm:text-lg font-bold">
                       C
                     </span>
                     <div>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 text-[10px] sm:text-xs font-semibold">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-muted text-foreground dark:bg-card dark:text-gray-300 text-caption sm:text-xs font-semibold">
                         Bare Pass
                       </span>
                     </div>
                   </div>
-                  <div className="space-y-0.5 sm:space-y-1 text-[11px] sm:text-sm">
+                  <div className="space-y-0.5 sm:space-y-1 text-caption sm:text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Percentage</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">50-54</span>
+                      <span className="font-semibold text-foreground">50-54</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Points</span>
-                      <span className="font-bold text-gray-500 dark:text-gray-400">0.25</span>
+                      <span className="font-bold text-muted-foreground">0.25</span>
                     </div>
                   </div>
                 </div>
 
                 {/* D+ */}
-                <div className="group rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
+                <div className="group rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
                   <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm sm:text-lg font-bold">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-foreground text-sm sm:text-lg font-bold">
                       D+
                     </span>
                     <div>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 text-[10px] sm:text-xs font-semibold">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-gray-200 text-foreground dark:bg-gray-700 dark:text-gray-300 text-caption sm:text-xs font-semibold">
                         Bare Fail
                       </span>
                     </div>
                   </div>
-                  <div className="space-y-0.5 sm:space-y-1 text-[11px] sm:text-sm">
+                  <div className="space-y-0.5 sm:space-y-1 text-caption sm:text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Percentage</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">45-49</span>
+                      <span className="font-semibold text-foreground">45-49</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Points</span>
-                      <span className="font-bold text-gray-900 dark:text-white">0</span>
+                      <span className="font-bold text-foreground">0</span>
                     </div>
                   </div>
                 </div>
 
                 {/* D */}
-                <div className="group rounded-xl border border-gray-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
+                <div className="group rounded-xl border border-border dark:border-neutral-800 bg-white dark:bg-card p-2 sm:p-4 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-200">
                   <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
-                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm sm:text-lg font-bold">
+                    <span className="inline-flex items-center justify-center w-8 h-8 sm:w-12 sm:h-12 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-foreground text-sm sm:text-lg font-bold">
                       D
                     </span>
                     <div>
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 text-[10px] sm:text-xs font-semibold">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-gray-200 text-foreground dark:bg-gray-700 dark:text-gray-300 text-caption sm:text-xs font-semibold">
                         Fail
                       </span>
                     </div>
                   </div>
-                  <div className="space-y-0.5 sm:space-y-1 text-[11px] sm:text-sm">
+                  <div className="space-y-0.5 sm:space-y-1 text-caption sm:text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Percentage</span>
-                      <span className="font-semibold text-gray-900 dark:text-white">44 and below</span>
+                      <span className="font-semibold text-foreground">44 and below</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Points</span>
-                      <span className="font-bold text-gray-900 dark:text-white">0</span>
+                      <span className="font-bold text-foreground">0</span>
                     </div>
                   </div>
                 </div>
@@ -658,7 +659,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
   ];
 
   return (
-    <div className="min-h-[100dvh] bg-muted overflow-x-hidden">
+    <div className="min-h-dvh bg-muted overflow-x-hidden">
       {/* ===== BANNERS — MUST BE FIRST so they appear above the navbar ===== */}
       <BannerCarouselLazy placement="HOMEPAGE" institutionId={institutionId} />
 
@@ -676,26 +677,26 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
         <div className="w-full px-3 sm:px-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
             <motion.div variants={fadeInUp} className="text-center p-4">
-              <div className="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                <BookOpen className="w-7 h-7 text-blue-600" />
+              <div className="w-14 h-14 bg-info-bg rounded-full flex items-center justify-center mx-auto mb-3">
+                <BookOpen className="w-7 h-7 text-primary" />
               </div>
               <h3 className="font-bold text-foreground text-sm">Study Smarter</h3>
             </motion.div>
             <motion.div variants={fadeInUp} className="text-center p-4">
-              <div className="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                <TrendingUp className="w-7 h-7 text-blue-600" />
+              <div className="w-14 h-14 bg-info-bg rounded-full flex items-center justify-center mx-auto mb-3">
+                <TrendingUp className="w-7 h-7 text-primary" />
               </div>
               <h3 className="font-bold text-foreground text-sm">Track Progress</h3>
             </motion.div>
             <motion.div variants={fadeInUp} className="text-center p-4">
-              <div className="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                <Target className="w-7 h-7 text-blue-600" />
+              <div className="w-14 h-14 bg-info-bg rounded-full flex items-center justify-center mx-auto mb-3">
+                <Target className="w-7 h-7 text-primary" />
               </div>
               <h3 className="font-bold text-foreground text-sm">Reach Your Goals</h3>
             </motion.div>
             <motion.div variants={fadeInUp} className="text-center p-4">
-              <div className="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                <Crown className="w-7 h-7 text-blue-600" />
+              <div className="w-14 h-14 bg-info-bg rounded-full flex items-center justify-center mx-auto mb-3">
+                <Crown className="w-7 h-7 text-primary" />
               </div>
               <h3 className="font-bold text-foreground text-sm">Build an A+ Mindset</h3>
             </motion.div>
@@ -713,14 +714,14 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
       >
         <div className="w-full px-3 sm:px-4">
           <motion.div variants={fadeInUp} className="text-center mb-10">
-            <GraduationCap className="w-12 h-12 text-blue-600 mx-auto mb-4" />
+            <GraduationCap className="w-12 h-12 text-primary mx-auto mb-4" />
             <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Top Zambian Universities</h2>
             <p className="mt-2 text-muted-foreground">
               The leading public universities in Zambia
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 max-w-6xl mx-auto">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 max-w-page mx-auto">
             {[
               { name: 'University of Zambia', location: 'Lusaka', logo: '/unza.png', website: 'https://www.unza.zm/' },
               { name: 'Copperbelt University', location: 'Kitwe', logo: '/cbu.png', website: 'https://www.cbu.ac.zm/' },
@@ -749,7 +750,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
                     />
                   </div>
                   <div className="p-3 sm:p-4 text-center border-t border-border">
-                    <h3 className="font-bold text-foreground text-xs sm:text-sm md:text-base group-hover:text-blue-600 transition-colors">
+                    <h3 className="font-bold text-foreground text-xs sm:text-sm md:text-base group-hover:text-primary transition-colors">
                       {uni.name}
                     </h3>
                     <p className="text-xs text-muted-foreground mt-0.5">{uni.location}</p>
@@ -772,13 +773,13 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
         whileInView="visible"
         viewport={{ once: true, amount: 0 }}
         variants={staggerContainer}
-        className="w-full py-12 bg-gray-50 dark:bg-neutral-950 transition-colors"
+        className="w-full py-12 bg-muted dark:bg-neutral-950 transition-colors"
       >
         <div className="w-full px-3 sm:px-4">
           <motion.div variants={fadeInUp} className="text-center mb-12">
-            <Crown className="w-12 h-12 text-blue-600 mx-auto mb-4" />
+            <Crown className="w-12 h-12 text-primary mx-auto mb-4" />
             <h2 className="text-2xl sm:text-3xl font-bold text-foreground">What We Offer</h2>
-            <p className="mt-2 text-muted-foreground max-w-2xl mx-auto">
+            <p className="mt-2 text-muted-foreground max-w-prose mx-auto">
               Everything you need to succeed in your academic journey. All in one place.
             </p>
           </motion.div>
@@ -797,27 +798,27 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
       >
         <div className="w-full px-3 sm:px-4">
           <div className="text-center mb-10">
-            <Target className="w-12 h-12 text-blue-600 mx-auto mb-4" />
+            <Target className="w-12 h-12 text-primary mx-auto mb-4" />
             <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Our Aim</h2>
-            <p className="mt-2 text-muted-foreground max-w-3xl mx-auto">
-              At <span className="font-semibold text-blue-600">A+ Mentality</span>, we believe that every Zambian student
+            <p className="mt-2 text-muted-foreground max-w-narrow mx-auto">
+              At <span className="font-semibold text-primary">A+ Mentality</span>, we believe that every Zambian student
               deserves access to high-quality education and mentorship. Our mission is to bridge the gap between
               traditional learning and modern technology by providing:
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             <div className="bg-muted rounded-xl p-6 text-center hover:shadow-lg transition border border-border">
-              <CheckCircle className="w-10 h-10 text-blue-500 mx-auto mb-4" />
+              <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-foreground">Curriculum-Aligned Content</h3>
               <p className="text-muted-foreground text-sm mt-2">Handpicked videos, courses, and resources tailored to the Zambian curriculum and HEA standards.</p>
             </div>
             <div className="bg-muted rounded-xl p-6 text-center hover:shadow-lg transition border border-border">
-              <CheckCircle className="w-10 h-10 text-blue-500 mx-auto mb-4" />
+              <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-foreground">Expert Mentorship</h3>
               <p className="text-muted-foreground text-sm mt-2">Learn from experienced professionals, industry leaders, and academic scholars who guide you every step of the way.</p>
             </div>
             <div className="bg-muted rounded-xl p-6 text-center hover:shadow-lg transition border border-border">
-              <CheckCircle className="w-10 h-10 text-blue-500 mx-auto mb-4" />
+              <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-foreground">Community Support</h3>
               <p className="text-muted-foreground text-sm mt-2">Join a vibrant community of Zambian learners, share ideas, collaborate, and grow together.</p>
             </div>
@@ -837,9 +838,9 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
       >
         <div className="w-full px-3 sm:px-4">
           <motion.div variants={fadeInUp} className="text-center mb-10">
-            <GraduationCap className="w-12 h-12 text-blue-600 mx-auto mb-4" />
+            <GraduationCap className="w-12 h-12 text-primary mx-auto mb-4" />
             <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Your Course Journey</h2>
-            <p className="mt-2 text-muted-foreground max-w-3xl mx-auto">
+            <p className="mt-2 text-muted-foreground max-w-narrow mx-auto">
               From Natural Sciences to Computer Science. A complete academic pathway
                aligned with Zambian university standards.
             </p>
@@ -849,7 +850,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
           <motion.div variants={fadeInUp} className="mb-12">
             <div className="flex flex-wrap items-center justify-between mb-4">
               <div>
-                <span className="inline-block bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1 rounded-full">
+                <span className="inline-block bg-info-bg text-primary text-xs font-semibold px-3 py-1 rounded-full">
                   Year 1 - Semester 1
                 </span>
                 <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-1">Natural Sciences Foundation</h3>
@@ -875,7 +876,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
           <motion.div variants={fadeInUp} className="mb-12">
             <div className="flex flex-wrap items-center justify-between mb-4">
               <div>
-                <span className="inline-block bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1 rounded-full">
+                <span className="inline-block bg-info-bg text-primary text-xs font-semibold px-3 py-1 rounded-full">
                   Year 1 - Semester 2
                 </span>
                 <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-1">Natural Sciences Advanced</h3>
@@ -901,7 +902,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
           <motion.div variants={fadeInUp} className="mb-12">
             <div className="flex flex-wrap items-center justify-between mb-4">
               <div>
-                <span className="inline-block bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1 rounded-full">
+                <span className="inline-block bg-info-bg text-primary text-xs font-semibold px-3 py-1 rounded-full">
                   Year 2 - Semester 1
                 </span>
                 <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-1">Computer Science Foundation</h3>
@@ -927,7 +928,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
           <motion.div variants={fadeInUp}>
             <div className="flex flex-wrap items-center justify-between mb-4">
               <div>
-                <span className="inline-block bg-blue-100 text-blue-700 text-xs font-semibold px-3 py-1 rounded-full">
+                <span className="inline-block bg-info-bg text-primary text-xs font-semibold px-3 py-1 rounded-full">
                   Year 2 - Semester 2
                 </span>
                 <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-1">Computer Science Advanced</h3>
@@ -957,17 +958,17 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
         whileInView="visible"
         viewport={{ once: true, amount: 0 }}
         variants={fadeInUp}
-        className="py-10 sm:py-16 bg-gray-50 dark:bg-neutral-950"
+        className="py-10 sm:py-16 bg-muted dark:bg-neutral-950"
         aria-labelledby="grading-section-heading"
       >
         <div className="w-full px-3 sm:px-4">
           {/* Section heading */}
           <div className="text-center mb-8 sm:mb-12">
-            <Award className="w-12 h-12 text-blue-600 dark:text-blue-400 mx-auto mb-4" />
-            <h2 id="grading-section-heading" className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+            <Award className="w-12 h-12 text-primary dark:text-primary mx-auto mb-4" />
+            <h2 id="grading-section-heading" className="text-2xl sm:text-3xl font-bold text-foreground">
               Zambian University Grading System
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground max-w-2xl mx-auto">
+            <p className="mt-2 text-sm text-muted-foreground max-w-prose mx-auto">
               Understanding how Zambian universities grade academic performance
             </p>
           </div>
@@ -988,15 +989,15 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
       >
         <div className="w-full px-3 sm:px-4">
           <div className="bg-card rounded-2xl shadow-xl border border-border p-6 sm:p-8 md:p-12 text-center max-w-4xl mx-auto">
-            <UserPlus className="w-16 h-16 text-blue-600 mx-auto mb-4" />
+            <UserPlus className="w-16 h-16 text-primary mx-auto mb-4" />
             <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Become a Tutor</h2>
-            <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
+            <p className="text-muted-foreground mt-2 max-w-prose mx-auto">
               Share your knowledge and expertise with Zambian students.
               Join our community of professional tutors and make a difference.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
               <div className="flex items-center gap-2 bg-muted rounded-full px-6 py-3">
-                <Phone className="w-5 h-5 text-blue-600" />
+                <Phone className="w-5 h-5 text-primary" />
                 <span className="font-medium text-foreground">+260 954 953 610</span>
               </div>
               <a
@@ -1012,7 +1013,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
               </a>
               <Link
                 href="mailto:kafiswegchimputu@gmail.com"
-                className="bg-blue-600 text-white px-6 sm:px-8 py-3 rounded-full font-medium hover:bg-blue-700 transition shadow-md inline-flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="bg-primary text-primary-foreground px-6 sm:px-8 py-3 rounded-full font-medium hover:bg-primary-hover transition shadow-md inline-flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Mail className="w-5 h-5" /> Email Us
               </Link>
@@ -1023,39 +1024,39 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
 
       {/* ===== WHY CHOOSE A+ MENTALITY ===== */}
       <section className="py-16 md:py-24 bg-muted">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-wide mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             
             {/* LEFT SIDE: Why Choose A+ Mentality */}
             <div className="space-y-8">
               <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
-                Why Choose <span className="text-blue-600">A+ Mentality</span>?
+                Why Choose <span className="text-primary">A+ Mentality</span>?
               </h2>
               
               <ul className="space-y-6">
                 <li className="flex gap-4">
-                  <CheckCircle className="w-6 h-6 text-blue-600 shrink-0" />
+                  <CheckCircle className="w-6 h-6 text-primary shrink-0" />
                   <div>
                     <strong className="text-foreground">Curriculum-Aligned Content.</strong>
                     <p className="text-muted-foreground text-sm mt-1">All materials follow the Zambian syllabus and HEA standards.</p>
                   </div>
                 </li>
                 <li className="flex gap-4">
-                  <CheckCircle className="w-6 h-6 text-blue-600 shrink-0" />
+                  <CheckCircle className="w-6 h-6 text-primary shrink-0" />
                   <div>
                     <strong className="text-foreground">Expert Mentors.</strong>
                     <p className="text-muted-foreground text-sm mt-1">Learn from qualified professionals who guide you every step.</p>
                   </div>
                 </li>
                 <li className="flex gap-4">
-                  <CheckCircle className="w-6 h-6 text-blue-600 shrink-0" />
+                  <CheckCircle className="w-6 h-6 text-primary shrink-0" />
                   <div>
                     <strong className="text-foreground">Community Support.</strong>
                     <p className="text-muted-foreground text-sm mt-1">Join a community of like-minded Zambian learners.</p>
                   </div>
                 </li>
                 <li className="flex gap-4">
-                  <CheckCircle className="w-6 h-6 text-blue-600 shrink-0" />
+                  <CheckCircle className="w-6 h-6 text-primary shrink-0" />
                   <div>
                     <strong className="text-foreground">Progress Tracking.</strong>
                     <p className="text-muted-foreground text-sm mt-1">See your growth in real time and stay motivated.</p>
@@ -1068,7 +1069,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
                   href="https://chat.whatsapp.com/Jjlf7KhcJpDLwDBW7ylURp?s=cl&p=a&mlu=4&ilr=4"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-full font-medium hover:bg-blue-700 transition-colors focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-full font-medium hover:bg-primary-hover transition-colors focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
@@ -1104,14 +1105,14 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
         whileInView="visible"
         viewport={{ once: true, amount: 0 }}
         variants={fadeInUp}
-        className="py-10 sm:py-12 bg-gray-50 dark:bg-neutral-950"
+        className="py-10 sm:py-12 bg-muted dark:bg-neutral-950"
       >
         <div className="w-full px-3 sm:px-4">
           <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
               Aligned with Zambia's University Curriculum
             </h2>
-            <p className="mt-2 text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
+            <p className="mt-2 text-muted-foreground max-w-prose mx-auto">
               Supporting students across Zambia's leading academic institutions
             </p>
           </div>
@@ -1121,7 +1122,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
           <div className="text-center mt-8">
             <Link
               href="/universities"
-              className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-full font-medium transition shadow-md hover:shadow-lg focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-6 py-2.5 rounded-full font-medium transition shadow-md hover:shadow-lg focus-visible:ring-2 focus-visible:ring-ring"
             >
               View All Universities
             </Link>
@@ -1132,20 +1133,20 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
       {/* ===== LATEST NEWS ===== */}
       {latestNews.length > 0 ? (
         <section className="border-t border-slate-200/70 bg-background py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-wide px-4 sm:px-6 lg:px-8">
             <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="text-xs font-semibold tracking-wider text-blue-600 uppercase dark:text-blue-400">Latest News</p>
+                <p className="text-xs font-semibold tracking-wider text-primary uppercase dark:text-primary">Latest News</p>
                 <h2 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-slate-50">
                   Higher Education &amp; Platform Updates
                 </h2>
-                <p className="mt-2 text-slate-600 dark:text-slate-300">
+                <p className="mt-2 text-muted-foreground dark:text-slate-300">
                   Stay updated with HELSB, HEA, Zambian universities, and A+ Mentality releases.
                 </p>
               </div>
               <Link
                 href="/blog"
-                className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-primary transition-colors hover:text-primary dark:text-primary dark:hover:text-blue-300"
               >
                 View all news <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -1165,37 +1166,37 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 sm:gap-8">
             <div>
               <Logo variant="dark" />
-              <p className="mt-4 text-sm text-gray-400">
+              <p className="mt-4 text-sm text-neutral-400">
                 Academic learning platform offering curated course materials, assessments, and verified tutoring.
               </p>
               <div className="mt-4 flex space-x-4">
-                <a href="#" className="text-gray-400 hover:text-blue-500 transition" aria-label="Share"><Share2 className="w-5 h-5" /></a>
-                <a href="#" className="text-gray-400 hover:text-blue-500 transition" aria-label="Website"><Globe className="w-5 h-5" /></a>
-                <a href="#" className="text-gray-400 hover:text-blue-500 transition" aria-label="Email"><AtSign className="w-5 h-5" /></a>
-                <a href="#" className="text-gray-400 hover:text-blue-500 transition" aria-label="Link"><LinkIcon className="w-5 h-5" /></a>
+                <a href="#" className="text-neutral-400 hover:text-primary transition" aria-label="Share"><Share2 className="w-5 h-5" /></a>
+                <a href="#" className="text-neutral-400 hover:text-primary transition" aria-label="Website"><Globe className="w-5 h-5" /></a>
+                <a href="#" className="text-neutral-400 hover:text-primary transition" aria-label="Email"><AtSign className="w-5 h-5" /></a>
+                <a href="#" className="text-neutral-400 hover:text-primary transition" aria-label="Link"><LinkIcon className="w-5 h-5" /></a>
               </div>
             </div>
             <div>
               <h4 className="text-white font-semibold mb-4">Quick Links</h4>
               <ul className="space-y-2 text-sm">
-                <li><Link href="/about" className="text-gray-400 hover:text-white transition">About Us</Link></li>
-                <li><Link href="/about#contact" className="text-gray-400 hover:text-white transition">Contact</Link></li>
-                <li><Link href="/blog" className="text-gray-400 hover:text-white transition">Blog &amp; News</Link></li>
-                <li><Link href="/download" className="text-gray-400 hover:text-white transition inline-flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Download App</Link></li>
+                <li><Link href="/about" className="text-neutral-400 hover:text-white transition">About Us</Link></li>
+                <li><Link href="/about#contact" className="text-neutral-400 hover:text-white transition">Contact</Link></li>
+                <li><Link href="/blog" className="text-neutral-400 hover:text-white transition">Blog &amp; News</Link></li>
+                <li><Link href="/download" className="text-neutral-400 hover:text-white transition inline-flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Download App</Link></li>
               </ul>
             </div>
             <div>
               <h4 className="text-white font-semibold mb-4">Contact</h4>
               <ul className="space-y-2 text-sm">
                 <li className="flex items-center space-x-2">
-                  <Mail className="w-4 h-4 text-blue-500" />
-                  <a href="mailto:kafiswegchimputu@gmail.com" className="text-gray-400 hover:text-white transition">
+                  <Mail className="w-4 h-4 text-primary" />
+                  <a href="mailto:kafiswegchimputu@gmail.com" className="text-neutral-400 hover:text-white transition">
                     kafiswegchimputu@gmail.com
                   </a>
                 </li>
                 <li className="flex items-center space-x-2">
-                  <Phone className="w-4 h-4 text-blue-500" />
-                  <span className="text-gray-400">+260 954 953 610</span>
+                  <Phone className="w-4 h-4 text-primary" />
+                  <span className="text-neutral-400">+260 954 953 610</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <a
@@ -1211,8 +1212,8 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
                   </a>
                 </li>
                 <li className="flex items-center space-x-2">
-                  <MapPin className="w-4 h-4 text-blue-500" />
-                  <span className="text-gray-400">Lusaka, Zambia</span>
+                  <MapPin className="w-4 h-4 text-primary" />
+                  <span className="text-neutral-400">Lusaka, Zambia</span>
                 </li>
               </ul>
             </div>
@@ -1221,19 +1222,11 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
               <form onSubmit={handleSubscribe} className="space-y-3">
                 <div>
                   <label htmlFor="newsletter-email" className="sr-only">Email address</label>
-                  <input
-                    id="newsletter-email"
-                    type="email"
-                    placeholder="Your email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="w-full min-h-11 px-4 py-2 rounded-full bg-neutral-900 border border-neutral-800 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                  <Input className="w-full min-h-11 text-white placeholder-gray-500" id="newsletter-email" type="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} required />
                 </div>
                 <button 
                   type="submit" 
-                  className="w-full min-h-11 bg-blue-600 text-white px-4 py-2 rounded-full hover:bg-blue-700 transition flex items-center justify-center space-x-2"
+                  className="w-full min-h-11 bg-primary text-primary-foreground px-4 py-2 rounded-full hover:bg-primary-hover transition flex items-center justify-center space-x-2"
                   disabled={isLoading}
                 >
                   {isLoading ? (
@@ -1248,18 +1241,18 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
               </form>
             </div>
           </div>
-          <div className="border-t border-neutral-800 mt-8 pt-8 text-center text-sm text-gray-400">
+          <div className="border-t border-neutral-800 mt-8 pt-8 text-center text-sm text-neutral-400">
             &copy; {new Date().getFullYear()} A+ Mentality Zambia. All rights reserved. Built for Zambian lifelong learners.
             <div className="mt-3 flex items-center justify-center gap-4">
-              <Link href="/privacy-policy" className="text-xs text-gray-400 hover:text-white transition">
+              <Link href="/privacy-policy" className="text-xs text-neutral-400 hover:text-white transition">
                 Privacy Policy
               </Link>
-              <span className="text-gray-500">•</span>
-              <Link href="/terms-of-service" className="text-xs text-gray-400 hover:text-white transition">
+              <span className="text-neutral-400">•</span>
+              <Link href="/terms-of-service" className="text-xs text-neutral-400 hover:text-white transition">
                 Terms of Service
               </Link>
-              <span className="text-gray-500">•</span>
-              <Link href="/api/health" className="text-xs text-gray-400 hover:text-white transition">
+              <span className="text-neutral-400">•</span>
+              <Link href="/api/health" className="text-xs text-neutral-400 hover:text-white transition">
                 System Status
               </Link>
             </div>

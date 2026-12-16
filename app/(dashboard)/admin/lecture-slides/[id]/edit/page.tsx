@@ -18,8 +18,8 @@ export default async function EditLectureSlidePage({ params }: PageProps) {
   if (!slide) notFound();
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <Link href="/admin/lecture-slides" className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4">
+    <div className="max-w-narrow mx-auto">
+      <Link href="/admin/lecture-slides" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-4">
         <ArrowLeft className="w-4 h-4" /> Back
       </Link>
       <h1 className="text-2xl font-bold mb-6">Edit Lecture Slide</h1>

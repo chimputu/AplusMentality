@@ -39,7 +39,7 @@ const values = [
 
 export default function AboutPage() {
   return (
-    <div className="min-h-[100dvh] bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-dvh bg-muted dark:bg-gray-950">
       {/* Header */}
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
         <div className="max-w-4xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
@@ -64,19 +64,19 @@ export default function AboutPage() {
       {/* Content */}
       <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Intro */}
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8 mb-8">
-          <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed mb-4">
+        <div className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8 mb-8">
+          <p className="text-muted-foreground text-base leading-relaxed mb-4">
             A+ Mentality is a Zambian educational technology platform designed to help students
             study smarter, stay organized, and track their academic progress. We provide curated
             past papers, study notes, video lessons, and mentorship to support learners across
             Zambia&apos;s universities and colleges.
           </p>
-          <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed mb-4">
+          <p className="text-muted-foreground text-base leading-relaxed mb-4">
             Our platform aligns with the curricula of Zambia&apos;s leading academic institutions,
             including the University of Zambia (UNZA), Copperbelt University (CBU), Mulungushi
             University (MU), and many others.
           </p>
-          <p className="text-gray-600 dark:text-gray-400 text-base leading-relaxed">
+          <p className="text-muted-foreground text-base leading-relaxed">
             Whether you&apos;re preparing for exams, looking for study materials, or seeking
             academic guidance, A+ Mentality is here to help you achieve your goals.
           </p>
@@ -87,15 +87,15 @@ export default function AboutPage() {
           {values.map((value) => (
             <div
               key={value.title}
-              className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8"
+              className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8"
             >
-              <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center text-blue-600 dark:text-blue-400 mb-4">
+              <div className="w-12 h-12 bg-info-bg dark:bg-info-bg rounded-xl flex items-center justify-center text-primary dark:text-primary mb-4">
                 {value.icon}
               </div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
+              <h2 className="text-lg font-semibold text-foreground mb-2">
                 {value.title}
               </h2>
-              <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
+              <p className="text-muted-foreground text-sm leading-relaxed">
                 {value.description}
               </p>
             </div>
@@ -103,46 +103,46 @@ export default function AboutPage() {
         </div>
 
         {/* Team Section */}
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8 mb-8">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
+        <div className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8 mb-8">
+          <h2 className="text-xl font-semibold text-foreground mb-4">
             Our Team
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4">
+          <p className="text-muted-foreground text-sm leading-relaxed mb-4">
             A+ Mentality is developed and maintained by SmartCorp, a Zambian technology company
             committed to building educational solutions that make a real difference. Our team
             consists of developers, educators, and content curators who are passionate about
             improving access to quality education in Zambia.
           </p>
-          <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">
+          <p className="text-muted-foreground text-sm leading-relaxed">
             We work closely with university students and lecturers to ensure our content remains
             relevant, accurate, and aligned with the latest curricula.
           </p>
         </div>
 
         {/* Contact Section */}
-        <div id="contact" className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8 mb-8">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
+        <div id="contact" className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8 mb-8">
+          <h2 className="text-xl font-semibold text-foreground mb-4">
             Get in Touch
           </h2>
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <Mail className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+              <Mail className="w-5 h-5 text-primary dark:text-primary flex-shrink-0" />
               <a
                 href="mailto:kafiswegchimputu@gmail.com"
-                className="text-gray-600 dark:text-gray-400 text-sm hover:text-blue-600 dark:hover:text-blue-400 transition"
+                className="text-muted-foreground text-sm hover:text-primary dark:hover:text-primary transition"
               >
                 kafiswegchimputu@gmail.com
               </a>
             </div>
             <div className="flex items-center gap-3">
-              <Phone className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
-              <span className="text-gray-600 dark:text-gray-400 text-sm">
+              <Phone className="w-5 h-5 text-primary dark:text-primary flex-shrink-0" />
+              <span className="text-muted-foreground text-sm">
                 +260 954 953 610
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <MapPin className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
-              <span className="text-gray-600 dark:text-gray-400 text-sm">
+              <MapPin className="w-5 h-5 text-primary dark:text-primary flex-shrink-0" />
+              <span className="text-muted-foreground text-sm">
                 Lusaka, Zambia
               </span>
             </div>
@@ -153,13 +153,13 @@ export default function AboutPage() {
         <div className="flex flex-col sm:flex-row gap-4">
           <Link
             href="/"
-            className="flex-1 text-center px-4 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition text-sm font-medium"
+            className="flex-1 text-center px-4 py-3 bg-primary text-primary-foreground rounded-xl hover:bg-primary-hover transition text-sm font-medium"
           >
             Back to Home
           </Link>
           <Link
             href="/universities"
-            className="flex-1 text-center px-4 py-3 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition text-sm font-medium"
+            className="flex-1 text-center px-4 py-3 bg-muted dark:bg-card text-foreground rounded-xl hover:bg-muted dark:hover:bg-card-hover transition text-sm font-medium"
           >
             Explore Universities →
           </Link>

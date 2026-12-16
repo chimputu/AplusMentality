@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 // app/(dashboard)/admin/past-papers/[id]/edit/page.tsx
@@ -27,24 +28,17 @@ export default async function EditPastPaperPage({ params }: PageProps) {
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-narrow mx-auto">
       <Link
         href="/admin/past-papers"
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 text-sm mb-6"
+        className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground text-sm mb-6"
       >
         <ArrowLeft className="w-4 h-4" /> Back to Past Papers
       </Link>
 
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">
-          Edit Past Paper
-        </h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">
-          Editing <span className="font-semibold">{paper.title}</span>
-        </p>
-      </div>
+      <PageHeader title={<>Edit Past Paper</>} description={<>Editing <span className="font-semibold">{paper.title}</span></>} className="mb-6" />
 
-      <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6 md:p-8">
+      <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6 md:p-8">
         <EditPastPaperForm
           initialData={{
             id: paper.id,

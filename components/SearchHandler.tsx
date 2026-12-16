@@ -68,14 +68,14 @@ function SearchContent({
   const noResults = searchQuery && displayAnnouncements.length === 0 && displayVideos.length === 0;
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       {/* Welcome Section */}
       {!searchQuery && (
         <div className="mb-8 bg-gradient-to-r from-gray-900 to-gray-700 rounded-2xl p-8 text-white shadow-xl">
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center space-x-3 mb-2">
-                <span className="text-sm font-medium text-yellow-400">Welcome Back</span>
+                <span className="text-sm font-medium text-warning">Welcome Back</span>
               </div>
               <h1 className="text-3xl font-bold mb-2">
                 Hello, {userName}! 👋
@@ -229,7 +229,7 @@ function SearchContent({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {displayVideos.slice(0, searchQuery ? 20 : 2).map((video) => (
-              <div key={video.id} className="border border-border rounded-lg overflow-hidden hover:shadow-md transition">
+              <div key={video.id} className="rounded-control border border-control-border overflow-hidden hover:shadow-md transition">
                 <video
                   controls
                   src={video.url}

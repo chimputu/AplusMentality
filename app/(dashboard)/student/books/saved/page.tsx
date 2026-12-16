@@ -100,7 +100,7 @@ export default function SavedBooksPage() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-wide mx-auto">
         <div className="animate-pulse space-y-4">
           <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-48" />
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -118,14 +118,14 @@ export default function SavedBooksPage() {
 
   if (error) {
     return (
-      <div className="max-w-7xl mx-auto text-center py-16">
-        <BookOpen className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+      <div className="max-w-wide mx-auto text-center py-16">
+        <BookOpen className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+        <h2 className="text-lg font-semibold text-foreground">
           {error}
         </h2>
         <Link
           href="/student/books"
-          className="inline-block mt-4 text-blue-600 dark:text-blue-400 hover:underline"
+          className="inline-block mt-4 text-primary dark:text-primary hover:underline"
         >
           ← Back to Library
         </Link>
@@ -134,11 +134,11 @@ export default function SavedBooksPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-wide mx-auto space-y-6">
       {/* Back button */}
       <Link
         href="/student/books"
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition text-sm"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition text-sm"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Library
@@ -147,11 +147,11 @@ export default function SavedBooksPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <BookOpen className="w-6 h-6 text-blue-600" />
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+            <BookOpen className="w-6 h-6 text-primary" />
             My Library
           </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             {books.length} saved book{books.length !== 1 ? 's' : ''}
           </p>
         </div>
@@ -169,25 +169,25 @@ export default function SavedBooksPage() {
 
       {/* Empty state */}
       {books.length === 0 ? (
-        <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
-          <BookOpen className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-2">
+        <div className="text-center py-16 bg-card rounded-xl border border-border">
+          <BookOpen className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="font-semibold text-foreground mb-2">
             No saved books yet
           </h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 max-w-sm mx-auto">
+          <p className="text-sm text-muted-foreground mb-6 max-w-sm mx-auto">
             Search the library and save resources you want to revisit.
           </p>
           <Link
             href="/student/books"
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium text-sm transition"
+            className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-lg font-medium text-sm transition"
           >
             <Search className="w-4 h-4" />
             Browse Books
           </Link>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
-          <p className="text-gray-500 dark:text-gray-400">
+        <div className="text-center py-16 bg-card rounded-xl border border-border">
+          <p className="text-muted-foreground">
             No books match &quot;{search}&quot;
           </p>
         </div>
@@ -198,12 +198,12 @@ export default function SavedBooksPage() {
             return (
               <div
                 key={book.savedId}
-                className="group bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
+                className="group bg-card rounded-xl border border-border overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
               >
                 {/* Cover */}
                 <Link
                   href={detailUrl}
-                  className="block relative aspect-[3/4] bg-gray-100 dark:bg-gray-900 overflow-hidden"
+                  className="block relative aspect-[3/4] bg-muted dark:bg-card overflow-hidden"
                 >
                   {book.coverUrl ? (
                     <Image
@@ -216,7 +216,7 @@ export default function SavedBooksPage() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <BookOpen className="w-12 h-12 text-gray-300 dark:text-gray-600" />
+                      <BookOpen className="w-12 h-12 text-muted-foreground" />
                     </div>
                   )}
                 </Link>
@@ -224,10 +224,10 @@ export default function SavedBooksPage() {
                 {/* Info */}
                 <div className="p-3 flex flex-col flex-1">
                   <Link href={detailUrl} className="block flex-1">
-                    <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">
+                    <h3 className="font-semibold text-sm text-foreground line-clamp-2 group-hover:text-primary dark:group-hover:text-primary transition">
                       {book.title}
                     </h3>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-1">
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
                       {book.authors}
                     </p>
                   </Link>
@@ -236,14 +236,14 @@ export default function SavedBooksPage() {
                   <div className="flex gap-2 mt-3">
                     <Link
                       href={detailUrl}
-                      className="flex-1 text-center bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg py-1.5 text-xs font-medium transition"
+                      className="flex-1 text-center bg-primary-light dark:bg-info-bg text-primary dark:text-primary hover:bg-info-bg dark:hover:bg-blue-900/50 rounded-lg py-1.5 text-xs font-medium transition"
                     >
                       View
                     </Link>
                     <button
                       onClick={() => handleRemove(book)}
                       disabled={removing === book.id}
-                      className="p-1.5 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition disabled:opacity-50"
+                      className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/10 dark:hover:bg-red-900/40 transition disabled:opacity-50"
                       aria-label="Remove from library"
                       title="Remove from library"
                     >

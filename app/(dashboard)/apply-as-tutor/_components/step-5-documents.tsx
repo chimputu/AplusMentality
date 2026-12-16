@@ -60,22 +60,22 @@ export default function Step4Documents({ formData, updateField }: Props) {
   return (
     <div className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        <label className="block text-sm font-medium text-foreground mb-1">
           CV / Resume
         </label>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+        <p className="text-xs text-muted-foreground mb-2">
           Upload your CV in PDF, JPG, PNG, or WebP format (max 5 MB)
         </p>
 
         {uploadError && (
-          <div className="mb-2 text-sm text-red-600 dark:text-red-400">{uploadError}</div>
+          <div className="mb-2 text-sm text-destructive">{uploadError}</div>
         )}
 
         {formData.cvUrl ? (
-          <div className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
+          <div className="flex items-center justify-between p-3 rounded-control border border-control-border">
             <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-blue-500" />
-              <span className="text-sm text-gray-700 dark:text-gray-300 truncate max-w-xs">
+              <FileText className="w-5 h-5 text-primary" />
+              <span className="text-sm text-foreground truncate max-w-xs">
                 CV uploaded
               </span>
             </div>
@@ -85,22 +85,22 @@ export default function Step4Documents({ formData, updateField }: Props) {
                 updateField('cvUrl', '');
                 updateField('cvPublicId', '');
               }}
-              className="text-red-500 hover:text-red-700"
+              className="text-destructive hover:text-red-700"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg cursor-pointer hover:border-blue-500 dark:hover:border-blue-400 transition">
+          <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-control-border dark:border-gray-600 rounded-lg cursor-pointer hover:border-primary dark:hover:border-blue-400 transition">
             {uploading ? (
               <div className="flex flex-col items-center">
-                <Loader2 className="w-8 h-8 text-blue-500 animate-spin mb-2" />
-                <span className="text-sm text-gray-500">Uploading...</span>
+                <Loader2 className="w-8 h-8 text-primary animate-spin mb-2" />
+                <span className="text-sm text-muted-foreground">Uploading...</span>
               </div>
             ) : (
               <>
-                <Upload className="w-8 h-8 text-gray-400 mb-2" />
-                <span className="text-sm text-gray-500 dark:text-gray-400">
+                <Upload className="w-8 h-8 text-muted-foreground mb-2" />
+                <span className="text-sm text-muted-foreground">
                   Click to upload your CV
                 </span>
               </>

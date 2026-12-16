@@ -36,58 +36,58 @@ export default async function AssessmentResultPage({
   const gradeColor =
     attempt.percentage !== null
       ? attempt.percentage >= 80
-        ? 'text-green-600 dark:text-green-400'
+        ? 'text-success'
         : attempt.percentage >= 50
-          ? 'text-blue-600 dark:text-blue-400'
-          : 'text-red-600 dark:text-red-400'
-      : 'text-gray-600 dark:text-gray-400';
+          ? 'text-primary dark:text-primary'
+          : 'text-destructive'
+      : 'text-muted-foreground';
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-narrow mx-auto">
       <Link
         href="/assessments"
-        className="inline-flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:underline mb-6"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline mb-6"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Assessments
       </Link>
 
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
+      <h1 className="text-2xl font-bold text-foreground mb-6">
         {assessment.title} — Results
       </h1>
 
       {/* Score card */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 mb-6">
+      <div className="bg-card rounded-xl border border-border p-6 mb-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Score</p>
+            <p className="text-xs text-muted-foreground mb-1">Score</p>
             <p className={`text-2xl font-bold ${gradeColor}`}>
               {attempt.score ?? '—'}/{attempt.totalPoints ?? '—'}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Percentage</p>
+            <p className="text-xs text-muted-foreground mb-1">Percentage</p>
             <p className={`text-2xl font-bold ${gradeColor}`}>
               {attempt.percentage !== null ? `${attempt.percentage.toFixed(1)}%` : '—'}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Status</p>
+            <p className="text-xs text-muted-foreground mb-1">Status</p>
             <p className="flex items-center gap-1 text-sm">
               {attempt.passed ? (
-                <span className="text-green-600 dark:text-green-400">
+                <span className="text-success">
                   <CheckCircle className="w-4 h-4" /> Passed
                 </span>
               ) : (
-                <span className="text-red-600 dark:text-red-400">
+                <span className="text-destructive">
                   <XCircle className="w-4 h-4" /> Failed
                 </span>
               )}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Time</p>
-            <p className="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
+            <p className="text-xs text-muted-foreground mb-1">Time</p>
+            <p className="flex items-center gap-1 text-sm text-foreground">
               <Clock className="w-4 h-4" />
               {formatTime(attempt.timeSpent)}
             </p>
@@ -97,23 +97,23 @@ export default async function AssessmentResultPage({
 
       {/* Per-question breakdown */}
       <div className="space-y-4">
-        <h2 className="font-semibold text-gray-900 dark:text-gray-100">Question Breakdown</h2>
+        <h2 className="font-semibold text-foreground">Question Breakdown</h2>
         {questions.map((q: any, i: number) => {
           const answer = answers[q.id];
           return (
             <div
               key={q.id}
-              className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5"
+              className="bg-card rounded-xl border border-border p-5"
             >
               <div className="flex items-start gap-3 mb-3">
-                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-xs font-medium text-gray-600 dark:text-gray-400">
+                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-muted dark:bg-gray-700 flex items-center justify-center text-xs font-medium text-muted-foreground">
                   {i + 1}
                 </span>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <p className="text-sm font-medium text-foreground">
                     {q.prompt}
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     {q.type.replace(/_/g, ' ')} • {q.points} point{q.points > 1 ? 's' : ''}
                   </p>
                 </div>
@@ -122,8 +122,8 @@ export default async function AssessmentResultPage({
               {answer && (
                 <div className="ml-9 space-y-2">
                   <div className="text-sm">
-                    <span className="text-gray-500 dark:text-gray-400">Your answer: </span>
-                    <span className="text-gray-900 dark:text-gray-100">
+                    <span className="text-muted-foreground">Your answer: </span>
+                    <span className="text-foreground">
                       {answer.selectedOptionId
                         ? answer.selectedOptionId
                         : answer.textAnswer
@@ -135,12 +135,12 @@ export default async function AssessmentResultPage({
                   </div>
                   {showAnswers && q.correctText && (
                     <div className="text-sm">
-                      <span className="text-gray-500 dark:text-gray-400">Correct answer: </span>
-                      <span className="text-green-600 dark:text-green-400">{q.correctText}</span>
+                      <span className="text-muted-foreground">Correct answer: </span>
+                      <span className="text-success">{q.correctText}</span>
                     </div>
                   )}
                   {showAnswers && q.explanation && (
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded">
+                    <div className="text-xs text-muted-foreground mt-2 p-2 bg-muted dark:bg-gray-700/50 rounded">
                       💡 {q.explanation}
                     </div>
                   )}
