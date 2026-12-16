@@ -397,6 +397,19 @@ groundwork from UI-010/011/012. ~300 files migrated; legacy utility CSS (`.card`
 `tests/e2e/screenshots-authed/` (359 PNGs, 12.6 MB, incl. stale 390/768 sets from Phase 1) is
 now gitignored rather than committed — regenerate with `npm run test:e2e:authed` when needed.
 
+**Landing-page follow-up (same day, commit after Phase 2):** the homepage still carried
+UI-009/UI-013/UI-014 items; all small ones fixed and re-verified at 360 (axe `/` now fully
+clean incl. heading-order; touch-target scan 27 → 3, the remainder being the sr-only skip
+link and the two inline sentence links in `CookieConsentModal`, both documented exceptions):
+dead `bg-muted0` class on the C+/C grade chips + legend dot (pre-existing typo: transparent
+bg, white text — chips now `bg-muted text-foreground`); Four Pillars `<h3>`s demoted to `<p>`
+(they preceded any `<h2>` — UI-013 resolved; the hero `<h1>` lives in
+`liquid-glass-hero-demo.tsx`); homepage wrapped in a real `<main>` in `app/page.tsx`
+(UI-014 resolved for `/`; other public pages still rely on `div#main-content`); grading
+carousel dots rebuilt as 44px buttons with a visual dot span (was 10px tall); footer social
+icons, logo links (`Logo` + homepage footer), footer/blog links padded to `min-h-11`;
+newsletter ✅ emoji → lucide `CheckCircle`. Shared `AppFooter` links got the same padding.
+
 **Issue deltas:** UI-007 **largely resolved** (primitives exist; most raw elements migrated —
 native `<select>` clusters + `confirm()` remain). UI-010/UI-012 **partially resolved** (tokens
 exist; remaining hardcoded hex is the documented hero scrim + `chart-palette` is now the single
@@ -417,7 +430,8 @@ Blocking items:
    EmptyState/PageShell and migrated ~300 files; still no `ui/select` primitive (19 native
    `<select>` remain, token-styled). ~22 native `confirm()` dialogs remain — UI-008 (follow-up).
 4. Duplicate course-card/file-viewer/uploader components — UI-020.
-5. Homepage heading-order + missing `<main>` landmark — UI-013/UI-014.
+5. ~~Homepage heading-order + missing `<main>` landmark~~ — fixed for `/` in the landing
+   follow-up (above); other public pages still lack a `<main>` landmark — UI-014 (remainder).
 6. Lighthouse performance 66 (pricing) and homepage paint blocked by slow DB-backed SSR in this
    environment — UI-016.
 

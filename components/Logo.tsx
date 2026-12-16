@@ -11,7 +11,7 @@ export function Logo({ className = "", showText = true, variant = "default" }: L
     variant === "dark" ? "text-white" : "text-foreground";
 
   return (
-    <Link href="/" className={`flex items-center gap-2.5 ${className}`}>
+    <Link href="/" className={`flex min-h-11 items-center gap-2.5 ${className}`}>
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
         A+
       </div>

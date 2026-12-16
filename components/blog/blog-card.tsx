@@ -87,7 +87,7 @@ export function BlogCard({ post }: { post: BlogCardPost }) {
         <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
           <Link
             href={`/blog/${post.slug}`}
-            className="inline-flex items-center gap-1 font-semibold text-primary transition-colors hover:text-primary dark:text-primary dark:hover:text-blue-300"
+            className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary transition-colors hover:text-primary dark:text-primary dark:hover:text-blue-300"
           >
             Read more <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -96,7 +96,7 @@ export function BlogCard({ post }: { post: BlogCardPost }) {
               href={post.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-slate-800 dark:text-muted-foreground dark:hover:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-slate-800 dark:text-muted-foreground dark:hover:text-slate-200"
             >
               Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>

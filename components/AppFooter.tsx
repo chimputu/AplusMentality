@@ -80,7 +80,7 @@ export default function AppFooter() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-neutral-400 hover:text-white transition"
+                    className="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white transition"
                   >
                     {link.label}
                   </Link>
@@ -90,7 +90,7 @@ export default function AppFooter() {
                 <a
                   href={APK_DOWNLOAD_URL}
                   download={APK_FILENAME}
-                  className="inline-flex items-center gap-1.5 text-sm text-neutral-400 hover:text-white transition"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm text-neutral-400 hover:text-white transition"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   Download Android App (.apk)
@@ -109,7 +109,7 @@ export default function AppFooter() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-neutral-400 hover:text-white transition"
+                    className="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white transition"
                   >
                     {link.label}
                   </Link>
@@ -162,7 +162,7 @@ export default function AppFooter() {
           <div className="flex items-center gap-4">
             <Link
               href="/privacy-policy"
-              className="text-xs text-neutral-400 hover:text-white transition flex items-center gap-1"
+              className="text-xs text-neutral-400 hover:text-white transition flex min-h-11 items-center gap-1"
             >
               <Scale className="w-3.5 h-3.5" />
               Privacy
@@ -170,7 +170,7 @@ export default function AppFooter() {
             <span className="text-neutral-400">•</span>
             <Link
               href="/terms-of-service"
-              className="text-xs text-neutral-400 hover:text-white transition flex items-center gap-1"
+              className="text-xs text-neutral-400 hover:text-white transition flex min-h-11 items-center gap-1"
             >
               <Scale className="w-3.5 h-3.5" />
               Terms
@@ -178,7 +178,7 @@ export default function AppFooter() {
             <span className="text-neutral-400">•</span>
             <Link
               href="/api/health"
-              className="text-xs text-neutral-400 hover:text-white transition flex items-center gap-1"
+              className="text-xs text-neutral-400 hover:text-white transition flex min-h-11 items-center gap-1"
             >
               <Shield className="w-3.5 h-3.5" />
               Status
