@@ -31,7 +31,6 @@ import {
   Building2,
   Compass,
   Star,
-  Download,
   ShieldCheck,
   UserRound,
   LayoutGrid,
@@ -329,7 +328,7 @@ function buildNavSections(items: NavItem[]): NavSectionDef[] {
   }
   if (commEntries.length) sections.push({ title: 'COMMUNICATION', entries: commEntries });
 
-  // SYSTEM — operations subgroup + profile/settings/download.
+  // SYSTEM — operations subgroup + profile/settings.
   const systemEntries: NavEntry[] = [];
   const opsLeaves = leaves(
     [byHref('/admin/system-health'), items.find((i) => i.href === '/admin/monitoring')],
@@ -346,8 +345,6 @@ function buildNavSections(items: NavItem[]): NavSectionDef[] {
   if (profile) systemEntries.push({ kind: 'link', item: profile });
   const settings = leaf(items.find((i) => i.label === 'Settings'), Settings);
   if (settings) systemEntries.push({ kind: 'link', item: settings });
-  const download = leaf(byHref('/download'));
-  if (download) systemEntries.push({ kind: 'link', item: download });
   if (systemEntries.length) sections.push({ title: 'SYSTEM', entries: systemEntries });
 
   // Fallback: preserve any route not claimed above under its original section.
@@ -783,12 +780,6 @@ export default function DashboardLayout({
       label: 'Explore Universities', 
       icon: Compass,
       section: 'Discovery'
-    },
-    { 
-      href: '/download', 
-      label: 'Download App', 
-      icon: Download,
-      section: 'General'
     },
     { 
       href: '/student/settings', 

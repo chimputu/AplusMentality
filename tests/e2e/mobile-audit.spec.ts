@@ -95,7 +95,6 @@ const PUBLIC_ROUTES = [
   '/blog',
   '/courses',
   '/universities',
-  '/download',
   '/search',
   '/docs',
   '/privacy-policy',

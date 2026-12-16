@@ -59,14 +59,6 @@ const nextConfig: NextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
         ],
       },
-      // Android APK downloads: correct MIME type + attachment disposition.
-      {
-        source: '/downloads/:path*',
-        headers: [
-          { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
-          { key: 'Content-Disposition', value: 'attachment; filename="A-Plus-Mentality.apk"' },
-        ],
-      },
       // ✅ CORS headers for manifest.json — fixes PWA installation errors
       {
         source: '/manifest.json',

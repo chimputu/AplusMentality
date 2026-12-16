@@ -15,11 +15,10 @@ import {
   GraduationCap, Target, Users as UsersIcon, CheckCircle,
   FileText, Book, ClipboardList, Crown,
   TrendingUp, UserPlus,
-  Download, ExternalLink, ArrowRight,
+  ExternalLink, ArrowRight,
 } from 'lucide-react';
 import { CourseCard } from '@/components/course-card';
 import { BlogCard, type BlogCardPost } from '@/components/blog/blog-card';
-import { ApkDownloadButton } from '@/components/apk-download';
 import { InstitutionLogo } from '@/components/institution-logo';
 import { Logo } from '@/components/Logo';
 import LiquidGlassHeroDemo from '@/components/liquid-glass-hero-demo';
@@ -1086,7 +1085,6 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
                   </svg>
                   Join Our Community
                 </a>
-                <ApkDownloadButton className="rounded-full px-6 py-3 shadow-sm" />
               </div>
             </div>
 
@@ -1192,7 +1190,6 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
                 <li><Link href="/about" className="inline-flex min-h-11 items-center text-neutral-400 hover:text-white transition">About Us</Link></li>
                 <li><Link href="/about#contact" className="inline-flex min-h-11 items-center text-neutral-400 hover:text-white transition">Contact</Link></li>
                 <li><Link href="/blog" className="inline-flex min-h-11 items-center text-neutral-400 hover:text-white transition">Blog &amp; News</Link></li>
-                <li><Link href="/download" className="text-neutral-400 hover:text-white transition inline-flex min-h-11 items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Download App</Link></li>
               </ul>
             </div>
             <div>

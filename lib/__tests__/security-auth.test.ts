@@ -295,7 +295,6 @@ describe('Proxy Security', () => {
       '/sign-in(.*)',
       '/sign-up(.*)',
       '/join(.*)',
-      '/download(.*)',
       '/privacy-policy(.*)',
       '/terms-of-service(.*)',
       '/api/chat(.*)',

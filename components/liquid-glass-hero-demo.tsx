@@ -82,12 +82,6 @@ export default function LiquidGlassHeroDemo() {
         {/* Right-side actions */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <Link
-            href="/download"
-            className="hidden min-h-11 items-center px-3 text-sm font-medium text-white/95 hover:text-white md:inline-flex"
-          >
-            Download
-          </Link>
-          <Link
             href="/sign-in"
             className="hidden min-h-11 items-center px-3 text-sm font-medium text-white/95 hover:text-white sm:inline-flex"
           >
@@ -151,13 +145,6 @@ export default function LiquidGlassHeroDemo() {
                 </Link>
               ))}
               <div className="my-1 border-t border-white/15" />
-              <Link
-                href="/download"
-                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Download
-              </Link>
               <Link
                 href="/sign-in"
                 className="flex min-h-11 items-center rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
