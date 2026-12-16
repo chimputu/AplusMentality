@@ -89,6 +89,13 @@ export default async function RootLayout({
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
       appearance={clerkProviderAppearance}
+      localization={{
+        signIn: {
+          start: {
+            title: 'Sign in to A+ Mentality',
+          },
+        },
+      }}
     >
       {content}
     </ClerkProvider>

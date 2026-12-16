@@ -2,6 +2,7 @@
 import { Button } from '@/components/ui/button';
 
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import MaterialCard from './MaterialCard';
 import MaterialFilters from './MaterialFilters';
@@ -21,7 +22,14 @@ function buildQuery(filters: MaterialFiltersState, page: number): string {
 }
 
 export default function MaterialLibrary() {
-  const [filters, setFilters] = useState<MaterialFiltersState>(DEFAULT_MATERIAL_FILTERS);
+  // Deep links like /materials?courseId=<id> (e.g. course-card Materials button)
+  // preselect the course filter.
+  const searchParams = useSearchParams();
+  const initialCourseId = searchParams.get('courseId') ?? '';
+  const [filters, setFilters] = useState<MaterialFiltersState>(() => ({
+    ...DEFAULT_MATERIAL_FILTERS,
+    courseId: initialCourseId,
+  }));
   const [items, setItems] = useState<MaterialCatalogItem[]>([]);
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(false);

@@ -113,8 +113,8 @@ export const authCardAppearance = {
       textAlign: 'left',
     },
     headerTitle: {
-      fontSize: '1.375rem',
-      fontWeight: 600,
+      fontSize: '1.125rem',
+      fontWeight: 700,
       letterSpacing: '-0.02em',
       color: 'var(--foreground)',
       textAlign: 'left',

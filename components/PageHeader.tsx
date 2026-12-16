@@ -45,7 +45,7 @@ export default function PageHeader({ title, description, action, backLink }: Pag
         {action && (
           <Link
             href={action.href}
-            className="inline-flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-lg hover:bg-primary-hover transition text-sm font-medium whitespace-nowrap"
+            className="inline-flex min-h-11 items-center gap-2 bg-primary text-primary-foreground px-4 py-2.5 rounded-lg shadow-sm hover:bg-primary-hover transition text-sm font-medium whitespace-nowrap"
           >
             {action.icon || <Plus className="w-4 h-4" />}
             {action.label}

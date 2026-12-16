@@ -90,11 +90,11 @@ function AuthTabToggle({ mode }: { mode: AuthMode }) {
 }
 
 /**
- * Split-screen sign-in / register shell, presented as a centered
- * rectangular card (`max-w-5xl`) on a `#F8FAFC` backdrop.
+ * Split-screen sign-in / register shell, presented as a compact centered
+ * card (~760px, 16px radius) on a `#F8FAFC` canvas with a faint dot grid.
  *
- * Desktop: 50/50 grid inside the card — left `#F8FAFC` showcase panel
- * (vertically centered, subtle dot grid, headline and feature cards);
+ * Desktop: 45/55 grid inside the card — left `#F8FAFC` showcase panel
+ * (vertically centered, headline and feature cards);
  * right white panel with the animated Sign In / Register pill toggle
  * and the Clerk form centered at `max-w-sm`.
  * Mobile: single column with a compact brand header.
@@ -117,22 +117,22 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
   const exitX = reduceMotion ? 0 : -enterX;
 
   return (
-    <div className="flex min-h-dvh w-full items-center justify-center bg-background p-4 text-slate-900 sm:p-6 lg:p-8">
-      <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-2">
+    <div
+      className="flex min-h-dvh w-full items-center justify-center bg-background p-4 text-slate-900 sm:p-6 lg:p-8"
+      style={{
+        backgroundImage: 'radial-gradient(circle, #dbe4f0 1px, transparent 1px)',
+        backgroundSize: '22px 22px',
+      }}
+    >
+      <div className="grid w-full max-w-[760px] grid-cols-1 overflow-hidden rounded-2xl border border-border bg-white shadow-[0_10px_25px_-5px_rgba(15,23,42,0.08)] lg:grid-cols-[45fr_55fr]">
       {/* Left: App Showcase */}
-      <aside
-        className="relative hidden flex-col justify-center gap-8 overflow-hidden border-b border-slate-200 bg-background p-8 lg:flex lg:border-b-0 lg:border-r lg:p-10"
-        style={{
-          backgroundImage: 'radial-gradient(circle, #dbe4f0 1px, transparent 1px)',
-          backgroundSize: '22px 22px',
-        }}
-      >
+      <aside className="relative hidden flex-col justify-center gap-6 overflow-hidden border-b border-slate-200 bg-background p-8 lg:flex lg:border-b-0 lg:border-r">
         <div className="relative">
           <BrandLockup />
         </div>
 
         <div className="relative max-w-lg">
-          <h1 className="text-4xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
             Master Your University Journey.
           </h1>
           <p className="mt-3 text-base text-muted-foreground">
@@ -140,13 +140,13 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
             lecturers, and tutors.
           </p>
 
-          <ul className="mt-8 space-y-3">
+          <ul className="mt-6 space-y-2.5">
             {FEATURES.map(({ icon: Icon, title, description }) => (
               <li
                 key={title}
-                className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+                className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xs"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span>

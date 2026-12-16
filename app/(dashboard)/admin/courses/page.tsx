@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, CheckCircle2, FileEdit, Users } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import EmptyState from '@/components/EmptyState';
 import CourseList from '@/components/CourseList';
@@ -37,6 +37,9 @@ export default async function AdminCoursesPage() {
             enrollments: true,
             videos: true,
             lectureSlides: true,
+            quizzes: true,
+            pastPapers: true,
+            tutorialSheets: true,
           },
         },
       },
@@ -56,6 +59,40 @@ export default async function AdminCoursesPage() {
     instructorImage: c.tutor?.avatarUrl || c.creator?.imageUrl || null,
   }));
 
+  const publishedCount = courses.filter((c) => c.isPublished).length;
+  const draftCount = courses.length - publishedCount;
+  const totalEnrollments = courses.reduce((sum, c) => sum + (c._count?.enrollments ?? 0), 0);
+
+  // KPI strip (design system §3): identical ice-blue icon badges, bold metric,
+  // medium title, muted breakdown subtitle; semantic pill only where it earns its place.
+  const kpis = [
+    {
+      icon: BookOpen,
+      value: courses.length,
+      title: 'Total Courses',
+      subtitle: `${publishedCount} published · ${draftCount} in draft`,
+    },
+    {
+      icon: CheckCircle2,
+      value: publishedCount,
+      title: 'Published Courses',
+      subtitle: courses.length > 0 ? `${Math.round((publishedCount / courses.length) * 100)}% of catalog live` : 'Nothing published yet',
+    },
+    {
+      icon: FileEdit,
+      value: draftCount,
+      title: 'Draft Courses',
+      subtitle: 'Not visible to students',
+      pill: `${draftCount} Pending`,
+    },
+    {
+      icon: Users,
+      value: totalEnrollments,
+      title: 'Total Enrollments',
+      subtitle: 'Across all courses',
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -67,8 +104,30 @@ export default async function AdminCoursesPage() {
         } : undefined}
       />
 
+      {courses.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {kpis.map(({ icon: Icon, value, title, subtitle, pill }) => (
+            <div key={title} className="rounded-card border border-border bg-card p-5 shadow-card">
+              <div className="flex items-start justify-between gap-2">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-light text-primary">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                {pill && (
+                  <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
+                    {pill}
+                  </span>
+                )}
+              </div>
+              <p className="mt-4 text-3xl font-bold tracking-tight text-foreground tabular-nums">{value}</p>
+              <p className="mt-1 text-sm font-medium text-muted-foreground">{title}</p>
+              <p className="mt-0.5 text-sm text-slate-500 dark:text-muted-foreground">{subtitle}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
       {courses.length === 0 ? (
-        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <div className="rounded-card border border-border bg-card p-6 shadow-card">
           <EmptyState
             icon={<BookOpen className="w-10 h-10 text-muted-foreground dark:text-muted-foreground" />}
             title="No courses yet"

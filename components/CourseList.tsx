@@ -3,8 +3,10 @@
 import { useRouter } from 'next/navigation';
 import {
   BookOpen,
+  ExternalLink,
+  FileQuestion,
+  FileText,
   GraduationCap,
-  Layers,
   Pencil,
   Presentation,
   Trash2,
@@ -38,6 +40,9 @@ interface Course {
     enrollments: number;
     videos?: number;
     lectureSlides?: number;
+    quizzes?: number;
+    pastPapers?: number;
+    tutorialSheets?: number;
   };
   modules?: any[];
   enrollments?: any[];
@@ -78,20 +83,31 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
   const manageHref = isAdmin ? `/admin/courses/${course.id}` : `/student/courses/${course.id}`;
   const enrolled = course._count?.enrollments || course.enrollments?.length || 0;
 
+  const modulesCount = course._count?.modules || course.modules?.length || 0;
+  const videosCount = course._count?.videos || 0;
+  const slidesCount = course._count?.lectureSlides || 0;
+  const quizzesCount = course._count?.quizzes || 0;
+  const documentsCount = (course._count?.pastPapers || 0) + (course._count?.tutorialSheets || 0);
+
   const stats = [
-    { Icon: Layers, count: course._count?.modules || course.modules?.length || 0, label: 'Modules' },
-    { Icon: Video, count: course._count?.videos || 0, label: 'Videos' },
-    { Icon: Presentation, count: course._count?.lectureSlides || 0, label: 'Slides' },
-    { Icon: Users, count: enrolled, label: 'Students' },
+    { Icon: Video, count: videosCount, label: 'Videos' },
+    { Icon: Presentation, count: slidesCount, label: 'Slides' },
+    { Icon: FileQuestion, count: quizzesCount, label: 'Quizzes' },
+    { Icon: FileText, count: documentsCount, label: 'Documents' },
   ];
+
+  // Readiness = share of content signals present (modules, videos, slides,
+  // quizzes, published). Derived from real counts, not a stored score.
+  const readinessSignals = [modulesCount > 0, videosCount > 0, slidesCount > 0, quizzesCount > 0, course.isPublished];
+  const readiness = Math.round((readinessSignals.filter(Boolean).length / readinessSignals.length) * 100);
 
   return (
     <article
       onClick={() => router.push(manageHref)}
-      className="group flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-slate-300 hover:shadow-md"
+      className="group flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-card border border-border bg-card shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-popover"
     >
-      {/* Cover header */}
-      <div className="relative h-28 w-full overflow-hidden bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-600">
+      {/* Cover header — brand gradient #2563EB -> #4F46E5 with cap watermark */}
+      <div className="relative h-28 w-full overflow-hidden bg-gradient-to-br from-blue-600 to-indigo-600">
         <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
           <GraduationCap className="h-10 w-10 text-white/25" />
         </div>
@@ -108,15 +124,46 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
         ) : null}
         <span
           className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-bold ${
-            course.isPublished ? 'bg-emerald-50/95 text-emerald-700' : 'bg-amber-50/95 text-warning'
+            course.isPublished
+              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
+              : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400'
           }`}
         >
-          {course.isPublished ? <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" /> : null}
+          <span
+            className={`h-2 w-2 rounded-full ${course.isPublished ? 'bg-emerald-500' : 'bg-amber-500'}`}
+            aria-hidden="true"
+          />
           {course.isPublished ? 'Published' : 'Draft'}
         </span>
-        <span className="absolute top-3 right-3 max-w-[45%] truncate rounded-full border border-white/20 bg-slate-900/30 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+        <span className="absolute top-3 right-3 max-w-[45%] truncate rounded-full border border-white/25 bg-blue-950/45 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
           {course.code}
         </span>
+        {isAdmin && (
+          <div className="absolute right-3 bottom-3 flex gap-1.5">
+            <Link
+              href={`/admin/courses/${course.id}/edit`}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Edit ${course.title}`}
+              title="Edit Course"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteRequest(course.id, course.title);
+              }}
+              disabled={deleting === course.id}
+              aria-label={`Delete ${course.title}`}
+              title="Delete Course"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/95 text-red-600 shadow-sm backdrop-blur-sm transition-colors hover:bg-white disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Body */}
@@ -131,7 +178,7 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
         </div>
 
         <div className="min-w-0">
-          <h3 className="line-clamp-1 text-lg font-bold text-slate-900">{course.title}</h3>
+          <h3 className="line-clamp-1 text-lg font-bold text-foreground">{course.title}</h3>
           {course.instructorName ? (
             <div className="mt-2 flex items-center gap-2.5">
               {course.instructorImage ? (
@@ -153,14 +200,35 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
         </div>
 
         {/* Icon stats strip — centered, truncated labels: nothing overflows */}
-        <div className="grid grid-cols-4 rounded-xl border border-slate-100 bg-slate-50 px-1 py-2">
+        <div className="grid grid-cols-4 rounded-xl bg-background px-1 py-2.5">
           {stats.map(({ Icon, count, label }) => (
             <span key={label} title={`${label}: ${count}`} className="flex min-w-0 flex-col items-center gap-0.5 px-1">
               <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="text-xs leading-none font-semibold text-slate-800 tabular-nums">{count}</span>
-              <span className="max-w-full truncate text-caption leading-none text-muted-foreground">{label}</span>
+              <span className="text-xs leading-none font-semibold text-foreground tabular-nums">{count}</span>
+              <span className="text-[10px] leading-none whitespace-nowrap text-slate-500 dark:text-muted-foreground">{label}</span>
             </span>
           ))}
+        </div>
+
+        {/* Course readiness */}
+        <div>
+          <div className="flex items-center justify-between text-xs">
+            <span className="flex items-center gap-1.5 font-medium text-slate-500 dark:text-muted-foreground">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+              Course Readiness
+            </span>
+            <span className="font-bold text-foreground tabular-nums">{readiness}%</span>
+          </div>
+          <div
+            className="mt-1.5 h-1.5 rounded-full bg-border"
+            role="progressbar"
+            aria-valuenow={readiness}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Course readiness ${readiness}%`}
+          >
+            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${readiness}%` }} />
+          </div>
         </div>
       </div>
 
@@ -169,36 +237,18 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
         <Link
           href={manageHref}
           onClick={(e) => e.stopPropagation()}
-          className="flex h-9 flex-1 items-center justify-center rounded-xl bg-primary px-3 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
+          className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-primary px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary-hover"
         >
-          {isAdmin ? 'Manage' : 'View Course'}
+          {isAdmin ? 'Manage Course' : 'View Course'}
         </Link>
-        {isAdmin ? (
-          <>
-            <Link
-              href={`/admin/courses/${course.id}/edit`}
-              onClick={(e) => e.stopPropagation()}
-              aria-label={`Edit ${course.title}`}
-              title="Edit Course"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-muted-foreground transition-colors hover:bg-slate-50"
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteRequest(course.id, course.title);
-              }}
-              disabled={deleting === course.id}
-              aria-label={`Delete ${course.title}`}
-              title="Delete Course"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-destructive transition-colors hover:bg-red-50 disabled:opacity-50"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </>
-        ) : null}
+        <Link
+          href={`/materials?courseId=${course.id}`}
+          onClick={(e) => e.stopPropagation()}
+          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-semibold whitespace-nowrap text-foreground transition-colors hover:bg-slate-50 dark:bg-card dark:hover:bg-muted"
+        >
+          Materials
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
       </div>
     </article>
   );
@@ -244,7 +294,7 @@ export default function CourseList({ courses, isAdmin = false }: CourseListProps
         {isAdmin && (
           <Link
             href="/admin/courses/create"
-            className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
+            className="inline-block mt-4 bg-primary text-primary-foreground px-6 py-2 rounded-lg hover:bg-primary-hover transition"
           >
             Create Course
           </Link>
