@@ -67,15 +67,15 @@ export default function LecturerContent({
           icon={<BookOpen className="w-5 h-5" />}
           label="My Courses"
           value={stats.courses}
-          color="text-blue-600"
-          bgColor="bg-blue-50 dark:bg-blue-900/20"
+          color="text-primary"
+          bgColor="bg-primary-light"
         />
         <StatCard
           icon={<Users className="w-5 h-5" />}
           label="Total Enrollments"
           value={stats.enrollments}
-          color="text-green-600"
-          bgColor="bg-green-50 dark:bg-green-900/20"
+          color="text-success"
+          bgColor="bg-success-bg"
         />
         <StatCard
           icon={<FileText className="w-5 h-5" />}
@@ -88,15 +88,15 @@ export default function LecturerContent({
           icon={<ClipboardList className="w-5 h-5" />}
           label="Submissions"
           value={stats.submissions}
-          color="text-blue-600"
-          bgColor="bg-blue-50 dark:bg-blue-900/20"
+          color="text-primary"
+          bgColor="bg-primary-light"
         />
         <StatCard
           icon={<Video className="w-5 h-5" />}
           label="Uploaded Videos"
           value={stats.uploadedVideos}
-          color="text-red-600"
-          bgColor="bg-red-50 dark:bg-red-900/20"
+          color="text-destructive"
+          bgColor="bg-destructive/10"
         />
       </div>
 
@@ -151,7 +151,7 @@ export default function LecturerContent({
             <h2 className="text-lg font-semibold text-foreground">Recent Submissions</h2>
             <Link
               href="/lecturer/grades"
-              className="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+              className="text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
             >
               View all
             </Link>
@@ -205,7 +205,7 @@ export default function LecturerContent({
             <h2 className="text-lg font-semibold text-foreground">Recent Enrollments</h2>
             <Link
               href="/lecturer/enrollments"
-              className="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+              className="text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
             >
               View all
             </Link>
@@ -227,8 +227,8 @@ export default function LecturerContent({
                   className="flex items-center justify-between p-4 bg-muted dark:bg-background rounded-lg"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
-                      <Users className="w-5 h-5 text-green-600 dark:text-green-400" />
+                    <div className="w-10 h-10 bg-success-bg dark:bg-success-bg rounded-full flex items-center justify-center">
+                      <Users className="w-5 h-5 text-success" />
                     </div>
                     <div>
                       <p className="font-medium text-foreground">
@@ -260,7 +260,7 @@ function StatCard({ icon, label, value, color, bgColor }: {
   bgColor: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground">{label}</p>

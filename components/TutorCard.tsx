@@ -26,7 +26,7 @@ export default function TutorCard({ tutor }: TutorCardProps) {
     <div className="bg-card border border-border rounded-xl p-5 hover:-translate-y-1 hover:shadow-md transition-all duration-200">
       {/* Header */}
       <div className="flex items-start gap-3 mb-3">
-        <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+        <div className="w-12 h-12 rounded-full bg-info-bg dark:bg-info-bg flex items-center justify-center flex-shrink-0">
           {tutor.avatarUrl ? (
             <img
               src={tutor.avatarUrl}
@@ -34,7 +34,7 @@ export default function TutorCard({ tutor }: TutorCardProps) {
               className="w-12 h-12 rounded-full object-cover"
             />
           ) : (
-            <span className="text-blue-600 dark:text-blue-400 font-bold text-lg">
+            <span className="text-primary dark:text-primary font-bold text-lg">
               {tutor.fullName.charAt(0).toUpperCase()}
             </span>
           )}
@@ -98,7 +98,7 @@ export default function TutorCard({ tutor }: TutorCardProps) {
       {/* Book Session Button */}
       <Link
         href={`/student/tutor-request?tutorId=${tutor.id}`}
-        className="w-full inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors"
+        className="w-full inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-lg transition-colors"
       >
         <MessageSquare className="w-4 h-4" />
         Book Session

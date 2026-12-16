@@ -1,4 +1,6 @@
 'use client';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-shell';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -175,13 +177,13 @@ export default function TutorApplicationWizard() {
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
           <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+          <h2 className="text-2xl font-bold text-foreground mb-2">
             Application Submitted
           </h2>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-muted-foreground">
             Your tutor application has been submitted successfully.
           </p>
-          <p className="text-sm text-gray-500 dark:text-gray-500 mt-2">
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground mt-2">
             Redirecting to status page...
           </p>
         </div>
@@ -192,14 +194,7 @@ export default function TutorApplicationWizard() {
   return (
     <div className="max-w-4xl mx-auto">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Apply as Tutor
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400 mt-1">
-          Complete the steps below to apply for a tutor position.
-        </p>
-      </div>
+      <PageHeader title={<>Apply as Tutor</>} description={<>Complete the steps below to apply for a tutor position.</>} className="mb-8" />
 
       {/* Progress bar */}
       <div className="mb-8 overflow-x-auto">
@@ -215,8 +210,8 @@ export default function TutorApplicationWizard() {
                     isCompleted
                       ? 'bg-green-500 text-white'
                       : isActive
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+                      ? 'bg-primary text-white'
+                      : 'bg-gray-200 dark:bg-gray-700 text-muted-foreground'
                   }`}
                 >
                   {isCompleted ? (
@@ -228,8 +223,8 @@ export default function TutorApplicationWizard() {
                 <span
                   className={`text-xs mt-1 whitespace-nowrap ${
                     isActive
-                      ? 'text-blue-600 dark:text-blue-400 font-medium'
-                      : 'text-gray-500 dark:text-gray-400'
+                      ? 'text-primary dark:text-primary font-medium'
+                      : 'text-muted-foreground'
                   }`}
                 >
                   {step.title}
@@ -250,21 +245,21 @@ export default function TutorApplicationWizard() {
       </div>
 
       {/* Step indicator */}
-      <div className="mb-4 text-sm text-gray-500 dark:text-gray-400">
+      <div className="mb-4 text-sm text-muted-foreground">
         Step {currentStep} of {steps.length} · {steps[currentStep - 1]?.title}
       </div>
 
       {/* Error message */}
       {submitError && (
-        <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg flex items-center gap-2 text-red-700 dark:text-red-300">
+        <div className="mb-4 p-4 bg-red-50 dark:bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-lg flex items-center gap-2 text-red-700 dark:text-red-300">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <span>{submitError}</span>
         </div>
       )}
 
       {/* Step content */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 md:p-8">
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-6">
+      <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6 md:p-8">
+        <h2 className="text-xl font-semibold text-foreground mb-6">
           {steps[currentStep - 1]?.title} Details
         </h2>
 
@@ -299,26 +294,16 @@ export default function TutorApplicationWizard() {
 
       {/* Navigation */}
       <div className="flex items-center justify-between mt-6">
-        <button
-          type="button"
-          onClick={handleBack}
-          disabled={currentStep === 1}
-          className="flex items-center gap-2 px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
+        <Button variant="ghost" type="button" onClick={handleBack} disabled={currentStep === 1}>
           <ChevronLeft className="w-4 h-4" />
           Back
-        </button>
+        </Button>
 
         {currentStep < 9 ? (
-          <button
-            type="button"
-            onClick={handleNext}
-            disabled={!canProceed()}
-            className="flex items-center gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <Button variant="default" type="button" onClick={handleNext} disabled={!canProceed()}>
             Next
             <ChevronRight className="w-4 h-4" />
-          </button>
+          </Button>
         ) : (
           <button
             type="button"

@@ -93,7 +93,7 @@ export default function FileViewer({
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-background text-foreground flex-shrink-0">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <FileText className="w-4 h-4 text-blue-400 flex-shrink-0" />
+          <FileText className="w-4 h-4 text-primary flex-shrink-0" />
           <h3 className="font-medium text-sm truncate">{title}</h3>
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -101,7 +101,7 @@ export default function FileViewer({
             <a
               href={downloadUrl}
               download
-              className="p-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition"
+              className="p-2 rounded-lg bg-primary hover:bg-primary-hover text-white transition"
               aria-label="Download"
               title="Download"
             >
@@ -165,7 +165,7 @@ export default function FileViewer({
                     href={fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-xs font-medium transition"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-white px-3 py-2 rounded-lg text-xs font-medium transition"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     Open
@@ -189,8 +189,8 @@ export default function FileViewer({
         {/* ============ DOCX / OTHER ============ */}
         {!isImage && !isPdf && (
           <div className="flex flex-col items-center justify-center h-full p-6 text-center">
-            <div className="w-20 h-20 rounded-full bg-blue-500/20 flex items-center justify-center mb-4">
-              <FileText className="w-10 h-10 text-blue-400" />
+            <div className="w-20 h-20 rounded-full bg-primary/20 flex items-center justify-center mb-4">
+              <FileText className="w-10 h-10 text-primary" />
             </div>
             <h3 className="text-foreground font-semibold text-lg mb-2">{title}</h3>
             <p className="text-muted-foreground text-sm mb-6 max-w-xs">
@@ -203,7 +203,7 @@ export default function FileViewer({
                 href={fileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg font-medium transition"
+                className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white px-5 py-3 rounded-lg font-medium transition"
               >
                 <ExternalLink className="w-4 h-4" />
                 Open

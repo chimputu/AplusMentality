@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
@@ -36,21 +37,16 @@ export default async function TutorVideosPage() {
   }));
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Videos</h1>
-        <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
-          View published videos you can reference for tutoring
-        </p>
-      </div>
+    <div className="max-w-page mx-auto">
+      <PageHeader title={<>Videos</>} description={<>View published videos you can reference for tutoring</>} className="mb-6" />
 
       {videos.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-12 text-center">
-          <Video className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
+          <Video className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             No videos available
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Videos will appear here when they are published
           </p>
         </div>
@@ -59,34 +55,34 @@ export default async function TutorVideosPage() {
           {videos.map((video: any) => (
             <div
               key={video.id}
-              className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 hover:shadow-md transition"
+              className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"
             >
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Video className="w-6 h-6 text-red-600 dark:text-red-400" />
+                <div className="w-12 h-12 bg-destructive/10 dark:bg-destructive/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Video className="w-6 h-6 text-destructive" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     {video.course && (
                       <>
-                        <span className="text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2 py-1 rounded">
+                        <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
                           {video.course.code}
                         </span>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                        <span className="text-xs text-muted-foreground">
                           {video.course.title}
                         </span>
                       </>
                     )}
                   </div>
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100 line-clamp-1">
+                  <h3 className="font-semibold text-foreground line-clamp-1">
                     {video.title}
                   </h3>
                   {video.description && (
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
+                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
                       {video.description}
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-gray-500 dark:text-gray-400">
+                  <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5" />
                       {video.uploader?.name || 'Unknown'}

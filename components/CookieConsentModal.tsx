@@ -3,6 +3,8 @@
 import { useState, useEffect, useLayoutEffect } from 'react';
 import { X, Check, Shield, Settings, Cookie } from 'lucide-react';
 import { ClientPortal } from '@/components/ui/portal';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 type CookieCategory = {
   id: string;
@@ -136,25 +138,25 @@ export default function CookieConsentModal() {
       {/* Only render a modal scrim when expanded preferences dialog is open (no full-screen blur over pages) */}
       {showPreferences && (
         <div
-          className="fixed inset-0 bg-black/50 z-[9998]"
+          className="fixed inset-0 bg-black/50 z-40"
           aria-hidden="true"
         />
       )}
 
       {/* Modal */}
       <div
-        className="fixed bottom-0 right-0 left-0 md:bottom-4 md:right-4 md:left-auto md:w-[460px] z-[9999] p-3 sm:p-4 md:p-0"
+        className="fixed bottom-0 right-0 left-0 md:bottom-4 md:right-4 md:left-auto md:w-[460px] z-50 p-3 sm:p-4 md:p-0"
         style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
         role="dialog"
         aria-modal={showPreferences ? 'true' : undefined}
         aria-labelledby="cookie-consent-title"
       >
-        <div className="bg-card rounded-2xl shadow-2xl border border-border max-h-[80dvh] overflow-y-auto">
+        <div className="bg-card rounded-panel shadow-popover border border-border max-h-[80dvh] overflow-y-auto">
           {/* Header */}
           <div className="flex items-start justify-between p-6 pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center flex-shrink-0">
-                <Cookie className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <div className="w-10 h-10 bg-info-bg rounded-card flex items-center justify-center flex-shrink-0">
+                <Cookie className="w-5 h-5 text-primary" />
               </div>
               <div>
                 <h2
@@ -170,7 +172,10 @@ export default function CookieConsentModal() {
                 </p>
               </div>
             </div>
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => {
                 if (showPreferences) {
                   setShowPreferences(false);
@@ -178,11 +183,11 @@ export default function CookieConsentModal() {
                   handleRejectAll();
                 }
               }}
-              className="h-11 w-11 shrink-0 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition"
+              className="shrink-0 rounded-full"
               aria-label={showPreferences ? 'Close preferences' : 'Dismiss cookie notice'}
             >
-              <X className="w-4 h-4" />
-            </button>
+              <X />
+            </Button>
           </div>
 
           {showPreferences ? (
@@ -191,7 +196,7 @@ export default function CookieConsentModal() {
               {categories.map((cat) => (
                 <div
                   key={cat.id}
-                  className="flex items-start justify-between gap-4 p-4 rounded-xl bg-muted"
+                  className="flex items-start justify-between gap-4 p-4 rounded-card bg-muted"
                 >
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
@@ -199,9 +204,9 @@ export default function CookieConsentModal() {
                         {cat.name}
                       </span>
                       {cat.required && (
-                        <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded">
+                        <Badge variant="destructive" className="px-1.5 uppercase tracking-wider">
                           Required
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
@@ -217,79 +222,61 @@ export default function CookieConsentModal() {
                       className="sr-only peer"
                       aria-label={`Toggle ${cat.name}`}
                     />
-                    <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer  peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-border peer-checked:bg-blue-600" />
+                    <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/30 rounded-full peer  peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-border peer-checked:bg-primary" />
                   </label>
                 </div>
               ))}
 
               <div className="flex gap-3 pt-2">
-                <button
-                  onClick={handleRejectAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-foreground bg-muted dark:bg-card hover:bg-muted  rounded-xl transition"
-                >
+                <Button type="button" variant="secondary" className="flex-1" onClick={handleRejectAll}>
                   Reject All
-                </button>
-                <button
-                  onClick={handleAcceptAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition"
-                >
+                </Button>
+                <Button type="button" variant="secondary" className="flex-1" onClick={handleAcceptAll}>
                   Accept All
-                </button>
-                <button
-                  onClick={handleSavePreferences}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-green-700 hover:bg-green-800 rounded-xl transition flex items-center justify-center gap-1.5"
-                >
-                  <Check className="w-4 h-4" />
+                </Button>
+                <Button type="button" className="flex-1" onClick={handleSavePreferences}>
+                  <Check />
                   Save
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
             /* Main Cookie Notice */
             <div className="px-6 pb-6 space-y-4">
-              <div className="flex items-start gap-3 p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20">
-                <Shield className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-blue-800 dark:text-blue-300">
+              <div className="flex items-start gap-3 p-4 rounded-card bg-primary-light">
+                <Shield className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-primary">
                   We use essential cookies to keep your account secure and analytics cookies to
                   understand how our platform is used. You can manage your preferences at any time.
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3">
-                <button
-                  onClick={handleRejectAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-foreground bg-muted dark:bg-card hover:bg-muted  rounded-xl transition"
-                >
+                <Button type="button" variant="secondary" className="flex-1" onClick={handleRejectAll}>
                   Reject All
-                </button>
-                <button
-                  onClick={() => setShowPreferences(true)}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-foreground bg-muted dark:bg-card hover:bg-muted  rounded-xl transition flex items-center justify-center gap-1.5"
-                >
-                  <Settings className="w-4 h-4" />
+                </Button>
+                <Button type="button" variant="outline" className="flex-1" onClick={() => setShowPreferences(true)}>
+                  <Settings />
                   Manage
-                </button>
-                <button
-                  onClick={handleAcceptAll}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition flex items-center justify-center gap-1.5"
-                >
-                  <Check className="w-4 h-4" />
+                </Button>
+                <Button type="button" className="flex-1" onClick={handleAcceptAll}>
+                  <Check />
                   Accept All
-                </button>
+                </Button>
               </div>
 
               <p className="text-xs text-muted-foreground text-center">
                 By accepting, you agree to our{' '}
                 <a
                   href="/privacy-policy"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-primary underline underline-offset-2 hover:underline"
                 >
                   Privacy Policy
                 </a>{' '}
                 and{' '}
                 <a
                   href="/terms-of-service"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-primary underline underline-offset-2 hover:underline"
                 >
                   Terms of Service
                 </a>

@@ -1,4 +1,5 @@
 'use client';
+import { Input } from '@/components/ui/input';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
@@ -7,6 +8,8 @@ import { ProgrammeSelect } from '@/components/ui/selects/programme-select';
 import { LevelSelect } from '@/components/ui/selects/level-select';
 import { PeriodSelect } from '@/components/ui/selects/period-select';
 import { CourseSelect } from '@/components/ui/selects/course-select';
+import { toast } from 'sonner';
+import { Textarea } from '@/components/ui/textarea';
 
 interface SlideFormProps {
   initialData?: any;
@@ -109,7 +112,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
         });
         if (!courseRes.ok) {
           const err = await courseRes.json();
-          alert(err.error || 'Failed to create course');
+          toast.error(err.error || 'Failed to create course');
           setLoading(false);
           return;
         }
@@ -135,10 +138,10 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to save');
+        toast.error(error.error || 'Failed to save');
       }
     } catch (error) {
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setLoading(false);
     }
@@ -158,25 +161,14 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
   ];
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-prose">
       <div>
         <label className="block text-sm font-medium">Title *</label>
-        <input
-          type="text"
-          required
-          value={form.title}
-          onChange={(e) => setForm({ ...form, title: e.target.value })}
-          className="w-full border rounded px-4 py-2"
-        />
+        <Input className="w-full" type="text" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
       </div>
       <div>
         <label className="block text-sm font-medium">Description</label>
-        <textarea
-          rows={3}
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          className="w-full border rounded px-4 py-2"
-        />
+        <Textarea className="w-full" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
       </div>
 
       <div>
@@ -194,14 +186,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
       {form.contentType === 'google_slides' && (
         <div>
           <label className="block text-sm font-medium">Google Slides Embed URL *</label>
-          <input
-            type="url"
-            required
-            value={form.embedUrl}
-            onChange={(e) => setForm({ ...form, embedUrl: e.target.value })}
-            className="w-full border rounded px-4 py-2"
-            placeholder="https://docs.google.com/presentation/d/.../embed"
-          />
+          <Input className="w-full" type="url" required value={form.embedUrl} onChange={(e) => setForm({ ...form, embedUrl: e.target.value })} placeholder="https://docs.google.com/presentation/d/.../embed" />
           <p className="text-xs text-muted-foreground mt-1">From Google Slides: File → Publish to web → Embed → copy the URL</p>
         </div>
       )}
@@ -216,19 +201,14 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
             className="w-full"
             required={!isEditing && !form.fileUrl}
           />
-          {form.fileUrl && !file && <p className="text-sm text-green-600 mt-1">Current file: {form.fileUrl}</p>}
-          {file && <p className="text-sm text-green-600 mt-1">Selected: {file.name}</p>}
+          {form.fileUrl && !file && <p className="text-sm text-success mt-1">Current file: {form.fileUrl}</p>}
+          {file && <p className="text-sm text-success mt-1">Selected: {file.name}</p>}
         </div>
       )}
 
       <div>
         <label className="block text-sm font-medium">Order</label>
-        <input
-          type="number"
-          value={form.order}
-          onChange={(e) => setForm({ ...form, order: Number(e.target.value) })}
-          className="w-full border rounded px-4 py-2"
-        />
+        <Input className="w-full" type="number" value={form.order} onChange={(e) => setForm({ ...form, order: Number(e.target.value) })} />
       </div>
 
       <div>
@@ -243,13 +223,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
             <option key={cat} value={cat}>{cat}</option>
           ))}
         </select>
-        <input
-          type="text"
-          placeholder="Or type a custom category"
-          value={form.category}
-          onChange={(e) => setForm({ ...form, category: e.target.value })}
-          className="w-full border rounded px-4 py-2 mt-2"
-        />
+        <Input className="w-full mt-2" type="text" placeholder="Or type a custom category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
       </div>
 
       {/* Academic Scoping */}
@@ -297,7 +271,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
               value="existing"
               checked={courseMode === 'existing'}
               onChange={() => setCourseMode('existing')}
-              className="text-blue-600 focus:ring-blue-500"
+              className="text-primary focus:ring-ring"
             />
             <span className="text-sm">Attach to existing</span>
           </label>
@@ -308,7 +282,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
               value="new"
               checked={courseMode === 'new'}
               onChange={() => setCourseMode('new')}
-              className="text-blue-600 focus:ring-blue-500"
+              className="text-primary focus:ring-ring"
             />
             <span className="text-sm">Create new</span>
           </label>
@@ -329,27 +303,13 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
               <label className="block text-xs text-muted-foreground mb-1">
                 Course Code
               </label>
-              <input
-                type="text"
-                value={newCourseCode}
-                onChange={(e) => setNewCourseCode(e.target.value)}
-                required
-                placeholder="e.g. CS 101"
-                className="w-full border rounded-lg px-4 py-2"
-              />
+              <Input className="w-full" type="text" value={newCourseCode} onChange={(e) => setNewCourseCode(e.target.value)} required placeholder="e.g. CS 101" />
             </div>
             <div>
               <label className="block text-xs text-muted-foreground mb-1">
                 Course Title
               </label>
-              <input
-                type="text"
-                value={newCourseTitle}
-                onChange={(e) => setNewCourseTitle(e.target.value)}
-                required
-                placeholder="e.g. Intro to Programming"
-                className="w-full border rounded-lg px-4 py-2"
-              />
+              <Input className="w-full" type="text" value={newCourseTitle} onChange={(e) => setNewCourseTitle(e.target.value)} required placeholder="e.g. Intro to Programming" />
             </div>
           </div>
         )}
@@ -358,7 +318,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
       <button
         type="submit"
         disabled={loading}
-        className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
+        className="bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover disabled:opacity-50 flex items-center gap-2"
       >
         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
         {isEditing ? 'Update' : 'Create'}

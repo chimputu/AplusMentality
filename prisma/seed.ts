@@ -2,12 +2,40 @@ import { config } from "dotenv";
 config(); // Load .env file
 
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient, InstitutionType, LevelType, PeriodType, Role } from "../generated/prisma/client";
+import {
+  PrismaClient,
+  InstitutionType,
+  LevelType,
+  PeriodType,
+  Role,
+  MaterialType,
+  MaterialStatus,
+  MaterialVisibility,
+} from "../generated/prisma/client";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
   throw new Error("DATABASE_URL is not set. Check .env in your project root.");
 }
+
+/**
+ * Production-safety guard (ui-audit Phase 1): refuse to seed a production-
+ * looking database unless ALLOW_SEED=1 is explicitly set. Banned markers:
+ * neon.tech / supabase.co / vercel hosts, or NODE_ENV=production.
+ */
+function assertSeedAllowed(url: string): void {
+  if (process.env.ALLOW_SEED === "1") return;
+  const banned = ["neon.tech", "supabase.co", "vercel"];
+  const looksProduction =
+    process.env.NODE_ENV === "production" || banned.some((marker) => url.includes(marker));
+  if (looksProduction) {
+    throw new Error(
+      "REFUSED: seed looks like a production database (NODE_ENV=production or neon.tech/supabase.co/vercel host). " +
+        "Point DATABASE_URL at a local/dev database, or set ALLOW_SEED=1 explicitly to override."
+    );
+  }
+}
+assertSeedAllowed(connectionString);
 
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
@@ -718,6 +746,138 @@ async function main() {
     if (programmeCount > 0) console.log(`   🎓 Programmes: ${programmeCount}`);
     console.log();
   }
+
+  // ── E2E role users / course / materials (ui-audit Phase 1) ─────────────
+  // Idempotent upserts. Clerk user IDs come from env (E2E_<ROLE>_CLERK_ID);
+  // roles whose env var is unset are skipped (logged), never invented.
+  const seedInstitution = await prisma.university.findUniqueOrThrow({
+    where: { slug: "unza" },
+  });
+  const seedProgramme = await prisma.programme.findFirst({
+    where: { institutionId: seedInstitution.id, code: "BSC-CS" },
+  });
+
+  const e2eRoles: Array<{
+    role: Role;
+    clerkIdEnv: string;
+    emailEnv: string;
+    defaultEmail: string;
+    firstName: string;
+    lastName: string;
+  }> = [
+    { role: Role.SUPER_ADMIN, clerkIdEnv: "E2E_SUPER_ADMIN_CLERK_ID", emailEnv: "E2E_SUPER_ADMIN_EMAIL", defaultEmail: "e2e-super-admin+clerk_test@example.com", firstName: "E2E", lastName: "Super Admin" },
+    { role: Role.ADMIN, clerkIdEnv: "E2E_ADMIN_CLERK_ID", emailEnv: "E2E_ADMIN_EMAIL", defaultEmail: "e2e-admin+clerk_test@example.com", firstName: "E2E", lastName: "Admin" },
+    { role: Role.LECTURER, clerkIdEnv: "E2E_LECTURER_CLERK_ID", emailEnv: "E2E_LECTURER_EMAIL", defaultEmail: "e2e-lecturer+clerk_test@example.com", firstName: "E2E", lastName: "Lecturer" },
+    { role: Role.TUTOR, clerkIdEnv: "E2E_TUTOR_CLERK_ID", emailEnv: "E2E_TUTOR_EMAIL", defaultEmail: "e2e-tutor+clerk_test@example.com", firstName: "E2E", lastName: "Tutor" },
+    { role: Role.STUDENT, clerkIdEnv: "E2E_STUDENT_CLERK_ID", emailEnv: "E2E_STUDENT_EMAIL", defaultEmail: "e2e-student+clerk_test@example.com", firstName: "E2E", lastName: "Student" },
+  ];
+
+  const seededClerkIds = new Map<Role, string>();
+  for (const spec of e2eRoles) {
+    const clerkId = process.env[spec.clerkIdEnv]?.trim();
+    if (!clerkId) {
+      console.log(`⏭️  Skipping ${spec.role}: ${spec.clerkIdEnv} not set`);
+      continue;
+    }
+    const email = process.env[spec.emailEnv]?.trim() || spec.defaultEmail;
+    const isSuperAdmin = spec.role === Role.SUPER_ADMIN;
+    await prisma.user.upsert({
+      where: { clerkId },
+      update: {
+        email,
+        role: spec.role,
+        institutionId: isSuperAdmin ? null : seedInstitution.id,
+        programmeId: isSuperAdmin ? null : (seedProgramme?.id ?? null),
+        onboarded: true,
+        year: isSuperAdmin ? null : 1,
+        period: isSuperAdmin ? null : "Semester 1",
+      },
+      create: {
+        clerkId,
+        email,
+        firstName: spec.firstName,
+        lastName: spec.lastName,
+        name: `E2E ${spec.lastName}`,
+        role: spec.role,
+        institutionId: isSuperAdmin ? null : seedInstitution.id,
+        programmeId: isSuperAdmin ? null : (seedProgramme?.id ?? null),
+        onboarded: true,
+        year: isSuperAdmin ? null : 1,
+        period: isSuperAdmin ? null : "Semester 1",
+      },
+    });
+    seededClerkIds.set(spec.role, clerkId);
+    console.log(`✅ E2E user: ${spec.role} (${email})`);
+  }
+
+  const courseCreatorClerkId =
+    seededClerkIds.get(Role.ADMIN) ?? seededClerkIds.get(Role.SUPER_ADMIN) ?? "seed_admin_clerk_id";
+  const e2eCourse = await prisma.course.upsert({
+    where: { id: "e2e-course-101" },
+    update: {
+      title: "E2E Intro Course",
+      code: "E2E101",
+      programmeId: seedProgramme?.id ?? null,
+      isPublished: true,
+      year: 1,
+      period: "Semester 1",
+    },
+    create: {
+      id: "e2e-course-101",
+      title: "E2E Intro Course",
+      code: "E2E101",
+      programmeId: seedProgramme?.id ?? null,
+      isPublished: true,
+      year: 1,
+      period: "Semester 1",
+      createdBy: courseCreatorClerkId,
+    },
+  });
+
+  for (const material of [
+    {
+      id: "e2e-material-notes",
+      title: "E2E Course Notes",
+      description: "Seeded material so library lists are not empty in e2e runs.",
+      type: MaterialType.NOTES,
+    },
+    {
+      id: "e2e-material-slides",
+      title: "E2E Lecture Slides",
+      description: "Seeded slides material for e2e runs.",
+      type: MaterialType.LECTURE_SLIDES,
+    },
+  ]) {
+    await prisma.material.upsert({
+      where: { id: material.id },
+      update: {
+        title: material.title,
+        status: MaterialStatus.PUBLISHED,
+        visibility: MaterialVisibility.INSTITUTION,
+        institutionId: seedInstitution.id,
+        programmeId: seedProgramme?.id ?? null,
+        courseId: e2eCourse.id,
+        uploaderId: courseCreatorClerkId,
+        rightsToShare: true,
+        publishedAt: new Date(),
+      },
+      create: {
+        id: material.id,
+        title: material.title,
+        description: material.description,
+        type: material.type,
+        status: MaterialStatus.PUBLISHED,
+        visibility: MaterialVisibility.INSTITUTION,
+        institutionId: seedInstitution.id,
+        programmeId: seedProgramme?.id ?? null,
+        courseId: e2eCourse.id,
+        uploaderId: courseCreatorClerkId,
+        rightsToShare: true,
+        publishedAt: new Date(),
+      },
+    });
+  }
+  console.log("✅ E2E course + 2 materials seeded");
 
   console.log("═══════════════════════════════════════════");
   console.log(`📊 Seed Summary:`);

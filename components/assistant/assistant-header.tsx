@@ -13,15 +13,15 @@ interface AssistantHeaderProps {
 
 export function AssistantHeader({ onClose, onExpand }: AssistantHeaderProps) {
   const iconButtonClass =
-    'flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900';
+    'flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-50 text-muted-foreground transition hover:bg-slate-100 hover:text-slate-900';
 
   return (
     <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-3 py-2">
       <div className="flex min-w-0 items-center gap-2">
-        <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-50">
-          <GraduationCap className="h-4 w-4 text-blue-600" aria-hidden="true" />
+        <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-light">
+          <GraduationCap className="h-4 w-4 text-primary" aria-hidden="true" />
         </div>
-        <span className="truncate text-xs font-semibold text-slate-700">AI Assistant</span>
+        <span className="truncate text-xs font-semibold text-foreground">AI Assistant</span>
       </div>
 
       <div className="flex shrink-0 items-center gap-1">

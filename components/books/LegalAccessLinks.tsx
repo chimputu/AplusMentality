@@ -21,7 +21,7 @@ export default function LegalAccessLinks({
   return (
     <div className="bg-card rounded-xl border border-border p-6">
       <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-        <BookOpen className="w-5 h-5 text-blue-500" />
+        <BookOpen className="w-5 h-5 text-primary" />
         Legal Access Options
       </h2>
 
@@ -31,22 +31,22 @@ export default function LegalAccessLinks({
           href={readUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-between w-full px-4 py-3 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg transition mb-3 group"
+          className="flex items-center justify-between w-full px-4 py-3 bg-primary-light hover:bg-info-bg dark:hover:bg-blue-900/30 border border-primary/30 dark:border-primary/30 rounded-lg transition mb-3 group"
         >
           <div className="flex items-center gap-3">
-            <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <BookOpen className="w-5 h-5 text-primary dark:text-primary" />
             <div>
-              <p className="font-medium text-blue-800 dark:text-blue-300 text-sm">
+              <p className="font-medium text-primary dark:text-blue-300 text-sm">
                 Read online
               </p>
-              <p className="text-xs text-blue-600 dark:text-blue-400">
+              <p className="text-xs text-primary dark:text-primary">
                 {isGutenberg
                   ? 'Read on Project Gutenberg'
                   : 'View on Open Library'}
               </p>
             </div>
           </div>
-          <ExternalLink className="w-4 h-4 text-blue-600 dark:text-blue-400 group-hover:translate-x-0.5 transition" />
+          <ExternalLink className="w-4 h-4 text-primary dark:text-primary group-hover:translate-x-0.5 transition" />
         </a>
       )}
 
@@ -57,20 +57,20 @@ export default function LegalAccessLinks({
           target="_blank"
           rel="noopener noreferrer"
           download
-          className="flex items-center justify-between w-full px-4 py-3 bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg transition mb-3 group"
+          className="flex items-center justify-between w-full px-4 py-3 bg-success-bg hover:bg-success-bg dark:hover:bg-green-900/30 border border-success/30 dark:border-success/30 rounded-lg transition mb-3 group"
         >
           <div className="flex items-center gap-3">
-            <Download className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <Download className="w-5 h-5 text-success" />
             <div>
-              <p className="font-medium text-green-800 dark:text-green-300 text-sm">
+              <p className="font-medium text-success dark:text-green-300 text-sm">
                 Download PDF
               </p>
-              <p className="text-xs text-green-600 dark:text-green-400">
+              <p className="text-xs text-success">
                 Public domain
               </p>
             </div>
           </div>
-          <Download className="w-4 h-4 text-green-600 dark:text-green-400 group-hover:translate-y-0.5 transition" />
+          <Download className="w-4 h-4 text-success group-hover:translate-y-0.5 transition" />
         </a>
       )}
 
@@ -81,26 +81,26 @@ export default function LegalAccessLinks({
           target="_blank"
           rel="noopener noreferrer"
           download
-          className="flex items-center justify-between w-full px-4 py-3 bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg transition mb-3 group"
+          className="flex items-center justify-between w-full px-4 py-3 bg-success-bg hover:bg-success-bg dark:hover:bg-green-900/30 border border-success/30 dark:border-success/30 rounded-lg transition mb-3 group"
         >
           <div className="flex items-center gap-3">
-            <Download className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <Download className="w-5 h-5 text-success" />
             <div>
-              <p className="font-medium text-green-800 dark:text-green-300 text-sm">
+              <p className="font-medium text-success dark:text-green-300 text-sm">
                 Download EPUB
               </p>
-              <p className="text-xs text-green-600 dark:text-green-400">
+              <p className="text-xs text-success">
                 For e-readers
               </p>
             </div>
           </div>
-          <Download className="w-4 h-4 text-green-600 dark:text-green-400 group-hover:translate-y-0.5 transition" />
+          <Download className="w-4 h-4 text-success group-hover:translate-y-0.5 transition" />
         </a>
       )}
 
       {/* No legal download available */}
       {!hasDownload && (
-        <div className="flex items-start gap-3 px-4 py-3 bg-muted/30 border border-border rounded-lg">
+        <div className="flex items-start gap-3 px-4 py-3 bg-muted/30 rounded-control border border-control-border">
           <Info className="w-5 h-5 text-muted-foreground flex-shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-medium text-foreground">
@@ -115,7 +115,7 @@ export default function LegalAccessLinks({
       )}
 
       {/* Footer note */}
-      <p className="text-[10px] text-muted-foreground mt-4 leading-relaxed">
+      <p className="text-caption text-muted-foreground mt-4 leading-relaxed">
         All resources shown here are from legitimate public-domain or openly
         licensed sources. A+ Mentality does not host or mirror copyrighted
         material.

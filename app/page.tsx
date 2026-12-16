@@ -186,7 +186,11 @@ export default async function HomePage() {
           }),
         }}
       />
-      <HomePageClient latestNews={latestNews} />
+      {/* Landmark for the landing page (UI-014): exactly one <main> per page;
+          dashboard routes render their own inside the root #main-content div. */}
+      <main>
+        <HomePageClient latestNews={latestNews} />
+      </main>
     </>
   );
 }

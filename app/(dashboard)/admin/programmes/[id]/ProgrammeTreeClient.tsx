@@ -1,8 +1,12 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 import { useState } from 'react';
 import { addCourseToProgramme, bulkAddCourses, deleteCourse } from '@/lib/actions/programme-tree';
 import { Plus, Trash2, X, BookOpen } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog } from '@/components/ui/dialog';
 
 interface Level {
   id: string;
@@ -120,42 +124,42 @@ export default function ProgrammeTreeClient({
   };
 
   return (
-    <div className="max-w-7xl mx-auto">
+    <div className="max-w-wide mx-auto">
       <div className="mb-6">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold text-foreground">{tree.programme.name}</h1>
           {tree.programme.code && (
-            <span className="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded-full">
+            <span className="px-2 py-0.5 text-xs font-medium bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300 rounded-full">
               {tree.programme.code}
             </span>
           )}
         </div>
-        {tree.institution && <p className="text-gray-600 dark:text-muted-foreground text-sm mt-1">{tree.institution.name}</p>}
+        {tree.institution && <p className="text-muted-foreground dark:text-muted-foreground text-sm mt-1">{tree.institution.name}</p>}
       </div>
 
       <div className="flex gap-1 mb-6 border-b border-border">
         {(['overview', 'courses', 'students'] as const).map((tab) => (
           <button key={tab} onClick={() => setActiveTab(tab)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition ${
-              activeTab === tab ? 'border-blue-500 text-blue-600 dark:text-blue-400' : 'border-transparent text-muted-foreground hover:text-gray-700 dark:hover:text-gray-300'
+              activeTab === tab ? 'border-primary text-primary dark:text-primary' : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-gray-300'
             }`}>
             {tab === 'overview' ? 'Overview' : tab === 'courses' ? 'Courses by Year' : 'Students'}
           </button>
         ))}
       </div>
 
-      {success && <div className="mb-4 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-700 text-green-700 dark:text-green-400 px-4 py-3 rounded-lg text-sm">{success}</div>}
-      {error && <div className="mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm whitespace-pre-line">{error}</div>}
+      {success && <div className="mb-4 bg-green-50 dark:bg-success-bg border border-success/30 dark:border-green-700 text-success dark:text-success px-4 py-3 rounded-lg text-sm">{success}</div>}
+      {error && <div className="mb-4 bg-red-50 dark:bg-destructive/10 border border-destructive/30 dark:border-destructive/30 text-red-700 dark:text-destructive px-4 py-3 rounded-lg text-sm whitespace-pre-line">{error}</div>}
 
       {activeTab === 'overview' && (
         <div className="bg-card rounded-xl border border-border p-6">
           <h3 className="text-lg font-semibold text-foreground mb-4">Programme Overview</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-gray-50 dark:bg-muted rounded-lg p-4">
+            <div className="bg-muted dark:bg-muted rounded-lg p-4">
               <p className="text-2xl font-bold text-foreground">{tree.levels.length}</p>
               <p className="text-sm text-muted-foreground">Years</p>
             </div>
-            <div className="bg-gray-50 dark:bg-muted rounded-lg p-4">
+            <div className="bg-muted dark:bg-muted rounded-lg p-4">
               <p className="text-2xl font-bold text-foreground">{tree.levels.reduce((acc, l) => acc + l.courses.length, 0)}</p>
               <p className="text-sm text-muted-foreground">Total Courses</p>
             </div>
@@ -166,14 +170,12 @@ export default function ProgrammeTreeClient({
       {activeTab === 'courses' && (
         <div className="space-y-4">
           <div className="flex gap-3">
-            <button onClick={() => { if (tree.levels.length > 0) setAddCourseLevelId(tree.levels[0].id); setShowAddDialog(true); }}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition">
+            <Button variant="default" onClick={() => { if (tree.levels.length > 0) setAddCourseLevelId(tree.levels[0].id); setShowAddDialog(true); }}>
               <Plus className="w-4 h-4" /> Add Course
-            </button>
-            <button onClick={() => { if (tree.levels.length > 0) setBulkLevelId(tree.levels[0].id); setShowBulkDialog(true); }}
-              className="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 dark:border-border text-gray-700 dark:text-foreground rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-muted transition">
+            </Button>
+            <Button variant="ghost" onClick={() => { if (tree.levels.length > 0) setBulkLevelId(tree.levels[0].id); setShowBulkDialog(true); }}>
               Bulk Add
-            </button>
+            </Button>
           </div>
 
           {tree.levels.length === 0 ? (
@@ -185,25 +187,24 @@ export default function ProgrammeTreeClient({
           ) : (
             tree.levels.map((level) => (
               <div key={level.id} className="bg-card rounded-xl border border-border overflow-hidden">
-                <div className="px-4 py-3 bg-gray-50 dark:bg-muted/50 border-b border-border flex items-center justify-between">
+                <div className="px-4 py-3 bg-muted dark:bg-muted/50 border-b border-border flex items-center justify-between">
                   <div>
                     <h3 className="font-semibold text-foreground">{level.name}</h3>
                     <p className="text-sm text-muted-foreground">{level.courses.length} course{level.courses.length !== 1 ? 's' : ''}</p>
                   </div>
-                  <button onClick={() => { setAddCourseLevelId(level.id); setShowAddDialog(true); }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white rounded-md transition">
+                  <Button variant="default" size="sm" className="gap-1" onClick={() => { setAddCourseLevelId(level.id); setShowAddDialog(true); }}>
                     <Plus className="w-3 h-3" /> Add
-                  </button>
+                  </Button>
                 </div>
                 {level.courses.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-gray-400 dark:text-muted-foreground text-sm">No courses yet for this year</div>
+                  <div className="px-4 py-8 text-center text-muted-foreground dark:text-muted-foreground text-sm">No courses yet for this year</div>
                 ) : (
                   <>
                     {/* Desktop: native table */}
                     <div className="hidden md:block overflow-x-auto">
                       <table className="w-full">
                         <thead>
-                          <tr className="border-b border-gray-100 dark:border-border">
+                          <tr className="border-b border-border dark:border-border">
                             <th className="text-left px-4 py-2 text-xs font-medium text-muted-foreground uppercase">Code</th>
                             <th className="text-left px-4 py-2 text-xs font-medium text-muted-foreground uppercase">Name</th>
                             <th className="text-left px-4 py-2 text-xs font-medium text-muted-foreground uppercase">Period</th>
@@ -213,13 +214,13 @@ export default function ProgrammeTreeClient({
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-700">
                           {level.courses.map((course) => (
                             <tr key={course.id} className="hover:bg-muted">
-                              <td className="px-4 py-2 text-sm font-mono text-gray-700 dark:text-foreground">{course.code}</td>
+                              <td className="px-4 py-2 text-sm font-mono text-foreground">{course.code}</td>
                               <td className="px-4 py-2 text-sm text-foreground">{course.name}</td>
                               <td className="px-4 py-2 text-sm text-muted-foreground">{course.period?.name || '—'}</td>
                               <td className="px-4 py-2 text-right">
                                 <button onClick={() => handleDeleteCourse(course.id)}
                                   // 44px minimum tap target on mobile, 40px on desktop
-                                  className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition"
+                                  className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
                                   aria-label={`Delete ${course.name}`}>
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -236,7 +237,7 @@ export default function ProgrammeTreeClient({
                         <div key={course.id} className="px-4 py-3 flex items-center justify-between">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="text-sm font-mono text-gray-700 dark:text-foreground">{course.code}</span>
+                              <span className="text-sm font-mono text-foreground">{course.code}</span>
                               <span className="text-sm text-foreground truncate">{course.name}</span>
                             </div>
                             {course.period?.name && (
@@ -244,7 +245,7 @@ export default function ProgrammeTreeClient({
                             )}
                           </div>
                           <button onClick={() => handleDeleteCourse(course.id)}
-                            className="h-11 w-11 flex items-center justify-center rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition flex-shrink-0"
+                            className="h-11 w-11 flex items-center justify-center rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition flex-shrink-0"
                             aria-label={`Delete ${course.name}`}>
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -260,100 +261,95 @@ export default function ProgrammeTreeClient({
       )}
 
       {activeTab === 'students' && (
-        <div className="bg-card rounded-xl border border-border p-6 text-center text-gray-400 dark:text-muted-foreground">
+        <div className="bg-card rounded-xl border border-border p-6 text-center text-muted-foreground dark:text-muted-foreground">
           Student enrollment data coming soon.
         </div>
       )}
 
       {/* Add Course Dialog */}
       {showAddDialog && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-card rounded-xl border border-border p-6 w-full max-w-md">
+        <Dialog open onOpenChange={(open) => { if (!open) { setShowAddDialog(false); } }} ariaLabel="Add course" size="sm" className="max-w-md">
+          <div className="p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-foreground">Add Course</h3>
-              <button onClick={() => setShowAddDialog(false)} className="p-1 rounded-md hover:bg-muted text-gray-400"><X className="w-5 h-5" /></button>
+              
             </div>
             <form onSubmit={handleAddCourse} className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Year</label>
+                <label className="block text-sm font-medium text-foreground mb-1">Year</label>
                 <select value={addCourseLevelId} onChange={(e) => setAddCourseLevelId(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm">
+                  className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm">
                   {tree.levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Period (optional)</label>
+                <label className="block text-sm font-medium text-foreground mb-1">Period (optional)</label>
                 <select value={newPeriodId} onChange={(e) => setNewPeriodId(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm">
+                  className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm">
                   <option value="">No period</option>
                   {periods.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Course Code</label>
-                <input type="text" required value={newCode} onChange={(e) => setNewCode(e.target.value.toUpperCase())}
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm" placeholder="CS101" />
+                <label className="block text-sm font-medium text-foreground mb-1">Course Code</label>
+                <Input className="w-full" type="text" required value={newCode} onChange={(e) => setNewCode(e.target.value.toUpperCase())} placeholder="CS101" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Course Name</label>
-                <input type="text" required value={newName} onChange={(e) => setNewName(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm" placeholder="Introduction to CS" />
+                <label className="block text-sm font-medium text-foreground mb-1">Course Name</label>
+                <Input className="w-full" type="text" required value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Introduction to CS" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Description (optional)</label>
-                <textarea rows={2} value={newDescription} onChange={(e) => setNewDescription(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm resize-none" />
+                <label className="block text-sm font-medium text-foreground mb-1">Description (optional)</label>
+                <Textarea className="w-full resize-none" rows={2} value={newDescription} onChange={(e) => setNewDescription(e.target.value)} />
               </div>
               <div className="flex gap-3 pt-2">
-                <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-medium transition">
+                <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-primary hover:bg-primary-hover disabled:bg-blue-400 text-white rounded-lg text-sm font-medium transition">
                   {loading ? 'Adding...' : 'Add Course'}
                 </button>
-                <button type="button" onClick={() => setShowAddDialog(false)} className="px-4 py-2 border border-gray-300 dark:border-border text-gray-700 dark:text-foreground rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-muted transition">Cancel</button>
+                <Button variant="ghost" type="button" onClick={() => setShowAddDialog(false)}>Cancel</Button>
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Bulk Add Dialog */}
       {showBulkDialog && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-card rounded-xl border border-border p-6 w-full max-w-md">
+        <Dialog open onOpenChange={(open) => { if (!open) { setShowBulkDialog(false); } }} ariaLabel="Bulk add courses" size="sm" className="max-w-md">
+          <div className="p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-foreground">Bulk Add Courses</h3>
-              <button onClick={() => setShowBulkDialog(false)} className="p-1 rounded-md hover:bg-muted text-gray-400"><X className="w-5 h-5" /></button>
+              
             </div>
             <form onSubmit={handleBulkAdd} className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Year</label>
+                <label className="block text-sm font-medium text-foreground mb-1">Year</label>
                 <select value={bulkLevelId} onChange={(e) => setBulkLevelId(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm">
+                  className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm">
                   {tree.levels.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Period (optional)</label>
+                <label className="block text-sm font-medium text-foreground mb-1">Period (optional)</label>
                 <select value={bulkPeriodId} onChange={(e) => setBulkPeriodId(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm">
+                  className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm">
                   <option value="">No period</option>
                   {periods.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">Courses (one per line: CODE, Name)</label>
-                <textarea required rows={6} value={bulkText} onChange={(e) => setBulkText(e.target.value)}
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-muted text-foreground text-sm resize-none font-mono"
-                  placeholder={'CS101, Intro to CS\nCS102, Programming Basics'} />
+                <label className="block text-sm font-medium text-foreground mb-1">Courses (one per line: CODE, Name)</label>
+                <Textarea className="w-full resize-none font-mono" required rows={6} value={bulkText} onChange={(e) => setBulkText(e.target.value)} placeholder={'CS101, Intro to CS\nCS102, Programming Basics'} />
               </div>
               <div className="flex gap-3 pt-2">
-                <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-medium transition">
+                <button type="submit" disabled={loading} className="flex-1 px-4 py-2 bg-primary hover:bg-primary-hover disabled:bg-blue-400 text-white rounded-lg text-sm font-medium transition">
                   {loading ? 'Adding...' : 'Add All'}
                 </button>
-                <button type="button" onClick={() => setShowBulkDialog(false)} className="px-4 py-2 border border-gray-300 dark:border-border text-gray-700 dark:text-foreground rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-muted transition">Cancel</button>
+                <Button variant="ghost" type="button" onClick={() => setShowBulkDialog(false)}>Cancel</Button>
               </div>
             </form>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

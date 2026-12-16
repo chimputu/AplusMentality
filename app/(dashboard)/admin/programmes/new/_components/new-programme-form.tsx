@@ -1,4 +1,5 @@
 'use client';
+import { Input } from '@/components/ui/input';
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -44,13 +45,13 @@ export default function NewProgrammeForm() {
       <div className="mb-6">
         <Link
           href="/admin/programmes"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-gray-700 dark:hover:text-gray-200 mb-4"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground dark:hover:text-gray-200 mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Programmes
         </Link>
         <h1 className="text-2xl font-bold text-foreground">Add Programme</h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm mt-1">
+        <p className="text-muted-foreground dark:text-muted-foreground text-sm mt-1">
           Create a new academic programme for an institution.
         </p>
       </div>
@@ -76,49 +77,27 @@ export default function NewProgrammeForm() {
 
         {/* Programme Name */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+          <label className="block text-sm font-medium text-foreground mb-1.5">
             <GraduationCap className="w-4 h-4 inline mr-1" />
-            Programme Name <span className="text-red-500">*</span>
+            Programme Name <span className="text-destructive">*</span>
           </label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            disabled={isPending}
-            placeholder="e.g. BSc Computer Science"
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground disabled:opacity-50"
-          />
+          <Input className="w-full disabled:opacity-50" type="text" value={name} onChange={(e) => setName(e.target.value)} required disabled={isPending} placeholder="e.g. BSc Computer Science" />
         </div>
 
         {/* Short Name */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+          <label className="block text-sm font-medium text-foreground mb-1.5">
             Short Name
           </label>
-          <input
-            type="text"
-            value={shortName}
-            onChange={(e) => setShortName(e.target.value)}
-            disabled={isPending}
-            placeholder="e.g. BSc CS"
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground disabled:opacity-50"
-          />
+          <Input className="w-full disabled:opacity-50" type="text" value={shortName} onChange={(e) => setShortName(e.target.value)} disabled={isPending} placeholder="e.g. BSc CS" />
         </div>
 
         {/* Code */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+          <label className="block text-sm font-medium text-foreground mb-1.5">
             Code
           </label>
-          <input
-            type="text"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            disabled={isPending}
-            placeholder="e.g. BSC-CS"
-            className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground disabled:opacity-50"
-          />
+          <Input className="w-full disabled:opacity-50" type="text" value={code} onChange={(e) => setCode(e.target.value)} disabled={isPending} placeholder="e.g. BSC-CS" />
           <p className="text-xs text-muted-foreground mt-1">
             Must be unique within the selected institution.
           </p>
@@ -128,14 +107,14 @@ export default function NewProgrammeForm() {
         <div className="flex justify-end gap-3 pt-4 border-t border-border">
           <Link
             href="/admin/programmes"
-            className="px-4 py-2 rounded-lg border border-gray-300 dark:border-border text-gray-700 dark:text-foreground hover:bg-gray-50 dark:hover:bg-muted transition"
+            className="px-4 py-2 rounded-lg border border-control-border dark:border-border text-foreground hover:bg-muted dark:hover:bg-muted transition"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={isPending}
-            className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition disabled:opacity-50 inline-flex items-center gap-2"
+            className="px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-hover transition disabled:opacity-50 inline-flex items-center gap-2"
           >
             {isPending ? (
               <>

@@ -61,12 +61,12 @@ export default async function StudentTakeQuizPage({ params }: PageProps) {
     return (
       <div className="max-w-4xl mx-auto text-center py-12">
         <FileQuestion className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-        <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">
+        <h2 className="text-xl font-semibold text-foreground">
           You have already submitted this quiz
         </h2>
         <Link
           href={`/student/quizzes/${id}/results`}
-          className="inline-block mt-4 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          className="inline-block mt-4 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
         >
           View Results →
         </Link>
@@ -91,36 +91,36 @@ export default async function StudentTakeQuizPage({ params }: PageProps) {
     <div className="max-w-4xl mx-auto space-y-6">
       <Link
         href="/student/quizzes"
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 transition text-sm"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition text-sm"
       >
         <ArrowLeft className="w-4 h-4" /> Back to Quizzes
       </Link>
 
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{quiz.title}</h1>
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h1 className="text-2xl font-bold text-foreground">{quiz.title}</h1>
         {quiz.description && (
-          <p className="text-gray-600 dark:text-gray-300 mt-2">{quiz.description}</p>
+          <p className="text-muted-foreground dark:text-gray-300 mt-2">{quiz.description}</p>
         )}
-        <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-gray-500 dark:text-gray-400">
+        <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-muted-foreground">
           <span>Created by {quiz.creator?.name || 'Unknown'}</span>
           {quiz.dueDate && (
             <span className="flex items-center gap-1">
               <Clock className="w-4 h-4" /> Due: {new Date(quiz.dueDate).toLocaleString()}
             </span>
           )}
-          {isExpired && <span className="text-red-500 font-medium">Expired</span>}
+          {isExpired && <span className="text-destructive font-medium">Expired</span>}
         </div>
       </div>
 
       {isExpired ? (
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-6 text-center">
-          <p className="text-yellow-700 dark:text-yellow-400">This quiz is no longer available.</p>
+        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-warning/30 dark:border-yellow-700 rounded-lg p-6 text-center">
+          <p className="text-yellow-700 dark:text-warning">This quiz is no longer available.</p>
         </div>
       ) : (
         <>
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">Quiz</h2>
-            <div className="aspect-video w-full bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
+          <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+            <h2 className="text-lg font-semibold text-foreground mb-4">Quiz</h2>
+            <div className="aspect-video w-full bg-muted dark:bg-gray-700 rounded-lg overflow-hidden">
               {/* Google Form embed */}
               {isGoogleForm && quiz.embedUrl && (
                 <iframe
@@ -158,21 +158,21 @@ export default async function StudentTakeQuizPage({ params }: PageProps) {
                   href={getGoogleDocsViewerUrl(quiz.fileUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
+                  className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-white px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
                 >
                   <ExternalLink className="w-4 h-4" /> Open in new tab
                 </a>
                 <a
                   href={quiz.fileUrl}
                   download
-                  className="inline-flex items-center justify-center gap-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-600 px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
+                  className="inline-flex items-center justify-center gap-2 bg-muted dark:bg-gray-700 hover:bg-muted dark:hover:bg-gray-600 text-foreground border border-border dark:border-gray-600 px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
                 >
                   <Download className="w-4 h-4" /> Download
                 </a>
               </div>
             )}
 
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-3 text-center">
+            <p className="text-sm text-muted-foreground mt-3 text-center">
               {isGoogleForm
                 ? 'Complete the quiz above, then click the button below to submit.'
                 : 'Review the content above, then click the button below to submit.'}
@@ -180,7 +180,7 @@ export default async function StudentTakeQuizPage({ params }: PageProps) {
           </div>
 
           {!isPastPaper && (
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+            <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
               <QuizSubmitButton
                 quizId={quiz.id}
                 formUrl={quiz.formUrl || ''}
@@ -189,8 +189,8 @@ export default async function StudentTakeQuizPage({ params }: PageProps) {
             </div>
           )}
           {isPastPaper && (
-            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-6 text-center">
-              <p className="text-blue-700 dark:text-blue-300 font-medium">
+            <div className="bg-primary-light border border-primary/30 dark:border-primary/30 rounded-xl p-6 text-center">
+              <p className="text-primary dark:text-blue-300 font-medium">
                 📄 This is a past paper. Use it for revision.
               </p>
               {quiz.fileUrl && (
@@ -198,7 +198,7 @@ export default async function StudentTakeQuizPage({ params }: PageProps) {
                   href={getGoogleDocsViewerUrl(quiz.fileUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+                  className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
                 >
                   📖 Open Past Paper
                 </a>

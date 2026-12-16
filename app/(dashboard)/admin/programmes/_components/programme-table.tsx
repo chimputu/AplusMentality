@@ -1,4 +1,6 @@
 'use client';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogBody, DialogHeader } from '@/components/ui/dialog';
 
 import { useState, useTransition, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -128,22 +130,21 @@ export default function ProgrammeTable({
             <select
               value={filterInstitution}
               onChange={(e) => setFilterInstitution(e.target.value)}
-              className="px-3 py-2.5 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:outline-none focus:border-blue-500"
+              className="px-3 py-2.5 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:outline-none focus:border-primary"
             >
               <option value="">All institutions</option>
               {institutions.map((inst) => (
                 <option key={inst.id} value={inst.id}>{inst.name}</option>
               ))}
             </select>
-            <button type="submit"
-              className="px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition min-h-[44px]">
+            <Button variant="default" type="submit">
               Search
-            </button>
+            </Button>
           </form>
         )}
 
         <div className="rounded-lg border border-border p-12 text-center">
-          <BookOpen className="w-12 h-12 mx-auto text-gray-400 dark:text-muted-foreground mb-4" />
+          <BookOpen className="w-12 h-12 mx-auto text-muted-foreground dark:text-muted-foreground mb-4" />
           <h3 className="text-lg font-medium text-foreground mb-1">
             {hasFilters ? 'No programmes match your filters' : 'No programmes yet'}
           </h3>
@@ -153,14 +154,13 @@ export default function ProgrammeTable({
               : 'Add your first programme to get started.'}
           </p>
           {hasFilters ? (
-            <button type="button" onClick={clearFilters}
-              className="inline-flex items-center gap-2 mt-2 bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 transition text-sm font-medium min-h-[44px]">
+            <Button variant="default" className="mt-2" type="button" onClick={clearFilters}>
               Clear filters
-            </button>
+            </Button>
           ) : (
             <Link
               href="/admin/programmes/new"
-              className="inline-flex items-center gap-2 mt-2 bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 transition text-sm font-medium min-h-[44px]"
+              className="inline-flex items-center gap-2 mt-2 bg-primary text-white px-6 py-2.5 rounded-lg hover:bg-primary-hover transition text-sm font-medium min-h-11"
             >
               Add Programme
             </Link>
@@ -177,7 +177,7 @@ export default function ProgrammeTable({
         type="button"
         onClick={() => setOpenMenu(openMenu === prog.id ? null : prog.id)}
         // 44px minimum tap target on mobile, 40px on desktop
-        className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded hover:bg-gray-200 dark:hover:bg-muted transition"
+        className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded hover:bg-muted dark:hover:bg-muted transition"
         aria-label={`Actions for ${prog.name}`}
       >
         <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
@@ -190,7 +190,7 @@ export default function ProgrammeTable({
               setOpenMenu(null);
               router.push(`/admin/programmes/${prog.id}`);
             }}
-            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-foreground hover:bg-muted transition"
+            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition"
           >
             <Pencil className="w-4 h-4" />
             View
@@ -201,7 +201,7 @@ export default function ProgrammeTable({
               setOpenMenu(null);
               handleDelete(prog.id);
             }}
-            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-destructive hover:bg-red-50 dark:hover:bg-red-900/20 transition"
           >
             <Trash2 className="w-4 h-4" />
             Delete
@@ -226,7 +226,7 @@ export default function ProgrammeTable({
         <select
           value={filterInstitution}
           onChange={(e) => setFilterInstitution(e.target.value)}
-          className="px-3 py-2.5 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:outline-none focus:border-blue-500"
+          className="px-3 py-2.5 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:outline-none focus:border-primary"
         >
           <option value="">All institutions</option>
           {institutions.map((inst) => (
@@ -234,16 +234,14 @@ export default function ProgrammeTable({
           ))}
         </select>
         <div className="flex gap-2">
-          <button type="submit"
-            className="px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition min-h-[44px]">
+          <Button variant="default" type="submit">
             Search
-          </button>
+          </Button>
           {hasFilters && (
-            <button type="button" onClick={clearFilters}
-              className="inline-flex items-center gap-1 px-3 py-2.5 border border-gray-300 dark:border-border text-gray-700 dark:text-foreground rounded-lg text-sm font-medium hover:bg-gray-50 dark:hover:bg-muted transition min-h-[44px]">
+            <Button variant="ghost" className="gap-1" type="button" onClick={clearFilters}>
               <X className="w-4 h-4" />
               Clear
-            </button>
+            </Button>
           )}
         </div>
       </form>
@@ -260,22 +258,22 @@ export default function ProgrammeTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted">
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">
                   Programme
                 </th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">
                   Code
                 </th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">
                   Institution
                 </th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">
                   Faculty
                 </th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">
                   Stats
                 </th>
-                <th className="text-right px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">
+                <th className="text-right px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">
                   Actions
                 </th>
               </tr>
@@ -284,7 +282,7 @@ export default function ProgrammeTable({
               {programmes.map((prog) => (
                 <tr
                   key={prog.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition"
+                  className="hover:bg-muted dark:hover:bg-card-hover/50 transition"
                 >
                   <td className="px-4 py-3">
                     <div>
@@ -300,26 +298,26 @@ export default function ProgrammeTable({
                   </td>
                   <td className="px-4 py-3">
                     {prog.code ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-info-bg dark:bg-info-bg text-primary dark:text-primary">
                         {prog.code}
                       </span>
                     ) : (
-                      <span className="text-gray-400 dark:text-muted-foreground">—</span>
+                      <span className="text-muted-foreground dark:text-muted-foreground">—</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     {prog.institution ? (
-                      <span className="text-gray-700 dark:text-foreground">
+                      <span className="text-foreground">
                         {prog.institution.name}
                       </span>
                     ) : (
-                      <span className="text-gray-400 dark:text-muted-foreground">—</span>
+                      <span className="text-muted-foreground dark:text-muted-foreground">—</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     {prog.faculty ? (
                       <div>
-                        <div className="text-gray-700 dark:text-foreground">
+                        <div className="text-foreground">
                           {prog.faculty.name}
                         </div>
                         {prog.faculty.code && (
@@ -329,7 +327,7 @@ export default function ProgrammeTable({
                         )}
                       </div>
                     ) : (
-                      <span className="text-gray-400 dark:text-muted-foreground">—</span>
+                      <span className="text-muted-foreground dark:text-muted-foreground">—</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -423,65 +421,41 @@ export default function ProgrammeTable({
             Page {page} of {totalPages}
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => goToPage(page - 1)}
-              disabled={page <= 1}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-border text-gray-700 dark:text-foreground text-sm font-medium hover:bg-gray-50 dark:hover:bg-muted transition disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
-            >
+            <Button variant="ghost" className="gap-1" type="button" onClick={() => goToPage(page - 1)} disabled={page <= 1}>
               <ChevronLeft className="w-4 h-4" />
               Previous
-            </button>
-            <button
-              type="button"
-              onClick={() => goToPage(page + 1)}
-              disabled={page >= totalPages}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-border text-gray-700 dark:text-foreground text-sm font-medium hover:bg-gray-50 dark:hover:bg-muted transition disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
-            >
+            </Button>
+            <Button variant="ghost" className="gap-1" type="button" onClick={() => goToPage(page + 1)} disabled={page >= totalPages}>
               Next
               <ChevronRight className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       {/* Delete confirmation modal */}
       {deleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-card rounded-xl shadow-xl border border-border p-6 max-w-md w-full">
-            <h3 className="text-lg font-semibold text-foreground mb-2">
-              Delete Programme
-            </h3>
-            <p className="text-gray-600 dark:text-muted-foreground mb-6">
-              Are you sure you want to delete this programme? This action cannot be undone.
-            </p>
+        <Dialog
+          open
+          onOpenChange={(open) => { if (!open) setDeleteId(null); }}
+          ariaLabel="Delete programme"
+          size="sm"
+        >
+          <DialogHeader
+            title="Delete Programme"
+            description="Are you sure you want to delete this programme? This action cannot be undone."
+          />
+          <DialogBody className="pb-6">
             <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setDeleteId(null)}
-                disabled={isPending}
-                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-border text-gray-700 dark:text-foreground hover:bg-gray-50 dark:hover:bg-muted transition disabled:opacity-50"
-              >
+              <Button variant="ghost" type="button" onClick={() => setDeleteId(null)} disabled={isPending}>
                 Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={isPending}
-                className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 transition disabled:opacity-50 inline-flex items-center gap-2"
-              >
-                {isPending ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Deleting...
-                  </>
-                ) : (
-                  'Delete'
-                )}
-              </button>
+              </Button>
+              <Button variant="destructive" type="button" onClick={confirmDelete} loading={isPending} disabled={isPending}>
+                {isPending ? 'Deleting...' : 'Delete'}
+              </Button>
             </div>
-          </div>
-        </div>
+          </DialogBody>
+        </Dialog>
       )}
     </>
   );

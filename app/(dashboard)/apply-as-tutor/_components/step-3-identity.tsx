@@ -1,4 +1,5 @@
 'use client';
+import { Input } from '@/components/ui/input';
 
 import { ImageUploader } from '@/components/tutor-application/image-uploader';
 
@@ -11,16 +12,16 @@ export default function Step3Identity({ formData, updateField }: Props) {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
+        <p className="text-sm text-muted-foreground mb-6">
           We need to verify your identity. All documents are encrypted and only visible to administrators.
         </p>
 
         {/* Profile Photo */}
         <div className="mb-8">
-          <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">
+          <h3 className="text-base font-semibold text-foreground mb-2">
             Profile Photo
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
+          <p className="text-xs text-muted-foreground mb-3">
             Upload a clear, professional photo of your face. This will appear on your public tutor profile.
           </p>
           <ImageUploader
@@ -39,10 +40,10 @@ export default function Step3Identity({ formData, updateField }: Props) {
 
         {/* NRC */}
         <div>
-          <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">
+          <h3 className="text-base font-semibold text-foreground mb-2">
             National Registration Card (Green Card)
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+          <p className="text-xs text-muted-foreground mb-4">
             Upload clear photos of both sides of your NRC.
           </p>
 
@@ -76,25 +77,19 @@ export default function Step3Identity({ formData, updateField }: Props) {
 
           {/* NRC Number */}
           <div className="mt-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              NRC Number <span className="text-gray-400">(optional)</span>
+            <label className="block text-sm font-medium text-foreground mb-1">
+              NRC Number <span className="text-muted-foreground">(optional)</span>
             </label>
-            <input
-              type="text"
-              value={formData.nrcNumber || ''}
-              onChange={(e) => updateField('nrcNumber', e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="123456/78/9"
-            />
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <Input className="w-full" type="text" value={formData.nrcNumber || ''} onChange={(e) => updateField('nrcNumber', e.target.value)} placeholder="123456/78/9" />
+            <p className="text-xs text-muted-foreground mt-1">
               Format: 123456/78/9
             </p>
           </div>
         </div>
 
         {/* Privacy Notice */}
-        <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-          <p className="text-sm text-blue-700 dark:text-blue-300">
+        <div className="mt-6 p-4 bg-primary-light border border-primary/30 dark:border-primary/30 rounded-lg">
+          <p className="text-sm text-primary dark:text-blue-300">
             🔒 Your identity documents are encrypted and only visible to admins reviewing your application.
           </p>
         </div>

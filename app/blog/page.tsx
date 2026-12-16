@@ -1,3 +1,5 @@
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 export const dynamic = 'force-dynamic';
 
 import type { Metadata } from 'next';
@@ -20,13 +22,31 @@ interface BlogIndexPageProps {
   searchParams: Promise<{ category?: string; q?: string; university?: string }>;
 }
 
+interface BlogListPost {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  category: string;
+  imageUrl: string | null;
+  sourceName: string;
+  sourceUrl: string | null;
+  publishedAt: Date;
+  university: { id: string; name: string } | null;
+}
+
 export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps) {
   const params = await searchParams;
   const category = params.category && isBlogCategoryKey(params.category) ? params.category : null;
   const query = params.q?.trim() ?? '';
   const universityId = params.university?.trim() ?? '';
 
-  const [posts, universities] = await Promise.all([
+  // Best-effort: a DB outage must degrade to the empty state, not a 500
+  // (same pattern as the homepage latest-news fetch in app/page.tsx).
+  let posts: BlogListPost[] = [];
+  let universities: Array<{ id: string; name: string }> = [];
+  try {
+  [posts, universities] = await Promise.all([
     prisma.blogPost.findMany({
       where: {
         isPublished: true,
@@ -52,6 +72,9 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
       orderBy: { name: 'asc' },
     }),
   ]);
+  } catch (err) {
+    console.error('[BlogIndexPage] Failed to fetch blog index:', err);
+  }
 
   const buildHref = (next: { category?: string | null; q?: string; university?: string }) => {
     const sp = new URLSearchParams();
@@ -68,26 +91,27 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
   const tabs = [{ key: null as string | null, label: 'All' }, ...BLOG_CATEGORIES];
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-slate-50 dark:bg-slate-950">
+    <div className="flex min-h-dvh flex-col bg-slate-50 dark:bg-slate-950">
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" aria-label="A+ Mentality home">
-            <Logo />
-          </Link>
-          <nav className="flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300" aria-label="Blog navigation">
-            <Link href="/blog" className="text-blue-600 dark:text-blue-400" aria-current="page">Blog</Link>
+        <div className="mx-auto flex h-16 max-w-page items-center justify-between px-4 sm:px-6">
+          {/* Logo renders its own <Link href="/"> — wrapping it in another
+              Link produced nested <a> elements, invalid HTML that React
+              hydration (#418) splits apart. Render Logo directly. */}
+          <Logo />
+          <nav className="flex items-center gap-5 text-sm font-medium text-muted-foreground dark:text-slate-300" aria-label="Blog navigation">
+            <Link href="/blog" className="text-primary dark:text-primary" aria-current="page">Blog</Link>
             <Link href="/explore" className="hover:text-slate-900 dark:hover:text-white">Explore Universities</Link>
             <Link href="/sign-in" className="hover:text-slate-900 dark:hover:text-white">Sign In</Link>
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:py-10">
-        <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold text-balance text-slate-900 dark:text-slate-50">
+      <main className="mx-auto w-full max-w-page flex-1 px-4 py-8 sm:px-6 lg:py-10">
+        <div className="max-w-prose">
+          <h1 className="text-3xl font-bold text-balance text-foreground">
             Blog &amp; Higher Education News
           </h1>
-          <p className="mt-2 text-pretty text-slate-600 dark:text-slate-300">
+          <p className="mt-2 text-pretty text-muted-foreground dark:text-slate-300">
             HELSB loan award lists and appeals, HEA accreditation notices, and updates from
             Zambian universities — summarised by A+ Mentality, always linked to the official source.
           </p>
@@ -96,33 +120,23 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
         <form method="get" className="mt-6 flex flex-col gap-3 sm:flex-row" role="search">
           {category && <input type="hidden" name="category" value={category} />}
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-            <input
-              type="search"
-              name="q"
-              defaultValue={query}
-              placeholder="Search news…"
-              aria-label="Search blog posts"
-              className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-sm text-slate-900 shadow-xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input className="w-full pr-3 pl-10" type="search" name="q" defaultValue={query} placeholder="Search news…" aria-label="Search blog posts" />
           </div>
           <select
             name="university"
             defaultValue={universityId}
             aria-label="Filter by university"
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-xs focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-xs focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="">All universities</option>
             {universities.map((u) => (
               <option key={u.id} value={u.id}>{u.name}</option>
             ))}
           </select>
-          <button
-            type="submit"
-            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
-          >
+          <Button variant="default" type="submit">
             Search
-          </button>
+          </Button>
         </form>
 
         <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-1" aria-label="Blog categories">
@@ -136,8 +150,8 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
                 className={cn(
                   'shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
                   isActive
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                    ? 'border-primary bg-primary text-white'
+                    : 'border-slate-200 bg-white text-muted-foreground hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
                 )}
               >
                 {tab.label}
@@ -148,13 +162,13 @@ export default async function BlogIndexPage({ searchParams }: BlogIndexPageProps
 
         {posts.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
-            <p className="text-base font-semibold text-slate-900 dark:text-slate-100">No posts found</p>
-            <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
+            <p className="text-base font-semibold text-foreground">No posts found</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
               Nothing matches that filter yet. Try a different category or search term.
             </p>
             <Link
               href="/blog"
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700"
+              className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary"
             >
               View all posts <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>

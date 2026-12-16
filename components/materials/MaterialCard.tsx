@@ -27,25 +27,25 @@ function TypeIcon({ type }: { type: string }) {
 
 export default function MaterialCard({ material }: { material: MaterialCatalogItem }) {
   return (
-    <article className="group flex min-h-52 flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-900 dark:hover:border-blue-700">
+    <article className="group flex min-h-52 flex-col rounded-xl border border-border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md dark:border-border dark:bg-card dark:hover:border-blue-700">
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary dark:bg-blue-950 dark:text-blue-300">
           <TypeIcon type={material.type} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {TYPE_LABELS[material.type] ?? 'Material'}
           </p>
           <h2 className="mt-1 line-clamp-2 text-base font-semibold text-gray-950 dark:text-white">
-            <Link href={`/materials/${encodeURIComponent(material.id)}`} className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+            <Link href={`/materials/${encodeURIComponent(material.id)}`} className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {material.title}
             </Link>
           </h2>
         </div>
       </div>
-      {material.description && <p className="mt-3 line-clamp-3 text-sm text-gray-600 dark:text-gray-300">{material.description}</p>}
+      {material.description && <p className="mt-3 line-clamp-3 text-sm text-muted-foreground dark:text-gray-300">{material.description}</p>}
       <div className="mt-auto pt-4">
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {material.course && <span>{material.course.code} · {material.course.title}</span>}
           {material.year && <span>{material.year}</span>}
           {material.week && <span>Week {material.week}</span>}
@@ -54,7 +54,7 @@ export default function MaterialCard({ material }: { material: MaterialCatalogIt
         {material.tags.length > 0 && (
           <ul aria-label="Tags" className="mt-3 flex flex-wrap gap-1.5">
             {material.tags.slice(0, 4).map((tag) => (
-              <li key={tag.id} className="rounded-full bg-gray-100 px-2 py-1 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">{tag.name}</li>
+              <li key={tag.id} className="rounded-full bg-muted px-2 py-1 text-xs text-foreground dark:bg-card dark:text-gray-300">{tag.name}</li>
             ))}
           </ul>
         )}

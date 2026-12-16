@@ -106,16 +106,16 @@ export default function MobileTabBar({ role = 'STUDENT' }: { role?: Role | strin
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex h-full w-full min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${
+                className={`relative flex h-full w-full min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 transition-colors ${
                   active
                     ? 'font-semibold text-slate-950 dark:text-white'
-                    : 'text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
+                    : 'text-foreground hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId={reduceMotion ? undefined : `liquid-glass-tab-${role}`}
-                    className="absolute inset-1 rounded-full bg-blue-600/15 dark:bg-white/15"
+                    className="absolute inset-1 rounded-full bg-primary/15 dark:bg-white/15"
                     transition={
                       reduceMotion
                         ? { duration: 0 }
@@ -126,7 +126,7 @@ export default function MobileTabBar({ role = 'STUDENT' }: { role?: Role | strin
                 <span className="relative z-10">
                   <Icon className="h-5 w-5" />
                 </span>
-                <span className="relative z-10 truncate max-w-[64px] text-[11px] leading-tight">
+                <span className="relative z-10 truncate max-w-[64px] text-caption leading-tight">
                   {tab.label}
                 </span>
               </Link>

@@ -5,6 +5,9 @@ import { prisma } from '@/lib/prisma';
 import UserManagement from '@/components/UserManagement';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-shell';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export default async function AdminLecturersPage() {
   const { role: userRole, user: adminUser } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
@@ -85,24 +88,22 @@ export default async function AdminLecturersPage() {
   }));
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Lecturers</h1>
-          <p className="text-gray-600 dark:text-muted-foreground text-sm">
-            {isSuperAdmin
-              ? 'Manage all lecturers across all universities'
-              : 'Manage lecturers within your university'}
-          </p>
-        </div>
-        <Link
-          href="/admin/lecturers/new"
-          className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
-        >
-          <Plus className="w-4 h-4" />
-          Add Lecturer
-        </Link>
-      </div>
+    <div className="max-w-wide mx-auto">
+      <PageHeader
+        title="Lecturers"
+        description={
+          isSuperAdmin
+            ? 'Manage all lecturers across all universities'
+            : 'Manage lecturers within your university'
+        }
+        className="mb-6"
+        actions={
+          <Link href="/admin/lecturers/new" className={cn(buttonVariants())}>
+            <Plus />
+            Add Lecturer
+          </Link>
+        }
+      />
       <UserManagement users={users} institutions={institutionsData} adminRole={userRole} />
     </div>
   );

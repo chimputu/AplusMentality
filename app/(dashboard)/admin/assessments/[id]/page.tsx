@@ -1,4 +1,6 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 // Assessment builder/edit page — view and manage an existing assessment
 import { useState, useEffect } from 'react';
@@ -36,6 +38,8 @@ import {
   ChevronDown,
   ExternalLink,
 } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog } from '@/components/ui/dialog';
 
 // Assessment state type — matches the shape returned by getAssessment() server action.
 // Uses 'any' because this is a client component and Prisma types (Date objects)
@@ -197,7 +201,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -206,7 +210,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
     return (
       <div className="text-center py-20">
         <p className="text-muted-foreground">Assessment not found</p>
-        <Link href="/admin/assessments" className="text-blue-500 hover:underline mt-2 inline-block">
+        <Link href="/admin/assessments" className="text-primary hover:underline mt-2 inline-block">
           Back to assessments
         </Link>
       </div>
@@ -215,17 +219,17 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
 
   const totalPoints = assessment.questions.reduce((sum: number, q: { points: number }) => sum + q.points, 0);
   const typeColors: Record<string, string> = {
-    MULTIPLE_CHOICE: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-    TRUE_FALSE: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
-    FILL_IN_BLANK: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+    MULTIPLE_CHOICE: 'bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300',
+    TRUE_FALSE: 'bg-success-bg text-success dark:bg-success-bg dark:text-green-300',
+    FILL_IN_BLANK: 'bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300',
     SHORT_ANSWER: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
     NUMERIC: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
     MATCHING: 'bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-300',
-    ESSAY: 'bg-gray-100 text-gray-800 dark:bg-input/30 dark:text-foreground',
+    ESSAY: 'bg-muted text-gray-800 dark:bg-input/30 dark:text-foreground',
   };
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       {/* Breadcrumbs */}
       <Breadcrumbs
         items={[
@@ -256,11 +260,11 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
         </div>
         <div className="flex items-center gap-2">
           {assessment.isPublished ? (
-            <span className="px-3 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+            <span className="px-3 py-1 text-xs font-medium rounded-full bg-success-bg text-success dark:bg-success-bg dark:text-green-300">
               Published
             </span>
           ) : (
-            <span className="px-3 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800 dark:bg-input/30 dark:text-foreground">
+            <span className="px-3 py-1 text-xs font-medium rounded-full bg-muted text-gray-800 dark:bg-input/30 dark:text-foreground">
               Draft
             </span>
           )}
@@ -268,7 +272,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
       </div>
 
       {error && (
-        <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 text-sm">
+        <div className="mb-4 p-4 bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-lg text-red-700 dark:text-destructive text-sm">
           {error}
         </div>
       )}
@@ -305,7 +309,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
           onClick={handlePublish}
           className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition ${
             assessment.isPublished
-              ? 'bg-blue-100 text-blue-800 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300'
+              ? 'bg-info-bg text-primary hover:bg-blue-200 dark:bg-info-bg dark:text-blue-300'
               : 'bg-green-600 text-white hover:bg-green-700'
           }`}
         >
@@ -322,24 +326,21 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
 
         <Link
           href={`/admin/assessments/${id}/grading`}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-foreground border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition"
+          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-foreground border border-control-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
         >
           <GraduationCap className="w-4 h-4" /> Grading
         </Link>
 
         <Link
           href={`/admin/assessments/${id}/analytics`}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-foreground border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition"
+          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-foreground border border-control-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
         >
           <BarChart3 className="w-4 h-4" /> Analytics
         </Link>
 
-        <button
-          onClick={handleDelete}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition ml-auto"
-        >
+        <Button variant="ghost" className="ml-auto" onClick={handleDelete}>
           <Trash2 className="w-4 h-4" /> Delete
-        </button>
+        </Button>
       </div>
 
       {/* Tabs */}
@@ -355,8 +356,8 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
               onClick={() => setTab(t.key as any)}
               className={`flex items-center gap-2 pb-3 text-sm font-medium border-b-2 transition ${
                 tab === t.key
-                  ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                  : 'border-transparent text-muted-foreground hover:text-gray-700 dark:hover:text-gray-300'
+                  ? 'border-primary text-primary dark:text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground dark:hover:text-gray-300'
               }`}
             >
               <t.icon className="w-4 h-4" />
@@ -374,76 +375,51 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
               Assessment Settings
             </h2>
             {!editing && (
-              <button
-                onClick={() => setEditing(true)}
-                className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition"
-              >
+              <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
                 <Edit className="w-4 h-4" /> Edit
-              </button>
+              </Button>
             )}
           </div>
 
           {editing ? (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Title
                 </label>
-                <input
-                  type="text"
-                  value={editData.title}
-                  onChange={(e) => setEditData({ ...editData, title: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                <Input className="w-full" type="text" value={editData.title} onChange={(e) => setEditData({ ...editData, title: e.target.value })} />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Description
                 </label>
-                <textarea
-                  value={editData.description}
-                  onChange={(e) => setEditData({ ...editData, description: e.target.value })}
-                  rows={3}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                />
+                <Textarea className="w-full resize-none" value={editData.description} onChange={(e) => setEditData({ ...editData, description: e.target.value })} rows={3} />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Time Limit (min)
                   </label>
-                  <input
-                    type="number"
-                    value={editData.timeLimit}
-                    onChange={(e) => setEditData({ ...editData, timeLimit: e.target.value })}
-                    min="1"
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
+                  <Input className="w-full" type="number" value={editData.timeLimit} onChange={(e) => setEditData({ ...editData, timeLimit: e.target.value })} min="1" />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Max Attempts
                   </label>
-                  <input
-                    type="number"
-                    value={editData.attemptsMax}
-                    onChange={(e) => setEditData({ ...editData, attemptsMax: parseInt(e.target.value) || 1 })}
-                    min="1"
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
+                  <Input className="w-full" type="number" value={editData.attemptsMax} onChange={(e) => setEditData({ ...editData, attemptsMax: parseInt(e.target.value) || 1 })} min="1" />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Show Answers
                   </label>
                   <select
                     value={editData.showAnswersAfter}
                     onChange={(e) => setEditData({ ...editData, showAnswersAfter: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="IMMEDIATELY">Immediately</option>
                     <option value="AFTER_DEADLINE">After deadline</option>
@@ -454,27 +430,17 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Available From
                   </label>
-                  <input
-                    type="datetime-local"
-                    value={editData.openAt}
-                    onChange={(e) => setEditData({ ...editData, openAt: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
+                  <Input className="w-full" type="datetime-local" value={editData.openAt} onChange={(e) => setEditData({ ...editData, openAt: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Available Until
                   </label>
-                  <input
-                    type="datetime-local"
-                    value={editData.closeAt}
-                    onChange={(e) => setEditData({ ...editData, closeAt: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
+                  <Input className="w-full" type="datetime-local" value={editData.closeAt} onChange={(e) => setEditData({ ...editData, closeAt: e.target.value })} />
                 </div>
               </div>
 
@@ -484,9 +450,9 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                   id="editShuffleQs"
                   checked={editData.shuffleQs}
                   onChange={(e) => setEditData({ ...editData, shuffleQs: e.target.checked })}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="rounded border-control-border text-primary focus:ring-ring"
                 />
-                <label htmlFor="editShuffleQs" className="text-sm text-gray-700 dark:text-foreground">
+                <label htmlFor="editShuffleQs" className="text-sm text-foreground">
                   Shuffle questions for each student
                 </label>
               </div>
@@ -495,7 +461,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-hover transition disabled:opacity-50"
                 >
                   {saving ? (
                     <>
@@ -507,12 +473,9 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                     </>
                   )}
                 </button>
-                <button
-                  onClick={() => setEditing(false)}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-foreground border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition"
-                >
+                <Button variant="ghost" onClick={() => setEditing(false)}>
                   Cancel
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -529,7 +492,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                 { label: 'Open At', value: assessment.openAt ? formatDateTime(assessment.openAt) : 'Immediately' },
                 { label: 'Close At', value: assessment.closeAt ? formatDateTime(assessment.closeAt) : 'No deadline' },
               ].map(({ label, value }) => (
-                <div key={label} className="p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+                <div key={label} className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
                   <dt className="text-xs font-medium text-muted-foreground uppercase">
                     {label}
                   </dt>
@@ -537,7 +500,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                 </div>
               ))}
               {assessment.description && (
-                <div className="md:col-span-2 p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+                <div className="md:col-span-2 p-4 bg-muted dark:bg-muted/50 rounded-lg">
                   <dt className="text-xs font-medium text-muted-foreground uppercase">
                     Description
                   </dt>
@@ -547,7 +510,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                 </div>
               )}
               {assessment.mode === 'GOOGLE_FORM' && assessment.formUrl && (
-                <div className="md:col-span-2 p-4 bg-gray-50 dark:bg-muted/50 rounded-lg">
+                <div className="md:col-span-2 p-4 bg-muted dark:bg-muted/50 rounded-lg">
                   <dt className="text-xs font-medium text-muted-foreground uppercase">
                     External URL
                   </dt>
@@ -556,7 +519,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                       href={assessment.formUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-blue-500 hover:underline flex items-center gap-1"
+                      className="text-primary hover:underline flex items-center gap-1"
                     >
                       {assessment.formUrl}
                       <ExternalLink className="w-3 h-3" />
@@ -577,12 +540,9 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
               Questions ({assessment.questions.length})
             </h2>
             {assessment.mode === 'NATIVE' && (
-              <button
-                onClick={() => setShowAddDialog(true)}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-              >
+              <Button variant="default" onClick={() => setShowAddDialog(true)}>
                 <Plus className="w-4 h-4" /> Add Question
-              </button>
+              </Button>
             )}
           </div>
 
@@ -590,12 +550,9 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
             <div className="text-center py-12 text-muted-foreground">
               <p className="mb-2">No questions added yet.</p>
               {assessment.mode === 'NATIVE' && (
-                <button
-                  onClick={() => setShowAddDialog(true)}
-                  className="text-blue-500 hover:underline text-sm"
-                >
+                <Button variant="link" onClick={() => setShowAddDialog(true)}>
                   Add questions from the bank
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -605,21 +562,21 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                   key={q.id}
                   className="flex items-center gap-3 p-3 rounded-lg border border-border"
                 >
-                  <span className="text-sm font-medium text-gray-400 dark:text-muted-foreground w-8 text-center">
+                  <span className="text-sm font-medium text-muted-foreground dark:text-muted-foreground w-8 text-center">
                     {idx + 1}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleMoveQuestion(q.id, 'up')}
                       disabled={idx === 0}
-                      className="p-1 rounded hover:bg-muted text-gray-400 disabled:opacity-30 transition"
+                      className="p-1 rounded hover:bg-muted text-muted-foreground disabled:opacity-30 transition"
                     >
                       <ChevronUp className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleMoveQuestion(q.id, 'down')}
                       disabled={idx === assessment.questions.length - 1}
-                      className="p-1 rounded hover:bg-muted text-gray-400 disabled:opacity-30 transition"
+                      className="p-1 rounded hover:bg-muted text-muted-foreground disabled:opacity-30 transition"
                     >
                       <ChevronDown className="w-4 h-4" />
                     </button>
@@ -637,7 +594,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                   <span className="text-xs text-muted-foreground">{q.points} pts</span>
                   <button
                     onClick={() => handleRemoveQuestion(q.id)}
-                    className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition"
+                    className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -684,12 +641,12 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                       <td className="px-4 py-3 text-sm text-foreground">
                         {attempt.user?.firstName || 'Unknown'} ({attempt.user?.email || '—'})
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-foreground">
+                      <td className="px-4 py-3 text-sm text-foreground">
                         {attempt.score !== null && attempt.score !== undefined
                           ? `${attempt.score}/${attempt.totalPoints}`
                           : '—'}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 dark:text-foreground">
+                      <td className="px-4 py-3 text-sm text-foreground">
                         {attempt.percentage !== null && attempt.percentage !== undefined
                           ? `${attempt.percentage}%`
                           : '—'}
@@ -710,18 +667,13 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
 
       {/* Add Question Dialog */}
       {showAddDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-card rounded-xl border border-border w-full max-w-2xl max-h-[80vh] flex flex-col m-4">
+        <Dialog open onOpenChange={(open) => { if (!open) { setShowAddDialog(false); } }} ariaLabel="Add question from bank" size="sm" className="max-w-prose max-h-[80vh] flex-col">
+          
             <div className="flex items-center justify-between p-4 border-b border-border">
               <h3 className="text-lg font-semibold text-foreground">
                 Add Question from Bank
               </h3>
-              <button
-                onClick={() => setShowAddDialog(false)}
-                className="p-1.5 rounded-md hover:bg-muted text-gray-400 transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              
             </div>
 
             <div className="p-4">
@@ -737,7 +689,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
               {filteredBankQuestions.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   No questions found.{' '}
-                  <Link href="/admin/questions/new" className="text-blue-500 hover:underline">
+                  <Link href="/admin/questions/new" className="text-primary hover:underline">
                     Create one
                   </Link>
                   .
@@ -761,7 +713,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                     <span className="text-xs text-muted-foreground">{q.points} pts</span>
                     <button
                       onClick={() => handleAddQuestion(q.id)}
-                      className="p-1.5 rounded-md hover:bg-blue-50 dark:hover:bg-blue-900/30 text-blue-600 dark:text-blue-400 transition"
+                      className="p-1.5 rounded-md hover:bg-primary-light dark:hover:bg-blue-900/30 text-primary dark:text-primary transition"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -769,8 +721,8 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                 ))
               )}
             </div>
-          </div>
-        </div>
+          
+        </Dialog>
       )}
     </div>
   );

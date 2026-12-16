@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
@@ -59,16 +60,11 @@ export default async function LecturerSettingsPage() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Settings</h1>
-        <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
-          Manage your lecturer profile and account settings
-        </p>
-      </div>
+      <PageHeader title={<>Settings</>} description={<>Manage your lecturer profile and account settings</>} className="mb-6" />
 
       {/* Profile Information */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 mb-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
           <User className="w-5 h-5" />
           Profile Information
         </h2>
@@ -76,17 +72,17 @@ export default async function LecturerSettingsPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+              <label className="block text-sm font-medium text-muted-foreground mb-1">
                 Full Name
               </label>
-              <p className="text-gray-900 dark:text-gray-100">{displayName}</p>
+              <p className="text-foreground">{displayName}</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+              <label className="block text-sm font-medium text-muted-foreground mb-1">
                 Email
               </label>
-              <p className="text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                <Mail className="w-4 h-4 text-gray-400" />
+              <p className="text-foreground flex items-center gap-2">
+                <Mail className="w-4 h-4 text-muted-foreground" />
                 {email}
               </p>
             </div>
@@ -95,11 +91,11 @@ export default async function LecturerSettingsPage() {
           {institutionName && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                <label className="block text-sm font-medium text-muted-foreground mb-1">
                   Institution
                 </label>
-                <p className="text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-gray-400" />
+                <p className="text-foreground flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-muted-foreground" />
                   {institutionName}
                 </p>
               </div>
@@ -109,44 +105,44 @@ export default async function LecturerSettingsPage() {
       </div>
 
       {/* Lecturer Stats */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 mb-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4">
           Teaching Overview
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
+          <div className="p-4 bg-muted dark:bg-card rounded-lg">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-info-bg dark:bg-info-bg text-primary dark:text-primary rounded-lg flex items-center justify-center">
                 <BookOpen className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stats.courses}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Courses</p>
+                <p className="text-2xl font-bold text-foreground">{stats.courses}</p>
+                <p className="text-sm text-muted-foreground">Courses</p>
               </div>
             </div>
           </div>
 
-          <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
+          <div className="p-4 bg-muted dark:bg-card rounded-lg">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-success-bg dark:bg-success-bg text-success rounded-lg flex items-center justify-center">
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stats.enrollments}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Enrollments</p>
+                <p className="text-2xl font-bold text-foreground">{stats.enrollments}</p>
+                <p className="text-sm text-muted-foreground">Enrollments</p>
               </div>
             </div>
           </div>
 
-          <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg">
+          <div className="p-4 bg-muted dark:bg-card rounded-lg">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-lg flex items-center justify-center">
                 <ClipboardList className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stats.assessments}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Assessments</p>
+                <p className="text-2xl font-bold text-foreground">{stats.assessments}</p>
+                <p className="text-sm text-muted-foreground">Assessments</p>
               </div>
             </div>
           </div>
@@ -154,69 +150,69 @@ export default async function LecturerSettingsPage() {
       </div>
 
       {/* Quick Links */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4">
           Quick Links
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <a
             href="/lecturer/courses"
-            className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+            className="flex items-center gap-3 p-4 bg-muted dark:bg-card rounded-lg hover:bg-muted dark:hover:bg-card-hover transition"
           >
-            <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <BookOpen className="w-5 h-5 text-primary dark:text-primary" />
             <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">My Courses</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Manage your courses</p>
+              <p className="font-medium text-foreground text-sm">My Courses</p>
+              <p className="text-xs text-muted-foreground">Manage your courses</p>
             </div>
           </a>
           <a
             href="/lecturer/videos"
-            className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+            className="flex items-center gap-3 p-4 bg-muted dark:bg-card rounded-lg hover:bg-muted dark:hover:bg-card-hover transition"
           >
-            <Video className="w-5 h-5 text-red-600 dark:text-red-400" />
+            <Video className="w-5 h-5 text-destructive" />
             <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">Videos</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Upload and manage videos</p>
+              <p className="font-medium text-foreground text-sm">Videos</p>
+              <p className="text-xs text-muted-foreground">Upload and manage videos</p>
             </div>
           </a>
           <a
             href="/lecturer/lecture-slides"
-            className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+            className="flex items-center gap-3 p-4 bg-muted dark:bg-card rounded-lg hover:bg-muted dark:hover:bg-card-hover transition"
           >
-            <Presentation className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+            <Presentation className="w-5 h-5 text-yellow-600 dark:text-warning" />
             <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">Lecture Slides</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Share lecture materials</p>
+              <p className="font-medium text-foreground text-sm">Lecture Slides</p>
+              <p className="text-xs text-muted-foreground">Share lecture materials</p>
             </div>
           </a>
           <a
             href="/lecturer/past-papers"
-            className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+            className="flex items-center gap-3 p-4 bg-muted dark:bg-card rounded-lg hover:bg-muted dark:hover:bg-card-hover transition"
           >
-            <FileText className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <FileText className="w-5 h-5 text-success" />
             <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">Past Papers</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Upload exam papers</p>
+              <p className="font-medium text-foreground text-sm">Past Papers</p>
+              <p className="text-xs text-muted-foreground">Upload exam papers</p>
             </div>
           </a>
           <a
             href="/lecturer/quizzes"
-            className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+            className="flex items-center gap-3 p-4 bg-muted dark:bg-card rounded-lg hover:bg-muted dark:hover:bg-card-hover transition"
           >
             <FileQuestion className="w-5 h-5 text-purple-600 dark:text-purple-400" />
             <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">Quizzes & Tests</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Create assessments</p>
+              <p className="font-medium text-foreground text-sm">Quizzes & Tests</p>
+              <p className="text-xs text-muted-foreground">Create assessments</p>
             </div>
           </a>
           <a
             href="/lecturer/announcements"
-            className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+            className="flex items-center gap-3 p-4 bg-muted dark:bg-card rounded-lg hover:bg-muted dark:hover:bg-card-hover transition"
           >
-            <Megaphone className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <Megaphone className="w-5 h-5 text-primary dark:text-primary" />
             <div>
-              <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">Announcements</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Post to students</p>
+              <p className="font-medium text-foreground text-sm">Announcements</p>
+              <p className="text-xs text-muted-foreground">Post to students</p>
             </div>
           </a>
         </div>

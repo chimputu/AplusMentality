@@ -58,7 +58,7 @@ export default async function AdminTutorsPage({
           </a>
           <Link
             href="/admin/tutors/new"
-            className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
+            className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition"
           >
             <Plus className="w-4 h-4" />
             Add Tutor
@@ -91,14 +91,14 @@ export default async function AdminTutorsPage({
                   </div>
                   <p className="text-xs text-muted-foreground">{tutor.email}</p>
                   {tutor.institution && (
-                    <p className="text-xs text-gray-400 dark:text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-1">
                       {tutor.institution.name}
                       {(tutor.institution.shortName || tutor.institution.slug) &&
                         ` (${tutor.institution.shortName || tutor.institution.slug})`}
                     </p>
                   )}
                   {tutor.programme && (
-                    <p className="text-xs text-gray-400 dark:text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-1">
                       {tutor.programme.name}
                     </p>
                   )}
@@ -109,22 +109,22 @@ export default async function AdminTutorsPage({
                 {(tutor.specialties ?? []).slice(0, 3).map((s: any) => (
                   <span
                     key={s.id}
-                    className="inline-block px-2 py-0.5 text-xs bg-muted text-gray-600 dark:text-foreground rounded"
+                    className="inline-block px-2 py-0.5 text-xs bg-muted text-muted-foreground dark:text-foreground rounded"
                   >
                     {s.course?.code ?? 'Unknown course'}
                   </span>
                 ))}
                 {(tutor.specialties ?? []).length > 3 && (
-                  <span className="text-xs text-gray-400">+{(tutor.specialties ?? []).length - 3} more</span>
+                  <span className="text-xs text-muted-foreground">+{(tutor.specialties ?? []).length - 3} more</span>
                 )}
               </div>
 
               <div className="mt-4 flex items-center justify-between">
-                <span className={`inline-flex items-center gap-1 text-xs ${tutor.isActive ? 'text-green-600' : 'text-red-500'}`}>
+                <span className={`inline-flex items-center gap-1 text-xs ${tutor.isActive ? 'text-success' : 'text-destructive'}`}>
                   {tutor.isActive ? <CheckCircle className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
                   {tutor.isActive ? 'Active' : 'Inactive'}
                 </span>
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-muted-foreground">
                   {tutor.yearsExperience}yr exp
                 </span>
               </div>
@@ -132,13 +132,13 @@ export default async function AdminTutorsPage({
               <div className="mt-4 flex gap-2">
                 <Link
                   href={`/admin/tutors/${tutor.id}`}
-                  className="flex-1 text-center text-xs bg-muted text-gray-700 dark:text-foreground px-3 py-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-muted transition"
+                  className="flex-1 text-center text-xs bg-muted text-foreground px-3 py-1.5 rounded-lg hover:bg-muted dark:hover:bg-muted transition"
                 >
                   View
                 </Link>
                 <Link
                   href={`/admin/tutors/${tutor.id}`}
-                  className="flex-1 text-center text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition"
+                  className="flex-1 text-center text-xs bg-primary text-white px-3 py-1.5 rounded-lg hover:bg-primary-hover transition"
                 >
                   Edit
                 </Link>

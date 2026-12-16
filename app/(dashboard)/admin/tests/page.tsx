@@ -39,26 +39,26 @@ export default async function AdminTestsPage() {
   }));
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Tests</h1>
-          <p className="text-gray-600 dark:text-muted-foreground text-sm">
+          <p className="text-muted-foreground dark:text-muted-foreground text-sm">
             Manage all tests (Google Forms)
           </p>
         </div>
         <Link
           href="/admin/tests/create"
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
+          className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition flex items-center gap-2"
         >
           <Plus className="w-4 h-4" /> Create Test
         </Link>
       </div>
 
       {tests.length === 0 ? (
-        <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-12 text-center">
+        <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-12 text-center">
           <FileCheck className="w-16 h-16 text-gray-300 dark:text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-foreground">
+          <h3 className="text-lg font-semibold text-foreground">
             No tests yet
           </h3>
           <p className="text-muted-foreground text-sm mt-1">
@@ -66,16 +66,16 @@ export default async function AdminTestsPage() {
           </p>
           <Link
             href="/admin/tests/create"
-            className="inline-block mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+            className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
           >
             Create Test
           </Link>
         </div>
       ) : (
-        <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border overflow-hidden">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-muted/50 border-b border-border">
+              <thead className="bg-muted dark:bg-muted/50 border-b border-border">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Title
@@ -94,7 +94,7 @@ export default async function AdminTestsPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="divide-y divide-border dark:divide-gray-700">
                 {tests.map((test) => {
                   const totalSubs = test.submissions.length;
                   const gradedSubs = test.submissions.filter(
@@ -109,7 +109,7 @@ export default async function AdminTestsPage() {
                     >
                       <td className="px-6 py-4">
                         <div>
-                          <p className="font-medium text-gray-800 dark:text-foreground">
+                          <p className="font-medium text-foreground">
                             {test.title}
                           </p>
                           {test.description && (
@@ -134,18 +134,18 @@ export default async function AdminTestsPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col gap-1 text-sm">
-                          <div className="flex items-center gap-1 text-gray-600 dark:text-muted-foreground">
+                          <div className="flex items-center gap-1 text-muted-foreground dark:text-muted-foreground">
                             <Users className="w-4 h-4" />
                             <span className="font-medium">{totalSubs}</span>
-                            <span className="text-xs text-gray-400">total</span>
+                            <span className="text-xs text-muted-foreground">total</span>
                           </div>
                           {totalSubs > 0 && (
                             <div className="flex gap-3 text-xs">
-                              <span className="text-green-600 dark:text-green-400">
+                              <span className="text-success">
                                 {gradedSubs} graded
                               </span>
                               {pendingSubs > 0 && (
-                                <span className="text-yellow-600 dark:text-yellow-400">
+                                <span className="text-yellow-600 dark:text-warning">
                                   {pendingSubs} pending
                                 </span>
                               )}
@@ -157,7 +157,7 @@ export default async function AdminTestsPage() {
                         <div className="flex gap-3 items-center">
                           <Link
                             href={`/admin/tests/${test.id}/submissions`}
-                            className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-sm font-medium"
+                            className="inline-flex items-center gap-1 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 text-sm font-medium"
                           >
                             <Eye className="w-4 h-4" />
                             Submissions
@@ -165,7 +165,7 @@ export default async function AdminTestsPage() {
                           <span className="text-gray-300 dark:text-muted-foreground">|</span>
                           <Link
                             href={`/admin/tests/${test.id}`}
-                            className="text-gray-600 hover:text-gray-800 dark:text-muted-foreground dark:hover:text-gray-200 text-sm"
+                            className="text-muted-foreground hover:text-gray-800 dark:text-muted-foreground dark:hover:text-gray-200 text-sm"
                           >
                             Edit
                           </Link>
@@ -174,7 +174,7 @@ export default async function AdminTestsPage() {
                               href={test.formUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-gray-400 hover:text-gray-600 dark:text-muted-foreground dark:hover:text-gray-300"
+                              className="text-muted-foreground hover:text-muted-foreground dark:text-muted-foreground dark:hover:text-gray-300"
                               title="Open linked form"
                             >
                               <ExternalLink className="w-4 h-4" />

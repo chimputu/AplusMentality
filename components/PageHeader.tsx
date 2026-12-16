@@ -33,7 +33,7 @@ export default function PageHeader({ title, description, action, backLink }: Pag
       {/* Header with consistent styling */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {title}
           </h1>
           {description && (
@@ -45,7 +45,7 @@ export default function PageHeader({ title, description, action, backLink }: Pag
         {action && (
           <Link
             href={action.href}
-            className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-lg hover:bg-blue-700 transition text-sm font-medium whitespace-nowrap"
+            className="inline-flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-lg hover:bg-primary-hover transition text-sm font-medium whitespace-nowrap"
           >
             {action.icon || <Plus className="w-4 h-4" />}
             {action.label}

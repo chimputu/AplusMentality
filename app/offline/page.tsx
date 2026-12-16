@@ -4,12 +4,12 @@ import Link from 'next/link';
 
 export default function OfflinePage() {
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center bg-background p-6">
+    <div className="min-h-dvh flex items-center justify-center bg-background p-6">
       <div className="text-center max-w-md">
         {/* Icon */}
         <div className="w-24 h-24 mx-auto mb-6 bg-red-50 dark:bg-red-950/30 rounded-full flex items-center justify-center">
           <svg
-            className="w-12 h-12 text-red-500"
+            className="w-12 h-12 text-destructive"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -39,7 +39,7 @@ export default function OfflinePage() {
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <button
             onClick={() => window.location.reload()}
-            className="inline-flex items-center justify-center px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-lg transition-colors"
+            className="inline-flex items-center justify-center px-6 py-3 bg-primary hover:bg-primary text-white font-medium rounded-lg transition-colors"
           >
             <svg
               className="w-5 h-5 mr-2"

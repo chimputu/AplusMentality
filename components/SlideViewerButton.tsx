@@ -1,5 +1,6 @@
 // components/SlideViewerButton.tsx
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState } from 'react';
 import { Eye } from 'lucide-react';
@@ -21,13 +22,10 @@ export default function SlideViewerButton({
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 sm:px-4 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto active:scale-[0.98]"
-      >
+      <Button variant="default" size="lg" className="sm:px-4 sm:py-2 w-full sm:w-auto" onClick={() => setOpen(true)}>
         <Eye className="w-4 h-4" />
         View in App
-      </button>
+      </Button>
       <FileViewer
         isOpen={open}
         onClose={() => setOpen(false)}

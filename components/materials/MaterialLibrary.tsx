@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -70,9 +71,9 @@ export default function MaterialLibrary() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-950 dark:text-white sm:text-3xl">Learning materials</h1>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">Browse course notes, past papers, slides, and learning media shared with you.</p>
+          <p className="mt-1 text-sm text-muted-foreground dark:text-gray-300">Browse course notes, past papers, slides, and learning media shared with you.</p>
         </div>
-        <Link href="/materials/contribute" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:bg-blue-600 dark:hover:bg-blue-500">
+        <Link href="/materials/contribute" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:bg-primary dark:hover:bg-primary">
           Contribute material
         </Link>
       </header>
@@ -80,27 +81,27 @@ export default function MaterialLibrary() {
       <MaterialFilters filters={filters} onChange={changeFilter} onClear={clearFilters} />
 
       <div aria-live="polite" aria-busy={loading}>
-        {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-red-50 p-4 text-sm text-destructive dark:border-red-900 dark:bg-red-950 dark:text-red-200">{error}</p>}
         {loading && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-label="Loading materials">
-            {Array.from({ length: 4 }, (_, index) => <div key={index} className="h-52 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800" />)}
+            {Array.from({ length: 4 }, (_, index) => <div key={index} className="h-52 animate-pulse rounded-xl bg-muted dark:bg-card" />)}
           </div>
         )}
         {!loading && !error && items.length === 0 && (
-          <div className="rounded-xl border border-dashed border-gray-300 px-5 py-12 text-center dark:border-gray-700">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">No materials found</h2>
-            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Try another search or clear some filters.</p>
+          <div className="rounded-xl border border-dashed border-control-border px-5 py-12 text-center dark:border-border">
+            <h2 className="text-lg font-semibold text-foreground">No materials found</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Try another search or clear some filters.</p>
           </div>
         )}
         {!loading && items.length > 0 && (
           <>
-            <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">Page {page}</p>
+            <p className="mb-3 text-sm text-muted-foreground">Page {page}</p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {items.map((material) => <MaterialCard key={material.id} material={material} />)}
             </div>
             <nav aria-label="Material pages" className="mt-6 flex items-center justify-between">
-              <button type="button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))} className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-700 dark:text-gray-100">Previous</button>
-              <button type="button" disabled={!hasNextPage || loading} onClick={() => setPage((current) => current + 1)} className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-gray-700 dark:text-gray-100">Next</button>
+              <Button variant="ghost" type="button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
+              <Button variant="ghost" type="button" disabled={!hasNextPage || loading} onClick={() => setPage((current) => current + 1)}>Next</Button>
             </nav>
           </>
         )}

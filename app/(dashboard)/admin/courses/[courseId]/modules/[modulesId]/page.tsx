@@ -77,26 +77,26 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
   );
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       <Link
         href="/admin/courses"
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 mb-6 transition"
+        className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground mb-6 transition"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Courses
       </Link>
 
-      <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6 mb-8">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 mb-8">
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <span className="text-xs font-mono bg-muted text-gray-600 dark:text-muted-foreground px-2 py-1 rounded">
+              <span className="text-xs font-mono bg-muted text-muted-foreground dark:text-muted-foreground px-2 py-1 rounded">
                 {course.code}
               </span>
               <span className={`text-xs px-2.5 py-1 rounded-full ${
                 course.isPublished
-                  ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                  : 'bg-muted text-gray-600 dark:text-muted-foreground'
+                  ? 'bg-success-bg dark:bg-success-bg text-success dark:text-success'
+                  : 'bg-muted text-muted-foreground dark:text-muted-foreground'
               }`}>
                 {course.isPublished ? 'Published' : 'Draft'}
               </span>
@@ -105,7 +105,7 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
               {course.title}
             </h1>
             {course.description && (
-              <p className="text-gray-600 dark:text-foreground mt-2 max-w-2xl">
+              <p className="text-muted-foreground dark:text-foreground mt-2 max-w-prose">
                 {course.description}
               </p>
             )}
@@ -113,7 +113,7 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
           <div className="flex gap-2">
             <Link
               href={`/admin/courses/${course.id}/edit`}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm"
+              className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition text-sm"
             >
               Edit Course
             </Link>
@@ -127,20 +127,20 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-6 mt-6 pt-6 border-t border-gray-100 dark:border-border">
-          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-muted-foreground">
+        <div className="flex flex-wrap gap-6 mt-6 pt-6 border-t border-border dark:border-border">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground">
             <BookOpen className="w-4 h-4" />
             {course.modules.length} Modules
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground">
             <PlayCircle className="w-4 h-4" />
             {totalLessons} Lessons
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground">
             <Users className="w-4 h-4" />
             {course.enrollments.length} Students Enrolled
           </div>
-          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground dark:text-muted-foreground">
             <Calendar className="w-4 h-4" />
             Created {formatDate(course.createdAt)}
           </div>

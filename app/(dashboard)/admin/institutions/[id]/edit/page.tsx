@@ -1,4 +1,5 @@
 'use client';
+import { Input } from '@/components/ui/input';
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -6,6 +7,7 @@ import Link from 'next/link';
 import { ArrowLeft, Loader2, Save } from 'lucide-react';
 import { updateInstitution } from '@/lib/actions/institution-crud';
 import { toast } from 'sonner';
+import { Textarea } from '@/components/ui/textarea';
 
 const INSTITUTION_TYPES = [
   { value: 'UNIVERSITY', label: 'University' },
@@ -110,7 +112,7 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
       <div className="flex items-center gap-4">
         <Link
           href={`/admin/institutions/${institution.id}`}
-          className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 transition text-sm"
+          className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground transition text-sm"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Details
@@ -121,7 +123,7 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
         <h1 className="text-2xl font-bold text-foreground">
           Edit Institution
         </h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm mt-0.5">
+        <p className="text-muted-foreground dark:text-muted-foreground text-sm mt-0.5">
           Update {institution.name}&apos;s information.
         </p>
       </div>
@@ -136,37 +138,27 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Institution Name
               </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="text" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Short Name
               </label>
-              <input
-                type="text"
-                value={shortName}
-                onChange={(e) => setShortName(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="text" value={shortName} onChange={(e) => setShortName(e.target.value)} />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Type
               </label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+                className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
               >
                 {INSTITUTION_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -178,15 +170,10 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+            <label className="block text-sm font-medium text-foreground mb-1.5">
               Description
             </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-            />
+            <Textarea className="w-full" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
           </div>
         </div>
 
@@ -195,37 +182,22 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
           <h2 className="text-lg font-semibold text-foreground">Location</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Country
               </label>
-              <input
-                type="text"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="text" value={country} onChange={(e) => setCountry(e.target.value)} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Province
               </label>
-              <input
-                type="text"
-                value={province}
-                onChange={(e) => setProvince(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="text" value={province} onChange={(e) => setProvince(e.target.value)} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 City
               </label>
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="text" value={city} onChange={(e) => setCity(e.target.value)} />
             </div>
           </div>
         </div>
@@ -233,46 +205,34 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
         {/* Campus & Map */}
         <div className="bg-card rounded-xl border border-border p-6 space-y-4">
           <h2 className="text-lg font-semibold text-foreground">Campus &amp; Map</h2>
-          <p className="text-sm text-gray-600 dark:text-muted-foreground">
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground">
             Shown on the public <span className="font-medium">/universities</span> directory. Coordinates
             place this institution&apos;s pin on the Zambia map.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Campus Image URL
               </label>
-              <input
-                type="text"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="https://… or /unza.png"
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
-              <p className="mt-1 text-xs text-gray-500 dark:text-muted-foreground">
+              <Input className="w-full" type="text" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://… or /unza.png" />
+              <p className="mt-1 text-xs text-muted-foreground dark:text-muted-foreground">
                 Paste an https image URL or a local path such as <code>/unza.png</code>. Leave empty for the fallback banner.
               </p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Address
               </label>
-              <input
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Great East Road Campus, Lusaka"
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="text" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Great East Road Campus, Lusaka" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Institution Kind
               </label>
               <select
                 value={universityKind}
                 onChange={(e) => setUniversityKind(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+                className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
               >
                 <option value="">Auto (from type)</option>
                 <option value="Public University">Public University</option>
@@ -281,34 +241,16 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                <label className="block text-sm font-medium text-foreground mb-1.5">
                   Latitude
                 </label>
-                <input
-                  type="number"
-                  step="any"
-                  min="-90"
-                  max="90"
-                  value={latitude}
-                  onChange={(e) => setLatitude(e.target.value)}
-                  placeholder="-15.3948"
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-                />
+                <Input className="w-full" type="number" step="any" min="-90" max="90" value={latitude} onChange={(e) => setLatitude(e.target.value)} placeholder="-15.3948" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+                <label className="block text-sm font-medium text-foreground mb-1.5">
                   Longitude
                 </label>
-                <input
-                  type="number"
-                  step="any"
-                  min="-180"
-                  max="180"
-                  value={longitude}
-                  onChange={(e) => setLongitude(e.target.value)}
-                  placeholder="28.3315"
-                  className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-                />
+                <Input className="w-full" type="number" step="any" min="-180" max="180" value={longitude} onChange={(e) => setLongitude(e.target.value)} placeholder="28.3315" />
               </div>
             </div>
           </div>
@@ -321,37 +263,22 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Website
               </label>
-              <input
-                type="url"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="url" value={website} onChange={(e) => setWebsite(e.target.value)} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Email
               </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Phone
               </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
           </div>
         </div>
@@ -361,20 +288,20 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
           <h2 className="text-lg font-semibold text-foreground">
             Academic Structure
           </h2>
-          <p className="text-sm text-blue-600 dark:text-blue-400">
+          <p className="text-sm text-primary dark:text-primary">
             ⚠️ Changing the level type, number of levels, period type, or number of periods will
             regenerate all academic levels and periods.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Level Type
               </label>
               <select
                 value={levelType}
                 onChange={(e) => setLevelType(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+                className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
               >
                 {LEVEL_TYPES.map((lt) => (
                   <option key={lt.value} value={lt.value}>
@@ -384,26 +311,19 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Number of Levels (1-10)
               </label>
-              <input
-                type="number"
-                min={1}
-                max={10}
-                value={numLevels}
-                onChange={(e) => setNumLevels(parseInt(e.target.value) || 1)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="number" min={1} max={10} value={numLevels} onChange={(e) => setNumLevels(parseInt(e.target.value) || 1)} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Period Type
               </label>
               <select
                 value={periodType}
                 onChange={(e) => setPeriodType(e.target.value)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
+                className="w-full border border-control-border dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
               >
                 {PERIOD_TYPES.map((pt) => (
                   <option key={pt.value} value={pt.value}>
@@ -413,17 +333,10 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1.5">
+              <label className="block text-sm font-medium text-foreground mb-1.5">
                 Number of Periods (1-12)
               </label>
-              <input
-                type="number"
-                min={1}
-                max={12}
-                value={numPeriods}
-                onChange={(e) => setNumPeriods(parseInt(e.target.value) || 1)}
-                className="w-full border border-gray-300 dark:border-border rounded-lg px-3 py-2 bg-white dark:bg-input text-foreground"
-              />
+              <Input className="w-full" type="number" min={1} max={12} value={numPeriods} onChange={(e) => setNumPeriods(parseInt(e.target.value) || 1)} />
             </div>
           </div>
 
@@ -433,18 +346,18 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
                 type="checkbox"
                 checked={hasFaculties}
                 onChange={(e) => setHasFaculties(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="w-4 h-4 rounded border-control-border text-primary focus:ring-ring"
               />
-              <span className="text-sm text-gray-700 dark:text-foreground">Has Faculties</span>
+              <span className="text-sm text-foreground">Has Faculties</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={hasBranches}
                 onChange={(e) => setHasBranches(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="w-4 h-4 rounded border-control-border text-primary focus:ring-ring"
               />
-              <span className="text-sm text-gray-700 dark:text-foreground">Has Branches</span>
+              <span className="text-sm text-foreground">Has Branches</span>
             </label>
           </div>
         </div>
@@ -453,14 +366,14 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
         <div className="flex justify-end gap-3">
           <Link
             href={`/admin/institutions/${institution.id}`}
-            className="px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-foreground bg-white dark:bg-muted border border-gray-300 dark:border-border rounded-lg hover:bg-gray-50 dark:hover:bg-muted transition"
+            className="px-4 py-2.5 text-sm font-medium text-foreground bg-white dark:bg-muted border border-control-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={isPending}
-            className="px-6 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition disabled:opacity-50 inline-flex items-center gap-2"
+            className="px-6 py-2.5 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition disabled:opacity-50 inline-flex items-center gap-2"
           >
             {isPending ? (
               <>
@@ -493,10 +406,10 @@ export default async function EditInstitutionPageWrapper({
   if (!institution) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500">Institution not found.</p>
+        <p className="text-muted-foreground">Institution not found.</p>
         <Link
           href="/admin/institutions"
-          className="text-blue-600 hover:underline text-sm"
+          className="text-primary hover:underline text-sm"
         >
           Back to Institutions
         </Link>

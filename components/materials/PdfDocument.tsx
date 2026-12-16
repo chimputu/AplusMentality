@@ -24,7 +24,7 @@ export default function PdfDocument({
       file={url}
       onLoadSuccess={({ numPages }) => onLoadSuccess(numPages)}
       onLoadError={onLoadError}
-      loading={<p className="p-8 text-center text-sm text-gray-600 dark:text-gray-300">Loading PDF…</p>}
+      loading={<p className="p-8 text-center text-sm text-muted-foreground dark:text-gray-300">Loading PDF…</p>}
       error={<p role="alert" className="p-8 text-center text-sm text-red-700 dark:text-red-300">This PDF could not be displayed. Use the download option instead.</p>}
     >
       <Page pageNumber={pageNumber} width={width} renderTextLayer renderAnnotationLayer />

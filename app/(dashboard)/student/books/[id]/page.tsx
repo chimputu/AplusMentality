@@ -39,11 +39,11 @@ export default async function BookDetailPage({
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-page mx-auto space-y-6">
       {/* Back button */}
       <Link
         href="/student/books"
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition text-sm"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition text-sm"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Library

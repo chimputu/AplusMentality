@@ -26,17 +26,17 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 function getFileIcon(material: any, category: string) {
   if (category === 'videos') {
-    return <PlayCircle className="w-5 h-5 text-red-500" />;
+    return <PlayCircle className="w-5 h-5 text-destructive" />;
   }
 
   const fileType = material.fileType || material.contentType || '';
   const url = material.fileUrl || material.url || material.embedUrl || '';
 
   if (fileType.includes('pdf') || url.endsWith('.pdf')) {
-    return <FileText className="w-5 h-5 text-blue-500" />;
+    return <FileText className="w-5 h-5 text-primary" />;
   }
   if (fileType.includes('video') || url.match(/\.(mp4|mov|avi|webm)$/i)) {
-    return <PlayCircle className="w-5 h-5 text-red-500" />;
+    return <PlayCircle className="w-5 h-5 text-destructive" />;
   }
   if (fileType.includes('presentation') || url.match(/\.(pptx?|key)$/i)) {
     return <FileText className="w-5 h-5 text-purple-500" />;
@@ -45,7 +45,7 @@ function getFileIcon(material: any, category: string) {
     return <ExternalLink className="w-5 h-5 text-green-500" />;
   }
 
-  return <FileText className="w-5 h-5 text-gray-500" />;
+  return <FileText className="w-5 h-5 text-muted-foreground" />;
 }
 
 function getFileUrl(material: any, category: string) {
@@ -120,7 +120,7 @@ export default async function CourseMaterialPage({
     <div className="max-w-4xl mx-auto">
       <Link
         href={`/student/materials/${category}`}
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-6 transition"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to {categoryLabel}
@@ -128,25 +128,25 @@ export default async function CourseMaterialPage({
 
       <div className="mb-6">
         <div className="flex items-center gap-3">
-          <span className="text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2 py-1 rounded">
+          <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
             {course.code}
           </span>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+          <h1 className="text-2xl font-bold text-foreground">
             {course.title}
           </h1>
         </div>
-        <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
+        <p className="text-muted-foreground text-sm mt-1">
           {materials.length} {materials.length === 1 ? 'file' : 'files'} available
         </p>
       </div>
 
       {materials.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-12 text-center">
-          <FileText className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
+          <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             No materials uploaded for this course yet
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Check back later for {categoryLabel.toLowerCase()} for this course.
           </p>
         </div>
@@ -163,7 +163,7 @@ export default async function CourseMaterialPage({
             return (
               <div
                 key={material.id}
-                className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md transition"
+                className="bg-card rounded-xl border border-border p-4 hover:shadow-md transition"
               >
                 <div className="flex items-start gap-4">
                   <div className="mt-1 shrink-0">
@@ -171,26 +171,26 @@ export default async function CourseMaterialPage({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                      <h3 className="font-semibold text-foreground truncate">
                         {title}
                       </h3>
                       {number !== undefined && number !== null && (
-                        <span className="text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded">
+                        <span className="text-xs font-medium bg-info-bg dark:bg-info-bg text-primary dark:text-blue-300 px-2 py-0.5 rounded">
                           Tutorial {number}
                         </span>
                       )}
                       {material.isPreview && (
-                        <span className="text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-2 py-0.5 rounded">
+                        <span className="text-xs font-medium bg-success-bg dark:bg-success-bg text-success dark:text-green-300 px-2 py-0.5 rounded">
                           Preview
                         </span>
                       )}
                     </div>
                     {description && (
-                      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+                      <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
                         {description}
                       </p>
                     )}
-                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                       {createdAt && (
                         <span className="flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5" />
@@ -209,7 +209,7 @@ export default async function CourseMaterialPage({
                     href={fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition min-h-[48px]"
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-hover rounded-lg transition min-h-12"
                   >
                     {category === 'videos' ? (
                       <>

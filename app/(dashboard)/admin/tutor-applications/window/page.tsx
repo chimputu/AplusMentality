@@ -1,3 +1,6 @@
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 export const dynamic = 'force-dynamic';
 
 import { auth } from '@clerk/nextjs/server';
@@ -54,7 +57,7 @@ export default async function WindowManagementPage() {
         <div className="flex items-center gap-3 mb-2">
           <Link
             href="/admin/tutor-applications"
-            className="text-gray-500 hover:text-gray-700 dark:text-muted-foreground dark:hover:text-gray-200 transition"
+            className="text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-gray-200 transition"
           >
             <ArrowLeft className="w-5 h-5" />
           </Link>
@@ -62,50 +65,37 @@ export default async function WindowManagementPage() {
             Application Windows
           </h1>
         </div>
-        <p className="text-gray-600 dark:text-muted-foreground mt-1">
+        <p className="text-muted-foreground dark:text-muted-foreground mt-1">
           Control when tutor applications are open or closed.
         </p>
       </div>
 
       {/* Create New Window Form */}
-      <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-6 mb-8">
+      <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6 mb-8">
         <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-          <Plus className="w-5 h-5 text-blue-600" />
+          <Plus className="w-5 h-5 text-primary" />
           Create New Window
         </h2>
         <form action={createWindowAction} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+              <label className="block text-sm font-medium text-foreground mb-1">
                 Opens At
               </label>
-              <input
-                type="datetime-local"
-                name="opensAt"
-                className="w-full px-3 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
+              <Input className="w-full" type="datetime-local" name="opensAt" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+              <label className="block text-sm font-medium text-foreground mb-1">
                 Closes At
               </label>
-              <input
-                type="datetime-local"
-                name="closesAt"
-                className="w-full px-3 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              />
+              <Input className="w-full" type="datetime-local" name="closesAt" />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+            <label className="block text-sm font-medium text-foreground mb-1">
               Public Message (optional)
             </label>
-            <textarea
-              name="publicMessage"
-              rows={2}
-              placeholder="e.g. Tutor applications are now open for the 2025 academic year."
-              className="w-full px-3 py-2 border border-gray-300 dark:border-border rounded-lg bg-white dark:bg-muted text-foreground focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
-            />
+            <Textarea className="w-full resize-none" name="publicMessage" rows={2} placeholder="e.g. Tutor applications are now open for the 2025 academic year." />
           </div>
           <div className="flex items-center gap-4">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -113,28 +103,25 @@ export default async function WindowManagementPage() {
                 type="checkbox"
                 name="isOpen"
                 defaultChecked
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-primary border-control-border rounded focus:ring-ring"
               />
-              <span className="text-sm text-gray-700 dark:text-foreground">
+              <span className="text-sm text-foreground">
                 Open immediately
               </span>
             </label>
           </div>
-          <button
-            type="submit"
-            className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg font-medium transition"
-          >
+          <Button variant="default" className="w-full" type="submit">
             <Plus className="w-4 h-4" />
             Create Window
-          </button>
+          </Button>
         </form>
       </div>
 
       {/* Windows List */}
-      <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border">
-        <div className="p-6 border-b border-gray-100 dark:border-border">
+      <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border">
+        <div className="p-6 border-b border-border dark:border-border">
           <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <CalendarDays className="w-5 h-5 text-blue-600" />
+            <CalendarDays className="w-5 h-5 text-primary" />
             Existing Windows
           </h2>
         </div>
@@ -169,12 +156,12 @@ function WindowRow({ window: win }: { window: any }) {
           {/* Status badge */}
           <div className="flex items-center gap-2">
             {win.isOpen ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-bg text-success dark:bg-success-bg dark:text-success">
                 <Check className="w-3 h-3" />
                 Open
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-destructive">
                 <X className="w-3 h-3" />
                 Closed
               </span>
@@ -193,13 +180,13 @@ function WindowRow({ window: win }: { window: any }) {
 
           {/* Public message */}
           {win.publicMessage && (
-            <p className="text-sm text-gray-600 dark:text-muted-foreground italic">
+            <p className="text-sm text-muted-foreground dark:text-muted-foreground italic">
               &ldquo;{win.publicMessage}&rdquo;
             </p>
           )}
 
           {/* Metadata */}
-          <p className="text-xs text-gray-400 dark:text-muted-foreground">
+          <p className="text-xs text-muted-foreground dark:text-muted-foreground">
             Created {new Date(win.createdAt).toISOString().replace('T', ' ').substring(0, 16).replace('T', ' ')}
             {win.notifiedAt && ` · Notified ${new Date(win.notifiedAt).toISOString().replace('T', ' ').substring(0, 16).replace('T', ' ')}`}
           </p>
@@ -213,8 +200,8 @@ function WindowRow({ window: win }: { window: any }) {
               type="submit"
               className={`p-2 rounded-lg transition ${
                 win.isOpen
-                  ? 'text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20'
-                  : 'text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20'
+                  ? 'text-destructive hover:bg-red-50 dark:hover:bg-red-900/20'
+                  : 'text-success hover:bg-green-50 dark:hover:bg-green-900/20'
               }`}
               title={win.isOpen ? 'Close window' : 'Open window'}
             >
@@ -234,7 +221,7 @@ function WindowRow({ window: win }: { window: any }) {
           >
             <button
               type="submit"
-              className="p-2 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+              className="p-2 rounded-lg text-destructive hover:bg-red-50 dark:hover:bg-red-900/20 transition"
               title="Delete window"
             >
               <Trash2 className="w-4 h-4" />

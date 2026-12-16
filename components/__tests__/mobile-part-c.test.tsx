@@ -56,8 +56,8 @@ describe('Addendum Part C: Mobile responsiveness, touch targets, 100dvh, and sti
       const links = nav.querySelectorAll('a');
       expect(links.length).toBe(5);
       for (const link of links) {
-        expect(link.className).toContain('min-h-[48px]');
-        expect(link.className).toContain('min-w-[48px]');
+        expect(link.className).toContain('min-h-12');
+        expect(link.className).toContain('min-w-12');
       }
       unmount();
     }
@@ -85,16 +85,16 @@ describe('Addendum Part C: Mobile responsiveness, touch targets, 100dvh, and sti
     expect(screen.getByRole('timer', { name: 'Time remaining' }).textContent).toContain('30:00');
 
     const q1Btn = screen.getByRole('button', { name: 'Question 1' });
-    expect(q1Btn.className).toContain('min-h-[44px]');
-    expect(q1Btn.className).toContain('min-w-[44px]');
+    expect(q1Btn.className).toContain('min-h-11');
+    expect(q1Btn.className).toContain('min-w-11');
 
     const numericInput = screen.getByPlaceholderText('Enter a number...');
     expect(numericInput.getAttribute('inputmode')).toBe('decimal');
     expect(numericInput.className).toContain('text-base');
-    expect(numericInput.className).toContain('min-h-[48px]');
+    expect(numericInput.className).toContain('min-h-12');
 
     const nextBtn = screen.getByRole('button', { name: /Next/i });
-    expect(nextBtn.className).toContain('min-h-[48px]');
+    expect(nextBtn.className).toContain('min-h-12');
   });
 
   it('NotificationBell uses a viewport-safe fixed mobile container on <640px and routes LECTURER notifications accurately', async () => {
@@ -123,8 +123,11 @@ describe('Addendum Part C: Mobile responsiveness, touch targets, 100dvh, and sti
     expect(bellBtn.className).toContain('w-11');
 
     fireEvent.click(bellBtn);
-    const panel = container.querySelector('.fixed.inset-x-3');
+    // Panel is portaled to document.body (UI-005 fix), so it is no longer
+    // inside the RTL container — query the document instead.
+    const panel = document.querySelector('.fixed.inset-x-3');
     expect(panel).toBeTruthy();
+    expect(container.contains(panel)).toBe(false);
 
     const footerLink = await screen.findByRole('link', { name: 'View all in dashboard' });
     expect(footerLink.getAttribute('href')).toBe('/lecturer');

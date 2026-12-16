@@ -60,26 +60,26 @@ export default async function AdminLectureSlidesPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Lecture Slides</h1>
-          <p className="text-gray-600 dark:text-muted-foreground text-sm">
+          <p className="text-muted-foreground dark:text-muted-foreground text-sm">
             Manage all lecture slides and presentations
           </p>
         </div>
         <Link
           href="/admin/lecture-slides/create"
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
+          className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition flex items-center gap-2"
         >
           <Plus className="w-4 h-4" /> New Slide
         </Link>
       </div>
 
       {slides.length === 0 ? (
-        <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-12 text-center">
+        <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-12 text-center">
           <FileText className="w-16 h-16 text-gray-300 dark:text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-foreground">
+          <h3 className="text-lg font-semibold text-foreground">
             No lecture slides yet
           </h3>
           <p className="text-muted-foreground text-sm mt-1">
@@ -87,16 +87,16 @@ export default async function AdminLectureSlidesPage() {
           </p>
           <Link
             href="/admin/lecture-slides/create"
-            className="inline-block mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+            className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
           >
             Create Slide
           </Link>
         </div>
       ) : (
-        <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border overflow-hidden">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-muted/50 border-b border-border">
+              <thead className="bg-muted dark:bg-muted/50 border-b border-border">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Title
@@ -118,7 +118,7 @@ export default async function AdminLectureSlidesPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="divide-y divide-border dark:divide-gray-700">
                 {slides.map((slide) => (
                   <tr
                     key={slide.id}
@@ -134,13 +134,13 @@ export default async function AdminLectureSlidesPage() {
                     <td className="px-6 py-4 flex gap-3 flex-wrap">
                       <Link
                         href={`/admin/lecture-slides/${slide.id}`}
-                        className="text-blue-600 hover:underline flex items-center gap-1"
+                        className="text-primary hover:underline flex items-center gap-1"
                       >
                         <Eye className="w-4 h-4" /> View
                       </Link>
                       <Link
                         href={`/admin/lecture-slides/${slide.id}/edit`}
-                        className="text-blue-600 hover:underline flex items-center gap-1"
+                        className="text-primary hover:underline flex items-center gap-1"
                       >
                         <Pencil className="w-4 h-4" /> Edit
                       </Link>
@@ -148,7 +148,7 @@ export default async function AdminLectureSlidesPage() {
                         href={getSlideOpenUrl(slide)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-gray-600 hover:underline flex items-center gap-1"
+                        className="text-muted-foreground hover:underline flex items-center gap-1"
                       >
                         <ExternalLink className="w-4 h-4" /> Open
                       </a>

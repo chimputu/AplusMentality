@@ -1,4 +1,6 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 // Client-side assessment runner with timer, auto-save, and question navigation
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -6,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { startAttempt, saveAnswer, submitAttempt } from '@/lib/actions/attempts';
 import { toast } from 'sonner';
 import { Clock, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Question {
   id: string;
@@ -145,9 +148,9 @@ export default function AssessmentRunner({
 
   if (!attemptId || !currentQuestion) {
     return (
-      <div className="max-w-3xl mx-auto text-center py-16">
-        <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-gray-500">Loading assessment...</p>
+      <div className="max-w-narrow mx-auto text-center py-16">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
+        <p className="text-muted-foreground">Loading assessment...</p>
       </div>
     );
   }
@@ -156,14 +159,14 @@ export default function AssessmentRunner({
   const isLast = currentIndex === questions.length - 1;
 
   return (
-    <div className="max-w-3xl mx-auto pb-4">
+    <div className="max-w-narrow mx-auto pb-4">
       {/* Sticky Exam Header & Timer */}
       <div
         data-testid="sticky-exam-timer"
-        className="sticky top-16 z-20 -mx-4 sm:mx-0 sm:rounded-xl bg-white/95 dark:bg-gray-900/95 border-b sm:border border-gray-200 dark:border-gray-700 px-4 py-3 mb-4 shadow-xs"
+        className="sticky top-16 z-20 -mx-4 sm:mx-0 sm:rounded-xl bg-white/95 dark:bg-card/95 border-b sm:border border-border px-4 py-3 mb-4 shadow-xs"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold text-gray-900 dark:text-gray-100 text-sm sm:text-base truncate">
+          <h2 className="font-semibold text-foreground text-sm sm:text-base truncate">
             {assessment.title}
           </h2>
           {secondsLeft !== null && (
@@ -174,8 +177,8 @@ export default function AssessmentRunner({
                 secondsLeft < 300
                   ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300'
                   : secondsLeft < 600
-                    ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                    : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200'
+                    ? 'bg-primary-light text-primary dark:bg-blue-950/60 dark:text-blue-300'
+                    : 'bg-muted text-gray-800 dark:bg-card dark:text-gray-200'
               }`}
             >
               <Clock className="w-4 h-4" />
@@ -186,7 +189,7 @@ export default function AssessmentRunner({
         {/* Progress bar */}
         <div className="mt-2.5 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
           <div
-            className="h-full bg-blue-600 rounded-full transition-all"
+            className="h-full bg-primary rounded-full transition-all"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -205,12 +208,12 @@ export default function AssessmentRunner({
             onClick={() => setCurrentIndex(i)}
             aria-label={`Question ${i + 1}`}
             aria-current={i === currentIndex ? 'step' : undefined}
-            className={`min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl text-sm font-semibold transition ${
+            className={`min-h-11 min-w-11 shrink-0 px-3 rounded-xl text-sm font-semibold transition ${
               i === currentIndex
-                ? 'bg-blue-600 text-white shadow-xs'
+                ? 'bg-primary text-white shadow-xs'
                 : answers[q.id]
-                  ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+                  ? 'bg-success-bg dark:bg-success-bg text-success dark:text-green-300 border border-success/40 dark:border-success/30'
+                  : 'bg-muted dark:bg-card text-foreground hover:bg-muted dark:hover:bg-card-hover'
             }`}
           >
             {i + 1}
@@ -219,18 +222,18 @@ export default function AssessmentRunner({
       </div>
 
       {/* Question card */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 mb-6">
+      <div className="bg-card rounded-xl border border-border p-6 mb-6">
         <div className="flex items-center gap-2 mb-4">
-          <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+          <span className="text-xs font-medium text-muted-foreground">
             Question {currentIndex + 1} of {questions.length}
           </span>
-          <span className="text-xs text-gray-400">•</span>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
+          <span className="text-xs text-muted-foreground">•</span>
+          <span className="text-xs text-muted-foreground">
             {currentQuestion.points} point{currentQuestion.points > 1 ? 's' : ''}
           </span>
         </div>
 
-        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-6">
+        <h3 className="text-lg font-medium text-foreground mb-6">
           {currentQuestion.prompt}
         </h3>
 
@@ -241,10 +244,10 @@ export default function AssessmentRunner({
               {['A', 'B', 'C', 'D', 'E', 'F'].map((label, i) => (
                 <label
                   key={i}
-                  className={`flex min-h-[48px] items-center gap-3.5 p-3.5 rounded-xl border cursor-pointer transition ${
+                  className={`flex min-h-12 items-center gap-3.5 p-3.5 rounded-xl border cursor-pointer transition ${
                     answers[currentQuestion.id]?.selectedOptionId === `opt-${i}`
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                      : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                      ? 'border-primary bg-primary-light'
+                      : 'border-border hover:bg-muted dark:hover:bg-card-hover/50'
                   }`}
                 >
                   <input
@@ -252,9 +255,9 @@ export default function AssessmentRunner({
                     name={`answer-${currentQuestion.id}`}
                     checked={answers[currentQuestion.id]?.selectedOptionId === `opt-${i}`}
                     onChange={() => handleAnswer('selectedOptionId', `opt-${i}`)}
-                    className="h-5 w-5 shrink-0 text-blue-600"
+                    className="h-5 w-5 shrink-0 text-primary"
                   />
-                  <span className="text-sm sm:text-base text-gray-800 dark:text-gray-200">
+                  <span className="text-sm sm:text-base text-foreground">
                     {label}. (Option {label})
                   </span>
                 </label>
@@ -265,29 +268,15 @@ export default function AssessmentRunner({
           {(currentQuestion.type === 'FILL_IN_BLANK' ||
             currentQuestion.type === 'SHORT_ANSWER' ||
             currentQuestion.type === 'ESSAY') && (
-            <textarea
-              value={answers[currentQuestion.id]?.textAnswer || ''}
-              onChange={(e) => handleAnswer('textAnswer', e.target.value)}
-              rows={currentQuestion.type === 'ESSAY' ? 6 : 3}
-              placeholder="Type your answer..."
-              className="w-full scroll-mb-32 px-3.5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base sm:text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
+            <Textarea className="w-full scroll-mb-32 sm:text-sm" value={answers[currentQuestion.id]?.textAnswer || ''} onChange={(e) => handleAnswer('textAnswer', e.target.value)} rows={currentQuestion.type === 'ESSAY' ? 6 : 3} placeholder="Type your answer..." />
           )}
 
           {currentQuestion.type === 'NUMERIC' && (
-            <input
-              type="number"
-              inputMode="decimal"
-              step="any"
-              value={answers[currentQuestion.id]?.numericAnswer ?? ''}
-              onChange={(e) => handleAnswer('numericAnswer', parseFloat(e.target.value))}
-              placeholder="Enter a number..."
-              className="min-h-[48px] w-full scroll-mb-32 px-3.5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-base sm:text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
+            <Input className="min-h-12 w-full scroll-mb-32 text-base sm:text-sm" type="number" inputMode="decimal" step="any" value={answers[currentQuestion.id]?.numericAnswer ?? ''} onChange={(e) => handleAnswer('numericAnswer', parseFloat(e.target.value))} placeholder="Enter a number..." />
           )}
 
           {saving === currentQuestion.id && (
-            <p className="text-xs text-gray-400 flex items-center gap-1">
+            <p className="text-xs text-muted-foreground flex items-center gap-1">
               <div className="w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
               Saving...
             </p>
@@ -296,36 +285,27 @@ export default function AssessmentRunner({
       </div>
 
       {/* Sticky One-Handed Navigation Bar (remains visible above mobile keyboard) */}
-      <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-between gap-3 border-t border-gray-200 bg-white/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-gray-700 dark:bg-gray-900/95">
-        <button
-          type="button"
-          onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-          disabled={currentIndex === 0}
-          className="inline-flex min-h-[48px] items-center justify-center gap-1.5 px-5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition disabled:opacity-50"
-        >
+      <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-between gap-3 border-t border-border bg-white/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-border dark:bg-card/95">
+        <Button variant="ghost" className="gap-1.5" type="button" onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))} disabled={currentIndex === 0}>
           <ChevronLeft className="w-4 h-4" />
           Previous
-        </button>
+        </Button>
 
         {isLast ? (
           <button
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition disabled:opacity-50"
+            className="inline-flex min-h-12 items-center justify-center gap-2 px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition disabled:opacity-50"
           >
             <CheckCircle className="w-4 h-4" />
             {submitting ? 'Submitting...' : 'Submit'}
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}
-            className="inline-flex min-h-[48px] items-center justify-center gap-1.5 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition"
-          >
+          <Button variant="default" className="min-h-12 gap-1.5" type="button" onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}>
             Next
             <ChevronRight className="w-4 h-4" />
-          </button>
+          </Button>
         )}
       </div>
     </div>

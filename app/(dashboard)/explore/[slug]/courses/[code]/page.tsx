@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -33,14 +34,14 @@ export default async function CoursePreviewPage({ params }: PageProps) {
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 flex-wrap">
-        <Link href="/explore" className="hover:text-gray-900 dark:hover:text-gray-100">
+      <nav className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
+        <Link href="/explore" className="hover:text-foreground">
           Explore
         </Link>
         <ChevronRight className="w-3 h-3" />
         <Link
           href={`/explore/${slug}`}
-          className="hover:text-gray-900 dark:hover:text-gray-100"
+          className="hover:text-foreground"
         >
           {course.institution.shortName || course.institution.name}
         </Link>
@@ -49,31 +50,31 @@ export default async function CoursePreviewPage({ params }: PageProps) {
             <ChevronRight className="w-3 h-3" />
             <Link
               href={`/explore/${slug}/programmes/${course.programme.code || ''}`}
-              className="hover:text-gray-900 dark:hover:text-gray-100"
+              className="hover:text-foreground"
             >
               {course.programme.name}
             </Link>
           </>
         )}
         <ChevronRight className="w-3 h-3" />
-        <span className="text-gray-900 dark:text-gray-100">{course.code}</span>
+        <span className="text-foreground">{course.code}</span>
       </nav>
 
       {/* Exploration banner */}
       {isExploring && (
-        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4 flex items-start gap-3">
-          <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+        <div className="bg-primary-light border border-primary/30 dark:border-primary/30 rounded-xl p-4 flex items-start gap-3">
+          <BookOpen className="w-5 h-5 text-primary dark:text-primary flex-shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
+            <p className="text-sm font-medium text-primary dark:text-blue-300">
               You&apos;re exploring {course.institution.shortName || course.institution.name}
             </p>
-            <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+            <p className="text-xs text-primary dark:text-primary mt-1">
               You&apos;re viewing preview content from another institution. Only materials marked as preview are visible.
             </p>
           </div>
           <Link
             href="/student"
-            className="text-xs text-blue-700 dark:text-blue-300 hover:underline flex-shrink-0"
+            className="text-xs text-primary dark:text-blue-300 hover:underline flex-shrink-0"
           >
             Exit exploration
           </Link>
@@ -81,20 +82,20 @@ export default async function CoursePreviewPage({ params }: PageProps) {
       )}
 
       {/* Course header */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
+      <div className="bg-card rounded-2xl border border-border dark:border-border p-6">
         <div className="flex items-start gap-4">
           {course.institution.logoUrl && (
             <img
               src={course.institution.logoUrl}
               alt={course.institution.name}
-              className="w-12 h-12 rounded-xl object-contain bg-gray-50 dark:bg-gray-700 p-1"
+              className="w-12 h-12 rounded-xl object-contain bg-muted dark:bg-gray-700 p-1"
             />
           )}
           <div className="flex-1">
-            <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+            <h1 className="text-xl font-bold text-foreground">
               {course.code}: {course.title}
             </h1>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 dark:text-gray-400 mt-1">
+            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground mt-1">
               {course.yearNumber && (
                 <span>Year {course.yearNumber}</span>
               )}
@@ -106,7 +107,7 @@ export default async function CoursePreviewPage({ params }: PageProps) {
               )}
             </div>
             {course.description && (
-              <p className="mt-3 text-gray-600 dark:text-gray-300">{course.description}</p>
+              <p className="mt-3 text-muted-foreground dark:text-gray-300">{course.description}</p>
             )}
           </div>
         </div>
@@ -114,8 +115,8 @@ export default async function CoursePreviewPage({ params }: PageProps) {
 
       {/* Tutors */}
       {course.tutorSpecialties.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+        <div className="bg-card rounded-2xl border border-border dark:border-border p-6">
+          <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
             <User className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             Tutors
           </h2>
@@ -126,7 +127,7 @@ export default async function CoursePreviewPage({ params }: PageProps) {
               return (
                 <div
                   key={tutor.id || i}
-                  className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 dark:border-gray-700"
+                  className="flex items-center gap-4 p-4 rounded-xl border border-border dark:border-border"
                 >
                   {tutor.fullName ? (
                     <img
@@ -140,18 +141,18 @@ export default async function CoursePreviewPage({ params }: PageProps) {
                     </div>
                   )}
                   <div>
-                    <p className="font-medium text-gray-900 dark:text-gray-100">
+                    <p className="font-medium text-foreground">
                       {tutor.fullName}
                     </p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Tutor</p>
+                    <p className="text-sm text-muted-foreground">Tutor</p>
                   </div>
                 </div>
               );
             })}
           </div>
           {isExploring && (
-            <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-              <p className="text-sm text-blue-700 dark:text-blue-300">
+            <div className="mt-4 p-3 bg-primary-light rounded-lg">
+              <p className="text-sm text-primary dark:text-blue-300">
                 <MessageSquare className="w-4 h-4 inline mr-1" />
                 Contact a tutor to request access to full course materials.
               </p>
@@ -163,7 +164,7 @@ export default async function CoursePreviewPage({ params }: PageProps) {
       {/* Preview Content */}
       {hasAnyPreview && (
         <div className="space-y-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          <h2 className="text-lg font-semibold text-foreground">
             {isExploring ? 'Preview Content' : 'Course Materials'}
           </h2>
 
@@ -171,7 +172,7 @@ export default async function CoursePreviewPage({ params }: PageProps) {
           {hasPreviewSlides && (
             <MaterialSection
               title="Lecture Slides"
-              icon={<Presentation className="w-5 h-5 text-blue-600 dark:text-blue-400" />}
+              icon={<Presentation className="w-5 h-5 text-primary dark:text-primary" />}
               items={course.lectureSlides.map((s) => ({
                 id: s.id,
                 title: s.title,
@@ -187,7 +188,7 @@ export default async function CoursePreviewPage({ params }: PageProps) {
           {hasPreviewTutorials && (
             <MaterialSection
               title="Tutorial Sheets"
-              icon={<BookOpen className="w-5 h-5 text-green-600 dark:text-green-400" />}
+              icon={<BookOpen className="w-5 h-5 text-success" />}
               items={course.tutorialSheets.map((t) => ({
                 id: t.id,
                 title: t.title,
@@ -219,7 +220,7 @@ export default async function CoursePreviewPage({ params }: PageProps) {
           {hasPreviewVideos && (
             <MaterialSection
               title="Videos"
-              icon={<Video className="w-5 h-5 text-red-600 dark:text-red-400" />}
+              icon={<Video className="w-5 h-5 text-destructive" />}
               items={course.videos.map((v) => ({
                 id: v.id,
                 title: v.title,
@@ -250,7 +251,7 @@ export default async function CoursePreviewPage({ params }: PageProps) {
           {hasPreviewAssignments && (
             <MaterialSection
               title="Assignments"
-              icon={<ClipboardList className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />}
+              icon={<ClipboardList className="w-5 h-5 text-yellow-600 dark:text-warning" />}
               items={course.assignments.map((a) => ({
                 id: a.id,
                 title: a.title,
@@ -280,9 +281,9 @@ export default async function CoursePreviewPage({ params }: PageProps) {
 
       {/* Locked section */}
       {isExploring && (
-        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-200 dark:border-gray-700 p-6">
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-            <Lock className="w-5 h-5 text-gray-400" />
+        <div className="bg-muted dark:bg-card/50 rounded-2xl border border-border p-6">
+          <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+            <Lock className="w-5 h-5 text-muted-foreground" />
             Locked Content
           </h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -328,37 +329,34 @@ export default async function CoursePreviewPage({ params }: PageProps) {
             Back to My Dashboard
           </Link>
           {course.tutorSpecialties.length > 0 && (
-            <button
-              type="button"
-              className="flex-1 py-3 px-4 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center justify-center gap-2"
-            >
+            <Button variant="ghost" size="lg" className="flex-1" type="button">
               <MessageSquare className="w-4 h-4" />
               Contact Tutor
-            </button>
+            </Button>
           )}
         </div>
       )}
 
       {/* Empty state */}
       {!hasAnyPreview && !isExploring && (
-        <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
-          <BookOpen className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+        <div className="text-center py-16 bg-card rounded-2xl border border-border dark:border-border">
+          <BookOpen className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">
             No materials yet
           </h3>
-          <p className="text-gray-500 dark:text-gray-400">
+          <p className="text-muted-foreground">
             Materials for this course will appear here once uploaded.
           </p>
         </div>
       )}
 
       {!hasAnyPreview && isExploring && (
-        <div className="text-center py-16 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
-          <Lock className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+        <div className="text-center py-16 bg-card rounded-2xl border border-border dark:border-border">
+          <Lock className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">
             No preview available
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+          <p className="text-muted-foreground max-w-md mx-auto">
             This course doesn&apos;t have any preview materials. Contact a tutor to request access.
           </p>
         </div>
@@ -383,13 +381,13 @@ function MaterialSection({
   isExploring: boolean;
 }) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6">
+    <div className="bg-card rounded-2xl border border-border dark:border-border p-6">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+        <h3 className="font-semibold text-foreground flex items-center gap-2">
           {icon}
           {title}
           {isExploring && (
-            <span className="text-xs font-normal text-gray-400">
+            <span className="text-xs font-normal text-muted-foreground">
               ({previewCount} of {totalCount})
             </span>
           )}
@@ -402,10 +400,10 @@ function MaterialSection({
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+            className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted dark:hover:bg-card-hover transition-colors"
           >
-            <FileText className="w-4 h-4 text-gray-400 flex-shrink-0" />
-            <span className="text-sm text-gray-700 dark:text-gray-300">{item.title}</span>
+            <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+            <span className="text-sm text-foreground">{item.title}</span>
           </a>
         ))}
       </div>
@@ -416,8 +414,8 @@ function MaterialSection({
 function LockedCount({ label, locked }: { label: string; locked: number }) {
   if (locked <= 0) return null;
   return (
-    <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-      <Lock className="w-4 h-4 text-gray-300 dark:text-gray-600" />
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Lock className="w-4 h-4 text-muted-foreground" />
       <span>{locked} {label.toLowerCase()}</span>
     </div>
   );

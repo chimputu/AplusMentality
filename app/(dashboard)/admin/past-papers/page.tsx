@@ -16,9 +16,9 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
-  test: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
+  test: 'bg-info-bg text-primary dark:bg-info-bg dark:text-primary',
   quiz: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
-  assignment: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+  assignment: 'bg-success-bg text-success dark:bg-success-bg dark:text-success',
   final_exam: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
 };
 
@@ -44,28 +44,28 @@ export default async function AdminPastPapersPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">
             Past Papers
           </h1>
-          <p className="text-gray-600 dark:text-muted-foreground text-sm">
+          <p className="text-muted-foreground dark:text-muted-foreground text-sm">
             Upload tests, quizzes, assignments, and final exams (PDF, image, DOCX)
           </p>
         </div>
         <Link
           href="/admin/past-papers/create"
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
+          className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition flex items-center gap-2"
         >
           <Plus className="w-4 h-4" /> Add Paper
         </Link>
       </div>
 
       {papers.length === 0 ? (
-        <div className="bg-card rounded-2xl shadow-sm border border-gray-100 dark:border-border p-12 text-center">
+        <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-12 text-center">
           <FileText className="w-16 h-16 text-gray-300 dark:text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-foreground">
+          <h3 className="text-lg font-semibold text-foreground">
             No past papers yet
           </h3>
           <p className="text-muted-foreground text-sm mt-1">
@@ -73,16 +73,16 @@ export default async function AdminPastPapersPage() {
           </p>
           <Link
             href="/admin/past-papers/create"
-            className="inline-block mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+            className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
           >
             Add Paper
           </Link>
         </div>
       ) : (
-        <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border overflow-hidden">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-muted/50 border-b border-border">
+              <thead className="bg-muted dark:bg-muted/50 border-b border-border">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Title
@@ -104,14 +104,14 @@ export default async function AdminPastPapersPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="divide-y divide-border dark:divide-gray-700">
                 {papers.map((paper) => (
                   <tr
                     key={paper.id}
                     className="hover:bg-muted transition"
                   >
                     <td className="px-6 py-4">
-                      <p className="font-medium text-gray-800 dark:text-foreground">
+                      <p className="font-medium text-foreground">
                         {paper.title}
                       </p>
                       {paper.description && (
@@ -123,7 +123,7 @@ export default async function AdminPastPapersPage() {
                     <td className="px-6 py-4">
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          CATEGORY_COLORS[paper.category] || 'bg-gray-100 text-gray-800'
+                          CATEGORY_COLORS[paper.category] || 'bg-muted text-gray-800'
                         }`}
                       >
                         {CATEGORY_LABELS[paper.category] || paper.category}
@@ -149,7 +149,7 @@ export default async function AdminPastPapersPage() {
                       <div className="flex gap-3 items-center">
                         <Link
                           href={`/admin/past-papers/${paper.id}/edit`}
-                          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-sm inline-flex items-center gap-1"
+                          className="text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 text-sm inline-flex items-center gap-1"
                         >
                           <Edit className="w-4 h-4" /> Edit
                         </Link>

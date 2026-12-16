@@ -62,6 +62,27 @@
   --destructive: #dc2626;
   --destructive-hover: #b91c1c;
   --control-border: #cbd5e1;
+  /* Extended tokens required by the shared UI primitives */
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --card-foreground: #0f172a;
+  --accent-foreground: #0f172a;
+  --ring: #2563eb;
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --elevated-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+  /* Semantic status colors (also used by Badge/Alert primitives) */
+  --success: #16a34a;
+  --success-bg: #dcfce7;
+  --warning: #d97706;
+  --warning-bg: #fef3c7;
+  --info: #2563eb;
+  --info-bg: #dbeafe;
+  /* Chart chrome (grid/axis) — single source, see lib/chart-palette.ts */
+  --chart-grid: #374151;
+  --chart-axis: #9ca3af;
   /* Liquid Glass surface tokens (light mode) */
   --glass-surface: rgba(255, 255, 255, 0.84);
   --glass-surface-strong: rgba(255, 255, 255, 0.9);
@@ -88,6 +109,29 @@
   --destructive: #ef4444;
   --destructive-hover: #f87171;
   --control-border: #404040;
+  /* Extended tokens required by the shared UI primitives.
+     Dark foreground is slate-900: white on dark --primary (#3b82f6) is
+     only 3.66:1, slate-900 on it is ~5:1 (axe color-contrast). */
+  --primary-foreground: #0f172a;
+  --secondary: #262626;
+  --secondary-foreground: #f8fafc;
+  --popover: #121212;
+  --popover-foreground: #f8fafc;
+  --card-foreground: #f8fafc;
+  --accent-foreground: #f8fafc;
+  --ring: #3b82f6;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --elevated-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  /* Semantic status colors (also used by Badge/Alert primitives) */
+  --success: #4ade80;
+  --success-bg: #1a3a2a;
+  --warning: #fbbf24;
+  --warning-bg: #3a2a1a;
+  --info: #60a5fa;
+  --info-bg: #1a2a4a;
+  /* Chart chrome (grid/axis) — single source, see lib/chart-palette.ts */
+  --chart-grid: #374151;
+  --chart-axis: #9ca3af;
   /* Liquid Glass surface tokens (dark mode) */
   --glass-surface: rgba(18, 22, 32, 0.84);
   --glass-surface-strong: rgba(18, 22, 32, 0.9);
@@ -102,33 +146,76 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-light: var(--primary-light);
-  --color-border: var(--border);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
   --color-card-hover: var(--card-hover);
   --color-input: var(--input);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-hover: var(--destructive-hover);
+  --color-control-border: var(--control-border);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
   --font-sans: 'Inter', Arial, Helvetica, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
+
+  /* Semantic radius scale for shared primitives.
+     Existing default rounded-* utilities are intentionally left unchanged
+     until the Phase 2 page migration; they map to the same values. */
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-modal: 1rem;
+  --radius-panel: 1.5rem;
+
+  /* Semantic elevation (values switch with the color scheme) */
+  --shadow-card: var(--card-shadow);
+  --shadow-popover: var(--elevated-shadow);
+
+  /* Type scale for shared primitives (paired line-heights) */
+  --text-display: 1.875rem;
+  --text-display--line-height: 2.25rem;
+  --text-h1: 1.5rem;
+  --text-h1--line-height: 2rem;
+  --text-h2: 1.125rem;
+  --text-h2--line-height: 1.625rem;
+  --text-h3: 1rem;
+  --text-h3--line-height: 1.5rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+}
+
+/* Page container widths (used via max-w-page / max-w-narrow / max-w-prose).
+   Values match the dominant widths already in use across pages. */
+@theme {
+  --container-page: 72rem;
+  --container-wide: 80rem;
+  --container-narrow: 48rem;
+  --container-prose: 42rem;
 }
 
 @layer base {
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: Arial, Helvetica, sans-serif;
+    /* Single typeface: Inter (loaded via @fontsource/inter in app/layout.tsx).
+       Previously Arial here silently overrode the --font-sans token. */
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
   }
-}
-
-.dashboard-content :is([class~="border"], [class*="border-"]):not(.border-0):not(.border-none)[class*="shadow-"]:not(.shadow-none) {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.dashboard-content :is([class~="border"], [class*="border-"]):not(.border-0):not(.border-none)[class*="hover:shadow-"]:hover {
-  transform: translateY(-1px);
 }
 
 @layer base {
@@ -184,38 +271,6 @@
   display: none;
 }
 
-/* Card */
-.card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 1.5rem;
-}
-
-.card:hover {
-  background: var(--card-hover);
-}
-
-/* Button Primary */
-.btn-primary {
-  background: var(--primary);
-  color: white;
-  padding: 0.5rem 1.5rem;
-  border-radius: 8px;
-  font-weight: 500;
-  font-size: 0.875rem;
-  transition: all 0.15s ease;
-}
-
-.btn-primary:hover {
-  background: var(--primary-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* Form Inputs */
 @layer base {
   input, 
@@ -251,239 +306,6 @@
   }
 }
 
-/* Badge */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.625rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.badge-primary {
-  background: var(--primary-light);
-  color: var(--primary);
-}
-
-.badge-success {
-  background: #dcfce7;
-  color: #16a34a;
-}
-
-.dark .badge-success {
-  background: #1a3a2a;
-  color: #4ade80;
-}
-
-.badge-danger {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.dark .badge-danger {
-  background: #3a1a1a;
-  color: #f87171;
-}
-
-.badge-warning {
-  background: #fef3c7;
-  color: #d97706;
-}
-
-.dark .badge-warning {
-  background: #3a2a1a;
-  color: #fbbf24;
-}
-
-/* Table Styles */
-.table-container {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.table-header {
-  background: var(--muted);
-  border-bottom: 1px solid var(--border);
-}
-
-.table-row {
-  border-bottom: 1px solid var(--border);
-}
-
-.table-row:hover {
-  background: var(--card-hover);
-}
-
-/* Sidebar Styles */
-.sidebar {
-  background: var(--card);
-  border-right: 1px solid var(--border);
-}
-
-.sidebar-link {
-  color: var(--muted-foreground);
-}
-
-.sidebar-link:hover {
-  background: var(--card-hover);
-  color: var(--foreground);
-}
-
-.sidebar-link.active {
-  background: var(--primary-light);
-  color: var(--primary);
-}
-
-/* Navbar Styles */
-.navbar {
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
-}
-
-/* Dropdown Styles */
-.dropdown {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-}
-
-.dark .dropdown {
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
-}
-
-.dropdown-item {
-  color: var(--foreground);
-}
-
-.dropdown-item:hover {
-  background: var(--card-hover);
-}
-
-/* Modal Styles */
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-}
-
-.modal-content {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-}
-
-/* Toast/Alert Styles */
-.alert-success {
-  background: #dcfce7;
-  color: #16a34a;
-  border: 1px solid #bbf7d0;
-}
-
-.dark .alert-success {
-  background: #1a3a2a;
-  color: #4ade80;
-  border: 1px solid #2a4a3a;
-}
-
-.alert-error {
-  background: #fee2e2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-}
-
-.dark .alert-error {
-  background: #3a1a1a;
-  color: #f87171;
-  border: 1px solid #4a2a2a;
-}
-
-.alert-info {
-  background: #dbeafe;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
-}
-
-.dark .alert-info {
-  background: #1a2a4a;
-  color: #60a5fa;
-  border: 1px solid #2a3a5a;
-}
-
-/* Loading Skeleton */
-.skeleton {
-  background: var(--muted);
-  border-radius: 8px;
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
-/* Divider */
-.divider {
-  border-color: var(--border);
-}
-
-/* Tag/ Chip */
-.tag {
-  background: var(--muted);
-  color: var(--muted-foreground);
-  padding: 0.125rem 0.625rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-}
-
-/* Progress Bar */
-.progress-bar {
-  background: var(--muted);
-  border-radius: 9999px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  background: var(--primary);
-  height: 100%;
-  border-radius: 9999px;
-  transition: width 0.3s ease;
-}
-
-/* Empty State */
-.empty-state {
-  color: var(--muted-foreground);
-}
-
-/* Avatar */
-.avatar {
-  background: var(--muted);
-  color: var(--muted-foreground);
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Tooltip */
-.tooltip {
-  background: var(--foreground);
-  color: var(--background);
-  padding: 0.25rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-}
-
-.dark .tooltip {
-  background: var(--card);
-  color: var(--foreground);
-  border: 1px solid var(--border);
-}
 /* app/globals.css */
 
 

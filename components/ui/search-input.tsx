@@ -46,7 +46,7 @@ export function SearchInput({
   onClose,
   rightSlot,
   hideLeadingIcon = false,
-  type = 'text',
+  type = 'search',
   className,
   disabled,
   ...rest
@@ -104,15 +104,14 @@ export function SearchInput({
   return (
     <div
       className={cn(
-        'flex w-full min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 transition-all hover:border-slate-300',
-        'focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100',
-        'dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:focus-within:ring-blue-950',
+        'flex w-full min-w-0 items-center gap-2.5 rounded-control border border-control-border bg-input px-3.5 py-2.5 transition-colors hover:border-muted-foreground/40',
+        'focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20',
         className,
       )}
     >
       {!hideLeadingIcon ? (
         <Search
-          className="pointer-events-none h-4 w-4 shrink-0 text-slate-400"
+          className="pointer-events-none h-4 w-4 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />
       ) : null}
@@ -125,7 +124,7 @@ export function SearchInput({
         onKeyDown={handleKeyDown}
         disabled={disabled}
         aria-label={rest['aria-label'] ?? 'Search'}
-        className="w-full min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 text-sm text-slate-900 shadow-none outline-none placeholder:text-slate-400 focus:border-0 focus:ring-0 focus:shadow-none focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
+        className="w-full min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 text-sm text-foreground shadow-none outline-none placeholder:text-muted-foreground focus:border-0 focus:ring-0 focus:shadow-none focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       {rightSlot}
       {showClear ? (
@@ -133,7 +132,7 @@ export function SearchInput({
           type="button"
           onClick={handleClearClick}
           aria-label="Clear search"
-          className="flex shrink-0 cursor-pointer items-center justify-center rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          className="flex shrink-0 cursor-pointer items-center justify-center rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

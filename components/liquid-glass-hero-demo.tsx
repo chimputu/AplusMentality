@@ -72,7 +72,7 @@ export default function LiquidGlassHeroDemo() {
             <Link
               key={link.label}
               href={link.href}
-              className="inline-flex min-h-[44px] items-center hover:text-white underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center hover:text-white underline-offset-4 hover:underline"
             >
               {link.label}
             </Link>
@@ -83,23 +83,23 @@ export default function LiquidGlassHeroDemo() {
         <div className="flex items-center gap-1.5 sm:gap-2">
           <Link
             href="/download"
-            className="hidden min-h-[44px] items-center px-3 text-sm font-medium text-white/95 hover:text-white md:inline-flex"
+            className="hidden min-h-11 items-center px-3 text-sm font-medium text-white/95 hover:text-white md:inline-flex"
           >
             Download
           </Link>
           <Link
             href="/sign-in"
-            className="hidden min-h-[44px] items-center px-3 text-sm font-medium text-white/95 hover:text-white sm:inline-flex"
+            className="hidden min-h-11 items-center px-3 text-sm font-medium text-white/95 hover:text-white sm:inline-flex"
           >
             Sign in
           </Link>
           <div className="hidden sm:block">
-            <ThemeToggle className="min-h-[44px] min-w-[44px] flex items-center justify-center text-white hover:bg-white/15 hover:text-white" />
+            <ThemeToggle className="min-h-11 min-w-11 flex items-center justify-center text-white hover:bg-white/15 hover:text-white" />
           </div>
           <motion.a
             {...interaction}
             href="/sign-up"
-            className="inline-flex min-h-[44px] items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-950"
+            className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-950"
           >
             Get Started
           </motion.a>
@@ -108,7 +108,7 @@ export default function LiquidGlassHeroDemo() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="ml-0.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white hover:bg-white/10 lg:hidden"
+            className="ml-0.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-white hover:bg-white/10 lg:hidden"
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
           >
@@ -144,7 +144,7 @@ export default function LiquidGlassHeroDemo() {
                 <Link
                   key={link.label}
                   href={link.href}
-                  className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
+                  className="flex min-h-11 items-center rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {link.label}
@@ -153,24 +153,24 @@ export default function LiquidGlassHeroDemo() {
               <div className="my-1 border-t border-white/15" />
               <Link
                 href="/download"
-                className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Download
               </Link>
               <Link
                 href="/sign-in"
-                className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-white/95 hover:bg-white/15 hover:text-white"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Sign in
               </Link>
-              <div className="flex min-h-[44px] items-center rounded-lg px-2">
-                <ThemeToggle className="min-h-[44px] min-w-[44px] flex items-center justify-center text-white hover:bg-white/15 hover:text-white" />
+              <div className="flex min-h-11 items-center rounded-lg px-2">
+                <ThemeToggle className="min-h-11 min-w-11 flex items-center justify-center text-white hover:bg-white/15 hover:text-white" />
               </div>
               <Link
                 href="/sign-up"
-                className="mt-1 flex min-h-[44px] items-center justify-center rounded-full bg-white px-4 py-2.5 text-center text-sm font-semibold text-slate-950"
+                className="mt-1 flex min-h-11 items-center justify-center rounded-full bg-white px-4 py-2.5 text-center text-sm font-semibold text-slate-950"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Get Started
@@ -181,7 +181,7 @@ export default function LiquidGlassHeroDemo() {
       </AnimatePresence>
 
       {/* ---- Hero Content ---- */}
-      <div className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center py-10 sm:py-12 text-center">
+      <div className="mx-auto flex max-w-narrow flex-1 flex-col items-center justify-center py-10 sm:py-12 text-center">
         {/* Main headline */}
         <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-balance md:text-6xl lg:text-7xl [text-shadow:0_2px_18px_rgba(7,11,20,0.55)]">
           Your Goal. Our Tools. Your A+ Result.
@@ -200,7 +200,7 @@ export default function LiquidGlassHeroDemo() {
               variant="dark"
               tint={0.62}
               className={GLASS_SHADOW}
-              contentClassName="flex min-h-[48px] items-center justify-center gap-2 px-7 py-3 font-semibold text-white"
+              contentClassName="flex min-h-12 items-center justify-center gap-2 px-7 py-3 font-semibold text-white"
             >
               Explore Features
               <ArrowRight className="size-4" />
@@ -209,7 +209,7 @@ export default function LiquidGlassHeroDemo() {
           <motion.a
             {...interaction}
             href="/sign-up"
-            className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-white px-7 py-3 font-semibold text-slate-950 shadow-lg"
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-7 py-3 font-semibold text-slate-950 shadow-lg"
           >
             Join for Free
           </motion.a>

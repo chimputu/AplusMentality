@@ -74,7 +74,7 @@ export default async function AdminLectureSlidePage({ params }: PageProps) {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <Link
           href="/admin/lecture-slides"
-          className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 transition text-sm"
+          className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground transition text-sm"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Slides
         </Link>
@@ -83,7 +83,7 @@ export default async function AdminLectureSlidePage({ params }: PageProps) {
         <div className="flex flex-col sm:flex-row gap-2 flex-wrap">
           <Link
             href={`/admin/lecture-slides/${s.id}/edit`}
-            className="inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
+            className="inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-white px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
           >
             <Pencil className="w-4 h-4" /> Edit
           </Link>
@@ -103,7 +103,7 @@ export default async function AdminLectureSlidePage({ params }: PageProps) {
               href={openUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-1.5 bg-gray-600 hover:bg-card-hover text-white px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
             >
               <ExternalLink className="w-4 h-4" /> Open
             </a>
@@ -114,7 +114,7 @@ export default async function AdminLectureSlidePage({ params }: PageProps) {
             <a
               href={downloadUrl}
               download
-              className="inline-flex items-center justify-center gap-1.5 bg-gray-200 dark:bg-muted hover:bg-gray-300 dark:hover:bg-muted text-gray-800 dark:text-foreground px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-1.5 bg-gray-200 dark:bg-muted hover:bg-gray-300 dark:hover:bg-muted text-foreground px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
             >
               <Download className="w-4 h-4" /> Download
             </a>
@@ -123,12 +123,12 @@ export default async function AdminLectureSlidePage({ params }: PageProps) {
       </div>
 
       {/* Slide metadata */}
-      <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
         <h1 className="text-2xl font-bold text-foreground">
           {s.title}
         </h1>
         {s.description && (
-          <p className="text-gray-600 dark:text-foreground mt-2">
+          <p className="text-muted-foreground dark:text-foreground mt-2">
             {s.description}
           </p>
         )}
@@ -146,7 +146,7 @@ export default async function AdminLectureSlidePage({ params }: PageProps) {
       </div>
 
       {/* Content preview */}
-      <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border overflow-hidden">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden">
         <div className="aspect-video w-full bg-muted">
           {previewUrl ? (
             <iframe

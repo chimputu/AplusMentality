@@ -47,11 +47,11 @@ export default function AdminTutorRequestsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-gray-400" />
+          <Filter className="w-4 h-4 text-muted-foreground" />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="border border-gray-300 dark:border-border rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-input text-foreground"
+            className="border border-control-border dark:border-border rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-input text-foreground"
           >
             <option value="">All Status</option>
             <option value="PENDING">Pending</option>
@@ -104,10 +104,10 @@ export default function AdminTutorRequestsPage() {
                 <span
                   className={`inline-block px-2 py-0.5 text-xs rounded-full ${
                     req.status === 'PENDING'
-                      ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+                      ? 'bg-info-bg text-primary dark:bg-info-bg dark:text-primary'
                       : req.status === 'CONTACTED'
-                      ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-                      : 'bg-gray-100 text-gray-600 dark:bg-muted dark:text-muted-foreground'
+                      ? 'bg-info-bg text-primary dark:bg-info-bg dark:text-primary'
+                      : 'bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground'
                   }`}
                 >
                   {req.status}
@@ -135,11 +135,11 @@ export default function AdminTutorRequestsPage() {
                 </div>
               </div>
 
-              <p className="mt-3 text-sm text-gray-600 dark:text-muted-foreground bg-gray-50 dark:bg-muted/50 rounded-lg p-3">
+              <p className="mt-3 text-sm text-muted-foreground dark:text-muted-foreground bg-muted dark:bg-muted/50 rounded-lg p-3">
                 {req.message}
               </p>
 
-              <p className="mt-2 text-xs text-gray-400">
+              <p className="mt-2 text-xs text-muted-foreground">
                 {formatDateTime(req.createdAt)}
               </p>
             </div>

@@ -1,5 +1,7 @@
 // app/(dashboard)/admin/tests/[id]/submissions/page.tsx
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
@@ -7,6 +9,9 @@ import Link from 'next/link';
 import { ArrowLeft, Download, ExternalLink, FileText, X } from 'lucide-react';
 import { getInlineUrl } from '@/lib/cloudinary-url';
 import { formatDateTime } from '@/lib/date-format';
+import { toast } from 'sonner';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog } from '@/components/ui/dialog';
 
 interface Submission {
   id: string;
@@ -87,7 +92,7 @@ export default function AdminTestSubmissionsPage() {
       setGrading(null);
       await load();
     } catch (e: any) {
-      alert(e.message);
+      toast.error(e.message);
     } finally {
       setSaving(false);
     }
@@ -104,10 +109,10 @@ export default function AdminTestSubmissionsPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-page mx-auto space-y-6">
       <Link
         href="/admin/tests"
-        className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 text-sm"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground text-sm"
       >
         <ArrowLeft className="w-4 h-4" /> Back to Tests
       </Link>
@@ -115,13 +120,13 @@ export default function AdminTestSubmissionsPage() {
       <div className="bg-card rounded-xl shadow-sm border p-6">
         <h1 className="text-2xl font-bold text-foreground">{test.title}</h1>
         {test.description && (
-          <p className="text-gray-600 dark:text-muted-foreground mt-1">{test.description}</p>
+          <p className="text-muted-foreground dark:text-muted-foreground mt-1">{test.description}</p>
         )}
         <div className="flex flex-wrap gap-4 mt-4 text-sm">
-          <span className="text-gray-600">📄 {stats.total} submissions</span>
-          <span className="text-green-600">✅ {stats.graded} graded</span>
+          <span className="text-muted-foreground">📄 {stats.total} submissions</span>
+          <span className="text-success">✅ {stats.graded} graded</span>
           <span className="text-yellow-600">⏳ {stats.pending} pending</span>
-          {test.maxScore && <span className="text-gray-600">🎯 Max: {test.maxScore}</span>}
+          {test.maxScore && <span className="text-muted-foreground">🎯 Max: {test.maxScore}</span>}
         </div>
       </div>
 
@@ -132,8 +137,8 @@ export default function AdminTestSubmissionsPage() {
             onClick={() => setFilter(f)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
               filter === f
-                ? 'bg-blue-600 text-white'
-                : 'bg-muted text-gray-700 dark:text-foreground'
+                ? 'bg-primary text-white'
+                : 'bg-muted text-foreground'
             }`}
           >
             {f}
@@ -144,13 +149,13 @@ export default function AdminTestSubmissionsPage() {
       {filtered.length === 0 ? (
         <div className="text-center py-12 bg-card rounded-xl border">
           <FileText className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500">No submissions.</p>
+          <p className="text-muted-foreground">No submissions.</p>
         </div>
       ) : (
         <div className="bg-card rounded-xl shadow-sm border overflow-hidden">
           <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 dark:bg-muted/50 border-b">
+            <thead className="bg-muted dark:bg-muted/50 border-b">
               <tr>
                 <th className="px-4 py-3 text-left">Student</th>
                 <th className="px-4 py-3 text-left">File / Response</th>
@@ -165,7 +170,7 @@ export default function AdminTestSubmissionsPage() {
                 <tr key={sub.id} className="hover:bg-muted">
                   <td className="px-4 py-3">
                     <div className="font-medium">{sub.user.name || '—'}</div>
-                    <div className="text-xs text-gray-500">{sub.user.email}</div>
+                    <div className="text-xs text-muted-foreground">{sub.user.email}</div>
                   </td>
                   <td className="px-4 py-3">
                     {sub.fileUrl ? (
@@ -173,25 +178,25 @@ export default function AdminTestSubmissionsPage() {
                         href={getInlineUrl(sub.fileUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-blue-600 hover:underline"
+                        className="inline-flex items-center gap-1 text-primary hover:underline"
                       >
                         <ExternalLink className="w-3 h-3" /> File
                       </a>
                     ) : sub.responseId ? (
-                      <span className="text-xs text-gray-500">Form ID: {sub.responseId.slice(0, 8)}…</span>
+                      <span className="text-xs text-muted-foreground">Form ID: {sub.responseId.slice(0, 8)}…</span>
                     ) : (
-                      <span className="text-gray-400">—</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-gray-500 text-xs">
+                  <td className="px-4 py-3 text-muted-foreground text-xs">
                     {formatDateTime(sub.submittedAt)}
                   </td>
                   <td className="px-4 py-3">
                     <span
                       className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                         sub.status === 'GRADED'
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-yellow-100 text-yellow-800'
+                          ? 'bg-success-bg text-success'
+                          : 'bg-warning-bg text-warning'
                       }`}
                     >
                       {sub.status}
@@ -201,13 +206,13 @@ export default function AdminTestSubmissionsPage() {
                     {sub.score !== null ? (
                       <span className="font-semibold">{sub.score}/{sub.total ?? test.maxScore ?? '—'}</span>
                     ) : (
-                      <span className="text-gray-400">—</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     <button
                       onClick={() => openGrade(sub)}
-                      className="text-blue-600 hover:underline text-sm font-medium"
+                      className="text-primary hover:underline text-sm font-medium"
                     >
                       {sub.status === 'GRADED' ? 'Edit' : 'Grade'}
                     </button>
@@ -222,16 +227,11 @@ export default function AdminTestSubmissionsPage() {
 
       {/* Grading Modal */}
       {grading && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-card rounded-2xl shadow-xl max-w-md w-full p-6 relative">
-            <button
-              onClick={() => setGrading(null)}
-              className="absolute top-3 right-3 p-1 rounded hover:bg-muted"
-            >
-              <X className="w-4 h-4" />
-            </button>
+        <Dialog open onOpenChange={(open) => { if (!open) { setGrading(null); } }} ariaLabel="Grade submission" size="sm" className="max-w-md">
+          <div className="p-6">
+            
             <h2 className="text-lg font-bold mb-1">Grade Submission</h2>
-            <p className="text-sm text-gray-500 mb-4">
+            <p className="text-sm text-muted-foreground mb-4">
               {grading.user.name || grading.user.email}
             </p>
 
@@ -240,7 +240,7 @@ export default function AdminTestSubmissionsPage() {
                 href={getInlineUrl(grading.fileUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 text-sm text-blue-600 hover:underline mb-4"
+                className="flex items-center gap-2 text-sm text-primary hover:underline mb-4"
               >
                 <Download className="w-4 h-4" /> Open submitted file
               </a>
@@ -249,52 +249,33 @@ export default function AdminTestSubmissionsPage() {
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div>
                 <label className="block text-sm font-medium mb-1">Score</label>
-                <input
-                  type="number"
-                  value={scoreInput}
-                  onChange={(e) => setScoreInput(e.target.value)}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
+                <Input className="w-full" type="number" value={scoreInput} onChange={(e) => setScoreInput(e.target.value)} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Out of</label>
-                <input
-                  type="number"
-                  value={totalInput}
-                  onChange={(e) => setTotalInput(e.target.value)}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
+                <Input className="w-full" type="number" value={totalInput} onChange={(e) => setTotalInput(e.target.value)} />
               </div>
             </div>
 
             <div className="mb-4">
               <label className="block text-sm font-medium mb-1">Feedback</label>
-              <textarea
-                value={feedbackInput}
-                onChange={(e) => setFeedbackInput(e.target.value)}
-                rows={4}
-                className="w-full border rounded-lg px-3 py-2"
-              />
+              <Textarea className="w-full" value={feedbackInput} onChange={(e) => setFeedbackInput(e.target.value)} rows={4} />
             </div>
 
             <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setGrading(null)}
-                disabled={saving}
-                className="px-4 py-2 rounded-lg bg-muted"
-              >
+              <Button variant="secondary" onClick={() => setGrading(null)} disabled={saving}>
                 Cancel
-              </button>
+              </Button>
               <button
                 onClick={saveGrade}
                 disabled={saving}
-                className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-hover disabled:opacity-50"
               >
                 {saving ? 'Saving…' : 'Save Grade'}
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

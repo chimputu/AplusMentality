@@ -14,7 +14,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/admin/assessments"
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-hover transition"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Assessments

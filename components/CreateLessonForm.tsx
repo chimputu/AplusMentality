@@ -1,7 +1,11 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, BookOpen, Video, Presentation, FileQuestion } from 'lucide-react';
+import { toast } from 'sonner';
+import { Textarea } from '@/components/ui/textarea';
 
 interface CreateLessonFormProps {
   moduleId: string;
@@ -90,31 +94,24 @@ export default function CreateLessonForm({
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || `Failed to ${isEditing ? 'update' : 'create'} lesson`);
+        toast.error(error.error || `Failed to ${isEditing ? 'update' : 'create'} lesson`);
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-prose">
       {/* Title */}
       <div>
         <label className="block text-sm font-medium text-foreground mb-1">
           Lesson Title *
         </label>
-        <input
-          type="text"
-          placeholder="e.g., What is a Mole?"
-          value={formData.title}
-          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-          required
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-        />
+        <Input className="w-full" type="text" placeholder="e.g., What is a Mole?" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required />
       </div>
 
       {/* Description */}
@@ -122,13 +119,7 @@ export default function CreateLessonForm({
         <label className="block text-sm font-medium text-foreground mb-1">
           Description
         </label>
-        <textarea
-          placeholder="Lesson description"
-          value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          rows={3}
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-none"
-        />
+        <Textarea className="w-full resize-none" placeholder="Lesson description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} />
       </div>
 
       {/* Order */}
@@ -136,14 +127,7 @@ export default function CreateLessonForm({
         <label className="block text-sm font-medium text-foreground mb-1">
           Lesson Order
         </label>
-        <input
-          type="number"
-          min="0"
-          placeholder="0"
-          value={formData.order}
-          onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value) || 0 })}
-          className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-        />
+        <Input className="w-full" type="number" min="0" placeholder="0" value={formData.order} onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value) || 0 })} />
         <p className="text-xs text-muted-foreground mt-1">
           Lessons are displayed in ascending order (0, 1, 2, ...)
         </p>
@@ -162,7 +146,7 @@ export default function CreateLessonForm({
           <select
             value={formData.videoId}
             onChange={(e) => setFormData({ ...formData, videoId: e.target.value })}
-            className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
             disabled={loadingContent}
           >
             <option value="">None</option>
@@ -184,7 +168,7 @@ export default function CreateLessonForm({
           <select
             value={formData.slidesId}
             onChange={(e) => setFormData({ ...formData, slidesId: e.target.value })}
-            className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
             disabled={loadingContent}
           >
             <option value="">None</option>
@@ -205,7 +189,7 @@ export default function CreateLessonForm({
           <select
             value={formData.quizId}
             onChange={(e) => setFormData({ ...formData, quizId: e.target.value })}
-            className="w-full border border-border rounded-lg px-4 py-2 bg-card text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
             disabled={loadingContent}
           >
             <option value="">None</option>
@@ -218,11 +202,7 @@ export default function CreateLessonForm({
         </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition flex items-center justify-center gap-2 font-medium"
-      >
+      <Button variant="default" size="lg" className="w-full" type="submit" disabled={loading}>
         {loading ? (
           <>
             <Loader2 className="w-5 h-5 animate-spin" />
@@ -234,7 +214,7 @@ export default function CreateLessonForm({
             {isEditing ? 'Update Lesson' : 'Create Lesson'}
           </>
         )}
-      </button>
+      </Button>
     </form>
   );
 }

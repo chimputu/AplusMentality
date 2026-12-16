@@ -36,7 +36,7 @@ export function AssistantWidget({ userRole }: AssistantWidgetProps) {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="fixed right-4 bottom-24 z-[55] flex h-14 w-14 items-center justify-center rounded-full bg-blue-500 text-white shadow-lg transition hover:bg-blue-600 active:scale-95 md:right-6 md:bottom-6"
+        className="fixed right-4 bottom-24 z-[55] flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-lg transition hover:bg-primary active:scale-95 md:right-6 md:bottom-6"
         aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
         aria-expanded={open}
       >

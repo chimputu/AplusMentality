@@ -1,7 +1,9 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState } from 'react';
 import { syncOrganizationToClerk, syncAllOrgsToClerk, importMissingClerkOrgs } from '@/lib/actions/institution-crud';
+import { toast } from 'sonner';
 
 // Client component for the per-institution Sync button.
 // (Event handlers cannot live in the server-component page file.)
@@ -14,10 +16,10 @@ export function SyncButton({ institutionId }: { institutionId: string }) {
       if (result.success) {
         window.location.reload();
       } else {
-        alert(result.message || 'Failed to sync organization');
+        toast.error(result.message || 'Failed to sync organization');
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to sync organization');
+      toast.error(err instanceof Error ? err.message : 'Failed to sync organization');
     } finally {
       setBusy(false);
     }
@@ -28,7 +30,7 @@ export function SyncButton({ institutionId }: { institutionId: string }) {
       type="button"
       onClick={handleSync}
       disabled={busy}
-      className="px-3 py-1 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors disabled:opacity-50"
+      className="px-3 py-1 text-xs font-medium text-white bg-primary hover:bg-primary-hover rounded-md transition-colors disabled:opacity-50"
     >
       {busy ? 'Syncing…' : 'Sync'}
     </button>
@@ -47,13 +49,13 @@ export function ImportFromClerkButton() {
     try {
       const result = await importMissingClerkOrgs();
       if (result.success) {
-        alert(result.message);
+        toast.success(result.message);
         window.location.reload();
       } else {
-        alert(result.message || 'Failed to import organizations from Clerk');
+        toast.error(result.message || 'Failed to import organizations from Clerk');
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to import organizations from Clerk');
+      toast.error(err instanceof Error ? err.message : 'Failed to import organizations from Clerk');
     } finally {
       setBusy(false);
     }
@@ -82,26 +84,21 @@ export function SyncAllButton({ notLinkedCount }: { notLinkedCount: number }) {
     try {
       const result = await syncAllOrgsToClerk();
       if (result.success) {
-        alert(result.message);
+        toast.success(result.message);
         window.location.reload();
       } else {
-        alert(result.message || 'Failed to sync organizations');
+        toast.error(result.message || 'Failed to sync organizations');
       }
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to sync organizations');
+      toast.error(err instanceof Error ? err.message : 'Failed to sync organizations');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleSyncAll}
-      disabled={notLinkedCount === 0 || busy}
-      className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed rounded-md transition-colors"
-    >
+    <Button variant="ghost" type="button" onClick={handleSyncAll} disabled={notLinkedCount === 0 || busy}>
       {busy ? 'Syncing…' : `Sync All (${notLinkedCount})`}
-    </button>
+    </Button>
   );
 }

@@ -5,6 +5,9 @@ import { Plus, Edit, Eye, Trash2, ToggleLeft, ToggleRight } from 'lucide-react';
 import { BannerScope } from '@/generated/prisma/client';
 import { deleteBanner, listBanners, toggleBannerActive } from '@/lib/actions/banner';
 import { formatDate } from '@/lib/date-format';
+import { PageHeader } from '@/components/ui/page-shell';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type BannerListItem = Awaited<ReturnType<typeof listBanners>>[number];
 
@@ -21,24 +24,20 @@ export default async function AdminBannersPage({
   const banners = await listBanners({ scope: scopeFilter });
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Banners</h1>
-          <p className="text-gray-600 dark:text-muted-foreground text-sm">
-            Post announcements to the homepage and dashboard
-          </p>
-        </div>
-        {banners.length > 0 && (
-          <Link
-            href="/admin/banners/new"
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
-          >
-            <Plus className="h-4 w-4" />
-            New Banner
-          </Link>
-        )}
-      </div>
+    <div className="max-w-wide mx-auto">
+      <PageHeader
+        title="Banners"
+        description="Post announcements to the homepage and dashboard"
+        className="mb-6"
+        actions={
+          banners.length > 0 ? (
+            <Link href="/admin/banners/new" className={cn(buttonVariants())}>
+              <Plus />
+              New Banner
+            </Link>
+          ) : undefined
+        }
+      />
 
       {/* Filters */}
       <div className="mb-4 flex items-center gap-3">
@@ -55,8 +54,8 @@ export default async function AdminBannersPage({
               href={opt.value ? `/admin/banners?scope=${opt.value}` : '/admin/banners'}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition ${
                 (!scopeFilter && !opt.value) || scopeFilter === opt.value
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'border-gray-300 dark:border-border text-gray-600 dark:text-muted-foreground hover:border-gray-400'
+                  ? 'bg-primary text-white border-primary'
+                  : 'border-control-border dark:border-border text-muted-foreground dark:text-muted-foreground hover:border-gray-400'
               }`}
             >
               {opt.label}
@@ -72,10 +71,10 @@ export default async function AdminBannersPage({
 
 function BannersTable({ banners }: { banners: BannerListItem[] }) {
   const variantColors: Record<string, string> = {
-    INFO: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-    SUCCESS: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
-    WARNING: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-    DANGER: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
+    INFO: 'bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300',
+    SUCCESS: 'bg-success-bg text-success dark:bg-success-bg dark:text-green-300',
+    WARNING: 'bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300',
+    DANGER: 'bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-red-300',
     PROMO: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
   };
 
@@ -88,7 +87,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
   const getTargetBadge = (banner: BannerListItem) => {
     if (banner.scope === 'GLOBAL') {
       return (
-        <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+        <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300">
           🌍 Global
         </span>
       );
@@ -107,7 +106,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
     return (
       <span
         title={names.join(', ')}
-        className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+        className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300"
       >
         🎓 {count} {count === 1 ? 'uni' : 'unis'}
       </span>
@@ -126,7 +125,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
         </p>
         <Link
           href="/admin/banners/new"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition"
         >
           <Plus className="w-4 h-4" />
           Create Banner
@@ -181,7 +180,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="text-sm text-gray-700 dark:text-foreground">
+                  <span className="text-sm text-foreground">
                     {placementLabels[banner.placement] || banner.placement}
                   </span>
                 </td>
@@ -213,7 +212,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
                       {banner.isActive ? (
                         <ToggleRight className="w-5 h-5 text-green-500" />
                       ) : (
-                        <ToggleLeft className="w-5 h-5 text-gray-400" />
+                        <ToggleLeft className="w-5 h-5 text-muted-foreground" />
                       )}
                     </button>
                   </form>
@@ -247,7 +246,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
                     >
                       <button
                         type="submit"
-                        className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-red-600 dark:hover:text-red-400 transition"
+                        className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
                         title="Delete"
                         aria-label="Delete banner"
                       >

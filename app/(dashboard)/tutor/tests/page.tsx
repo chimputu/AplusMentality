@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
@@ -40,21 +41,16 @@ export default async function TutorTestsPage() {
   }));
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Tests</h1>
-        <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
-          View published tests you can help students with
-        </p>
-      </div>
+    <div className="max-w-page mx-auto">
+      <PageHeader title={<>Tests</>} description={<>View published tests you can help students with</>} className="mb-6" />
 
       {tests.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-12 text-center">
-          <FileText className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
+          <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             No tests available
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Tests will appear here when they are published
           </p>
         </div>
@@ -63,27 +59,27 @@ export default async function TutorTestsPage() {
           {tests.map((test: any) => (
             <div
               key={test.id}
-              className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 hover:shadow-md transition"
+              className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"
             >
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2 py-1 rounded">
+                    <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
                       {test.course?.code}
                     </span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                    <span className="text-xs text-muted-foreground">
                       {test.course?.title}
                     </span>
                   </div>
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+                  <h3 className="font-semibold text-foreground">
                     {test.title}
                   </h3>
                   {test.description && (
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 line-clamp-2">
+                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
                       {test.description}
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-gray-500 dark:text-gray-400">
+                  <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" />
                       {test.timeLimit || 'No'} time limit
@@ -100,8 +96,8 @@ export default async function TutorTestsPage() {
                 </div>
                 <span className={`px-3 py-1 rounded-full text-xs font-medium ${
                   !test.dueDate || new Date(test.dueDate) > new Date()
-                    ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300'
-                    : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300'
+                    ? 'bg-success-bg dark:bg-success-bg text-success dark:text-green-300'
+                    : 'bg-destructive/10 dark:bg-destructive/10 text-red-700 dark:text-red-300'
                 }`}>
                   {!test.dueDate || new Date(test.dueDate) > new Date() ? 'Open' : 'Closed'}
                 </span>

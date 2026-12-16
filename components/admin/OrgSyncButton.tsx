@@ -31,8 +31,7 @@ export function OrgSyncButton() {
     try {
       const imported = await importMissingClerkOrgs();
       const synced = await syncAllOrgsToClerk();
-      toast.success('Sync with Clerk complete');
-      alert(`${imported.message}\n${synced.message}`);
+      toast.success(`Sync with Clerk complete: ${imported.message} ${synced.message}`);
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Sync with Clerk failed');
@@ -46,7 +45,7 @@ export function OrgSyncButton() {
       type="button"
       onClick={handleSync}
       disabled={busy}
-      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:opacity-50"
     >
       <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} aria-hidden="true" />
       {busy ? 'Syncing…' : 'Sync with Clerk'}

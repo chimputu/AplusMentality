@@ -1,8 +1,10 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface MarkLessonCompleteButtonProps {
   courseId: string;
@@ -44,11 +46,11 @@ export default function MarkLessonCompleteButton({
         }, 1500);
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to update progress');
+        toast.error(error.error || 'Failed to update progress');
       }
     } catch (error) {
       console.error('Error updating progress:', error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setLoading(false);
     }
@@ -57,23 +59,17 @@ export default function MarkLessonCompleteButton({
   if (completed) {
     return (
       <div className="flex flex-col items-center gap-3">
-        <div className="text-green-600 font-medium flex items-center gap-2">
+        <div className="text-success font-medium flex items-center gap-2">
           <CheckCircle className="w-5 h-5" /> Lesson completed!
         </div>
         {nextLessonId ? (
-          <button
-            onClick={() => router.push(`/student/lessons/${nextLessonId}`)}
-            className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition font-medium"
-          >
+          <Button variant="default" onClick={() => router.push(`/student/lessons/${nextLessonId}`)}>
             Next Lesson <ArrowRight className="w-4 h-4" />
-          </button>
+          </Button>
         ) : (
-          <button
-            onClick={() => router.push(`/student/courses/${courseId}`)}
-            className="inline-flex items-center gap-2 bg-muted text-foreground px-6 py-2 rounded-lg hover:bg-accent transition font-medium"
-          >
+          <Button variant="secondary" onClick={() => router.push(`/student/courses/${courseId}`)}>
             Back to Course
-          </button>
+          </Button>
         )}
       </div>
     );

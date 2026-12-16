@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileText, Loader2, RotateCw, Upload, X } from 'lucide-react';
@@ -287,16 +288,16 @@ export function UploadQueue({ metadata, maxFileBytes, maxFiles, metadataValid }:
           event.preventDefault();
           addFiles(event.dataTransfer.files);
         }}
-        className="rounded-xl border-2 border-dashed border-gray-300 bg-white p-5 text-center transition hover:border-blue-500 dark:border-gray-700 dark:bg-gray-900 sm:p-8"
+        className="rounded-xl border-2 border-dashed border-control-border bg-white p-5 text-center transition hover:border-primary dark:border-border dark:bg-card sm:p-8"
       >
-        <Upload className="mx-auto h-8 w-8 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-        <p className="mt-2 font-medium text-gray-900 dark:text-gray-100">Add learning files</p>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+        <Upload className="mx-auto h-8 w-8 text-primary dark:text-primary" aria-hidden="true" />
+        <p className="mt-2 font-medium text-foreground">Add learning files</p>
+        <p className="mt-1 text-sm text-muted-foreground">
           Drop files here or choose from your device. Up to {maxFiles} files, {formatBytes(maxFileBytes)} each.
         </p>
         <label
           htmlFor="material-files"
-          className="mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-within:outline-none focus-within:ring-2 focus-within:ring-blue-500 focus-within:ring-offset-2"
+          className="mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
         >
           Choose files
         </label>
@@ -316,16 +317,16 @@ export function UploadQueue({ metadata, maxFileBytes, maxFiles, metadataValid }:
       {items.length > 0 && (
         <div className="space-y-3" aria-live="polite">
           {items.map((item) => (
-            <div key={item.id} className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+            <div key={item.id} className="rounded-xl border border-border bg-white p-4 dark:border-border dark:bg-card">
               <div className="flex items-start gap-3">
-                <FileText className="mt-0.5 h-5 w-5 shrink-0 text-gray-500" aria-hidden="true" />
+                <FileText className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-medium text-gray-900 dark:text-gray-100">{item.file.name}</p>
-                  <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{formatBytes(item.file.size)}</p>
+                  <p className="break-words text-sm font-medium text-foreground">{item.file.name}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{formatBytes(item.file.size)}</p>
                   {item.status === 'PENDING_REVIEW' ? (
                     <div className="mt-2 space-y-2">
                       <MaterialStatusBadge status="PENDING_REVIEW" />
-                      <p className="text-xs text-amber-800 dark:text-amber-200">
+                      <p className="text-xs text-warning dark:text-amber-200">
                         File is quarantined and unavailable until it passes a security scan.
                       </p>
                     </div>
@@ -334,29 +335,29 @@ export function UploadQueue({ metadata, maxFileBytes, maxFiles, metadataValid }:
                       <AlertCircle className="h-4 w-4" aria-hidden="true" />{item.error}
                     </p>
                   ) : item.status === 'CANCELLED' ? (
-                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Upload cancelled</p>
+                    <p className="mt-2 text-xs text-muted-foreground">Upload cancelled</p>
                   ) : item.status === 'UPLOADING' ? (
                     <div className="mt-2 space-y-1">
-                      <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-label={`Uploading ${item.file.name}`} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={100}>
-                        <div className="h-full rounded-full bg-blue-600 transition-[width]" style={{ width: `${item.progress}%` }} />
+                      <div className="h-2 overflow-hidden rounded-full bg-muted dark:bg-card" role="progressbar" aria-label={`Uploading ${item.file.name}`} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={100}>
+                        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${item.progress}%` }} />
                       </div>
-                      <p className="text-xs text-gray-600 dark:text-gray-400">{item.progress}% uploaded</p>
+                      <p className="text-xs text-muted-foreground">{item.progress}% uploaded</p>
                     </div>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   {item.status === 'ERROR' && (
-                    <button type="button" onClick={() => void retryItem(item.id)} disabled={isRunning || !metadataValid} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-300 dark:hover:bg-blue-950/40">
+                    <Button variant="ghost" className="gap-1" type="button" onClick={() => void retryItem(item.id)} disabled={isRunning || !metadataValid}>
                       <RotateCw className="h-4 w-4" aria-hidden="true" /> Retry
-                    </button>
+                    </Button>
                   )}
                   {item.status === 'UPLOADING' && (
-                    <button type="button" onClick={() => void cancelItem(item)} className="min-h-11 rounded-lg px-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40">
+                    <Button variant="ghost" className="text-rose-700" type="button" onClick={() => void cancelItem(item)}>
                       Cancel
-                    </button>
+                    </Button>
                   )}
                   {item.status !== 'UPLOADING' && (
-                    <button type="button" onClick={() => void removeItem(item)} aria-label={`Remove ${item.file.name}`} className="grid h-11 w-11 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-gray-800">
+                    <button type="button" onClick={() => void removeItem(item)} aria-label={`Remove ${item.file.name}`} className="grid h-11 w-11 place-items-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-card-hover">
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
@@ -368,12 +369,12 @@ export function UploadQueue({ metadata, maxFileBytes, maxFiles, metadataValid }:
         </div>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-4 border-t border-gray-200 bg-white/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-gray-800 dark:bg-gray-950/95">
+      <div className="sticky bottom-0 z-10 -mx-4 border-t border-border bg-white/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-gray-800 dark:bg-gray-950/95">
         <button
           type="button"
           onClick={() => void uploadAll()}
           disabled={!canStart || isRunning}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           {isRunning ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
           {isRunning ? 'Uploading…' : 'Upload selected files'}

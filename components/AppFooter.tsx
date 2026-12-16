@@ -40,7 +40,7 @@ const platformLinks = [
 export default function AppFooter() {
   return (
     <footer className="bg-neutral-950 border-t border-neutral-800">
-      <div className="max-w-6xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+      <div className="max-w-page mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Logo */}
         <div className="mb-8">
           <Logo variant="dark" />
@@ -60,7 +60,7 @@ export default function AppFooter() {
                 <p className="text-sm font-semibold text-white">
                   {badge.label}
                 </p>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-neutral-400">
                   {badge.description}
                 </p>
               </div>
@@ -80,7 +80,7 @@ export default function AppFooter() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-gray-400 hover:text-white transition"
+                    className="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white transition"
                   >
                     {link.label}
                   </Link>
@@ -90,7 +90,7 @@ export default function AppFooter() {
                 <a
                   href={APK_DOWNLOAD_URL}
                   download={APK_FILENAME}
-                  className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm text-neutral-400 hover:text-white transition"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   Download Android App (.apk)
@@ -109,7 +109,7 @@ export default function AppFooter() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-gray-400 hover:text-white transition"
+                    className="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white transition"
                   >
                     {link.label}
                   </Link>
@@ -124,15 +124,15 @@ export default function AppFooter() {
               Contact
             </h3>
             <ul className="space-y-3">
-              <li className="flex items-center gap-2 text-sm text-gray-400">
+              <li className="flex items-center gap-2 text-sm text-neutral-400">
                 <Mail className="w-4 h-4 flex-shrink-0" />
                 <span>support@aplusmentality.com</span>
               </li>
-              <li className="flex items-center gap-2 text-sm text-gray-400">
+              <li className="flex items-center gap-2 text-sm text-neutral-400">
                 <Phone className="w-4 h-4 flex-shrink-0" />
                 <span>+260 97 000 0000</span>
               </li>
-              <li className="flex items-start gap-2 text-sm text-gray-400">
+              <li className="flex items-start gap-2 text-sm text-neutral-400">
                 <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span>Lusaka, Zambia</span>
               </li>
@@ -144,7 +144,7 @@ export default function AppFooter() {
             <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">
               About
             </h3>
-            <p className="text-sm text-gray-400 leading-relaxed">
+            <p className="text-sm text-neutral-400 leading-relaxed">
               A+ Mentality is a learning management platform built for Zambian universities,
               providing courses, quizzes, assignments, past papers, and tutor services.
             </p>
@@ -153,32 +153,32 @@ export default function AppFooter() {
 
         {/* Bottom bar */}
         <div className="pt-8 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-gray-400 flex items-center gap-1.5">
+          <p className="text-sm text-neutral-400 flex items-center gap-1.5">
             <span>© {new Date().getFullYear()} A+ Mentality</span>
             <span className="flex items-center gap-0.5">
-              Made with <Heart className="w-3.5 h-3.5 text-red-500" /> in Zambia
+              Made with <Heart className="w-3.5 h-3.5 text-destructive" /> in Zambia
             </span>
           </p>
           <div className="flex items-center gap-4">
             <Link
               href="/privacy-policy"
-              className="text-xs text-gray-400 hover:text-white transition flex items-center gap-1"
+              className="text-xs text-neutral-400 hover:text-white transition flex min-h-11 items-center gap-1"
             >
               <Scale className="w-3.5 h-3.5" />
               Privacy
             </Link>
-            <span className="text-gray-500">•</span>
+            <span className="text-neutral-400">•</span>
             <Link
               href="/terms-of-service"
-              className="text-xs text-gray-400 hover:text-white transition flex items-center gap-1"
+              className="text-xs text-neutral-400 hover:text-white transition flex min-h-11 items-center gap-1"
             >
               <Scale className="w-3.5 h-3.5" />
               Terms
             </Link>
-            <span className="text-gray-500">•</span>
+            <span className="text-neutral-400">•</span>
             <Link
               href="/api/health"
-              className="text-xs text-gray-400 hover:text-white transition flex items-center gap-1"
+              className="text-xs text-neutral-400 hover:text-white transition flex min-h-11 items-center gap-1"
             >
               <Shield className="w-3.5 h-3.5" />
               Status

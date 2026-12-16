@@ -68,9 +68,9 @@ export default async function AdminCoursesPage() {
       />
 
       {courses.length === 0 ? (
-        <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
           <EmptyState
-            icon={<BookOpen className="w-10 h-10 text-gray-400 dark:text-muted-foreground" />}
+            icon={<BookOpen className="w-10 h-10 text-muted-foreground dark:text-muted-foreground" />}
             title="No courses yet"
             description="Create your first course to get started!"
             action={{

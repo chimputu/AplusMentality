@@ -48,7 +48,7 @@ export function RefreshSourcesButton() {
         type="button"
         onClick={handleRefresh}
         disabled={checking}
-        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
       >
         <RefreshCw className={`h-4 w-4 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
         {checking ? 'Checking sources…' : 'Refresh official sources'}
@@ -70,7 +70,7 @@ export function RefreshSourcesButton() {
                 href={s.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-600 underline-offset-2 hover:underline dark:text-slate-300"
+                className="text-muted-foreground underline-offset-2 hover:underline dark:text-slate-300"
               >
                 {s.label}
               </a>

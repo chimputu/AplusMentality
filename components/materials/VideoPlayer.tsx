@@ -77,13 +77,13 @@ export default function VideoPlayer({ materialId, src, initialPosition = 0 }: {
         Your browser does not support embedded video. Use the download option.
       </video>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex min-h-11 items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
-          <input type="checkbox" checked={dataSaver} onChange={(event) => changeDataSaver(event.target.checked)} className="h-4 w-4 rounded border-gray-400 text-blue-700 focus:ring-blue-600" />
+        <label className="flex min-h-11 items-center gap-2 text-sm text-foreground dark:text-gray-200">
+          <input type="checkbox" checked={dataSaver} onChange={(event) => changeDataSaver(event.target.checked)} className="h-4 w-4 rounded border-gray-400 text-primary focus:ring-ring" />
           Data-saver mode
         </label>
-        <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+        <label className="flex items-center gap-2 text-sm text-foreground dark:text-gray-200">
           Playback speed
-          <select value={playbackRate} onChange={(event) => changePlaybackRate(event.target.value)} className="min-h-10 rounded-md border border-gray-300 bg-white px-2 dark:border-gray-600 dark:bg-gray-800">
+          <select value={playbackRate} onChange={(event) => changePlaybackRate(event.target.value)} className="min-h-10 rounded-md border border-control-border bg-white px-2 dark:border-gray-600 dark:bg-card">
             {[0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
           </select>
         </label>

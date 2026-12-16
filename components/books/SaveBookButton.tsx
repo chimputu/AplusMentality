@@ -1,8 +1,10 @@
 // components/books/SaveBookButton.tsx
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState, useEffect } from 'react';
 import { BookMarked, BookmarkCheck, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface BookData {
   source: 'gutenberg' | 'openlibrary';
@@ -69,7 +71,7 @@ export default function SaveBookButton({
       setSaved(true);
       setBookDbId(data.book?.id || null);
     } catch (err: any) {
-      alert(err.message || 'Failed to save book');
+      toast.error(err.message || 'Failed to save book');
     } finally {
       setLoading(false);
     }
@@ -98,7 +100,7 @@ export default function SaveBookButton({
       setSaved(false);
       setBookDbId(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to remove book');
+      toast.error(err.message || 'Failed to remove book');
     } finally {
       setLoading(false);
     }
@@ -106,33 +108,25 @@ export default function SaveBookButton({
 
   if (saved) {
     return (
-      <button
-        onClick={handleRemove}
-        disabled={loading}
-        className="inline-flex items-center gap-2 bg-yellow-50 dark:bg-yellow-900/20 hover:bg-yellow-100 dark:hover:bg-yellow-900/30 border border-yellow-300 dark:border-yellow-800 text-yellow-800 dark:text-yellow-400 px-5 py-2.5 rounded-lg font-medium text-sm transition disabled:opacity-60"
-      >
+      <Button variant="ghost" onClick={handleRemove} disabled={loading}>
         {loading ? (
           <Loader2 className="w-4 h-4 animate-spin" />
         ) : (
           <BookmarkCheck className="w-4 h-4" />
         )}
         In Your Library
-      </button>
+      </Button>
     );
   }
 
   return (
-    <button
-      onClick={handleSave}
-      disabled={loading}
-      className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium text-sm transition disabled:opacity-60"
-    >
+    <Button variant="default" onClick={handleSave} disabled={loading}>
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin" />
       ) : (
         <BookMarked className="w-4 h-4" />
       )}
       Save to Library
-    </button>
+    </Button>
   );
 }

@@ -15,10 +15,10 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
   // Defensive guard: requireAuth redirects on failure, but defend against edge cases
   if (!user) {
     return (
-      <div className="flex items-center justify-center min-h-[100dvh]">
+      <div className="flex items-center justify-center min-h-dvh">
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Unable to load admin dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-400">Please log in again.</p>
+          <h1 className="text-2xl font-bold text-foreground">Unable to load admin dashboard</h1>
+          <p className="text-muted-foreground">Please log in again.</p>
         </div>
       </div>
     );

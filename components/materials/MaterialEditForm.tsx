@@ -1,7 +1,10 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Textarea } from '@/components/ui/textarea';
 
 interface MaterialEditFormProps {
   materialId: string;
@@ -57,40 +60,40 @@ export function MaterialEditForm({ materialId, title, description, year, week, t
 
   if (!editing) {
     return (
-      <button type="button" onClick={() => setEditing(true)} className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+      <Button variant="ghost" type="button" onClick={() => setEditing(true)}>
         Edit details
-      </button>
+      </Button>
     );
   }
 
   return (
-    <form onSubmit={save} className="mt-3 space-y-3 rounded-xl border border-gray-200 p-3 dark:border-gray-700" aria-label="Edit pending material">
-      <label className="block text-sm font-medium text-gray-800 dark:text-gray-200">
+    <form onSubmit={save} className="mt-3 space-y-3 rounded-xl border border-border p-3 dark:border-border" aria-label="Edit pending material">
+      <label className="block text-sm font-medium text-foreground">
         Title
-        <input value={nextTitle} onChange={(event) => setNextTitle(event.target.value)} required minLength={2} maxLength={160} className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 dark:border-gray-700 dark:bg-gray-900" />
+        <Input className="mt-1 min-h-11 w-full" value={nextTitle} onChange={(event) => setNextTitle(event.target.value)} required minLength={2} maxLength={160} />
       </label>
-      <label className="block text-sm font-medium text-gray-800 dark:text-gray-200">
+      <label className="block text-sm font-medium text-foreground">
         Description
-        <textarea value={nextDescription} onChange={(event) => setNextDescription(event.target.value)} maxLength={2000} rows={2} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-700 dark:bg-gray-900" />
+        <Textarea className="mt-1 w-full" value={nextDescription} onChange={(event) => setNextDescription(event.target.value)} maxLength={2000} rows={2} />
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm font-medium text-gray-800 dark:text-gray-200">
+        <label className="text-sm font-medium text-foreground">
           Year
-          <input type="number" min={1900} max={2100} value={nextYear} onChange={(event) => setNextYear(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 dark:border-gray-700 dark:bg-gray-900" />
+          <Input className="mt-1 min-h-11 w-full" type="number" min={1900} max={2100} value={nextYear} onChange={(event) => setNextYear(event.target.value)} />
         </label>
-        <label className="text-sm font-medium text-gray-800 dark:text-gray-200">
+        <label className="text-sm font-medium text-foreground">
           Week
-          <input type="number" min={1} max={60} value={nextWeek} onChange={(event) => setNextWeek(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 dark:border-gray-700 dark:bg-gray-900" />
+          <Input className="mt-1 min-h-11 w-full" type="number" min={1} max={60} value={nextWeek} onChange={(event) => setNextWeek(event.target.value)} />
         </label>
       </div>
-      <label className="block text-sm font-medium text-gray-800 dark:text-gray-200">
+      <label className="block text-sm font-medium text-foreground">
         Tags (comma-separated)
-        <input value={nextTags} onChange={(event) => setNextTags(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 dark:border-gray-700 dark:bg-gray-900" />
+        <Input className="mt-1 min-h-11 w-full" value={nextTags} onChange={(event) => setNextTags(event.target.value)} />
       </label>
       {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={saving} className="min-h-11 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save changes'}</button>
-        <button type="button" disabled={saving} onClick={() => setEditing(false)} className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-800">Cancel</button>
+        <button type="submit" disabled={saving} className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50">{saving ? 'Saving…' : 'Save changes'}</button>
+        <Button variant="ghost" type="button" disabled={saving} onClick={() => setEditing(false)}>Cancel</Button>
       </div>
     </form>
   );

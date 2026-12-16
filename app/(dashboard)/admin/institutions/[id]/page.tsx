@@ -31,14 +31,14 @@ export default async function InstitutionViewPage({ params }: { params: Promise<
       <div className="flex items-center justify-between">
         <Link
           href="/admin/institutions"
-          className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 transition text-sm"
+          className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground transition text-sm"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Institutions
         </Link>
         <Link
           href={`/admin/institutions/${id}/edit`}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition"
         >
           <Pencil className="w-4 h-4" />
           Edit
@@ -57,14 +57,14 @@ export default async function InstitutionViewPage({ params }: { params: Promise<
               <span className="text-sm text-muted-foreground">
                 {inst.shortName} · {inst.slug}
               </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300">
                 {inst.type.replace(/_/g, ' ')}
               </span>
               <span
                 className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                   inst.isVerified
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                    : 'bg-gray-100 text-gray-600 dark:bg-muted dark:text-muted-foreground'
+                    ? 'bg-success-bg text-success dark:bg-success-bg dark:text-green-300'
+                    : 'bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground'
                 }`}
               >
                 {inst.isVerified ? 'Verified' : 'Unverified'}
@@ -72,8 +72,8 @@ export default async function InstitutionViewPage({ params }: { params: Promise<
               <span
                 className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                   inst.isActive
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                    : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                    ? 'bg-success-bg text-success dark:bg-success-bg dark:text-green-300'
+                    : 'bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-red-300'
                 }`}
               >
                 {inst.isActive ? 'Active' : 'Inactive'}
@@ -83,10 +83,10 @@ export default async function InstitutionViewPage({ params }: { params: Promise<
         </div>
 
         {inst.description && (
-          <p className="mt-4 text-gray-600 dark:text-muted-foreground">{inst.description}</p>
+          <p className="mt-4 text-muted-foreground dark:text-muted-foreground">{inst.description}</p>
         )}
 
-        <div className="mt-4 flex flex-wrap gap-4 text-sm text-gray-600 dark:text-muted-foreground">
+        <div className="mt-4 flex flex-wrap gap-4 text-sm text-muted-foreground dark:text-muted-foreground">
           {inst.city && (
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="w-4 h-4" />
@@ -99,7 +99,7 @@ export default async function InstitutionViewPage({ params }: { params: Promise<
               href={inst.website}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:underline"
+              className="inline-flex items-center gap-1.5 text-primary dark:text-primary hover:underline"
             >
               <Globe className="w-4 h-4" />
               {inst.website}
@@ -174,7 +174,7 @@ export default async function InstitutionViewPage({ params }: { params: Promise<
               {inst.levels.map((level) => (
                 <div
                   key={level.id}
-                  className="text-sm text-gray-700 dark:text-foreground py-1"
+                  className="text-sm text-foreground py-1"
                 >
                   {level.name}
                 </div>
@@ -189,7 +189,7 @@ export default async function InstitutionViewPage({ params }: { params: Promise<
               {inst.periods.map((period) => (
                 <div
                   key={period.id}
-                  className="text-sm text-gray-700 dark:text-foreground py-1"
+                  className="text-sm text-foreground py-1"
                 >
                   {period.name}
                 </div>
@@ -209,12 +209,12 @@ export default async function InstitutionViewPage({ params }: { params: Promise<
             {inst.faculties.map((faculty) => (
               <div
                 key={faculty.id}
-                className="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-input/50"
+                className="flex items-center gap-3 p-3 rounded-lg bg-muted dark:bg-input/50"
               >
-                <span className="font-mono text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded">
+                <span className="font-mono text-xs font-medium text-primary dark:text-primary bg-info-bg dark:bg-info-bg px-2 py-1 rounded">
                   {faculty.code}
                 </span>
-                <span className="text-sm text-gray-700 dark:text-foreground">
+                <span className="text-sm text-foreground">
                   {faculty.name}
                 </span>
               </div>
@@ -233,13 +233,13 @@ export default async function InstitutionViewPage({ params }: { params: Promise<
             {inst.programmes.map((prog) => (
               <div
                 key={prog.id}
-                className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-input/50"
+                className="flex items-center justify-between p-3 rounded-lg bg-muted dark:bg-input/50"
               >
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded">
+                  <span className="font-mono text-xs font-medium text-primary dark:text-primary bg-info-bg dark:bg-info-bg px-2 py-1 rounded">
                     {prog.code}
                   </span>
-                  <span className="text-sm text-gray-700 dark:text-foreground">
+                  <span className="text-sm text-foreground">
                     {prog.name}
                   </span>
                   {prog.faculty && (

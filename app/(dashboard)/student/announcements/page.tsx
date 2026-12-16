@@ -37,7 +37,7 @@ export default async function StudentAnnouncementsPage() {
         // ❌ icon prop removed
       />
 
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
         <AnnouncementList announcements={announcements} isAdmin={false} />
       </div>
     </div>

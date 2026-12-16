@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
@@ -31,13 +33,13 @@ export default async function TutorSpecialtiesPage() {
 
   if (!tutorProfile) {
     return (
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-12 text-center">
-          <BookOpen className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+      <div className="max-w-page mx-auto">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
+          <BookOpen className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             No tutor profile found
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Your tutor profile is not yet set up.
           </p>
         </div>
@@ -72,25 +74,20 @@ export default async function TutorSpecialtiesPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">My Specialties</h1>
-        <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
-          Manage the courses you offer tutoring for
-        </p>
-      </div>
+    <div className="max-w-page mx-auto">
+      <PageHeader title={<>My Specialties</>} description={<>Manage the courses you offer tutoring for</>} className="mb-6" />
 
       {/* Current Specialties */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 mb-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4">
           Your Specialties ({specialties.length})
         </h2>
 
         {specialties.length === 0 ? (
           <div className="text-center py-8">
-            <BookOpen className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-            <p className="text-gray-500 dark:text-gray-400">No specialties added yet</p>
-            <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
+            <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+            <p className="text-muted-foreground">No specialties added yet</p>
+            <p className="text-sm text-muted-foreground mt-1">
               Add courses below to start offering tutoring
             </p>
           </div>
@@ -99,18 +96,18 @@ export default async function TutorSpecialtiesPage() {
             {specialties.map((specialty: any) => (
               <div
                 key={specialty.id}
-                className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-lg"
+                className="flex items-center justify-between p-4 bg-muted dark:bg-card rounded-lg"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
                     <BookOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900 dark:text-gray-100">
+                    <p className="font-medium text-foreground">
                       {specialty.course?.code}: {specialty.course?.title}
                     </p>
                     {specialty.course?.description && (
-                      <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1">
+                      <p className="text-xs text-muted-foreground line-clamp-1">
                         {specialty.course.description}
                       </p>
                     )}
@@ -121,7 +118,7 @@ export default async function TutorSpecialtiesPage() {
                   <input type="hidden" name="action" value="remove" />
                   <button
                     type="submit"
-                    className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition"
+                    className="p-2 text-destructive hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition"
                     title="Remove specialty"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -135,15 +132,15 @@ export default async function TutorSpecialtiesPage() {
 
       {/* Add New Specialty */}
       {availableCourses.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+          <h2 className="text-lg font-semibold text-foreground mb-4">
             Add Specialty
           </h2>
           <form action="/api/tutor/specialties" method="POST" className="flex gap-3">
             <input type="hidden" name="action" value="add" />
             <select
               name="courseId"
-              className="flex-1 px-4 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:border-blue-500 text-sm text-gray-800 dark:text-gray-100"
+              className="flex-1 px-4 py-2 bg-muted dark:bg-gray-700 border border-control-border dark:border-gray-600 rounded-lg focus:outline-none focus:border-primary text-sm text-foreground"
               required
             >
               <option value="">Select a course...</option>
@@ -153,13 +150,10 @@ export default async function TutorSpecialtiesPage() {
                 </option>
               ))}
             </select>
-            <button
-              type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium flex items-center gap-2"
-            >
+            <Button variant="default" type="submit">
               <Plus className="w-4 h-4" />
               Add
-            </button>
+            </Button>
           </form>
         </div>
       )}

@@ -1,6 +1,8 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 export interface Video {
   id: string;
@@ -51,11 +53,11 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
       if (res.ok) {
         router.refresh();
       } else {
-        alert('Failed to delete');
+        toast.error('Failed to delete');
       }
     } catch (error) {
       console.error(error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     }
   };
 
@@ -84,7 +86,7 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
         return (
           <div
             key={video.id}
-            className="border border-border rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+            className="rounded-control border border-control-border overflow-hidden shadow-sm hover:shadow-md transition-shadow"
           >
             {isYoutube && youtubeId ? (
               <div className="relative w-full aspect-video bg-black">
@@ -124,12 +126,9 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
               <div className="flex justify-between items-start gap-2">
                 <h3 className="text-sm md:text-lg font-semibold break-words">{video.title}</h3>
                 {isAdmin && (
-                  <button
-                    onClick={() => handleDelete(video.id)}
-                    className="text-red-600 hover:text-red-800 text-xs md:text-sm font-medium flex-shrink-0"
-                  >
+                  <Button variant="ghost" size="sm" className="md:text-sm flex-shrink-0" onClick={() => handleDelete(video.id)}>
                     Delete
-                  </button>
+                  </Button>
                 )}
               </div>
               {video.description && (
@@ -137,7 +136,7 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
               )}
               <div className="mt-2 text-xs text-muted-foreground flex flex-wrap items-center gap-1">
                 {isYoutube && (
-                  <span className="bg-red-500 text-white px-1.5 py-0.5 rounded text-[10px] md:text-xs">
+                  <span className="bg-red-500 text-white px-1.5 py-0.5 rounded text-caption md:text-xs">
                     YouTube
                   </span>
                 )}

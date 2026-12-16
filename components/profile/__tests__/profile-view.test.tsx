@@ -73,7 +73,7 @@ describe('ProfileView', () => {
 
     const personalTab = screen.getByRole('tab', { name: 'Personal Info' });
     expect(personalTab).toHaveAttribute('aria-selected', 'true');
-    expect(personalTab.className).toContain('text-blue-600');
+    expect(personalTab.className).toContain('text-primary');
     expect(personalTab.className).toContain('border-b-2');
 
     expect(screen.getByText('Personal Information')).toBeInTheDocument();

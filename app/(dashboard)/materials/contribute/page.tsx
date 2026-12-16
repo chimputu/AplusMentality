@@ -132,35 +132,35 @@ export default async function ContributeMaterialsPage({
       <header className="space-y-2">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">Learning library</p>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 sm:text-3xl">Contribute materials</h1>
-            <p className="mt-2 max-w-3xl text-sm text-gray-600 dark:text-gray-400">
+            <p className="text-sm font-semibold uppercase tracking-wide text-primary dark:text-blue-300">Learning library</p>
+            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Contribute materials</h1>
+            <p className="mt-2 max-w-narrow text-sm text-muted-foreground">
               Upload course resources directly to private storage. Your submission stays in review until the file passes security scanning.
             </p>
           </div>
-          <Link href="/materials/my-uploads" className="inline-flex min-h-11 items-center rounded-lg border border-blue-300 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30">
+          <Link href="/materials/my-uploads" className="inline-flex min-h-11 items-center rounded-lg border border-blue-300 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary-light dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30">
             My uploads
           </Link>
         </div>
       </header>
 
       {!institutionAvailable && (
-        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-warning dark:border-warning/30 dark:bg-amber-950/30 dark:text-amber-100">
           Uploading is unavailable because your account has no institution scope. Contact your institution administrator.
         </p>
       )}
       {replaceId && !initialMaterial && (
-        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+        <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-warning dark:border-warning/30 dark:bg-amber-950/30 dark:text-amber-100">
           This pending material cannot be replaced from your current account.
         </p>
       )}
       {role !== 'SUPER_ADMIN' && ['STUDENT', 'TUTOR', 'LECTURER'].includes(role) && courses.length === 0 && institutionAvailable && (
-        <p className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+        <p className="rounded-xl border border-border bg-white p-4 text-sm text-foreground dark:border-border dark:bg-card dark:text-gray-300">
           No authorized course is available for your account. Course access is checked again by the upload service.
         </p>
       )}
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-6">
+      <div className="rounded-2xl border border-border bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-card sm:p-6">
         <UploadForm
           role={role}
           courses={courses}

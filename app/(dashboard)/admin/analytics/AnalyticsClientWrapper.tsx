@@ -1,4 +1,5 @@
 'use client';
+import { PageHeader } from '@/components/ui/page-shell';
 
 import dynamic from 'next/dynamic';
 
@@ -6,15 +7,10 @@ import dynamic from 'next/dynamic';
 const AnalyticsCharts = dynamic(() => import('./AnalyticsCharts'), {
   ssr: false,
   loading: () => (
-    <div className="max-w-7xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Analytics Dashboard</h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">
-          Platform statistics and user activity overview
-        </p>
-      </div>
+    <div className="max-w-wide mx-auto">
+      <PageHeader title={<>Analytics Dashboard</>} description={<>Platform statistics and user activity overview</>} className="mb-6" />
       <div className="flex items-center justify-center py-24">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     </div>
   ),

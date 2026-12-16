@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState, useRef, useCallback } from 'react';
 import { Camera, X, Trash2, Loader2 } from 'lucide-react';
@@ -180,7 +181,7 @@ export default function TutorImageUploader({
           <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-24">
             <div className="h-1.5 bg-muted  rounded-full overflow-hidden">
               <div
-                className="h-full bg-blue-500 rounded-full transition-all duration-200"
+                className="h-full bg-primary rounded-full transition-all duration-200"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -203,7 +204,7 @@ export default function TutorImageUploader({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading || deleting}
-          className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-3 py-1.5 text-sm bg-primary text-white rounded-lg hover:bg-primary-hover transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {uploading ? 'Uploading...' : 'Upload Photo'}
         </button>
@@ -221,15 +222,10 @@ export default function TutorImageUploader({
         )}
 
         {previewUrl && (
-          <button
-            type="button"
-            onClick={() => setPreviewUrl(null)}
-            disabled={uploading}
-            className="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-muted  text-foreground rounded-lg hover:bg-muted  transition disabled:opacity-50"
-          >
+          <Button variant="secondary" size="sm" className="gap-1" type="button" onClick={() => setPreviewUrl(null)} disabled={uploading}>
             <X className="w-3.5 h-3.5" />
             Cancel
-          </button>
+          </Button>
         )}
       </div>
 

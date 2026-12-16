@@ -68,15 +68,15 @@ export default async function OrganizationsPage() {
         </div>
         <div className="bg-card rounded-lg border border-border p-5">
           <p className="text-sm text-muted-foreground">Linked to Clerk</p>
-          <p className="text-3xl font-bold text-green-600 dark:text-green-400 mt-1">{linkedInstitutions}</p>
+          <p className="text-3xl font-bold text-success mt-1">{linkedInstitutions}</p>
         </div>
         <div className="bg-card rounded-lg border border-border p-5">
           <p className="text-sm text-muted-foreground">Not Linked</p>
-          <p className="text-3xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">{notLinkedInstitutions}</p>
+          <p className="text-3xl font-bold text-yellow-600 dark:text-warning mt-1">{notLinkedInstitutions}</p>
         </div>
         <div className="bg-card rounded-lg border border-border p-5">
           <p className="text-sm text-muted-foreground">Users Without Memberships</p>
-          <p className="text-3xl font-bold text-blue-600 dark:text-blue-400 mt-1">{usersWithoutMemberships}</p>
+          <p className="text-3xl font-bold text-primary dark:text-primary mt-1">{usersWithoutMemberships}</p>
         </div>
       </div>
 
@@ -86,12 +86,12 @@ export default async function OrganizationsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted">
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Name</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Slug</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Clerk Org ID</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Clerk Org Slug</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Status</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 dark:text-muted-foreground">Actions</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Name</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Slug</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Clerk Org ID</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Clerk Org Slug</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Status</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground dark:text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -105,27 +105,27 @@ export default async function OrganizationsPage() {
                 institutions.map((institution) => (
                   <tr
                     key={institution.id}
-                    className="border-b border-gray-100 dark:border-border last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition"
+                    className="border-b border-border dark:border-border last:border-b-0 hover:bg-muted dark:hover:bg-card-hover/50 transition"
                   >
                     <td className="px-4 py-3 text-foreground font-medium">
                       {institution.name}
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-muted-foreground">
+                    <td className="px-4 py-3 text-muted-foreground dark:text-muted-foreground">
                       {institution.slug}
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-muted-foreground font-mono text-xs">
+                    <td className="px-4 py-3 text-muted-foreground dark:text-muted-foreground font-mono text-xs">
                       {institution.clerkOrgId ?? '—'}
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-muted-foreground font-mono text-xs">
+                    <td className="px-4 py-3 text-muted-foreground dark:text-muted-foreground font-mono text-xs">
                       {institution.clerkOrgSlug ?? '—'}
                     </td>
                     <td className="px-4 py-3">
                       {institution.clerkOrgId ? (
-                        <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400">
+                        <span className="inline-flex items-center gap-1 text-success">
                           Linked ✅
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-yellow-600 dark:text-yellow-400">
+                        <span className="inline-flex items-center gap-1 text-yellow-600 dark:text-warning">
                           Not linked ⚠️
                         </span>
                       )}
@@ -134,7 +134,7 @@ export default async function OrganizationsPage() {
                       {!institution.clerkOrgId ? (
                         <SyncButton institutionId={institution.id} />
                       ) : (
-                        <span className="text-xs text-gray-400">—</span>
+                        <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
                   </tr>

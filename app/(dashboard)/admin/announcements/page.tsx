@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui/page-shell';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import CreateAnnouncementForm from '@/components/CreateAnnouncementForm';
@@ -31,20 +33,25 @@ export default async function AdminAnnouncementsPage() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Announcements</h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">Create and manage announcements</p>
-      </div>
+      <PageHeader title={<>Announcements</>} description={<>Create and manage announcements</>} className="mb-6" />
 
-      <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground mb-4">Create New Announcement</h2>
-        <CreateAnnouncementForm />
-      </div>
+      <Card className="mb-8">
+        <CardHeader className="pb-4">
+          <h2 className="text-h2 font-semibold text-foreground">Create New Announcement</h2>
+        </CardHeader>
+        <CardContent>
+          <CreateAnnouncementForm />
+        </CardContent>
+      </Card>
 
-      <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-foreground mb-4">All Announcements</h2>
-        <AnnouncementList announcements={announcements} isAdmin={true} />
-      </div>
+      <Card>
+        <CardHeader className="pb-4">
+          <h2 className="text-h2 font-semibold text-foreground">All Announcements</h2>
+        </CardHeader>
+        <CardContent>
+          <AnnouncementList announcements={announcements} isAdmin={true} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

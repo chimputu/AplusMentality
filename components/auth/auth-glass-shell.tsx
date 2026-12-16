@@ -43,7 +43,7 @@ function BrandLockup() {
   return (
     <div className="flex flex-col gap-0.5">
       <Logo />
-      <span className="ml-[42px] text-xs font-medium text-slate-500">
+      <span className="ml-[42px] text-xs font-medium text-muted-foreground">
         University Platform
       </span>
     </div>
@@ -66,7 +66,7 @@ function AuthTabToggle({ mode }: { mode: AuthMode }) {
             role="tab"
             aria-selected={active}
             aria-current={active ? 'page' : undefined}
-            className="relative flex min-h-[44px] flex-1 items-center justify-center rounded-full px-4 text-sm font-medium"
+            className="relative flex min-h-11 flex-1 items-center justify-center rounded-full px-4 text-sm font-medium"
           >
             {active && (
               <motion.span
@@ -77,7 +77,7 @@ function AuthTabToggle({ mode }: { mode: AuthMode }) {
             )}
             <span
               className={`relative z-10 transition-colors ${
-                active ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
+                active ? 'text-slate-900' : 'text-muted-foreground hover:text-slate-800'
               }`}
             >
               {tab.label}
@@ -117,11 +117,11 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
   const exitX = reduceMotion ? 0 : -enterX;
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[#F8FAFC] p-4 text-slate-900 sm:p-6 lg:p-8">
+    <div className="flex min-h-dvh w-full items-center justify-center bg-background p-4 text-slate-900 sm:p-6 lg:p-8">
       <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-2">
       {/* Left: App Showcase */}
       <aside
-        className="relative hidden flex-col justify-center gap-8 overflow-hidden border-b border-slate-200 bg-[#F8FAFC] p-8 lg:flex lg:border-b-0 lg:border-r lg:p-10"
+        className="relative hidden flex-col justify-center gap-8 overflow-hidden border-b border-slate-200 bg-background p-8 lg:flex lg:border-b-0 lg:border-r lg:p-10"
         style={{
           backgroundImage: 'radial-gradient(circle, #dbe4f0 1px, transparent 1px)',
           backgroundSize: '22px 22px',
@@ -135,7 +135,7 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
           <h1 className="text-4xl font-bold tracking-tight text-slate-900">
             Master Your University Journey.
           </h1>
-          <p className="mt-3 text-base text-slate-600">
+          <p className="mt-3 text-base text-muted-foreground">
             All-in-one academic platform for Zambian university students,
             lecturers, and tutors.
           </p>
@@ -146,14 +146,14 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
                 key={title}
                 className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span>
                   <span className="block text-sm font-semibold text-slate-900">
                     {title}
                   </span>
-                  <span className="block text-sm text-slate-500">{description}</span>
+                  <span className="block text-sm text-muted-foreground">{description}</span>
                 </span>
               </li>
             ))}
@@ -161,8 +161,8 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
         </div>
 
         <div className="relative">
-          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 shadow-xs">
-            <GraduationCap className="h-4 w-4 text-blue-600" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-muted-foreground shadow-xs">
+            <GraduationCap className="h-4 w-4 text-primary" aria-hidden="true" />
             Trusted across Zambian Universities
           </span>
         </div>
@@ -172,7 +172,7 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
       <main className="flex flex-col items-center justify-center bg-white p-8 lg:p-10">
         <header className="mb-6 flex w-full items-center justify-between lg:hidden">
           <BrandLockup />
-          <ThemeToggle className="flex min-h-[44px] min-w-[44px] items-center justify-center" />
+          <ThemeToggle className="flex min-h-11 min-w-11 items-center justify-center" />
         </header>
 
           <div className="mx-auto w-full max-w-sm">
@@ -190,13 +190,13 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
               </motion.div>
             </AnimatePresence>
 
-            <p className="mt-6 text-center text-xs text-slate-500">
+            <p className="mt-6 text-center text-xs text-muted-foreground">
               By continuing you agree to our{' '}
-              <Link href="/terms-of-service" className="underline underline-offset-4 hover:text-slate-700">
+              <Link href="/terms-of-service" className="underline underline-offset-4 hover:text-foreground">
                 Terms of Service
               </Link>{' '}
               and{' '}
-              <Link href="/privacy-policy" className="underline underline-offset-4 hover:text-slate-700">
+              <Link href="/privacy-policy" className="underline underline-offset-4 hover:text-foreground">
                 Privacy Policy
               </Link>
               .

@@ -116,7 +116,7 @@ export default function CourseProgressPanel({
   return (
     <section
       aria-label="Your course progress"
-      className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-gray-700 dark:bg-gray-800"
+      className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-border dark:bg-card"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -124,7 +124,7 @@ export default function CourseProgressPanel({
             Your Progress
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
           </h2>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-gray-400">
+          <p className="mt-0.5 text-sm text-muted-foreground dark:text-muted-foreground">
             {completedItems} of {totalItems} items completed
           </p>
         </div>
@@ -135,7 +135,7 @@ export default function CourseProgressPanel({
         ) : nextItem ? (
           <Link
             href={nextItem.href}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover"
           >
             Continue Next Lesson <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -152,7 +152,7 @@ export default function CourseProgressPanel({
           aria-label={`${percentage}% complete`}
         >
           <div
-            className={`h-full rounded-full transition-all duration-500 ease-out ${isComplete ? 'bg-emerald-500' : 'bg-blue-600'}`}
+            className={`h-full rounded-full transition-all duration-500 ease-out ${isComplete ? 'bg-emerald-500' : 'bg-primary'}`}
             style={{ width: `${percentage}%` }}
           />
         </div>
@@ -166,11 +166,11 @@ export default function CourseProgressPanel({
           const total = resources.filter((r) => categoryOf(r.type) === cat).length;
           return (
             <div key={cat} className="rounded-xl bg-slate-50 px-3 py-2.5 text-center dark:bg-gray-700/50">
-              <Icon className="mx-auto h-4 w-4 text-slate-500 dark:text-gray-300" aria-hidden="true" />
+              <Icon className="mx-auto h-4 w-4 text-muted-foreground dark:text-gray-300" aria-hidden="true" />
               <p className="mt-1 text-sm font-semibold text-slate-800 tabular-nums dark:text-gray-100">
                 {done}/{total}
               </p>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-gray-400">{label}</p>
+              <p className="text-caption font-medium text-muted-foreground dark:text-muted-foreground">{label}</p>
             </div>
           );
         })}
@@ -192,27 +192,27 @@ export default function CourseProgressPanel({
                 className="shrink-0 rounded-full transition hover:scale-110 disabled:cursor-wait"
               >
                 {pending ? (
-                  <Loader2 className="h-6 w-6 animate-spin text-blue-500" aria-hidden="true" />
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
                 ) : done ? (
                   <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-hidden="true" />
                 ) : (
-                  <Circle className="h-6 w-6 text-slate-300 transition hover:text-blue-500" aria-hidden="true" />
+                  <Circle className="h-6 w-6 text-slate-300 transition hover:text-primary" aria-hidden="true" />
                 )}
               </button>
               <Link href={item.href} className="group min-w-0 flex-1">
                 <span
                   className={`block truncate text-sm font-medium ${
                     done
-                      ? 'text-slate-400 line-through dark:text-gray-500'
-                      : 'text-slate-800 group-hover:text-blue-700 dark:text-gray-100 dark:group-hover:text-blue-300'
+                      ? 'text-muted-foreground line-through dark:text-muted-foreground'
+                      : 'text-slate-800 group-hover:text-primary dark:text-gray-100 dark:group-hover:text-blue-300'
                   }`}
                 >
                   {item.title}
                 </span>
-                <span className="text-xs text-slate-400 dark:text-gray-500">{CATEGORY_META[categoryOf(item.type)].label}</span>
+                <span className="text-xs text-muted-foreground">{CATEGORY_META[categoryOf(item.type)].label}</span>
               </Link>
               {done ? (
-                <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-caption font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                   Done
                 </span>
               ) : null}

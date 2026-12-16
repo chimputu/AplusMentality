@@ -116,7 +116,7 @@ export default function AdminContent({
   const totalStudents = courses.reduce((acc: number, c: any) => acc + (c._count?.enrollments || 0), 0);
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
+    <div className="max-w-page mx-auto space-y-8">
       {/* Banners */}
       <BannerCarousel placement="DASHBOARD" institutionId={institutionId} />
 
@@ -150,9 +150,9 @@ export default function AdminContent({
 
       {/* Quick Stats - Courses Overview */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
-            <BookOpen className="w-5 h-5 text-blue-500" />
+            <BookOpen className="w-5 h-5 text-primary" />
             <div>
               <p className="text-2xl font-bold text-foreground">{courses.length}</p>
               <p className="text-sm text-muted-foreground">Total Courses</p>
@@ -163,7 +163,7 @@ export default function AdminContent({
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
             <FileText className="w-5 h-5 text-green-500" />
             <div>
@@ -172,16 +172,16 @@ export default function AdminContent({
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
-            <Video className="w-5 h-5 text-red-500" />
+            <Video className="w-5 h-5 text-destructive" />
             <div>
               <p className="text-2xl font-bold text-foreground">{totalLessons}</p>
               <p className="text-sm text-muted-foreground">Lessons</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
             <GraduationCap className="w-5 h-5 text-purple-500" />
             <div>
@@ -198,14 +198,14 @@ export default function AdminContent({
           href="/admin/submissions"
           className="bg-card hover:bg-muted  rounded-xl p-4 text-center transition border border-border"
         >
-          <ListTodo className="w-6 h-6 text-red-500 mx-auto mb-2" />
+          <ListTodo className="w-6 h-6 text-destructive mx-auto mb-2" />
           <span className="text-sm font-medium text-foreground">View Submissions</span>
         </Link>
         <Link
           href="/admin/courses"
           className="bg-card hover:bg-muted  rounded-xl p-4 text-center transition border border-border"
         >
-          <BookOpen className="w-6 h-6 text-blue-500 mx-auto mb-2" />
+          <BookOpen className="w-6 h-6 text-primary mx-auto mb-2" />
           <span className="text-sm font-medium text-foreground">Manage Courses</span>
         </Link>
         <Link

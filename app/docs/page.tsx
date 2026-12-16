@@ -59,27 +59,27 @@ function SectionIcon({ role }: { role: 'student' | 'tutor' | 'admin' }) {
 
 export default function DocsPage() {
   return (
-    <div className="min-h-[100dvh] bg-white dark:bg-neutral-950">
+    <div className="min-h-dvh bg-white dark:bg-neutral-950">
       {/* Header */}
-      <section className="border-b border-gray-200 dark:border-neutral-800">
-        <div className="max-w-6xl mx-auto px-4 py-12 sm:py-16">
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white tracking-tight">
+      <section className="border-b border-border dark:border-neutral-800">
+        <div className="max-w-page mx-auto px-4 py-12 sm:py-16">
+          <h1 className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
             Documentation
           </h1>
-          <p className="mt-3 max-w-2xl text-muted-foreground">
+          <p className="mt-3 max-w-prose text-muted-foreground">
             Everything you need to know about using A+ Mentality. Navigate by
             role using the sidebar, or scroll through the full guide below.
           </p>
         </div>
       </section>
 
-      <div className="max-w-6xl mx-auto px-4 py-10 sm:py-14 flex flex-col lg:flex-row gap-10">
+      <div className="max-w-page mx-auto px-4 py-10 sm:py-14 flex flex-col lg:flex-row gap-10">
         {/* Sidebar */}
         <aside className="lg:w-64 flex-shrink-0">
           <nav className="sticky top-6 space-y-8 text-sm">
             {/* Students */}
             <div>
-              <div className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white mb-2">
+              <div className="flex items-center gap-2 font-semibold text-foreground mb-2">
                 <SectionIcon role="student" />
                 Students
               </div>
@@ -88,7 +88,7 @@ export default function DocsPage() {
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className="text-muted-foreground hover:text-blue-500 transition-colors"
+                      className="text-muted-foreground hover:text-primary transition-colors"
                     >
                       {item.label}
                     </a>
@@ -99,7 +99,7 @@ export default function DocsPage() {
 
             {/* Tutors */}
             <div>
-              <div className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white mb-2">
+              <div className="flex items-center gap-2 font-semibold text-foreground mb-2">
                 <SectionIcon role="tutor" />
                 Tutors
               </div>
@@ -108,7 +108,7 @@ export default function DocsPage() {
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className="text-muted-foreground hover:text-blue-500 transition-colors"
+                      className="text-muted-foreground hover:text-primary transition-colors"
                     >
                       {item.label}
                     </a>
@@ -119,7 +119,7 @@ export default function DocsPage() {
 
             {/* Admins */}
             <div>
-              <div className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white mb-2">
+              <div className="flex items-center gap-2 font-semibold text-foreground mb-2">
                 <SectionIcon role="admin" />
                 Admins
               </div>
@@ -128,7 +128,7 @@ export default function DocsPage() {
                   <li key={item.id}>
                     <a
                       href={`#${item.id}`}
-                      className="text-muted-foreground hover:text-blue-500 transition-colors"
+                      className="text-muted-foreground hover:text-primary transition-colors"
                     >
                       {item.label}
                     </a>
@@ -143,18 +143,18 @@ export default function DocsPage() {
         <main className="flex-1 min-w-0 space-y-16">
           {/* ===================== STUDENTS ===================== */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-6">
-              <GraduationCap className="w-6 h-6 text-blue-500" />
+            <h2 className="text-2xl font-bold text-foreground flex items-center gap-2 mb-6">
+              <GraduationCap className="w-6 h-6 text-primary" />
               For Students
             </h2>
 
             <div id="student-start" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Getting Started
               </h3>
               <p className="text-muted-foreground">
                 Sign up at{' '}
-                <Link href="/sign-up" className="text-blue-500 hover:underline">
+                <Link href="/sign-up" className="text-primary hover:underline">
                   /sign-up
                 </Link>{' '}
                 using your university email. Once registered, you&apos;ll land
@@ -169,7 +169,7 @@ export default function DocsPage() {
             </div>
 
             <div id="student-courses" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Finding Courses
               </h3>
               <p className="text-muted-foreground">
@@ -181,7 +181,7 @@ export default function DocsPage() {
             </div>
 
             <div id="student-papers" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Past Papers &amp; Quizzes
               </h3>
               <p className="text-muted-foreground">
@@ -193,7 +193,7 @@ export default function DocsPage() {
             </div>
 
             <div id="student-tutor" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Booking a Tutor
               </h3>
               <p className="text-muted-foreground">
@@ -207,13 +207,13 @@ export default function DocsPage() {
 
           {/* ===================== TUTORS ===================== */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-6">
-              <UserPlus className="w-6 h-6 text-blue-500" />
+            <h2 className="text-2xl font-bold text-foreground flex items-center gap-2 mb-6">
+              <UserPlus className="w-6 h-6 text-primary" />
               For Tutors
             </h2>
 
             <div id="tutor-profile" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Setting Up Your Profile
               </h3>
               <p className="text-muted-foreground">
@@ -225,7 +225,7 @@ export default function DocsPage() {
             </div>
 
             <div id="tutor-availability" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Managing Availability
               </h3>
               <p className="text-muted-foreground">
@@ -236,7 +236,7 @@ export default function DocsPage() {
             </div>
 
             <div id="tutor-payments" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Receiving Payments
               </h3>
               <p className="text-muted-foreground">
@@ -250,13 +250,13 @@ export default function DocsPage() {
 
           {/* ===================== ADMINS ===================== */}
           <section>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-6">
-              <Settings className="w-6 h-6 text-blue-500" />
+            <h2 className="text-2xl font-bold text-foreground flex items-center gap-2 mb-6">
+              <Settings className="w-6 h-6 text-primary" />
               For Administrators
             </h2>
 
             <div id="admin-dashboard" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Dashboard Overview
               </h3>
               <p className="text-muted-foreground">
@@ -268,7 +268,7 @@ export default function DocsPage() {
             </div>
 
             <div id="admin-users" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 User Management
               </h3>
               <p className="text-muted-foreground">
@@ -280,7 +280,7 @@ export default function DocsPage() {
             </div>
 
             <div id="admin-content" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Content Management
               </h3>
               <p className="text-muted-foreground">
@@ -292,7 +292,7 @@ export default function DocsPage() {
             </div>
 
             <div id="admin-analytics" className="prose-like space-y-4 mb-10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-semibold text-foreground">
                 Analytics &amp; Reports
               </h3>
               <p className="text-muted-foreground">
@@ -304,9 +304,9 @@ export default function DocsPage() {
           </section>
 
           {/* ===================== SUPPORT ===================== */}
-          <section className="rounded-2xl border border-gray-200 dark:border-neutral-800 bg-gray-50 dark:bg-neutral-900 p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-3">
-              <HelpCircle className="w-5 h-5 text-blue-500" />
+          <section className="rounded-2xl border border-border dark:border-neutral-800 bg-muted dark:bg-card p-6 sm:p-8">
+            <h2 className="text-xl font-bold text-foreground flex items-center gap-2 mb-3">
+              <HelpCircle className="w-5 h-5 text-primary" />
               Need More Help?
             </h2>
             <p className="text-sm text-muted-foreground mb-4">
@@ -316,14 +316,14 @@ export default function DocsPage() {
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary transition-colors"
               >
                 Contact Support
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted dark:hover:bg-neutral-800 transition-colors"
               >
                 Back to Home
               </Link>

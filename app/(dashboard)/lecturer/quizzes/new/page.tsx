@@ -1,10 +1,13 @@
 'use client';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Loader2, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Question {
   text: string;
@@ -97,63 +100,50 @@ export default function NewQuizPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-narrow mx-auto">
       <div className="mb-6">
         <Link
           href="/lecturer/quizzes"
-          className="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-4"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Quizzes
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Create New Quiz</h1>
-        <p className="text-gray-600 dark:text-gray-400 text-sm">
+        <h1 className="text-2xl font-bold text-foreground">Create New Quiz</h1>
+        <p className="text-muted-foreground text-sm">
           Create a quiz with multiple-choice questions for your students
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Quiz details */}
-        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm space-y-4">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Quiz Details</h2>
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm space-y-4">
+          <h2 className="text-lg font-semibold text-foreground">Quiz Details</h2>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Title <span className="text-red-500">*</span>
+            <label className="block text-sm font-medium text-foreground mb-1">
+              Title <span className="text-destructive">*</span>
             </label>
-            <input
-              type="text"
-              required
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="e.g. Midterm Quiz"
-              className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
+            <Input className="w-full" type="text" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Midterm Quiz" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className="block text-sm font-medium text-foreground mb-1">
               Description
             </label>
-            <textarea
-              rows={2}
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder="Brief description..."
-              className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-            />
+            <Textarea className="w-full resize-none" rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Brief description..." />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Course <span className="text-red-500">*</span>
+              <label className="block text-sm font-medium text-foreground mb-1">
+                Course <span className="text-destructive">*</span>
               </label>
               <select
                 required
                 value={form.courseId}
                 onChange={(e) => setForm({ ...form, courseId: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-3 py-2 rounded-control border border-control-border bg-white dark:bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="">Select a course</option>
                 {courses.map((c) => (
@@ -164,64 +154,48 @@ export default function NewQuizPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label className="block text-sm font-medium text-foreground mb-1">
                 Time Limit (minutes)
               </label>
-              <input
-                type="number"
-                min="1"
-                value={form.timeLimit}
-                onChange={(e) => setForm({ ...form, timeLimit: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
+              <Input className="w-full" type="number" min="1" value={form.timeLimit} onChange={(e) => setForm({ ...form, timeLimit: e.target.value })} />
             </div>
           </div>
         </div>
 
         {/* Questions */}
-        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm space-y-4">
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            <h2 className="text-lg font-semibold text-foreground">
               Questions ({questions.length})
             </h2>
-            <button
-              type="button"
-              onClick={addQuestion}
-              className="flex items-center gap-1 text-sm px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-            >
+            <Button variant="default" size="sm" className="gap-1" type="button" onClick={addQuestion}>
               <Plus className="w-4 h-4" />
               Add Question
-            </button>
+            </Button>
           </div>
 
           {questions.map((q, qIndex) => (
             <div
               key={qIndex}
-              className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg space-y-3"
+              className="p-4 rounded-control border border-control-border space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                <label className="text-sm font-medium text-foreground">
                   Question {qIndex + 1}
                 </label>
                 {questions.length > 1 && (
                   <button
                     type="button"
                     onClick={() => removeQuestion(qIndex)}
-                    className="p-1 hover:bg-red-100 dark:hover:bg-red-900/30 rounded transition"
+                    className="p-1 hover:bg-destructive/10 dark:hover:bg-red-900/30 rounded transition"
                     aria-label="Remove question"
                   >
-                    <X className="w-4 h-4 text-red-500" />
+                    <X className="w-4 h-4 text-destructive" />
                   </button>
                 )}
               </div>
 
-              <input
-                type="text"
-                value={q.text}
-                onChange={(e) => updateQuestion(qIndex, 'text', e.target.value)}
-                placeholder="Enter your question..."
-                className="w-full px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-              />
+              <Input className="w-full" type="text" value={q.text} onChange={(e) => updateQuestion(qIndex, 'text', e.target.value)} placeholder="Enter your question..." />
 
               <div className="space-y-2">
                 {q.options.map((opt, oIndex) => (
@@ -231,19 +205,13 @@ export default function NewQuizPage() {
                       name={`correct-${qIndex}`}
                       checked={q.correctAnswer === oIndex}
                       onChange={() => updateQuestion(qIndex, 'correctAnswer', oIndex)}
-                      className="text-blue-600"
+                      className="text-primary"
                     />
-                    <input
-                      type="text"
-                      value={opt}
-                      onChange={(e) => updateOption(qIndex, oIndex, e.target.value)}
-                      placeholder={`Option ${String.fromCharCode(65 + oIndex)}`}
-                      className="flex-1 px-3 py-1.5 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                    />
+                    <Input className="flex-1" type="text" value={opt} onChange={(e) => updateOption(qIndex, oIndex, e.target.value)} placeholder={`Option ${String.fromCharCode(65 + oIndex)}`} />
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p className="text-xs text-muted-foreground">
                 Select the radio button next to the correct answer
               </p>
             </div>
@@ -251,17 +219,13 @@ export default function NewQuizPage() {
         </div>
 
         <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex-1 px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition"
-          >
+          <Button variant="secondary" className="flex-1" type="button" onClick={() => router.back()}>
             Cancel
-          </button>
+          </Button>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-hover transition disabled:opacity-50"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {loading ? 'Creating...' : 'Create Quiz'}

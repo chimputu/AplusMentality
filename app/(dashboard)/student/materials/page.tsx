@@ -21,27 +21,27 @@ const categories = [
     label: 'Videos',
     description: 'Watch recorded lectures and tutorial videos.',
     icon: PlayCircle,
-    color: 'text-red-600 dark:text-red-400',
-    bgColor: 'bg-red-50 dark:bg-red-900/20',
-    borderColor: 'border-red-200 dark:border-red-800',
+    color: 'text-destructive',
+    bgColor: 'bg-destructive/10',
+    borderColor: 'border-destructive/30 dark:border-destructive/30',
   },
   {
     slug: 'past-papers',
     label: 'Past Papers',
     description: 'Practice with past examination papers and solutions.',
     icon: FileText,
-    color: 'text-green-600 dark:text-green-400',
-    bgColor: 'bg-green-50 dark:bg-green-900/20',
-    borderColor: 'border-green-200 dark:border-green-800',
+    color: 'text-success',
+    bgColor: 'bg-success-bg',
+    borderColor: 'border-success/30 dark:border-success/30',
   },
   {
     slug: 'tutorials',
     label: 'Tutorials',
     description: 'Download tutorial sheets and exercise materials.',
     icon: BookOpen,
-    color: 'text-blue-600 dark:text-blue-400',
-    bgColor: 'bg-blue-50 dark:bg-blue-900/20',
-    borderColor: 'border-blue-200 dark:border-blue-800',
+    color: 'text-primary dark:text-primary',
+    bgColor: 'bg-primary-light',
+    borderColor: 'border-primary/30 dark:border-primary/30',
   },
 ];
 
@@ -77,10 +77,10 @@ export default async function StudentMaterialsPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+        <h1 className="text-2xl font-bold text-foreground">
           Study Materials
         </h1>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           Browse materials organized by type and course.
         </p>
       </div>
@@ -93,22 +93,22 @@ export default async function StudentMaterialsPage() {
             <Link
               key={cat.slug}
               href={`/student/materials/${cat.slug}`}
-              className={`group flex items-start gap-4 p-5 rounded-xl border ${cat.borderColor} ${cat.bgColor} hover:ring-2 hover:ring-blue-500/50 transition-all`}
+              className={`group flex items-start gap-4 p-5 rounded-xl border ${cat.borderColor} ${cat.bgColor} hover:ring-2 hover:ring-ring/50 transition-all`}
             >
-              <div className="w-10 h-10 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center flex-shrink-0 shadow-sm">
+              <div className="w-10 h-10 rounded-lg bg-card flex items-center justify-center flex-shrink-0 shadow-sm">
                 <Icon className={`w-5 h-5 ${cat.color}`} />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-semibold text-gray-900 dark:text-gray-100">
+                  <h2 className="font-semibold text-foreground">
                     {cat.label}
                   </h2>
-                  <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors flex-shrink-0 ml-2" />
+                  <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors flex-shrink-0 ml-2" />
                 </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5 line-clamp-2">
+                <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">
                   {cat.description}
                 </p>
-                <span className="inline-block mt-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                <span className="inline-block mt-2 text-xs font-medium text-muted-foreground">
                   {count} {count === 1 ? 'item' : 'items'}
                 </span>
               </div>

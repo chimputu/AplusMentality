@@ -1,4 +1,6 @@
 'use client';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-shell';
 
 import { useEffect, useState } from 'react';
 import { CheckCircle, XCircle, Clock, AlertCircle } from 'lucide-react';
@@ -31,9 +33,9 @@ interface ChangeRequest {
 }
 
 const statusColors = {
-  PENDING: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
-  APPROVED: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-  REJECTED: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+  PENDING: 'bg-warning-bg text-warning dark:bg-warning-bg dark:text-warning',
+  APPROVED: 'bg-success-bg text-success dark:bg-success-bg dark:text-success',
+  REJECTED: 'bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-destructive',
 };
 
 const statusIcons = {
@@ -119,28 +121,18 @@ export default function AdminChangeRequestsPage() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-foreground">Change Requests</h1>
-          <p className="text-gray-600 dark:text-muted-foreground text-sm">
-            Review and manage student institution change requests
-          </p>
-        </div>
+      <div className="max-w-wide mx-auto">
+        <PageHeader title={<>Change Requests</>} description={<>Review and manage student institution change requests</>} className="mb-6" />
         <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Change Requests</h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">
-          Review and manage student institution change requests
-        </p>
-      </div>
+    <div className="max-w-wide mx-auto">
+      <PageHeader title={<>Change Requests</>} description={<>Review and manage student institution change requests</>} className="mb-6" />
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
@@ -151,8 +143,8 @@ export default function AdminChangeRequestsPage() {
               onClick={() => { setFilter(status); setLoading(true); }}
               className={`px-4 py-2 text-sm font-medium rounded-lg transition ${
                 filter === status
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-muted dark:text-foreground dark:hover:bg-muted'
+                  ? 'bg-primary text-white'
+                  : 'bg-muted text-foreground hover:bg-muted dark:bg-muted dark:text-foreground dark:hover:bg-muted'
               }`}
             >
               {status} ({counts[status as keyof typeof counts]})
@@ -172,8 +164,8 @@ export default function AdminChangeRequestsPage() {
       {/* Empty state */}
       {filteredRequests.length === 0 && (
         <div className="text-center py-16 bg-muted rounded-xl">
-          <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-700 dark:text-foreground mb-2">
+          <AlertCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground mb-2">
             No Change Requests
           </h3>
           <p className="text-muted-foreground">
@@ -195,8 +187,8 @@ export default function AdminChangeRequestsPage() {
               {/* Student info */}
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center">
-                    <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">
+                  <div className="w-10 h-10 bg-info-bg dark:bg-info-bg rounded-full flex items-center justify-center">
+                    <span className="text-sm font-semibold text-primary dark:text-primary">
                       {req.user.name?.charAt(0)?.toUpperCase() || req.user.email.charAt(0).toUpperCase()}
                     </span>
                   </div>
@@ -214,30 +206,30 @@ export default function AdminChangeRequestsPage() {
 
                 {/* Change details */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-                  <div className="p-3 bg-gray-50 dark:bg-input/50 rounded-lg">
+                  <div className="p-3 bg-muted dark:bg-input/50 rounded-lg">
                     <p className="text-xs text-muted-foreground mb-1">Current Institution</p>
                     <p className="font-medium text-foreground">
                       {req.currentInstitution?.name || 'None'}
                     </p>
                     {req.currentProgramme && (
-                      <p className="text-sm text-gray-600 dark:text-muted-foreground">{req.currentProgramme.name}</p>
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground">{req.currentProgramme.name}</p>
                     )}
                     {req.user.year && (
-                      <p className="text-sm text-gray-600 dark:text-muted-foreground">
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                         Year {req.user.year} {req.user.period && `• ${req.user.period}`}
                       </p>
                     )}
                   </div>
-                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                    <p className="text-xs text-blue-600 dark:text-blue-400 mb-1">Requested Change</p>
+                  <div className="p-3 bg-primary-light rounded-lg">
+                    <p className="text-xs text-primary dark:text-primary mb-1">Requested Change</p>
                     <p className="font-medium text-foreground">
                       {req.newInstitution?.name || 'None'}
                     </p>
                     {req.newProgramme && (
-                      <p className="text-sm text-gray-600 dark:text-muted-foreground">{req.newProgramme.name}</p>
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground">{req.newProgramme.name}</p>
                     )}
                     {req.newYear && (
-                      <p className="text-sm text-gray-600 dark:text-muted-foreground">
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                         Year {req.newYear} {req.newPeriod && `• ${req.newPeriod}`}
                       </p>
                     )}
@@ -246,9 +238,9 @@ export default function AdminChangeRequestsPage() {
 
                 {/* Reason */}
                 {req.reason && (
-                  <div className="mt-3 p-3 bg-gray-50 dark:bg-input/50 rounded-lg">
+                  <div className="mt-3 p-3 bg-muted dark:bg-input/50 rounded-lg">
                     <p className="text-xs text-muted-foreground mb-1">Reason</p>
-                    <p className="text-sm text-gray-700 dark:text-foreground">{req.reason}</p>
+                    <p className="text-sm text-foreground">{req.reason}</p>
                   </div>
                 )}
 
@@ -265,22 +257,14 @@ export default function AdminChangeRequestsPage() {
               {/* Actions */}
               {req.status === 'PENDING' && (
                 <div className="flex flex-row lg:flex-col gap-2 shrink-0">
-                  <button
-                    onClick={() => handleAction(req.id, 'APPROVED')}
-                    disabled={processing !== null}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                  <Button variant="ghost" onClick={() => handleAction(req.id, 'APPROVED')} disabled={processing !== null}>
                     <CheckCircle className="w-4 h-4" />
                     Approve
-                  </button>
-                  <button
-                    onClick={() => handleAction(req.id, 'REJECTED')}
-                    disabled={processing !== null}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                  </Button>
+                  <Button variant="destructive" onClick={() => handleAction(req.id, 'REJECTED')} disabled={processing !== null}>
                     <XCircle className="w-4 h-4" />
                     Reject
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

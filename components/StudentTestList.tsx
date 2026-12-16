@@ -57,7 +57,7 @@ export default function StudentTestList({ tests }: StudentTestListProps) {
                       </span>
                     )}
                     {test.dueDate && (
-                      <span className="text-xs text-red-500 dark:text-red-400 flex items-center gap-1">
+                      <span className="text-xs text-destructive dark:text-destructive flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         Due: {new Date(test.dueDate).toLocaleDateString()}
                       </span>
@@ -77,12 +77,12 @@ export default function StudentTestList({ tests }: StudentTestListProps) {
               {hasSubmitted && (
                 <div className="mt-3 flex items-center gap-2">
                   {submission.status === 'GRADED' ? (
-                    <span className="flex items-center gap-1 text-sm text-green-600 dark:text-green-400">
+                    <span className="flex items-center gap-1 text-sm text-success">
                       <CheckCircle className="w-4 h-4" />
                       Score: {submission.score || 0}%
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1 text-sm text-yellow-600 dark:text-yellow-400">
+                    <span className="flex items-center gap-1 text-sm text-yellow-600 dark:text-warning">
                       <Clock className="w-4 h-4" />
                       Pending Review
                     </span>
@@ -99,14 +99,14 @@ export default function StudentTestList({ tests }: StudentTestListProps) {
                   {hasSubmitted ? (
                     <Link
                       href={`/student/tests/${test.id}/results`}
-                      className="text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                      className="text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
                     >
                       View Results
                     </Link>
                   ) : (
                     <Link
                       href={`/student/tests/${test.id}`}
-                      className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm"
+                      className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition text-sm"
                     >
                       Take Test
                     </Link>

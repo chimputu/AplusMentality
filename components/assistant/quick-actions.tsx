@@ -44,7 +44,7 @@ export function QuickActionsGrid() {
 
   return (
     <div>
-      <p className="mb-3 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+      <p className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
         Quick Actions
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -58,17 +58,17 @@ export function QuickActionsGrid() {
               onClick={() => void sendMessage(action.prompt)}
               className="group flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 text-left shadow-sm transition-all hover:border-blue-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="flex shrink-0 items-center justify-center rounded-lg bg-blue-50 p-2.5 text-blue-500">
+              <span className="flex shrink-0 items-center justify-center rounded-lg bg-primary-light p-2.5 text-primary">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-slate-900">
                   {action.title}
                 </span>
-                <span className="block truncate text-xs text-slate-500">{action.subtitle}</span>
+                <span className="block truncate text-xs text-muted-foreground">{action.subtitle}</span>
               </span>
               <ChevronRight
-                className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5"
+                className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
             </button>

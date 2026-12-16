@@ -19,7 +19,7 @@ export function ApkDownloadButton({ className }: { className?: string }) {
       href={APK_DOWNLOAD_URL}
       download={APK_FILENAME}
       className={cn(
-        'inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 font-medium text-white transition-colors hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500',
+        'inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring',
         className,
       )}
     >
@@ -37,12 +37,12 @@ export function ApkDownloadCard({ className }: { className?: string }) {
         className,
       )}
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
         <Smartphone className="h-5 w-5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-slate-900">A+ Mentality for Android</p>
-        <p className="mt-0.5 text-sm text-slate-500">
+        <p className="mt-0.5 text-sm text-muted-foreground">
           Download APK → Tap to install. Android 7.0+, same secure web app.
         </p>
       </div>

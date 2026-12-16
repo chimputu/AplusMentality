@@ -133,21 +133,21 @@ export default async function AnalyticsPage({
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <div className="bg-card rounded-xl border border-border p-4">
           <div className="flex items-center gap-2 mb-1">
-            <Users className="w-4 h-4 text-gray-400" />
+            <Users className="w-4 h-4 text-muted-foreground" />
             <p className="text-xs text-muted-foreground">Students</p>
           </div>
           <p className="text-2xl font-bold text-foreground">{uniqueStudents}</p>
         </div>
         <div className="bg-card rounded-xl border border-border p-4">
           <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-4 h-4 text-gray-400" />
+            <TrendingUp className="w-4 h-4 text-muted-foreground" />
             <p className="text-xs text-muted-foreground">Attempts</p>
           </div>
           <p className="text-2xl font-bold text-foreground">{totalAttempts}</p>
         </div>
         <div className="bg-card rounded-xl border border-border p-4">
           <div className="flex items-center gap-2 mb-1">
-            <Award className="w-4 h-4 text-gray-400" />
+            <Award className="w-4 h-4 text-muted-foreground" />
             <p className="text-xs text-muted-foreground">Avg Score</p>
           </div>
           <p className="text-2xl font-bold text-foreground">
@@ -156,7 +156,7 @@ export default async function AnalyticsPage({
         </div>
         <div className="bg-card rounded-xl border border-border p-4">
           <div className="flex items-center gap-2 mb-1">
-            <Award className="w-4 h-4 text-gray-400" />
+            <Award className="w-4 h-4 text-muted-foreground" />
             <p className="text-xs text-muted-foreground">Median</p>
           </div>
           <p className="text-2xl font-bold text-foreground">
@@ -178,13 +178,13 @@ export default async function AnalyticsPage({
               </span>
               <div className="flex-1 h-6 bg-muted rounded overflow-hidden">
                 <div
-                  className="h-full bg-blue-500 rounded transition-all"
+                  className="h-full bg-primary rounded transition-all"
                   style={{
                     width: `${maxBucketCount > 0 ? (b.count / maxBucketCount) * 100 : 0}%`,
                   }}
                 />
               </div>
-              <span className="text-xs text-gray-600 dark:text-muted-foreground w-8">
+              <span className="text-xs text-muted-foreground dark:text-muted-foreground w-8">
                 {b.count}
               </span>
             </div>
@@ -206,9 +206,9 @@ export default async function AnalyticsPage({
             {questionStats.map((qs, i) => (
               <div
                 key={qs.id}
-                className="flex items-center gap-4 p-3 rounded-lg border border-gray-100 dark:border-border"
+                className="flex items-center gap-4 p-3 rounded-lg border border-border dark:border-border"
               >
-                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-gray-600 dark:text-muted-foreground">
+                <span className="flex-shrink-0 w-6 h-6 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-muted-foreground dark:text-muted-foreground">
                   {i + 1}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -229,7 +229,7 @@ export default async function AnalyticsPage({
                     </p>
                   </div>
                   {qs.isDifficult && (
-                    <span className="flex items-center gap-1 text-xs text-red-600 dark:text-red-400" title="Difficult question">
+                    <span className="flex items-center gap-1 text-xs text-destructive" title="Difficult question">
                       <AlertTriangle className="w-4 h-4" />
                     </span>
                   )}
@@ -276,7 +276,7 @@ export default async function AnalyticsPage({
                     <td className="px-4 py-3 text-sm text-foreground">
                       {attempt.user.firstName || 'Student'}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-700 dark:text-foreground">
+                    <td className="px-4 py-3 text-sm text-foreground">
                       {attempt.percentage !== null ? `${attempt.percentage.toFixed(1)}%` : '—'}
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
@@ -287,14 +287,14 @@ export default async function AnalyticsPage({
                         <span
                           className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                             attempt.passed
-                              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-                              : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                              ? 'bg-success-bg text-success dark:bg-success-bg dark:text-green-300'
+                              : 'bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-red-300'
                           }`}
                         >
                           {attempt.passed ? 'Passed' : 'Failed'}
                         </span>
                       ) : (
-                        <span className="text-xs text-gray-400">—</span>
+                        <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
                   </tr>

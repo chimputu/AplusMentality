@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { BookOpen, GraduationCap, Users, PlayCircle } from 'lucide-react';
 
@@ -40,7 +41,7 @@ export default function StudentCourseCard({
             </h3>
           </div>
           {isEnrolled && (
-            <span className="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">
+            <span className="px-2 py-1 rounded-full text-xs font-semibold bg-success-bg dark:bg-success-bg text-success dark:text-success">
               {progress || 0}%
             </span>
           )}
@@ -71,7 +72,7 @@ export default function StudentCourseCard({
           <div className="mt-4 pt-4 border-t border-border">
             <div className="w-full bg-muted  rounded-full h-2">
               <div
-                className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+                className="bg-primary h-2 rounded-full transition-all duration-500"
                 style={{ width: `${progress || 0}%` }}
               />
             </div>
@@ -81,7 +82,7 @@ export default function StudentCourseCard({
               </span>
               <Link
                 href={`/student/courses/${course.id}`}
-                className="text-sm font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition flex items-center gap-1"
+                className="text-sm font-medium text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 transition flex items-center gap-1"
               >
                 Continue Learning →
               </Link>
@@ -93,13 +94,10 @@ export default function StudentCourseCard({
           <div className="mt-4 pt-4 border-t border-border">
             <form action="/api/enrollments" method="POST">
               <input type="hidden" name="courseId" value={course.id} />
-              <button
-                type="submit"
-                className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition text-sm font-medium flex items-center justify-center gap-2"
-              >
+              <Button variant="default" className="w-full" type="submit">
                 <GraduationCap className="w-4 h-4" />
                 Enroll Now
-              </button>
+              </Button>
             </form>
           </div>
         )}

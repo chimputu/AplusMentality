@@ -38,28 +38,28 @@ export default async function LecturerEnrollmentsPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       <div className="mb-6">
         <Link
           href="/lecturer"
-          className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 mb-4"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-gray-300 mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Dashboard
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Course Enrollments</h1>
-        <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
+        <h1 className="text-2xl font-bold text-foreground">Course Enrollments</h1>
+        <p className="text-muted-foreground text-sm mt-1">
           Students enrolled in your courses
         </p>
       </div>
 
       {enrollments.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-12 text-center">
-          <Users className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
+          <Users className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             No enrollments yet
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Students enrolled in your courses will appear here
           </p>
         </div>
@@ -70,49 +70,49 @@ export default async function LecturerEnrollmentsPage() {
             return (
               <div key={courseId}>
                 <div className="flex items-center gap-3 mb-3">
-                  <span className="text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2 py-1 rounded">
+                  <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
                     {course?.code}
                   </span>
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  <h2 className="text-lg font-semibold text-foreground">
                     {course?.title}
                   </h2>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
+                  <span className="text-sm text-muted-foreground">
                     ({courseEnrollments.length} students)
                   </span>
                 </div>
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+                <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
-                        <tr className="bg-gray-50 dark:bg-gray-700/50">
-                          <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        <tr className="bg-muted dark:bg-gray-700/50">
+                          <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                             Student
                           </th>
-                          <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          <th className="text-left px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                             Email
                           </th>
-                          <th className="text-right px-6 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                          <th className="text-right px-6 py-3 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                             Enrolled
                           </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                         {courseEnrollments.map((enrollment: any) => (
-                          <tr key={enrollment.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                          <tr key={enrollment.id} className="hover:bg-muted dark:hover:bg-card-hover/30">
                             <td className="px-6 py-4">
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
-                                  <Users className="w-4 h-4 text-green-600 dark:text-green-400" />
+                                <div className="w-8 h-8 bg-success-bg dark:bg-success-bg rounded-full flex items-center justify-center">
+                                  <Users className="w-4 h-4 text-success" />
                                 </div>
-                                <span className="font-medium text-gray-900 dark:text-gray-100">
+                                <span className="font-medium text-foreground">
                                   {enrollment.user?.name || 'Unknown'}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
+                            <td className="px-6 py-4 text-sm text-muted-foreground">
                               {enrollment.user?.email || '-'}
                             </td>
-                            <td className="px-6 py-4 text-right text-sm text-gray-500 dark:text-gray-400">
+                            <td className="px-6 py-4 text-right text-sm text-muted-foreground">
                               <span className="flex items-center justify-end gap-1">
                                 <Calendar className="w-3.5 h-3.5" />
                                 {new Date(enrollment.enrolledAt).toLocaleDateString()}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, ExternalLink, Upload } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface QuizSubmitButtonProps {
   quizId: string;
@@ -22,7 +23,7 @@ export default function QuizSubmitButton({ quizId, formUrl, isGoogleForm }: Quiz
 
   const handleSubmit = async () => {
     if (!isGoogleForm && !file) {
-      alert('Please upload your answer file (PDF or image) before submitting.');
+      toast.error('Please upload your answer file (PDF or image) before submitting.');
       return;
     }
 
@@ -55,11 +56,11 @@ export default function QuizSubmitButton({ quizId, formUrl, isGoogleForm }: Quiz
         }
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to submit quiz');
+        toast.error(error.error || 'Failed to submit quiz');
       }
     } catch (error) {
       console.error(error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setLoading(false);
     }
@@ -74,7 +75,7 @@ export default function QuizSubmitButton({ quizId, formUrl, isGoogleForm }: Quiz
             <span className="text-sm text-muted-foreground">Click to upload your answer (PDF or image)</span>
             <input type="file" accept=".pdf,image/*" onChange={handleFileChange} className="hidden" />
           </label>
-          {file && <p className="text-sm text-green-600 mt-2">Selected: {file.name}</p>}
+          {file && <p className="text-sm text-success mt-2">Selected: {file.name}</p>}
         </div>
       )}
 
@@ -84,7 +85,7 @@ export default function QuizSubmitButton({ quizId, formUrl, isGoogleForm }: Quiz
             href={formUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-medium"
+            className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary-hover transition font-medium"
           >
             Open Quiz in New Tab <ExternalLink className="w-4 h-4" />
           </a>

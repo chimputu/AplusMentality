@@ -1,4 +1,5 @@
 'use client';
+import { Input } from '@/components/ui/input';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { SearchInput } from '@/components/ui/search-input';
@@ -18,7 +19,6 @@ import {
   AtSign,
   Building2,
   Pencil,
-  X,
   Check,
   RefreshCw,
   UserPlus,
@@ -27,7 +27,8 @@ import { formatDate } from '@/lib/formatDate';
 import { toast } from 'sonner';
 import type { Role } from '@/generated/prisma/client';
 import ConfirmModal from '@/components/ui/confirm-modal';
-import { ClientPortal } from '@/components/ui/portal';
+import { Dialog, DialogBody, DialogHeader } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { AcademicSelector, AcademicProfile } from '@/components/ui/academic-selector';
 
 interface User {
@@ -450,13 +451,10 @@ export default function UserManagement({
       {/* Header with Invite Button */}
       {showInviteButton && (
         <div className="flex justify-end">
-          <button
-            onClick={() => setShowInviteModal(true)}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors"
-          >
+          <Button variant="default" onClick={() => setShowInviteModal(true)}>
             <UserPlus className="w-4 h-4" />
             Invite User
-          </button>
+          </Button>
         </div>
       )}
       {/* Stats Cards */}
@@ -467,7 +465,7 @@ export default function UserManagement({
               <p className="text-sm text-muted-foreground">Total Users</p>
               <p className="text-2xl font-bold text-foreground">{stats.total}</p>
             </div>
-            <Users className="w-8 h-8 text-blue-500" />
+            <Users className="w-8 h-8 text-primary" />
           </div>
         </div>
         <div className="bg-card rounded-xl shadow-sm border border-border p-4">
@@ -483,16 +481,16 @@ export default function UserManagement({
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Students</p>
-              <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{stats.students}</p>
+              <p className="text-2xl font-bold text-primary dark:text-primary">{stats.students}</p>
             </div>
-            <GraduationCap className="w-8 h-8 text-blue-500" />
+            <GraduationCap className="w-8 h-8 text-primary" />
           </div>
         </div>
         <div className="bg-card rounded-xl shadow-sm border border-border p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Total Enrollments</p>
-              <p className="text-2xl font-bold text-green-600 dark:text-green-400">{totalEnrollments}</p>
+              <p className="text-2xl font-bold text-success">{totalEnrollments}</p>
             </div>
             <BookOpen className="w-8 h-8 text-green-500" />
           </div>
@@ -514,7 +512,7 @@ export default function UserManagement({
             onClick={() => setFilterRole('ALL')}
             className={`px-4 py-2 rounded-lg transition ${
               filterRole === 'ALL'
-                ? 'bg-blue-600 text-white'
+                ? 'bg-primary text-white'
                 : 'bg-muted text-muted-foreground dark:text-foreground hover:bg-muted '
             }`}
           >
@@ -535,7 +533,7 @@ export default function UserManagement({
             onClick={() => setFilterRole('STUDENT')}
             className={`px-4 py-2 rounded-lg transition ${
               filterRole === 'STUDENT'
-                ? 'bg-blue-600 text-white'
+                ? 'bg-primary text-white'
                 : 'bg-muted text-muted-foreground dark:text-foreground hover:bg-muted '
             }`}
           >
@@ -546,7 +544,7 @@ export default function UserManagement({
             <select
               value={filterInstitution}
               onChange={(e) => setFilterInstitution(e.target.value)}
-              className="px-4 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="px-4 py-2 rounded-lg border border-border bg-card text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               aria-label="Filter by institution"
             >
               <option value="ALL">All Institutions</option>
@@ -579,15 +577,15 @@ export default function UserManagement({
                       className="w-10 h-10 rounded-full object-cover flex-shrink-0"
                     />
                   ) : (
-                    <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium text-slate-500">
+                    <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium text-muted-foreground">
                       {displayName.charAt(0).toUpperCase()}
                     </div>
                   )}
                   <div className="min-w-0">
-                    <p className="font-medium text-slate-900 dark:text-slate-100 truncate">
+                    <p className="font-medium text-foreground truncate">
                       {user.username ? (
                         <span className="inline-flex items-center gap-1">
-                          <AtSign className="w-3 h-3 text-slate-500" />
+                          <AtSign className="w-3 h-3 text-muted-foreground" />
                           {user.username}
                         </span>
                       ) : (
@@ -595,14 +593,14 @@ export default function UserManagement({
                       )}
                     </p>
                     {secondaryName && (
-                      <p className="text-xs text-slate-500 truncate">{secondaryName}</p>
+                      <p className="text-xs text-muted-foreground truncate">{secondaryName}</p>
                     )}
                   </div>
                 </div>
                 <span className={`px-2.5 py-1 rounded-full text-xs font-semibold flex-shrink-0 ${
                   user.role === 'ADMIN'
                     ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
-                    : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                    : 'bg-info-bg dark:bg-info-bg text-primary dark:text-primary'
                 }`}>
                   {user.role}
                 </span>
@@ -610,19 +608,19 @@ export default function UserManagement({
 
               {/* Details */}
               <div className="space-y-1.5 text-sm">
-                <div className="flex items-center gap-2 text-slate-500">
+                <div className="flex items-center gap-2 text-muted-foreground">
                   <Mail className="w-4 h-4 flex-shrink-0" />
                   <span className="truncate">{user.email}</span>
                 </div>
-                <div className="flex items-center gap-2 text-slate-500">
+                <div className="flex items-center gap-2 text-muted-foreground">
                   <Building2 className="w-4 h-4 flex-shrink-0" />
                   <span className="truncate">{user.institution?.shortName || user.institution?.name || '—'}</span>
                 </div>
-                <div className="flex items-center gap-2 text-slate-500">
+                <div className="flex items-center gap-2 text-muted-foreground">
                   <Calendar className="w-4 h-4 flex-shrink-0" />
                   <span>{formatDate(user.createdAt)}</span>
                 </div>
-                <div className="flex items-center gap-3 text-slate-500 text-xs">
+                <div className="flex items-center gap-3 text-muted-foreground text-xs">
                   <span className="flex items-center gap-1">
                     <BookOpen className="w-3 h-3" />
                     {user._count?.enrollments || 0}
@@ -641,36 +639,24 @@ export default function UserManagement({
               {/* Actions */}
               {canModifyUser(adminRole, user.role) && (
                 <div className="flex gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-                  <button
-                    onClick={() => handleEditUser(user)}
-                    className="flex-1 flex items-center justify-center gap-1 text-xs px-3 py-2 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg transition"
-                    aria-label={`Edit ${displayName}`}
-                  >
+                  <Button variant="ghost" size="sm" className="flex-1 gap-1" onClick={() => handleEditUser(user)} aria-label={`Edit ${displayName}`}>
                     <Pencil className="w-3 h-3" />
                     Edit
-                  </button>
+                  </Button>
                   {user.role === 'ADMIN' ? (
-                    <button
-                      onClick={() => handleRoleChangeClick(user, 'STUDENT')}
-                      disabled={updating === user.clerkId}
-                      className="flex-1 flex items-center justify-center gap-1 text-xs px-3 py-2 bg-yellow-50 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 rounded-lg transition disabled:opacity-50"
-                    >
+                    <Button variant="ghost" size="sm" className="flex-1 gap-1 text-yellow-700" onClick={() => handleRoleChangeClick(user, 'STUDENT')} disabled={updating === user.clerkId}>
                       <UserX className="w-3 h-3" />
                       Demote
-                    </button>
+                    </Button>
                   ) : (
-                    <button
-                      onClick={() => handleRoleChangeClick(user, 'ADMIN')}
-                      disabled={updating === user.clerkId}
-                      className="flex-1 flex items-center justify-center gap-1 text-xs px-3 py-2 bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg transition disabled:opacity-50"
-                    >
+                    <Button variant="ghost" size="sm" className="flex-1 gap-1 text-purple-700" onClick={() => handleRoleChangeClick(user, 'ADMIN')} disabled={updating === user.clerkId}>
                       <Award className="w-3 h-3" />
                       Promote
-                    </button>
+                    </Button>
                   )}
                   <button
                     onClick={() => handleDeleteUserClick(user)}
-                    className="flex items-center justify-center px-3 py-2 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg transition"
+                    className="flex items-center justify-center px-3 py-2 bg-red-50 dark:bg-destructive/10 text-destructive rounded-lg transition"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -687,13 +673,13 @@ export default function UserManagement({
           <table className="w-full text-sm">
             <thead className="bg-slate-50 dark:bg-slate-800 border-b border-border">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Email</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Institution</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Activity</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Joined</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Actions</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">User</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Email</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Institution</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Role</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Activity</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Joined</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
@@ -713,15 +699,15 @@ export default function UserManagement({
                             className="w-9 h-9 rounded-full object-cover flex-shrink-0"
                           />
                         ) : (
-                          <div className="w-9 h-9 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium text-slate-500">
+                          <div className="w-9 h-9 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium text-muted-foreground">
                             {displayName.charAt(0).toUpperCase()}
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="font-medium text-slate-900 dark:text-slate-100 truncate">
+                          <p className="font-medium text-foreground truncate">
                             {user.username ? (
                               <span className="inline-flex items-center gap-1">
-                                <AtSign className="w-3 h-3 text-slate-500" />
+                                <AtSign className="w-3 h-3 text-muted-foreground" />
                                 {user.username}
                               </span>
                             ) : (
@@ -729,7 +715,7 @@ export default function UserManagement({
                             )}
                           </p>
                           {secondaryName && (
-                            <p className="text-xs text-slate-500 truncate">
+                            <p className="text-xs text-muted-foreground truncate">
                               {secondaryName}
                             </p>
                           )}
@@ -738,14 +724,14 @@ export default function UserManagement({
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        <Mail className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                        <span className="text-slate-500 truncate">{user.email}</span>
+                        <Mail className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                        <span className="text-muted-foreground truncate">{user.email}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                        <span className="text-slate-500 truncate">
+                        <Building2 className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                        <span className="text-muted-foreground truncate">
                           {user.institution?.shortName || user.institution?.name || '—'}
                         </span>
                       </div>
@@ -754,7 +740,7 @@ export default function UserManagement({
                       <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                         user.role === 'ADMIN'
                           ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
-                          : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                          : 'bg-info-bg dark:bg-info-bg text-primary dark:text-primary'
                       }`}>
                         {user.role === 'ADMIN' ? (
                           <ShieldCheck className="w-3 h-3 inline mr-1" />
@@ -765,7 +751,7 @@ export default function UserManagement({
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-3 text-xs text-slate-500">
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <BookOpen className="w-3 h-3" />
                           {user._count?.enrollments || 0}
@@ -781,7 +767,7 @@ export default function UserManagement({
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 text-slate-500 text-xs">
+                      <div className="flex items-center gap-2 text-muted-foreground text-xs">
                         <Calendar className="w-4 h-4" />
                         {formatDate(user.createdAt)}
                       </div>
@@ -789,50 +775,38 @@ export default function UserManagement({
                     <td className="px-6 py-4">
                       {canModifyUser(adminRole, user.role) ? (
                         <div className="flex gap-2">
-                          <button
-                            onClick={() => handleEditUser(user)}
-                            className="flex items-center gap-1 text-xs px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg transition"
-                            aria-label={`Edit ${getDisplayName(user)}`}
-                          >
+                          <Button variant="ghost" size="sm" className="gap-1" onClick={() => handleEditUser(user)} aria-label={`Edit ${getDisplayName(user)}`}>
                             <Pencil className="w-3 h-3" />
                             Edit
-                          </button>
+                          </Button>
                           {user.role === 'ADMIN' ? (
-                            <button
-                              onClick={() => handleRoleChangeClick(user, 'STUDENT')}
-                              disabled={updating === user.clerkId}
-                              className="flex items-center gap-1 text-xs px-3 py-1.5 bg-yellow-50 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 hover:bg-yellow-100 dark:hover:bg-yellow-900/50 rounded-lg transition disabled:opacity-50"
-                            >
+                            <Button variant="ghost" size="sm" className="gap-1 text-yellow-700" onClick={() => handleRoleChangeClick(user, 'STUDENT')} disabled={updating === user.clerkId}>
                               <UserX className="w-3 h-3" />
                               Demote
-                            </button>
+                            </Button>
                           ) : (
-                            <button
-                              onClick={() => handleRoleChangeClick(user, adminRole === 'ADMIN' ? 'LECTURER' : 'ADMIN')}
-                              disabled={updating === user.clerkId}
-                              className="flex items-center gap-1 text-xs px-3 py-1.5 bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/50 rounded-lg transition disabled:opacity-50"
-                            >
+                            <Button variant="ghost" size="sm" className="gap-1 text-purple-700" onClick={() => handleRoleChangeClick(user, adminRole === 'ADMIN' ? 'LECTURER' : 'ADMIN')} disabled={updating === user.clerkId}>
                               <Award className="w-3 h-3" />
                               Promote
-                            </button>
+                            </Button>
                           )}
                           <button
                             onClick={() => handleSyncRole(user)}
                             disabled={syncing === user.clerkId}
-                            className="flex items-center gap-1 text-xs px-3 py-1.5 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/50 rounded-lg transition disabled:opacity-50"
+                            className="flex items-center gap-1 text-xs px-3 py-1.5 bg-green-50 dark:bg-success-bg text-success dark:text-success hover:bg-success-bg dark:hover:bg-green-900/50 rounded-lg transition disabled:opacity-50"
                             title="Sync role to Clerk"
                           >
                             <RefreshCw className={`w-3 h-3 ${syncing === user.clerkId ? 'animate-spin' : ''}`} />
                           </button>
                           <button
                             onClick={() => handleDeleteUserClick(user)}
-                            className="flex items-center gap-1 text-xs px-3 py-1.5 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 rounded-lg transition"
+                            className="flex items-center gap-1 text-xs px-3 py-1.5 bg-red-50 dark:bg-destructive/10 text-destructive hover:bg-destructive/10 dark:hover:bg-red-900/50 rounded-lg transition"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
                       ) : (
-                        <span className="text-gray-400 dark:text-gray-500 text-xs italic">Restricted</span>
+                        <span className="text-muted-foreground text-xs italic">Restricted</span>
                       )}
                     </td>
                   </tr>
@@ -876,10 +850,10 @@ export default function UserManagement({
                       <span
                         className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
                           inv.status === 'PENDING'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
+                            ? 'bg-warning-bg text-warning dark:bg-warning-bg dark:text-amber-300'
                             : inv.status === 'ACCEPTED'
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300'
-                              : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
+                              : 'bg-muted text-foreground dark:bg-card dark:text-gray-300'
                         }`}
                       >
                         {inv.status}
@@ -889,21 +863,13 @@ export default function UserManagement({
                     <td className="px-4 py-3 text-right">
                       {inv.status !== 'ACCEPTED' && (
                         <div className="inline-flex items-center gap-2">
-                          <button
-                            onClick={() => handleResendInvitation(inv.id)}
-                            disabled={invitationActionId === inv.id}
-                            className="text-xs px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 rounded-md transition disabled:opacity-50"
-                          >
+                          <Button variant="ghost" size="sm" onClick={() => handleResendInvitation(inv.id)} disabled={invitationActionId === inv.id}>
                             Resend
-                          </button>
+                          </Button>
                           {inv.status === 'PENDING' && (
-                            <button
-                              onClick={() => handleRevokeInvitation(inv.id)}
-                              disabled={invitationActionId === inv.id}
-                              className="text-xs px-2.5 py-1 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-100 rounded-md transition disabled:opacity-50"
-                            >
+                            <Button variant="ghost" size="sm" onClick={() => handleRevokeInvitation(inv.id)} disabled={invitationActionId === inv.id}>
                               Revoke
-                            </button>
+                            </Button>
                           )}
                         </div>
                       )}
@@ -916,25 +882,21 @@ export default function UserManagement({
         </div>
       )}
 
-      {/* Edit Modal (portaled so ancestor overflow/blur never clips) */}
+      {/* Edit Modal */}
       {editingUser && (
-        <ClientPortal>
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4" onClick={() => { setEditingUser(null); setAcademicProfile(null); }}>
-            <div className="bg-card rounded-xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto border border-border" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-foreground">Edit User</h2>
-              <button
-                onClick={() => { setEditingUser(null); setAcademicProfile(null); }}
-                className="p-2 hover:bg-muted rounded-lg transition"
-                aria-label="Close modal"
-              >
-                <X className="w-5 h-5 text-gray-500" />
-              </button>
-            </div>
+        <Dialog
+          open
+          onOpenChange={(open) => { if (!open) { setEditingUser(null); setAcademicProfile(null); } }}
+          ariaLabel="Edit User"
+          size="sm"
+          className="max-w-lg"
+        >
+          <DialogHeader title="Edit User" />
+          <DialogBody className="pb-6">
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   User
                 </label>
                 <p className="text-sm text-foreground">
@@ -943,13 +905,13 @@ export default function UserManagement({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Role
                 </label>
                 <select
                   value={editForm.role}
                   onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
-                  className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   {adminRole === 'SUPER_ADMIN' && (
                     <>
@@ -971,7 +933,7 @@ export default function UserManagement({
               </div>
 
               <div className="border-t border-border pt-4">
-                <h3 className="text-sm font-medium text-gray-700 dark:text-foreground mb-3">Academic Profile</h3>
+                <h3 className="text-sm font-medium text-foreground mb-3">Academic Profile</h3>
                 <AcademicSelector
                   initialInstitutionId={editingUser.institutionId}
                   initialFacultyId={editingUser.facultyId}
@@ -984,25 +946,27 @@ export default function UserManagement({
               </div>
             </div>
 
-            <div className="flex gap-3 mt-6">
-              <button
+            <div className="mt-6 flex gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
                 onClick={() => { setEditingUser(null); setAcademicProfile(null); }}
-                className="flex-1 px-4 py-2 text-sm font-medium bg-muted text-gray-700 dark:text-foreground rounded-lg hover:bg-gray-200 dark:hover:bg-muted transition"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                className="flex-1"
                 onClick={handleSaveEdit}
+                loading={updating === editingUser.clerkId}
                 disabled={updating === editingUser.clerkId}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
               >
-                <Check className="w-4 h-4" />
-                {updating === editingUser.clerkId ? 'Saving...' : 'Save Changes'}
-              </button>
+                {updating === editingUser.clerkId ? 'Saving...' : (<><Check /> Save Changes</>)}
+              </Button>
             </div>
-          </div>
-          </div>
-        </ClientPortal>
+          </DialogBody>
+        </Dialog>
       )}
 
       {/* Role Change Confirmation Modal */}
@@ -1030,7 +994,7 @@ export default function UserManagement({
       >
         {pendingRoleChange && pendingRequiresInstitution && (
           <div className="text-left">
-            <label htmlFor="role-change-institution" className="mb-1.5 block text-xs font-medium text-slate-500">
+            <label htmlFor="role-change-institution" className="mb-1.5 block text-xs font-medium text-muted-foreground">
               Institution *
             </label>
             {showRoleInstitutionPicker ? (
@@ -1038,7 +1002,7 @@ export default function UserManagement({
                 id="role-change-institution"
                 value={roleChangeInstitutionId}
                 onChange={(e) => setRoleChangeInstitutionId(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               >
                 <option value="">Select institution</option>
                 {institutions.map((inst) => (
@@ -1049,7 +1013,7 @@ export default function UserManagement({
                 ))}
               </select>
             ) : (
-              <p className="rounded-lg border border-blue-100 bg-blue-50 px-3.5 py-2.5 text-sm text-blue-700 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
+              <p className="rounded-lg border border-blue-100 bg-primary-light px-3.5 py-2.5 text-sm text-primary dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
                 {institutions.find((i) => i.id === chosenInstitutionId)?.name ??
                   'Your institution'}
               </p>
@@ -1078,29 +1042,18 @@ export default function UserManagement({
         onConfirm={handleDeleteUserConfirm}
       />
 
-      {/* Invite / Direct Add User Modal (portaled so ancestor overflow/blur never clips) */}
+      {/* Invite / Direct Add User Modal */}
       {showInviteModal && (
-        <ClientPortal>
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
-            onClick={() => setShowInviteModal(false)}
-          >
-            <div
-              className="bg-card rounded-xl shadow-xl max-w-md w-full p-6 border border-border"
-              onClick={(e) => e.stopPropagation()}
-            >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-foreground">
-                {adminRole === 'SUPER_ADMIN' && inviteMode === 'direct' ? 'Add User Directly' : 'Invite User'}
-              </h2>
-              <button
-                onClick={() => setShowInviteModal(false)}
-                className="p-2 hover:bg-muted rounded-lg transition"
-                aria-label="Close modal"
-              >
-                <X className="w-5 h-5 text-gray-500" />
-              </button>
-            </div>
+        <Dialog
+          open
+          onOpenChange={(open) => { if (!open) setShowInviteModal(false); }}
+          ariaLabel="Invite user"
+          size="sm"
+        >
+          <DialogHeader
+            title={adminRole === 'SUPER_ADMIN' && inviteMode === 'direct' ? 'Add User Directly' : 'Invite User'}
+          />
+          <DialogBody className="pb-6">
 
             {adminRole === 'SUPER_ADMIN' && (
               <div className="grid grid-cols-2 gap-2 mb-4 p-1 bg-muted rounded-lg">
@@ -1110,7 +1063,7 @@ export default function UserManagement({
                     setInviteMode('link');
                     if (inviteRole === 'SUPER_ADMIN') setInviteRole('ADMIN');
                   }}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition ${
+                  className={`rounded-control px-3 py-1.5 text-xs font-medium transition ${
                     inviteMode === 'link'
                       ? 'bg-card text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
@@ -1121,7 +1074,7 @@ export default function UserManagement({
                 <button
                   type="button"
                   onClick={() => setInviteMode('direct')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition ${
+                  className={`rounded-control px-3 py-1.5 text-xs font-medium transition ${
                     inviteMode === 'direct'
                       ? 'bg-card text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
@@ -1134,55 +1087,37 @@ export default function UserManagement({
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Email Address
                 </label>
-                <input
-                  type="email"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  placeholder="user@example.com"
-                  className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                <Input className="w-full" type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="user@example.com" />
               </div>
 
               {adminRole === 'SUPER_ADMIN' && inviteMode === 'direct' && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                    <label className="block text-sm font-medium text-foreground mb-1">
                       First Name
                     </label>
-                    <input
-                      type="text"
-                      value={inviteFirstName}
-                      onChange={(e) => setInviteFirstName(e.target.value)}
-                      placeholder="First name"
-                      className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
+                    <Input className="w-full" type="text" value={inviteFirstName} onChange={(e) => setInviteFirstName(e.target.value)} placeholder="First name" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                    <label className="block text-sm font-medium text-foreground mb-1">
                       Last Name
                     </label>
-                    <input
-                      type="text"
-                      value={inviteLastName}
-                      onChange={(e) => setInviteLastName(e.target.value)}
-                      placeholder="Last name"
-                      className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    />
+                    <Input className="w-full" type="text" value={inviteLastName} onChange={(e) => setInviteLastName(e.target.value)} placeholder="Last name" />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Role
                 </label>
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as Role)}
-                  className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   {adminRole === 'SUPER_ADMIN' && (
                     <>
@@ -1204,13 +1139,13 @@ export default function UserManagement({
 
               {adminRole === 'SUPER_ADMIN' && inviteRole !== 'SUPER_ADMIN' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-foreground mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     University
                   </label>
                   <select
                     value={inviteInstitutionId}
                     onChange={(e) => setInviteInstitutionId(e.target.value)}
-                    className="w-full px-3 py-2 border border-border rounded-lg bg-white dark:bg-input text-foreground focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="">Select university...</option>
                     {institutions.map((inst) => (
@@ -1223,29 +1158,29 @@ export default function UserManagement({
               )}
             </div>
 
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => setShowInviteModal(false)}
-                className="flex-1 px-4 py-2 text-sm font-medium bg-muted text-gray-700 dark:text-foreground rounded-lg hover:bg-gray-200 dark:hover:bg-muted transition"
-              >
+            <div className="mt-6 flex gap-3">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setShowInviteModal(false)}>
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
+                type="button"
+                className="flex-1"
                 onClick={handleInviteUser}
+                loading={invitePending}
                 disabled={invitePending || !inviteEmail || !inviteRole}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
               >
-                <UserPlus className="w-4 h-4" />
-                {invitePending
-                  ? 'Saving...'
-                  : adminRole === 'SUPER_ADMIN' && inviteMode === 'direct'
-                    ? 'Create & Invite'
-                    : 'Send Invite'}
-              </button>
+                {invitePending ? (
+                  'Saving...'
+                ) : (
+                  <>
+                    <UserPlus />
+                    {adminRole === 'SUPER_ADMIN' && inviteMode === 'direct' ? 'Create & Invite' : 'Send Invite'}
+                  </>
+                )}
+              </Button>
             </div>
-          </div>
-          </div>
-        </ClientPortal>
+          </DialogBody>
+        </Dialog>
       )}
     </div>
   );

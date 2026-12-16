@@ -14,6 +14,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import ConfirmModal from '@/components/ui/confirm-modal';
+import { toast } from 'sonner';
 
 interface Course {
   id: string;
@@ -106,8 +107,8 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
           />
         ) : null}
         <span
-          className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-            course.isPublished ? 'bg-emerald-50/95 text-emerald-700' : 'bg-amber-50/95 text-amber-700'
+          className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-bold ${
+            course.isPublished ? 'bg-emerald-50/95 text-emerald-700' : 'bg-amber-50/95 text-warning'
           }`}
         >
           {course.isPublished ? <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" /> : null}
@@ -121,10 +122,10 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
       {/* Body */}
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="min-w-0 truncate font-semibold tracking-wide text-blue-600 uppercase">
+          <span className="min-w-0 truncate font-semibold tracking-wide text-primary uppercase">
             {course.institutionLabel || course.category || 'General'}
           </span>
-          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-slate-500">
+          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-muted-foreground">
             <Users className="h-4 w-4" aria-hidden="true" /> {enrolled} Enrolled
           </span>
         </div>
@@ -142,11 +143,11 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
                   loading="lazy"
                 />
               ) : (
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[11px] font-semibold text-blue-600">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-caption font-semibold text-primary">
                   {initials(course.instructorName)}
                 </span>
               )}
-              <span className="truncate text-sm text-slate-600">{course.instructorName}</span>
+              <span className="truncate text-sm text-muted-foreground">{course.instructorName}</span>
             </div>
           ) : null}
         </div>
@@ -155,9 +156,9 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
         <div className="grid grid-cols-4 rounded-xl border border-slate-100 bg-slate-50 px-1 py-2">
           {stats.map(({ Icon, count, label }) => (
             <span key={label} title={`${label}: ${count}`} className="flex min-w-0 flex-col items-center gap-0.5 px-1">
-              <Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+              <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="text-xs leading-none font-semibold text-slate-800 tabular-nums">{count}</span>
-              <span className="max-w-full truncate text-[10px] leading-none text-slate-500">{label}</span>
+              <span className="max-w-full truncate text-caption leading-none text-muted-foreground">{label}</span>
             </span>
           ))}
         </div>
@@ -168,7 +169,7 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
         <Link
           href={manageHref}
           onClick={(e) => e.stopPropagation()}
-          className="flex h-9 flex-1 items-center justify-center rounded-xl bg-blue-600 px-3 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-blue-700"
+          className="flex h-9 flex-1 items-center justify-center rounded-xl bg-primary px-3 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
         >
           {isAdmin ? 'Manage' : 'View Course'}
         </Link>
@@ -179,7 +180,7 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
               onClick={(e) => e.stopPropagation()}
               aria-label={`Edit ${course.title}`}
               title="Edit Course"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-muted-foreground transition-colors hover:bg-slate-50"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -192,7 +193,7 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
               disabled={deleting === course.id}
               aria-label={`Delete ${course.title}`}
               title="Delete Course"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-destructive transition-colors hover:bg-red-50 disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -222,11 +223,11 @@ export default function CourseList({ courses, isAdmin = false }: CourseListProps
         router.refresh();
       } else {
         const error = await res.json();
-        alert(error.error || 'Failed to delete course');
+        toast.error(error.error || 'Failed to delete course');
       }
     } catch (error) {
       console.error('Delete error:', error);
-      alert('An error occurred');
+      toast.error('An error occurred');
     } finally {
       setDeleting(null);
     }
@@ -243,7 +244,7 @@ export default function CourseList({ courses, isAdmin = false }: CourseListProps
         {isAdmin && (
           <Link
             href="/admin/courses/create"
-            className="inline-block mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+            className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
           >
             Create Course
           </Link>

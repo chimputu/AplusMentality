@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -41,9 +42,9 @@ export function MaterialWithdrawButton({ materialId, cleanupPending = false }: {
           <button type="button" onClick={() => void withdraw()} disabled={busy} className="min-h-11 rounded-lg bg-rose-700 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50">
             {busy ? 'Withdrawing…' : 'Confirm withdrawal'}
           </button>
-          <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="min-h-11 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-800">
+          <Button variant="ghost" type="button" onClick={() => setConfirming(false)} disabled={busy}>
             Keep upload
-          </button>
+          </Button>
         </div>
       )}
       {error && <p role="alert" className="max-w-xs text-sm text-rose-700 dark:text-rose-300">{error}</p>}

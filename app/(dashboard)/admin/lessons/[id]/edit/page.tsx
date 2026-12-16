@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 // app/(dashboard)/admin/lessons/[id]/edit/page.tsx
@@ -41,26 +42,19 @@ export default async function AdminLessonEditPage({ params }: PageProps) {
   const course = lesson.module.course;
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="max-w-narrow mx-auto">
       <Link
         href={`/admin/courses/${course.id}`}
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-muted-foreground hover:text-gray-900 dark:hover:text-gray-100 mb-4 transition text-sm"
+        className="inline-flex items-center gap-2 text-muted-foreground dark:text-muted-foreground hover:text-foreground mb-4 transition text-sm"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to {course.title}
       </Link>
 
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">
-          Edit Lesson
-        </h1>
-        <p className="text-gray-600 dark:text-muted-foreground text-sm">
-          Editing <span className="font-semibold">{lesson.title}</span> in{' '}
-          {lesson.module.title}
-        </p>
-      </div>
+      <PageHeader title={<>Edit Lesson</>} description={<>Editing <span className="font-semibold">{lesson.title}</span> in{' '}
+          {lesson.module.title}</>} className="mb-6" />
 
-      <div className="bg-card rounded-xl shadow-sm border border-gray-100 dark:border-border p-6">
+      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
         <CreateLessonForm
           moduleId={lesson.moduleId}
           lessonId={lesson.id}

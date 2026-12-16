@@ -80,10 +80,10 @@ export default async function CategoryCoursePage({
   const countField = countFieldMap[category];
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-page mx-auto">
       <Link
         href="/student/materials"
-        className="inline-flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-6 transition"
+        className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 transition"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Materials
@@ -91,14 +91,14 @@ export default async function CategoryCoursePage({
 
       <div className="mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+          <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
             <Icon className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            <h1 className="text-2xl font-bold text-foreground">
               {categoryLabel}
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 text-sm">
+            <p className="text-muted-foreground text-sm">
               Browse {categoryLabel.toLowerCase()} organized by course
             </p>
           </div>
@@ -111,14 +111,14 @@ export default async function CategoryCoursePage({
       </div>
 
       {courses.length === 0 ? (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-12 text-center">
-          <FileText className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100">
+        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
+          <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground">
             {searchQuery
               ? `No courses match your search`
               : `No courses with ${categoryLabel.toLowerCase()} for your current period`}
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             {searchQuery
               ? 'Try a different search term.'
               : `No ${categoryLabel.toLowerCase()} have been uploaded for your year and semester yet. Check back later.`}
@@ -132,35 +132,35 @@ export default async function CategoryCoursePage({
               <Link
                 key={course.id}
                 href={`/student/materials/${category}/${course.id}`}
-                className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden hover:shadow-md transition group"
+                className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden hover:shadow-md transition group"
               >
                 <div className="p-6">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <span className="text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2 py-1 rounded">
+                      <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
                         {course.code}
                       </span>
-                      <h3 className="font-semibold text-gray-800 dark:text-gray-100 mt-3 line-clamp-2">
+                      <h3 className="font-semibold text-foreground mt-3 line-clamp-2">
                         {course.title}
                       </h3>
                     </div>
-                    <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center flex-shrink-0 ml-3">
+                    <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center flex-shrink-0 ml-3">
                       <Icon className="w-5 h-5 text-white" />
                     </div>
                   </div>
 
                   {course.description && (
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 line-clamp-2">
+                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
                       {course.description}
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
-                    <span className="flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-border dark:border-border">
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                       <FileText className="w-4 h-4" />
                       {count} {count === 1 ? 'item' : 'items'}
                     </span>
-                    <span className="text-sm font-medium text-blue-600 dark:text-blue-400 group-hover:text-blue-800 dark:group-hover:text-blue-300 transition flex items-center gap-1">
+                    <span className="text-sm font-medium text-primary dark:text-primary group-hover:text-primary dark:group-hover:text-blue-300 transition flex items-center gap-1">
                       View files
                       <ArrowRight className="w-4 h-4" />
                     </span>
