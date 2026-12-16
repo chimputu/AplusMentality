@@ -46,7 +46,11 @@ export function ThemeToggle({ className }: ThemeToggleProps = {}) {
   )
 
   if (!mounted) {
-    return <Button variant="ghost" size="icon" className={cn("h-11 w-11 opacity-0", className)} />
+    return (
+      <Button variant="ghost" size="icon" aria-label="Toggle theme" className={cn("h-11 w-11 opacity-0", className)}>
+        <span className="sr-only">Toggle theme</span>
+      </Button>
+    )
   }
 
   return (

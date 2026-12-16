@@ -282,14 +282,14 @@ export default function CookieConsentModal() {
                 By accepting, you agree to our{' '}
                 <a
                   href="/privacy-policy"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:underline"
                 >
                   Privacy Policy
                 </a>{' '}
                 and{' '}
                 <a
                   href="/terms-of-service"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:underline"
                 >
                   Terms of Service
                 </a>

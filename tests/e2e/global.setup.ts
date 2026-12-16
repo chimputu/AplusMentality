@@ -14,5 +14,18 @@ export default async function globalSetup(): Promise<void> {
   loadDotenv({ path: '.env.test', quiet: true });
   loadDotenv({ path: '.env.local', quiet: true });
   loadDotenv({ quiet: true });
-  await clerkSetup();
+  // Clerk API connect timeouts are flaky on some networks (observed
+  // ConnectTimeoutError / ENOTFOUND to api.clerk.com); retry the
+  // testing-token fetch before giving up.
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      await clerkSetup();
+      return;
+    } catch (err) {
+      lastError = err;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+    }
+  }
+  throw lastError;
 }

@@ -77,7 +77,7 @@ function AuthTabToggle({ mode }: { mode: AuthMode }) {
             )}
             <span
               className={`relative z-10 transition-colors ${
-                active ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
+                active ? 'text-slate-900' : 'text-slate-600 hover:text-slate-800'
               }`}
             >
               {tab.label}

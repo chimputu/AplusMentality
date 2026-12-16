@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useUser, useClerk } from '@clerk/nextjs';
 import { useTheme } from 'next-themes';
 import {
@@ -63,7 +63,14 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
   });
 
   const joinSlug = institutionSlug || universityJoinSlug || null;
-  const joinLink = joinSlug ? `${window.location.origin}/join/${joinSlug}` : null;
+  // window is undefined during SSR — server snapshot is '', client reads
+  // the real origin after hydration (no mismatch, no effect setState).
+  const origin = useSyncExternalStore(
+    () => () => undefined,
+    () => window.location.origin,
+    () => '',
+  );
+  const joinLink = joinSlug && origin ? `${origin}/join/${joinSlug}` : null;
 
   const handleCopyLink = async () => {
     if (!joinLink) return;

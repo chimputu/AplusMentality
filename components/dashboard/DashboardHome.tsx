@@ -32,6 +32,10 @@ import {
 import type { DashboardData, DashboardCourse } from '@/lib/dashboard/get-dashboard-data';
 import { CreateCourseModal, AddVideoModal, CreateAnnouncementModal } from './DashboardModals';
 
+// NOTE: cards in this file are hardcoded bg-white with no dark variant, so
+// text on them must NOT use dark: variants (e.g. dark:text-slate-400 renders
+// on white in dark mode and fails contrast). Headings placed directly on the
+// page <main> (dark:bg-slate-950) are the exception and need dark:text-*.
 const cardCls = 'rounded-2xl border border-slate-200 bg-white shadow-xs';
 const primaryBtn =
   'inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2';
@@ -331,7 +335,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                         <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-300" aria-hidden="true" />
                       )}
                       <span>
-                        <span className={`block text-sm font-semibold ${step.done ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{step.label}</span>
+                        <span className={`block text-sm font-semibold ${step.done ? 'text-slate-500 line-through' : 'text-slate-900'}`}>{step.label}</span>
                         <span className="block text-xs text-slate-500">{step.hint}</span>
                       </span>
                     </span>
@@ -355,7 +359,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
           {/* Course catalog */}
           <section aria-label="Active course catalog">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-lg font-bold text-slate-900">Active Course Catalog</h2>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Active Course Catalog</h2>
               <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-xs focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
                 <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                 <input
@@ -377,11 +381,11 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                   role="tab"
                   aria-selected={tab === t.key}
                   onClick={() => setTab(t.key)}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                  className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
                     tab === t.key ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  {t.label} <span className={tab === t.key ? 'text-slate-300' : 'text-slate-400'}>· {t.count}</span>
+                  {t.label} <span className={tab === t.key ? 'text-slate-300' : 'text-slate-500'}>· {t.count}</span>
                 </button>
               ))}
             </div>
@@ -509,7 +513,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                       <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{a.audienceLabel}</span>
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{a.content}</p>
-                    <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+                    <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
                       <Clock className="h-3 w-3" aria-hidden="true" /> {relativeTime(a.createdAt)}
                     </p>
                   </li>
@@ -544,7 +548,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                 ))}
               </div>
               {isPlatformAdmin ? (
-                <p className="mt-3 text-xs leading-relaxed text-slate-400">
+                <p className="mt-3 text-xs leading-relaxed text-slate-500">
                   Platform metrics your team can share with university partners and sponsors — live from the database, never estimates.
                 </p>
               ) : null}
@@ -570,7 +574,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-900">{a.label}</p>
                       <p className="truncate text-xs text-slate-500">{a.detail}</p>
-                      <p className="text-xs text-slate-400">{relativeTime(a.at)}</p>
+                      <p className="text-xs text-slate-500">{relativeTime(a.at)}</p>
                     </div>
                   </li>
                 ))}
@@ -598,7 +602,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
 
 export function DashboardSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-3 py-4 sm:px-4 lg:px-6" aria-busy="true" aria-label="Loading dashboard">
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-3 py-4 sm:px-4 lg:px-6" role="status" aria-busy="true" aria-label="Loading dashboard">
       <div className="h-36 animate-pulse rounded-2xl bg-slate-200/70" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (

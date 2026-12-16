@@ -48,7 +48,7 @@ import {
   ChevronDown,
   Newspaper,
 } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import NotificationBell from './NotificationBell';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import MobileTabBar from './mobile-tab-bar';
@@ -60,6 +60,20 @@ import { OfflineDetector } from './offline-detector';
 import { Logo } from '@/components/Logo';
 import { StickyBanner } from '@/components/ui/sticky-banner';
 import type { Role } from '@/generated/prisma/client';
+
+/**
+ * True after hydration, false during SSR/first paint. Clerk components
+ * (UserButton, OrganizationSwitcher) render different markup on server
+ * vs client, which fails hydration — gate them behind this so the
+ * placeholder hydrates cleanly and the real component swaps in.
+ */
+function useClerkMounted(): boolean {
+  return useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  );
+}
 
 interface AnnouncementData {
   id: string;
@@ -379,6 +393,8 @@ export default function DashboardLayout({
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const searchRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const clerkMounted = useClerkMounted();
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -389,8 +405,47 @@ export default function DashboardLayout({
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    // Focus management for the mobile drawer (interim until the Phase 2c
+    // Sheet migration): move focus into the drawer on open, trap Tab
+    // inside it, and return focus to the menu button on close.
+    const drawer = document.getElementById('mobile-dashboard-navigation');
+    const focusableSelector =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () =>
+      drawer
+        ? Array.from(drawer.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+            (el) => el.getClientRects().length > 0,
+          )
+        : [];
+    const initialFocus = getFocusable()[0];
+    initialFocus?.focus();
+
+    // Track whether focus has been inside the drawer: by cleanup time the
+    // drawer DOM may already be removed (activeElement falls back to
+    // <body>), so checking contains() then is unreliable.
+    let focusWasInside = Boolean(initialFocus && drawer?.contains(document.activeElement));
+    const trackFocus = () => {
+      focusWasInside = Boolean(drawer?.contains(document.activeElement));
+    };
+    drawer?.addEventListener('focusin', trackFocus);
+
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    const trapTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || !drawer) return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     const closeOnDesktop = (event: MediaQueryListEvent) => {
       if (event.matches) setIsMobileMenuOpen(false);
@@ -398,11 +453,19 @@ export default function DashboardLayout({
     const desktopQuery = window.matchMedia('(min-width: 1024px)');
 
     window.addEventListener('keydown', closeOnEscape);
+    window.addEventListener('keydown', trapTab);
     desktopQuery.addEventListener('change', closeOnDesktop);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', closeOnEscape);
+      window.removeEventListener('keydown', trapTab);
       desktopQuery.removeEventListener('change', closeOnDesktop);
+      drawer?.removeEventListener('focusin', trackFocus);
+      // Focus return: only if focus was inside the drawer (avoids stealing
+      // focus from a deliberate click elsewhere).
+      if (focusWasInside) {
+        menuButtonRef.current?.focus();
+      }
     };
   }, [isMobileMenuOpen]);
 
@@ -1019,6 +1082,7 @@ export default function DashboardLayout({
         {/* Left Section - Logo & Hamburger (mobile only) */}
         <div className="flex min-w-0 items-center gap-2.5">
           <button
+            ref={menuButtonRef}
             onClick={() => {
               setIsSearchFocused(false);
               setIsMobileMenuOpen((open) => !open);
@@ -1364,29 +1428,33 @@ export default function DashboardLayout({
           <button
             type="button"
             onClick={() => setIsSearchFocused(true)}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 md:hidden dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 md:hidden dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             aria-label="Open search"
           >
             <Search className="h-5 w-5" />
           </button>
-          <ThemeToggle className="flex h-10 w-10 items-center justify-center" />
+          <ThemeToggle className="flex h-11 w-11 items-center justify-center" />
           <NotificationBell role={role} />
           <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium leading-none text-slate-600 md:inline-flex dark:bg-slate-800 dark:text-slate-300">
             {roleLabel(role)}
           </span>
           <div className="flex h-9 w-9 items-center justify-center">
-            <UserButton
-              appearance={{
-                elements: {
-                  avatarBox: 'h-8 w-8',
-                },
-                variables: {
-                  colorPrimary: 'var(--primary)',
-                  colorBackground: 'var(--card)',
-                  colorForeground: 'var(--foreground)',
-                },
-              }}
-            />
+            {clerkMounted ? (
+              <UserButton
+                appearance={{
+                  elements: {
+                    avatarBox: 'h-8 w-8',
+                  },
+                  variables: {
+                    colorPrimary: 'var(--primary)',
+                    colorBackground: 'var(--card)',
+                    colorForeground: 'var(--foreground)',
+                  },
+                }}
+              />
+            ) : (
+              <div aria-hidden="true" className="h-8 w-8 rounded-full bg-slate-200 dark:bg-slate-700" />
+            )}
           </div>
           </div>
         </div>
@@ -1622,6 +1690,7 @@ function DashboardSidebar({
   // entry default applies (Courses open, assessments/groups closed), except
   // a parent containing the active route, which is always auto-expanded.
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
+  const clerkMounted = useClerkMounted();
   const isEntryOpen = (entry: Extract<NavEntry, { kind: 'parent' } | { kind: 'group' }>) => {
     const userToggle = groupToggles[entry.id];
     if (userToggle !== undefined) return userToggle;
@@ -1667,20 +1736,24 @@ function DashboardSidebar({
         <div className="shrink-0 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800">
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Organization</p>
           <div className="min-w-0 overflow-hidden">
-            <OrganizationSwitcher
-              hidePersonal={true}
-              createOrganizationUrl=""
-              appearance={{
-                elements: {
-                  OrganizationSwitcherTrigger: 'w-full min-w-0',
-                  OrganizationSwitcherOrganizationIcon: 'h-6 w-6 shrink-0',
-                  organizationPreviewText: 'min-w-0 truncate',
-                  organizationPreviewMainIdentifier: 'truncate',
-                  'organizationSwitcherPopoverActionButton__createOrganization': { display: 'none' },
-                  'organizationSwitcherPopoverActionButton__createOrganization__iconBox': { display: 'none' },
-                },
-              }}
-            />
+            {clerkMounted ? (
+              <OrganizationSwitcher
+                hidePersonal={true}
+                createOrganizationUrl=""
+                appearance={{
+                  elements: {
+                    OrganizationSwitcherTrigger: 'w-full min-w-0',
+                    OrganizationSwitcherOrganizationIcon: 'h-6 w-6 shrink-0',
+                    organizationPreviewText: 'min-w-0 truncate',
+                    organizationPreviewMainIdentifier: 'truncate',
+                    'organizationSwitcherPopoverActionButton__createOrganization': { display: 'none' },
+                    'organizationSwitcherPopoverActionButton__createOrganization__iconBox': { display: 'none' },
+                  },
+                }}
+              />
+            ) : (
+              <div aria-hidden="true" className="h-8 w-full rounded-md bg-slate-100 dark:bg-slate-800" />
+            )}
           </div>
         </div>
       ) : (
@@ -1907,18 +1980,22 @@ function DashboardSidebar({
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center">
-                <UserButton
-                  appearance={{
-                    elements: {
-                      avatarBox: 'h-8 w-8',
-                    },
-                    variables: {
-                      colorPrimary: 'var(--primary)',
-                      colorBackground: 'var(--card)',
-                      colorForeground: 'var(--foreground)',
-                    },
-                  }}
-                />
+                {clerkMounted ? (
+                  <UserButton
+                    appearance={{
+                      elements: {
+                        avatarBox: 'h-8 w-8',
+                      },
+                      variables: {
+                        colorPrimary: 'var(--primary)',
+                        colorBackground: 'var(--card)',
+                        colorForeground: 'var(--foreground)',
+                      },
+                    }}
+                  />
+                ) : (
+                  <div aria-hidden="true" className="h-8 w-8 rounded-full bg-slate-200 dark:bg-slate-700" />
+                )}
               </div>
               <Link
                 href="/profile"
@@ -1949,18 +2026,22 @@ function DashboardSidebar({
         ) : (
           <div className="flex flex-col items-center gap-1.5">
             <div className="flex h-8 w-8 items-center justify-center">
-              <UserButton
-                appearance={{
-                  elements: {
-                    avatarBox: 'h-8 w-8',
-                  },
-                  variables: {
-                    colorPrimary: 'var(--primary)',
-                    colorBackground: 'var(--card)',
-                    colorForeground: 'var(--foreground)',
-                  },
-                }}
-              />
+              {clerkMounted ? (
+                <UserButton
+                  appearance={{
+                    elements: {
+                      avatarBox: 'h-8 w-8',
+                    },
+                    variables: {
+                      colorPrimary: 'var(--primary)',
+                      colorBackground: 'var(--card)',
+                      colorForeground: 'var(--foreground)',
+                    },
+                  }}
+                />
+              ) : (
+                <div aria-hidden="true" className="h-8 w-8 rounded-full bg-slate-200 dark:bg-slate-700" />
+              )}
             </div>
             <button
               type="button"

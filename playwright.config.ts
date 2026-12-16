@@ -1,12 +1,23 @@
 import { defineConfig, devices } from '@playwright/test';
+import { config as loadDotenv } from 'dotenv';
 import { getMaterialsE2EServerEnvironment } from './tests/e2e/environment';
+
+// Load real credentials for the authed suite (E2E_DATABASE_URL from
+// .env.test, Clerk pk/sk from .env.local). Without this, the authed
+// webServer inherited the FAKE clerk.localhost keys baked into
+// getMaterialsE2EServerEnvironment() and sign-in could never work.
+loadDotenv({ path: '.env.test', quiet: true });
+loadDotenv({ path: '.env.local', quiet: true });
+loadDotenv({ quiet: true });
 
 // 127.0.0.1 (not localhost): the dev server binds dual-stack by default
 // (no --hostname), and Chromium intermittently failed DNS resolution for
 // 'localhost' on Windows (ERR_NAME_NOT_RESOLVED). The server env already
 // sets NODE_OPTIONS=--dns-result-order=ipv4first so Next's internal
 // proxy to 'localhost' resolves to 127.0.0.1. See UI-012.
-const baseURL = 'http://127.0.0.1:31847';
+// E2E_BASE_URL override lets a run use a free port when 31847 is held by
+// an unrelated dev server (observed repeatedly during Phase 1).
+const baseURL = process.env.E2E_BASE_URL || 'http://127.0.0.1:31847';
 
 /**
  * Authenticated suite (ui-audit Phase 1): enabled only with E2E_AUTHD=1
@@ -163,10 +174,15 @@ export default defineConfig({
     timeout: 180_000,
     env: isAuthed
       ? {
-          // Real Clerk keys come from .env.local (loaded by Next). Point the
-          // app at the LOCAL test database only; MATERIALS_E2E must be off
-          // so ClerkProvider + auth layouts render for real.
+          // Real Clerk keys (loaded above from .env.local) must override the
+          // fake clerk.localhost keys in the materials env. Point the app at
+          // the LOCAL test database only; MATERIALS_E2E must be off so
+          // ClerkProvider + auth layouts render for real.
           ...getMaterialsE2EServerEnvironment(),
+          CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY ?? '',
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:
+            process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '',
+          NEXT_PUBLIC_CLERK_DOMAIN: process.env.NEXT_PUBLIC_CLERK_DOMAIN ?? '',
           MATERIALS_E2E: '',
           DATABASE_URL: e2eDatabaseUrl,
           DIRECT_URL: e2eDatabaseUrl,

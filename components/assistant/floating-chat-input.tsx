@@ -4,7 +4,7 @@
 // auto-resizing textarea, voice input (Web Speech API, feature-detected),
 // and a circular send button. Enter submits (form onSubmit + enterKeyHint
 // for mobile keyboards); Shift+Enter inserts a newline.
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react';
 import { CornerDownLeft, Mic, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAssistant } from './assistant-context';
@@ -55,7 +55,14 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const [voiceSupported] = useState(() => getSpeechRecognitionCtor() !== null);
+  // Server snapshot is false (no window); the client snapshot swaps in
+  // after hydration. A useState initializer would run on the server too
+  // and produce a type="button" vs type="submit" hydration mismatch.
+  const voiceSupported = useSyncExternalStore(
+    () => () => undefined,
+    () => getSpeechRecognitionCtor() !== null,
+    () => false,
+  );
   const [recording, setRecording] = useState(false);
 
   useEffect(() => {
