@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 // Home-page AI Assistant — blue message-style floating widget
 // Reuses the same chat API as AIAssistant but with a distinct blue-500 message icon design
 import { useState, useRef, useEffect } from 'react';
-import { useUser } from '@clerk/nextjs';
 import {
   Send, X, MessageCircle, Loader2,
 } from 'lucide-react';
@@ -35,8 +34,16 @@ const PUBLIC_SUGGESTIONS = [
   'Is it free?',
 ];
 
-export function HomeAIAssistant() {
-  const { user, isSignedIn, isLoaded } = useUser();
+export function HomeAIAssistant({
+  isSignedIn = false,
+}: {
+  /**
+   * Resolved on the server by the homepage. This widget does not call
+   * Clerk's useUser(), which throws when MATERIALS_E2E bypasses
+   * ClerkProvider (app/layout.tsx) and 500s the homepage.
+   */
+  isSignedIn?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -48,29 +55,12 @@ export function HomeAIAssistant() {
   const inputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const isLoggedIn = isLoaded && isSignedIn;
-
-  // Clear stale conversation when user changes
-  useEffect(() => {
-    if (!isLoaded) return;
-    const lastUserId = localStorage.getItem('ai:user-id');
-    const currentUserId = user?.id;
-    if (lastUserId && currentUserId && lastUserId !== currentUserId) {
-      localStorage.removeItem(LAST_CONVO_KEY);
-      localStorage.removeItem('ai:user-id');
-    }
-    if (currentUserId) {
-      localStorage.setItem('ai:user-id', currentUserId);
-    }
-  }, [isLoaded, user?.id]);
+  const isLoggedIn = isSignedIn;
 
   // Initialize: fetch or create conversation
   useEffect(() => {
-    if (!isLoaded) return;
-    const isLoggedInNow = isLoaded && isSignedIn;
-
     // Restore last conversation from localStorage (logged-in users only)
-    if (isLoggedInNow) {
+    if (isLoggedIn) {
       const saved = localStorage.getItem(LAST_CONVO_KEY);
       if (saved && isValidConvoId(saved)) {
         setConversationId(saved);
@@ -94,12 +84,11 @@ export function HomeAIAssistant() {
     }
 
     // Send greeting
-    const name = user?.firstName ?? '';
-    const greeting = isLoggedInNow && name
-      ? `Hi ${name}! 👋 I'm the A+ Mentality assistant. How can I help you today?`
+    const greeting = isLoggedIn
+      ? "Hi! 👋 I'm the A+ Mentality assistant. How can I help you today?"
       : "Hi there! 👋 I'm the A+ Mentality assistant. Ask me anything about our platform.";
     setMessages([{ id: 'greeting', role: 'assistant', content: greeting }]);
-  }, [isLoaded, isSignedIn, user?.firstName]);
+  }, [isLoggedIn]);
 
   const handleSend = async (suggestion?: string) => {
     const text = suggestion ?? input.trim();

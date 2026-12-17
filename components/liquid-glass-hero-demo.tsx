@@ -22,7 +22,11 @@ const NAV_LINKS = [
 const GLASS_SHADOW =
   "shadow-[0_10px_40px_rgb(0_0_0/0.22),inset_0_1px_0_rgb(255_255_255/0.35)]";
 
-export default function LiquidGlassHeroDemo() {
+export default function LiquidGlassHeroDemo({
+  isSignedIn,
+}: {
+  isSignedIn?: boolean;
+} = {}) {
   const reduceMotion = useReducedMotion();
   const interaction = reduceMotion
     ? {}
@@ -88,7 +92,7 @@ export default function LiquidGlassHeroDemo() {
             Sign in
           </Link>
           <div className="hidden sm:block">
-            <ThemeToggle className="min-h-11 min-w-11 flex items-center justify-center text-white hover:bg-white/15 hover:text-white" />
+            <ThemeToggle isSignedIn={isSignedIn} className="min-h-11 min-w-11 flex items-center justify-center text-white hover:bg-white/15 hover:text-white" />
           </div>
           <motion.a
             {...interaction}
@@ -153,7 +157,7 @@ export default function LiquidGlassHeroDemo() {
                 Sign in
               </Link>
               <div className="flex min-h-11 items-center rounded-lg px-2">
-                <ThemeToggle className="min-h-11 min-w-11 flex items-center justify-center text-white hover:bg-white/15 hover:text-white" />
+                <ThemeToggle isSignedIn={isSignedIn} className="min-h-11 min-w-11 flex items-center justify-center text-white hover:bg-white/15 hover:text-white" />
               </div>
               <Link
                 href="/sign-up"

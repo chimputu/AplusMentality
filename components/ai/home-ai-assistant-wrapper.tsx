@@ -32,10 +32,14 @@ class HomeAIErrorBoundary extends Component<
   }
 }
 
-export function HomeAIAssistantWrapper() {
+export function HomeAIAssistantWrapper({
+  isSignedIn = false,
+}: {
+  isSignedIn?: boolean;
+}) {
   return (
     <HomeAIErrorBoundary>
-      <HomeAIAssistant />
+      <HomeAIAssistant isSignedIn={isSignedIn} />
     </HomeAIErrorBoundary>
   );
 }

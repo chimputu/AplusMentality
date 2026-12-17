@@ -238,7 +238,11 @@ export default async function HomePage() {
       {/* Landmark for the landing page (UI-014): exactly one <main> per page;
           dashboard routes render their own inside the root #main-content div. */}
       <main>
-        <HomePageClient latestNews={latestNews} courseJourneyCourses={courseJourneyCourses} />
+        <HomePageClient
+          latestNews={latestNews}
+          courseJourneyCourses={courseJourneyCourses}
+          isSignedIn={Boolean(userId)}
+        />
       </main>
     </>
   );

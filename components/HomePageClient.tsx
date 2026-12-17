@@ -6,7 +6,6 @@ import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useUser } from '@clerk/nextjs';
 import { motion, type Variants } from 'motion/react';
 import {
   Mail, Phone, MapPin, Send,
@@ -171,11 +170,17 @@ function FeatureCardsMarquee() {
 export default function HomePageClient({
   latestNews = [],
   courseJourneyCourses = [],
+  isSignedIn = false,
 }: {
   latestNews?: BlogCardPost[];
   courseJourneyCourses?: CourseJourneyCourse[];
+  /**
+   * Resolved on the server so this page never calls Clerk's useUser().
+   * MATERIALS_E2E mode bypasses ClerkProvider (app/layout.tsx), and a
+   * useUser() call there throws and 500s `/` (UI-014).
+   */
+  isSignedIn?: boolean;
 }) {
-  const { isSignedIn } = useUser();
   const embedOrigin = useWindowOrigin();
 
   // Fetch user's institutionId for homepage banners
@@ -242,7 +247,7 @@ export default function HomePageClient({
       <BannerCarouselLazy placement="HOMEPAGE" institutionId={isSignedIn ? institutionId : undefined} />
 
       {/* ===== HERO — LIQUID GLASS ===== */}
-      <LiquidGlassHeroDemo />
+      <LiquidGlassHeroDemo isSignedIn={isSignedIn} />
 
       {/* ===== FOUR PILLARS ===== */}
       <motion.section
@@ -738,7 +743,7 @@ export default function HomePageClient({
       </a>
 
       {/* ===== AI ASSISTANT (AWS-style floating widget) — dynamically loaded ===== */}
-      <HomeAIAssistantWrapperLazy />
+      <HomeAIAssistantWrapperLazy isSignedIn={isSignedIn} />
     </div>
   );
 }

@@ -174,7 +174,7 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
       <main className="flex flex-col items-center justify-center bg-white p-6 lg:p-7">
         <header className="mb-6 flex w-full items-center justify-between lg:hidden">
           <BrandLockup />
-          <ThemeToggle className="flex min-h-11 min-w-11 items-center justify-center" />
+          <ThemeToggle isSignedIn={false} className="flex min-h-11 min-w-11 items-center justify-center" />
         </header>
 
           <div className="mx-auto w-full max-w-sm">

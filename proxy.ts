@@ -265,7 +265,12 @@ export const proxy = process.env.NODE_ENV === 'development' && process.env.MATER
     const isPublicMaterialPage = (
       pathname === '/materials' || /^\/materials\/[^/]+$/.test(pathname)
     ) && !PRIVATE_MATERIAL_PAGE_PATHS.has(pathname);
-    return isPublicMaterialPage ? NextResponse.next() : clerkProxy(request, event);
+    // The public homepage is also rendered in this mode. It is safe without
+    // Clerk middleware: app/page.tsx catches the missing auth context and
+    // app/layout.tsx skips ClerkProvider, so browser navigations to `/` must
+    // not be redirected to the unreachable clerk.localhost handshake.
+    const isPublicHomePage = pathname === '/';
+    return isPublicMaterialPage || isPublicHomePage ? NextResponse.next() : clerkProxy(request, event);
   }
   : clerkProxy;
 

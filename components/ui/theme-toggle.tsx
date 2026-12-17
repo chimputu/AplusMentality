@@ -16,11 +16,21 @@ import { cn } from "@/lib/utils"
 
 interface ThemeToggleProps {
   className?: string
+  /**
+   * When provided, the toggle does not call Clerk's useAuth(). Public pages
+   * pass the server-resolved value because MATERIALS_E2E mode bypasses
+   * ClerkProvider (app/layout.tsx) and useAuth() throws without it.
+   */
+  isSignedIn?: boolean
 }
 
-export function ThemeToggle({ className }: ThemeToggleProps = {}) {
+interface ThemeToggleBaseProps {
+  className?: string
+  isSignedIn: boolean
+}
+
+function ThemeToggleBase({ className, isSignedIn }: ThemeToggleBaseProps) {
   const { setTheme } = useTheme()
-  const { isSignedIn } = useAuth()
   const [mounted, setMounted] = React.useState(false)
 
   React.useEffect(() => {
@@ -69,4 +79,18 @@ export function ThemeToggle({ className }: ThemeToggleProps = {}) {
       </DropdownMenuContent>
     </DropdownMenu>
   )
+}
+
+function ThemeToggleWithClerk({ className }: { className?: string }) {
+  const { isSignedIn } = useAuth()
+  return <ThemeToggleBase className={className} isSignedIn={Boolean(isSignedIn)} />
+}
+
+export function ThemeToggle({ className, isSignedIn }: ThemeToggleProps = {}) {
+  // Only mount the Clerk-aware variant when the caller did not resolve
+  // auth itself. This keeps public/e2e pages free of Clerk context hooks.
+  if (isSignedIn !== undefined) {
+    return <ThemeToggleBase className={className} isSignedIn={isSignedIn} />
+  }
+  return <ThemeToggleWithClerk className={className} />
 }
