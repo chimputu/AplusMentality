@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { BookOpen, Users, PlayCircle, Plus } from 'lucide-react';
+import { CourseCard } from '@/components/course-card';
 
 export default async function LecturerCoursesPage() {
   const { userId } = await requireAuth(['LECTURER']);
@@ -70,7 +71,7 @@ export default async function LecturerCoursesPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => {
             const totalLessons = course.modules.reduce(
               (acc: number, m: any) => acc + m.lessons.length,
@@ -78,48 +79,47 @@ export default async function LecturerCoursesPage() {
             );
 
             return (
-              <div
+              <CourseCard
                 key={course.id}
-                className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden hover:shadow-md transition"
+                code={course.code}
+                category={course.category || 'General'}
+                title={course.title}
+                description={course.description}
+                image={course.thumbnail}
+                imageAlt={course.title}
+                priceLabel="Free"
+                href={`/materials?courseId=${course.id}`}
+                statusBadge={
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-bold shadow-sm ${
+                      course.isPublished
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-amber-100 text-amber-700'
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${course.isPublished ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                      aria-hidden="true"
+                    />
+                    {course.isPublished ? 'Published' : 'Draft'}
+                  </span>
+                }
               >
-                <div className="p-6">
-                  <div>
-                    <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
-                      {course.code}
-                    </span>
-                    <h3 className="font-semibold text-foreground mt-2 line-clamp-1">
-                      {course.title}
-                    </h3>
-                  </div>
-
-                  {course.description && (
-                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
-                      {course.description}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <BookOpen className="w-3.5 h-3.5" />
-                      {course.modules.length} modules
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <PlayCircle className="w-3.5 h-3.5" />
-                      {totalLessons} lessons
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5" />
-                      {course._count?.enrollments || 0} enrolled
-                    </span>
-                  </div>
-
-                  <div className="mt-4 pt-4 border-t border-border dark:border-border flex items-center gap-3">
-                    <span className={`text-xs font-medium ${course.isPublished ? 'text-success' : 'text-primary dark:text-primary'}`}>
-                      {course.isPublished ? 'Published' : 'Draft'}
-                    </span>
-                  </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#64748B]">
+                  <span className="flex items-center gap-1">
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    {course.modules.length} modules
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    {totalLessons} lessons
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                    {course._count?.enrollments || 0} enrolled
+                  </span>
                 </div>
-              </div>
+              </CourseCard>
             );
           })}
         </div>

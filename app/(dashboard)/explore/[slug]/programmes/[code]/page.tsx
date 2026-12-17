@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  ArrowLeft, BookOpen, GraduationCap, Presentation, FileText,
+  BookOpen, GraduationCap, Presentation, FileText,
   Video, ClipboardList, FileQuestion, ChevronRight
 } from 'lucide-react';
 import { getProgrammeForExploration } from '@/lib/queries/exploration';
+import { CourseCard } from '@/components/course-card';
 
 interface PageProps {
   params: Promise<{ slug: string; code: string }>;
@@ -124,6 +125,8 @@ function CourseList({
     code: string;
     title: string;
     description: string | null;
+    thumbnail: string | null;
+    category: string | null;
     _count: {
       lectureSlides: number;
       tutorialSheets: number;
@@ -139,61 +142,65 @@ function CourseList({
 }) {
   return (
     <div>
-      <h2 className="text-lg font-semibold text-foreground mb-4">{label}</h2>
-      <div className="space-y-3">
-        {courses.map((course) => (
-          <Link
-            key={course.id}
-            href={`/explore/${institutionSlug}/courses/${course.code}`}
-            className="block p-5 rounded-xl border border-border dark:border-border hover:border-indigo-200 dark:hover:border-indigo-800 hover:bg-indigo-50/50 dark:hover:bg-indigo-900/10 transition-colors group"
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <h3 className="font-medium text-foreground group-hover:text-indigo-700 dark:group-hover:text-indigo-300">
-                  {course.code}: {course.title}
-                </h3>
-                {course.description && (
-                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                    {course.description}
-                  </p>
-                )}
-                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mt-3">
+      <h2 className="mb-4 text-lg font-semibold text-foreground">{label}</h2>
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {courses.map((course) => {
+          const hasResources =
+            course._count.lectureSlides > 0 ||
+            course._count.pastPapers > 0 ||
+            course._count.videos > 0 ||
+            course._count.assignments > 0 ||
+            course._count.quizzes > 0;
+
+          return (
+            <CourseCard
+              key={course.id}
+              code={course.code}
+              category={course.category || 'General'}
+              title={course.title}
+              description={course.description}
+              image={course.thumbnail}
+              imageAlt={course.title}
+              priceLabel="Free"
+              href={`/explore/${institutionSlug}/courses/${course.code}`}
+            >
+              {hasResources ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#64748B]">
                   {course._count.lectureSlides > 0 && (
                     <span className="flex items-center gap-1">
-                      <Presentation className="w-3 h-3" />
+                      <Presentation className="h-3.5 w-3.5" aria-hidden="true" />
                       {course._count.lectureSlides} slides
                     </span>
                   )}
                   {course._count.pastPapers > 0 && (
                     <span className="flex items-center gap-1">
-                      <FileText className="w-3 h-3" />
+                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                       {course._count.pastPapers} papers
                     </span>
                   )}
                   {course._count.videos > 0 && (
                     <span className="flex items-center gap-1">
-                      <Video className="w-3 h-3" />
+                      <Video className="h-3.5 w-3.5" aria-hidden="true" />
                       {course._count.videos} videos
                     </span>
                   )}
                   {course._count.assignments > 0 && (
                     <span className="flex items-center gap-1">
-                      <ClipboardList className="w-3 h-3" />
+                      <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
                       {course._count.assignments} assignments
                     </span>
                   )}
                   {course._count.quizzes > 0 && (
                     <span className="flex items-center gap-1">
-                      <FileQuestion className="w-3 h-3" />
+                      <FileQuestion className="h-3.5 w-3.5" aria-hidden="true" />
                       {course._count.quizzes} quizzes
                     </span>
                   )}
                 </div>
-              </div>
-              <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 flex-shrink-0 ml-4" />
-            </div>
-          </Link>
-        ))}
+              ) : null}
+            </CourseCard>
+          );
+        })}
       </div>
     </div>
   );

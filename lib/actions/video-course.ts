@@ -91,6 +91,7 @@ export async function getCoursesWithVideos(
       title: true,
       description: true,
       thumbnail: true,
+      category: true,
       _count: { select: { videos: true } },
     },
     orderBy: { title: 'asc' },

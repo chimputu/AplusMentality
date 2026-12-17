@@ -6,7 +6,6 @@ import {
   ExternalLink,
   FileQuestion,
   FileText,
-  GraduationCap,
   Pencil,
   Presentation,
   Trash2,
@@ -17,6 +16,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import ConfirmModal from '@/components/ui/confirm-modal';
 import { toast } from 'sonner';
+import { CourseCard } from '@/components/course-card';
 
 interface Course {
   id: string;
@@ -78,7 +78,6 @@ interface AdminCourseCardProps {
  */
 function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCourseCardProps) {
   const router = useRouter();
-  const [imgBroken, setImgBroken] = useState(false);
 
   const manageHref = isAdmin ? `/admin/courses/${course.id}` : `/student/courses/${course.id}`;
   const enrolled = course._count?.enrollments || course.enrollments?.length || 0;
@@ -102,31 +101,22 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
   const readiness = Math.round((readinessSignals.filter(Boolean).length / readinessSignals.length) * 100);
 
   return (
-    <article
+    <CourseCard
+      code={course.code}
+      category={course.category || course.institutionLabel || 'General'}
+      title={course.title}
+      description={course.description}
+      image={course.thumbnail}
+      imageAlt={course.title}
+      priceLabel="Free"
+      href={manageHref}
       onClick={() => router.push(manageHref)}
-      className="group flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-card border border-border bg-card shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-popover"
-    >
-      {/* Cover header — brand gradient #2563EB -> #4F46E5 with cap watermark */}
-      <div className="relative h-28 w-full overflow-hidden bg-gradient-to-br from-blue-600 to-indigo-600">
-        <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-          <GraduationCap className="h-10 w-10 text-white/25" />
-        </div>
-        {course.thumbnail && !imgBroken ? (
-          // Plain <img>: course thumbnails come from many hosts, not only next/image remotePatterns.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={course.thumbnail}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-            loading="lazy"
-            onError={() => setImgBroken(true)}
-          />
-        ) : null}
+      statusBadge={
         <span
-          className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-bold ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-bold shadow-sm ${
             course.isPublished
-              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400'
-              : 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400'
+              ? 'bg-emerald-50 text-emerald-700'
+              : 'bg-amber-100 text-amber-700'
           }`}
         >
           <span
@@ -135,11 +125,10 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
           />
           {course.isPublished ? 'Published' : 'Draft'}
         </span>
-        <span className="absolute top-3 right-3 max-w-[45%] truncate rounded-full border border-white/25 bg-blue-950/45 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
-          {course.code}
-        </span>
-        {isAdmin && (
-          <div className="absolute right-3 bottom-3 flex gap-1.5">
+      }
+      imageActions={
+        isAdmin ? (
+          <>
             <Link
               href={`/admin/courses/${course.id}/edit`}
               onClick={(e) => e.stopPropagation()}
@@ -162,50 +151,46 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
-          </div>
-        )}
-      </div>
-
-      {/* Body */}
-      <div className="flex flex-1 flex-col gap-2.5 p-4">
+          </>
+        ) : undefined
+      }
+    >
+      <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="min-w-0 truncate font-semibold tracking-wide text-primary uppercase">
+          <span className="min-w-0 truncate font-medium text-[#64748B]">
             {course.institutionLabel || course.category || 'General'}
           </span>
-          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-muted-foreground">
+          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-[#64748B]">
             <Users className="h-4 w-4" aria-hidden="true" /> {enrolled} Enrolled
           </span>
         </div>
 
-        <div className="min-w-0">
-          <h3 className="line-clamp-1 text-lg font-bold text-foreground">{course.title}</h3>
-          {course.instructorName ? (
-            <div className="mt-2 flex items-center gap-2.5">
-              {course.instructorImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={course.instructorImage}
-                  alt=""
-                  className="h-7 w-7 shrink-0 rounded-full object-cover"
-                  loading="lazy"
-                />
-              ) : (
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-caption font-semibold text-primary">
-                  {initials(course.instructorName)}
-                </span>
-              )}
-              <span className="truncate text-sm text-muted-foreground">{course.instructorName}</span>
-            </div>
-          ) : null}
-        </div>
+        {course.instructorName ? (
+          <div className="flex items-center gap-2.5">
+            {course.instructorImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={course.instructorImage}
+                alt=""
+                className="h-7 w-7 shrink-0 rounded-full object-cover"
+                loading="lazy"
+              />
+            ) : (
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-caption font-semibold text-primary">
+                {initials(course.instructorName)}
+              </span>
+            )}
+            <span className="truncate text-sm text-[#4B5563]">{course.instructorName}</span>
+          </div>
+        ) : null}
 
         {/* Icon stats strip — centered, truncated labels: nothing overflows */}
-        <div className="grid grid-cols-4 rounded-xl bg-background px-1 py-2.5">
+        <div className="grid grid-cols-4 rounded-xl bg-slate-50 px-1 py-2.5">
           {stats.map(({ Icon, count, label }) => (
             <span key={label} title={`${label}: ${count}`} className="flex min-w-0 flex-col items-center gap-0.5 px-1">
-              <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="text-xs leading-none font-semibold text-foreground tabular-nums">{count}</span>
-              <span className="text-[10px] leading-none whitespace-nowrap text-slate-500 dark:text-muted-foreground">{label}</span>
+              <Icon className="h-4 w-4 shrink-0 text-[#64748B]" aria-hidden="true" />
+              <span className="text-xs leading-none font-semibold text-[#111827] tabular-nums">{count}</span>
+              <span className="text-[10px] leading-none whitespace-nowrap text-[#64748B]">{label}</span>
             </span>
           ))}
         </div>
@@ -213,14 +198,14 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
         {/* Course readiness */}
         <div>
           <div className="flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-slate-500 dark:text-muted-foreground">
+            <span className="flex items-center gap-1.5 font-medium text-[#64748B]">
               <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
               Course Readiness
             </span>
-            <span className="font-bold text-foreground tabular-nums">{readiness}%</span>
+            <span className="font-bold text-[#111827] tabular-nums">{readiness}%</span>
           </div>
           <div
-            className="mt-1.5 h-1.5 rounded-full bg-border"
+            className="mt-1.5 h-1.5 rounded-full bg-[#E5E7EB]"
             role="progressbar"
             aria-valuenow={readiness}
             aria-valuemin={0}
@@ -230,27 +215,19 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
             <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${readiness}%` }} />
           </div>
         </div>
-      </div>
 
-      {/* Footer */}
-      <div className="mt-auto flex items-center gap-2 border-t border-slate-100 px-4 pt-3 pb-4">
-        <Link
-          href={manageHref}
-          onClick={(e) => e.stopPropagation()}
-          className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-primary px-3 text-xs font-semibold whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary-hover"
-        >
-          {isAdmin ? 'Manage Course' : 'View Course'}
-        </Link>
-        <Link
-          href={`/materials?courseId=${course.id}`}
-          onClick={(e) => e.stopPropagation()}
-          className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-semibold whitespace-nowrap text-foreground transition-colors hover:bg-slate-50 dark:bg-card dark:hover:bg-muted"
-        >
-          Materials
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
+        <div className="flex justify-end">
+          <Link
+            href={`/materials?courseId=${course.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+          >
+            Materials
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
-    </article>
+    </CourseCard>
   );
 }
 

@@ -1,102 +1,139 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
-import { BookOpen } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { ArrowRight, BookOpen } from 'lucide-react';
 
-interface CourseCardProps {
+export interface CourseCardProps {
   code: string;
   title: string;
-  description: string;
+  description?: string | null;
   image?: string | null;
-  category?: string;
-  variant?: 'blue';
-  onEnroll?: () => void;
+  imageAlt?: string;
+  category?: string | null;
+  priceLabel?: string;
+  href: string;
+  linkLabel?: string;
+  /** Optional status pill rendered over the top-left of the cover image. */
+  statusBadge?: ReactNode;
+  /** Optional actions rendered over the bottom-right of the cover image. */
+  imageActions?: ReactNode;
+  /** Supplementary body content (stats, progress, instructor, etc.). */
+  children?: ReactNode;
+  onClick?: () => void;
+  className?: string;
 }
 
+/**
+ * Shared vertical course card used across the app.
+ *
+ * Layout: full-bleed cover image on top (4:3 = 60% of the base 4:5 card),
+ * white content area with 20px padding (code + category pill, title,
+ * 2-line description, optional supplementary content) and a pinned footer
+ * with a plain price/access label on the left and the Explore link on the right.
+ */
 export function CourseCard({
   code,
   title,
   description,
   image,
+  imageAlt,
   category,
-  variant = 'blue',
-  onEnroll,
+  priceLabel = 'Free',
+  href,
+  linkLabel = 'Explore',
+  statusBadge,
+  imageActions,
+  children,
+  onClick,
+  className = '',
 }: CourseCardProps) {
-  const [imgError, setImgError] = useState(false);
-
-  const badgeBg = 'bg-primary';
-  const buttonBg = 'bg-primary hover:bg-primary-hover';
-  const gradientFrom = 'from-blue-100 to-blue-200';
-  const gradientTo = 'to-blue-200';
-  const fallbackIconColor = 'text-primary';
+  const [imgBroken, setImgBroken] = useState(false);
+  const showImage = Boolean(image) && !imgBroken;
 
   return (
-    <div
-      className="group flex flex-col bg-card rounded-xl overflow-hidden border border-border shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 hover:border-blue-300 h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      onClick={onEnroll}
-      role={onEnroll ? 'button' : undefined}
-      tabIndex={onEnroll ? 0 : undefined}
-      aria-label={onEnroll ? `Explore ${title}` : undefined}
-      onKeyDown={
-        onEnroll
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onEnroll();
-              }
-            }
-          : undefined
-      }
+    <article
+      onClick={onClick}
+      className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+        onClick ? 'cursor-pointer' : ''
+      } ${className}`}
     >
-      {/* Image area — 16:9 */}
-      <div className={`relative w-full aspect-[16/9] bg-gradient-to-br ${gradientFrom} ${gradientTo} overflow-hidden`}>
-        {image && !imgError ? (
-          <Image
-            src={image}
-            alt={title}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-            onError={() => setImgError(true)}
+      {/* Full-bleed cover image — zero padding, straight bottom edge */}
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-slate-100">
+        {showImage ? (
+          // Plain <img>: course thumbnails may come from hosts outside next/image remotePatterns.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={image as string}
+            alt={imageAlt ?? title}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            loading="lazy"
+            onError={() => setImgBroken(true)}
           />
         ) : (
-          <div className={`w-full h-full flex items-center justify-center ${fallbackIconColor}`}>
-            <BookOpen className="w-10 h-10 opacity-50" />
+          <div
+            className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-400"
+            aria-hidden="true"
+          >
+            <BookOpen className="h-10 w-10" />
           </div>
         )}
 
-        {/* Course code badge */}
-        <div className={`absolute top-2 left-2 ${badgeBg} text-white text-xs font-semibold px-2 py-0.5 rounded-full shadow-sm`}>
-          {code}
-        </div>
+        {statusBadge ? (
+          <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">{statusBadge}</div>
+        ) : null}
 
-        {/* Category badge */}
-        {category && (
-          <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-caption font-medium bg-black/60 text-white backdrop-blur-sm">
-            {category}
-          </div>
-        )}
+        {imageActions ? (
+          <div className="absolute right-3 bottom-3 z-10 flex items-center gap-1.5">{imageActions}</div>
+        ) : null}
       </div>
 
       {/* Content */}
-      <div className="p-3 sm:p-4 flex flex-col flex-1">
-        <h3 className="text-sm sm:text-base font-bold text-foreground leading-tight line-clamp-2">
+      <div className="flex min-w-0 flex-1 flex-col p-5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-xs font-medium tracking-wide text-[#64748B]">
+            {code}
+          </span>
+          {category ? (
+            <span className="max-w-[60%] shrink-0 truncate rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] leading-none font-medium text-[#166534]">
+              {category}
+            </span>
+          ) : null}
+        </div>
+
+        <h3 className="mt-2.5 line-clamp-2 text-lg leading-snug font-bold text-[#111827]">
           {title}
         </h3>
 
-        <p className="text-xs sm:text-sm text-muted-foreground mt-1 flex-1 line-clamp-2">
-          {description}
-        </p>
+        {description ? (
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#4B5563]">
+            {description}
+          </p>
+        ) : null}
 
-        {/* CTA */}
-        <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-border">
-          <span className="text-xs text-muted-foreground">Free</span>
-          <span className={`${buttonBg} text-white text-xs font-medium px-3 py-1.5 rounded-full transition whitespace-nowrap`}>
-            Explore
-          </span>
+        {children ? <div className="mt-3 min-w-0">{children}</div> : null}
+
+        {/* Pinned footer */}
+        <div className="mt-auto pt-5">
+          <div className="flex items-center justify-between gap-3 border-t border-[#E5E7EB] pt-4">
+            <span className="min-w-0 truncate text-sm font-medium text-[#1F2937]">
+              {priceLabel}
+            </span>
+            <Link
+              href={href}
+              onClick={(event) => {
+                if (onClick) event.stopPropagation();
+              }}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm text-sm font-semibold text-[#2563EB] transition-colors hover:text-blue-700 hover:underline focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:outline-none"
+            >
+              {linkLabel}
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
+
+export default CourseCard;

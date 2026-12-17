@@ -5,8 +5,9 @@ import { requireAuth } from '@/lib/auth';
 import { getCoursesWithMaterials } from '@/lib/actions/materials';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowLeft, FileText, ArrowRight, Presentation, PlayCircle, BookOpen } from 'lucide-react';
+import { ArrowLeft, FileText, Presentation, PlayCircle, BookOpen } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
+import { CourseCard } from '@/components/course-card';
 
 const VALID_CATEGORIES = ['slides', 'videos', 'past-papers', 'tutorials'];
 
@@ -125,48 +126,26 @@ export default async function CategoryCoursePage({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => {
             const count = course._count?.[countField] || 0;
             return (
-              <Link
+              <CourseCard
                 key={course.id}
+                code={course.code}
+                category={course.category || categoryLabel}
+                title={course.title}
+                description={course.description}
+                image={course.thumbnail}
+                imageAlt={course.title}
+                priceLabel="Free"
                 href={`/student/materials/${category}/${course.id}`}
-                className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden hover:shadow-md transition group"
               >
-                <div className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
-                        {course.code}
-                      </span>
-                      <h3 className="font-semibold text-foreground mt-3 line-clamp-2">
-                        {course.title}
-                      </h3>
-                    </div>
-                    <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center flex-shrink-0 ml-3">
-                      <Icon className="w-5 h-5 text-white" />
-                    </div>
-                  </div>
-
-                  {course.description && (
-                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
-                      {course.description}
-                    </p>
-                  )}
-
-                  <div className="flex items-center justify-between mt-4 pt-4 border-t border-border dark:border-border">
-                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <FileText className="w-4 h-4" />
-                      {count} {count === 1 ? 'item' : 'items'}
-                    </span>
-                    <span className="text-sm font-medium text-primary dark:text-primary group-hover:text-primary dark:group-hover:text-blue-300 transition flex items-center gap-1">
-                      View files
-                      <ArrowRight className="w-4 h-4" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
+                <span className="flex items-center gap-1.5 text-xs text-[#64748B]">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {count} {count === 1 ? 'item' : 'items'}
+                </span>
+              </CourseCard>
             );
           })}
         </div>

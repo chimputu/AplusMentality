@@ -8,6 +8,7 @@ export interface DashboardCourse {
   id: string;
   code: string;
   title: string;
+  description: string | null;
   category: string | null;
   thumbnail: string | null;
   isPublished: boolean;
@@ -100,6 +101,7 @@ interface CourseRow {
   id: string;
   code: string;
   title: string;
+  description: string | null;
   category: string | null;
   thumbnail: string | null;
   isPublished: boolean;
@@ -338,6 +340,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       id: c.id,
       code: c.code,
       title: c.title,
+      description: c.description,
       category: c.category,
       thumbnail: c.thumbnail,
       isPublished: c.isPublished,

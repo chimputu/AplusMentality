@@ -153,6 +153,8 @@ export async function getProgrammeForExploration(
               code: true,
               title: true,
               description: true,
+              thumbnail: true,
+              category: true,
               yearNumber: true,
               _count: {
                 select: {
@@ -195,6 +197,8 @@ export async function getProgrammeForExploration(
       code: string;
       title: string;
       description: string | null;
+      thumbnail: string | null;
+      category: string | null;
       yearNumber: number | null;
       _count: {
         lectureSlides: number;

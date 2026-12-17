@@ -1,9 +1,9 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CourseCard } from '@/components/course-card';
 
 export interface CourseJourneyCourse {
   id: string;
@@ -274,78 +274,6 @@ function getSemesterNumber(period: string | null) {
   return Number.isNaN(number) ? null : number;
 }
 
-function CourseCard({
-  course,
-  fallbackCategory,
-}: {
-  course: CourseJourneyCourse;
-  fallbackCategory: string;
-}) {
-  const category = course.category || fallbackCategory;
-  const categoryClass = /medical|health|nursing|pharmacy/i.test(category)
-    ? 'bg-blue-100 text-blue-800'
-    : /natural/i.test(category)
-      ? 'bg-green-100 text-green-800'
-      : 'bg-slate-100 text-slate-700';
-
-  return (
-    <article className="flex min-w-0 flex-row items-stretch gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
-      <div className="relative min-h-[150px] w-[42%] shrink-0 self-stretch overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-        {course.thumbnail ? (
-          <Image
-            src={course.thumbnail}
-            alt={course.title}
-            fill
-            sizes="(max-width: 767px) 42vw, (max-width: 1023px) 20vw, 14vw"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full min-h-[150px] items-center justify-center rounded-xl border border-dashed border-slate-300 text-xs font-medium text-slate-400">
-            Course Image
-          </div>
-        )}
-      </div>
-
-      <div className="flex min-w-0 flex-1 flex-col justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-              {course.code}
-            </p>
-            <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${categoryClass}`}>
-              {category}
-            </span>
-          </div>
-          <h3 className="mt-1 text-base font-bold leading-snug text-slate-900">
-            {course.title}
-          </h3>
-          {course.description && (
-            <p className="mt-1 line-clamp-2 text-sm text-slate-600">
-              {course.description}
-            </p>
-          )}
-        </div>
-
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
-          {course.isFree ? (
-            <span className="rounded-full bg-[#F59E0B] px-3 py-1 text-xs font-semibold text-slate-950">
-              Free
-            </span>
-          ) : (
-            <span aria-hidden="true" />
-          )}
-          <Link
-            href={course.href}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#2563EB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
-          >
-            Explore <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-          </Link>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 export function CourseJourneySection({
   courses = [],
 }: {
@@ -524,7 +452,17 @@ export function CourseJourneySection({
           {visibleCourses.length > 0 ? (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" data-testid="course-grid">
               {visibleCourses.map((course) => (
-                <CourseCard key={`${course.id}-${course.code}`} course={course} fallbackCategory={programme.category} />
+                <CourseCard
+                  key={`${course.id}-${course.code}`}
+                  code={course.code}
+                  category={course.category || programme.category}
+                  title={course.title}
+                  description={course.description}
+                  image={course.thumbnail}
+                  imageAlt={course.title}
+                  priceLabel={course.isFree ? 'Free' : 'Paid access'}
+                  href={course.href}
+                />
               ))}
             </div>
           ) : (

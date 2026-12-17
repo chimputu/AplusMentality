@@ -130,6 +130,7 @@ export async function getCoursesWithMaterials(
         title: true,
         description: true,
         thumbnail: true,
+        category: true,
         _count: { select: { [countField]: true } },
       },
       orderBy: { title: 'asc' },

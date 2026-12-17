@@ -14,7 +14,6 @@ import {
   HelpCircle,
   ExternalLink,
   Megaphone,
-  GraduationCap,
   Sparkles,
   FileText,
   ShieldCheck,
@@ -31,6 +30,7 @@ import {
   BellRing,
 } from 'lucide-react';
 import type { DashboardData, DashboardCourse } from '@/lib/dashboard/get-dashboard-data';
+import { CourseCard } from '@/components/course-card';
 import { CreateCourseModal, AddVideoModal, CreateAnnouncementModal } from './DashboardModals';
 
 // NOTE: cards in this file are hardcoded bg-white with no dark variant, so
@@ -71,8 +71,7 @@ const KPI_ICONS = {
   assessments: { Icon: ClipboardList, tint: 'bg-violet-50 text-violet-600' },
 } as const;
 
-function CourseCard({ course }: { course: DashboardCourse }) {
-  const [imgBroken, setImgBroken] = useState(false);
+function DashboardCourseCard({ course }: { course: DashboardCourse }) {
   const { percentage, completedItems, totalItems, label: progressLabel } = course.progress;
   const stats = [
     { Icon: Video, count: course.counts.videos, title: 'Videos' },
@@ -82,64 +81,52 @@ function CourseCard({ course }: { course: DashboardCourse }) {
   ];
 
   return (
-    <article className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-slate-300 hover:shadow-md">
-      <div className="relative h-28 w-full overflow-hidden bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-600">
-        <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-          <GraduationCap className="h-10 w-10 text-white/25" />
-        </div>
-        {course.thumbnail && !imgBroken ? (
-          // Plain <img>: course thumbnails come from many hosts, not only next/image remotePatterns.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={course.thumbnail}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-            loading="lazy"
-            onError={() => setImgBroken(true)}
-          />
-        ) : null}
+    <CourseCard
+      code={course.code}
+      category={course.category || course.departmentLabel}
+      title={course.title}
+      description={course.description}
+      image={course.thumbnail}
+      imageAlt={course.title}
+      priceLabel="Free"
+      href={course.manageHref}
+      statusBadge={
         <span
-          className={`absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-bold ${
-            course.isPublished ? 'bg-emerald-50/95 text-emerald-700' : 'bg-amber-50/95 text-warning'
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-bold shadow-sm ${
+            course.isPublished ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-warning'
           }`}
         >
           {course.isPublished ? <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" /> : null}
           {course.isPublished ? 'Published' : 'Draft'}
         </span>
-        <span className="absolute top-3.5 right-3.5 rounded-full border border-white/20 bg-slate-900/30 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
-          {course.code}
-        </span>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-2.5 p-4">
+      }
+    >
+      <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="min-w-0 truncate font-semibold tracking-wide text-primary uppercase">{course.departmentLabel}</span>
-          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-muted-foreground">
+          <span className="min-w-0 truncate font-medium text-[#64748B]">{course.departmentLabel}</span>
+          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-[#64748B]">
             <Users className="h-4 w-4" aria-hidden="true" /> {course.enrolledCount} Enrolled
           </span>
         </div>
 
-        <div>
-          <h3 className="line-clamp-1 text-lg font-bold text-slate-900">{course.title}</h3>
-          {course.instructorName ? (
-            <div className="mt-2 flex items-center gap-2.5">
-              {course.instructorImage ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={course.instructorImage} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" loading="lazy" />
-              ) : (
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-xs font-semibold text-primary">
-                  {initials(course.instructorName)}
-                </span>
-              )}
-              <span className="truncate text-sm text-muted-foreground">{course.instructorName}</span>
-            </div>
-          ) : null}
-        </div>
+        {course.instructorName ? (
+          <div className="flex items-center gap-2.5">
+            {course.instructorImage ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={course.instructorImage} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" loading="lazy" />
+            ) : (
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-xs font-semibold text-primary">
+                {initials(course.instructorName)}
+              </span>
+            )}
+            <span className="truncate text-sm text-[#4B5563]">{course.instructorName}</span>
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-4 rounded-xl border border-slate-100 bg-slate-50 px-2 py-2.5 text-sm font-semibold text-slate-800">
           {stats.map(({ Icon, count, title }) => (
             <span key={title} title={title} className="flex items-center justify-center gap-1.5 tabular-nums">
-              <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <Icon className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
               {count}
             </span>
           ))}
@@ -147,7 +134,7 @@ function CourseCard({ course }: { course: DashboardCourse }) {
 
         <div>
           <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
+            <span className="flex items-center gap-1.5 font-medium text-[#64748B]">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
               {progressLabel}
             </span>
@@ -171,23 +158,17 @@ function CourseCard({ course }: { course: DashboardCourse }) {
             />
           </div>
         </div>
-      </div>
 
-      <div className="mt-auto grid grid-cols-2 gap-2 border-t border-slate-100 px-4 pt-3 pb-4">
-        <Link
-          href={course.manageHref}
-          className="flex h-9 items-center justify-center rounded-xl bg-primary px-3 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
-        >
-          Manage Course
-        </Link>
-        <Link
-          href={course.materialsHref}
-          className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold whitespace-nowrap text-slate-800 transition-colors hover:bg-slate-50"
-        >
-          Materials <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
+        <div className="flex justify-end">
+          <Link
+            href={course.materialsHref}
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+          >
+            Materials <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
-    </article>
+    </CourseCard>
   );
 }
 
@@ -419,7 +400,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
             ) : (
               <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                 {filtered.map((c) => (
-                  <CourseCard key={c.id} course={c} />
+                  <DashboardCourseCard key={c.id} course={c} />
                 ))}
               </div>
             )}

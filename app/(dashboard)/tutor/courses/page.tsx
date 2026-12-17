@@ -4,8 +4,8 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getScopeContext, buildCourseScopeWhere } from '@/lib/auth/scope';
-import Link from 'next/link';
 import { BookOpen, Users, PlayCircle } from 'lucide-react';
+import { CourseCard } from '@/components/course-card';
 
 export default async function TutorCoursesPage() {
   await requireAuth(['TUTOR', 'LECTURER']);
@@ -66,7 +66,7 @@ export default async function TutorCoursesPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => {
             const totalLessons = course.modules.reduce(
               (acc: number, m: any) => acc + m.lessons.length,
@@ -74,51 +74,32 @@ export default async function TutorCoursesPage() {
             );
 
             return (
-              <div
+              <CourseCard
                 key={course.id}
-                className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden hover:shadow-md transition"
+                code={course.code}
+                category={course.category || 'General'}
+                title={course.title}
+                description={course.description}
+                image={course.thumbnail}
+                imageAlt={course.title}
+                priceLabel="Free"
+                href="/tutor/specialties"
               >
-                <div className="p-6">
-                  <div>
-                    <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
-                      {course.code}
-                    </span>
-                    <h3 className="font-semibold text-foreground mt-2 line-clamp-1">
-                      {course.title}
-                    </h3>
-                  </div>
-
-                  {course.description && (
-                    <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
-                      {course.description}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <BookOpen className="w-3.5 h-3.5" />
-                      {course.modules.length} modules
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <PlayCircle className="w-3.5 h-3.5" />
-                      {totalLessons} lessons
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5" />
-                      {course._count?.enrollments || 0} enrolled
-                    </span>
-                  </div>
-
-                  <div className="mt-4 pt-4 border-t border-border dark:border-border">
-                    <Link
-                      href={`/tutor/specialties`}
-                      className="text-sm font-medium text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 transition"
-                    >
-                      Add to specialties →
-                    </Link>
-                  </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#64748B]">
+                  <span className="flex items-center gap-1">
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    {course.modules.length} modules
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    {totalLessons} lessons
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                    {course._count?.enrollments || 0} enrolled
+                  </span>
                 </div>
-              </div>
+              </CourseCard>
             );
           })}
         </div>

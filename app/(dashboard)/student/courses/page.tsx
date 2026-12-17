@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { BookOpen, GraduationCap, Users, PlayCircle, Building2, Video } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-shell';
+import { CourseCard } from '@/components/course-card';
 
 export default async function StudentCoursesPage({
   searchParams,
@@ -104,7 +105,7 @@ export default async function StudentCoursesPage({
           select: { name: true },
         },
         programme: {
-          select: { institution: { select: { id: true, name: true } } },
+          select: { institution: { select: { id: true, name: true, slug: true } } },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -179,7 +180,7 @@ export default async function StudentCoursesPage({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {filteredEnrollments.map((enrollment) => {
               const { course } = enrollment;
               const totalLessons = course.modules.reduce(
@@ -198,90 +199,80 @@ export default async function StudentCoursesPage({
               const nextUnwatchedLesson = videoLessons.find(
                 (l: any) => (l.completions?.length ?? 0) === 0,
               );
+              const progress = enrollment.progress || 0;
+              const institutionName = course.programme?.institution?.name || null;
 
               return (
-                <div
+                <CourseCard
                   key={enrollment.id}
-                  className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden hover:shadow-md transition group"
+                  code={course.code}
+                  category={course.category || institutionName || 'General'}
+                  title={course.title}
+                  description={course.description}
+                  image={course.thumbnail}
+                  imageAlt={course.title}
+                  priceLabel="Enrolled"
+                  href={`/student/courses/${course.id}`}
                 >
-                  <div className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
-                          {course.code}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B]">
+                      {institutionName && (
+                        <span className="flex items-center gap-1">
+                          <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          {institutionName}
                         </span>
-                        {course.programme?.institution && (
-                          <span className="ml-2 text-xs font-medium bg-info-bg dark:bg-info-bg text-primary dark:text-primary px-2 py-1 rounded flex items-center gap-1 inline-flex">
-                            <Building2 className="w-3 h-3" />
-                            {course.programme.institution.name}
-                          </span>
-                        )}
-                        <h3 className="font-semibold text-foreground mt-2 line-clamp-1">
-                          {course.title}
-                        </h3>
-                      </div>
-                      <span className="px-2 py-1 rounded-full text-xs font-semibold bg-success-bg dark:bg-success-bg text-success dark:text-success">
-                        {enrollment.progress || 0}%
-                      </span>
-                    </div>
-
-                    {course.description && (
-                      <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
-                        {course.description}
-                      </p>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-muted-foreground">
+                      )}
                       <span className="flex items-center gap-1">
-                        <BookOpen className="w-3.5 h-3.5" />
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                         {course.modules.length} modules
                       </span>
                       <span className="flex items-center gap-1">
-                        <PlayCircle className="w-3.5 h-3.5" />
+                        <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         {totalLessons} lessons
                       </span>
                       <span className="flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5" />
-                        {course.creator.name || 'Unknown'}
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        {course.creator?.name || 'Unknown'}
                       </span>
                       <span className="flex items-center gap-1">
-                        <Video className="w-3.5 h-3.5" />
+                        <Video className="h-3.5 w-3.5" aria-hidden="true" />
                         {watchedVideos} / {totalVideos} videos watched
                       </span>
                     </div>
 
-                    <div className="mt-4 pt-4 border-t border-border dark:border-border">
-                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[#64748B]">{progress}% complete</span>
+                        <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-semibold text-[#166534]">
+                          {progress}%
+                        </span>
+                      </div>
+                      <div
+                        className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+                        role="progressbar"
+                        aria-valuenow={progress}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`Course progress: ${progress}%`}
+                      >
                         <div
-                          className="bg-primary h-2 rounded-full transition-all duration-500"
-                          style={{ width: `${enrollment.progress || 0}%` }}
+                          className="h-full rounded-full bg-primary transition-all duration-500"
+                          style={{ width: `${progress}%` }}
                         />
                       </div>
-                      <div className="flex items-center justify-between mt-2">
-                        <span className="text-xs text-muted-foreground">
-                          {enrollment.progress || 0}% complete
-                        </span>
-                        <div className="flex items-center gap-3">
-                          {nextUnwatchedLesson && (
-                            <Link
-                              href={`/student/lessons/${nextUnwatchedLesson.id}`}
-                              className="text-sm font-medium text-destructive hover:text-red-700 dark:text-destructive dark:hover:text-red-300 transition flex items-center gap-1"
-                            >
-                              <Video className="w-3.5 h-3.5" aria-hidden="true" />
-                              Watch next video
-                            </Link>
-                          )}
-                          <Link
-                            href={`/student/courses/${course.id}`}
-                            className="text-sm font-medium text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 transition flex items-center gap-1"
-                          >
-                            Continue Learning →
-                          </Link>
-                        </div>
-                      </div>
                     </div>
+
+                    {nextUnwatchedLesson && (
+                      <Link
+                        href={`/student/lessons/${nextUnwatchedLesson.id}`}
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+                      >
+                        <Video className="h-4 w-4" aria-hidden="true" />
+                        Watch next video
+                      </Link>
+                    )}
                   </div>
-                </div>
+                </CourseCard>
               );
             })}
           </div>
@@ -294,66 +285,61 @@ export default async function StudentCoursesPage({
           <h2 className="text-lg font-semibold text-foreground mb-4">
             Available Courses ({availableCourses.length})
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {availableCourses.map((course) => {
               const totalLessons = course.modules.reduce(
                 (acc: number, m: any) => acc + m.lessons.length,
                 0
               );
+              const institutionName = course.university?.name || course.programme?.institution?.name || null;
+              const institutionSlug = course.programme?.institution?.slug || null;
+              const exploreHref = institutionSlug
+                ? `/explore/${institutionSlug}/courses/${encodeURIComponent(course.code)}`
+                : '/explore';
 
               return (
-                <div
+                <CourseCard
                   key={course.id}
-                  className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden hover:shadow-md transition group"
+                  code={course.code}
+                  category={course.category || institutionName || 'General'}
+                  title={course.title}
+                  description={course.description}
+                  image={course.thumbnail}
+                  imageAlt={course.title}
+                  priceLabel="Free"
+                  href={exploreHref}
                 >
-                  <div className="p-6">
-                    <div>
-                      <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
-                        {course.code}
-                      </span>
-                      {course.university && (
-                        <span className="ml-2 text-xs font-medium bg-info-bg dark:bg-info-bg text-primary dark:text-primary px-2 py-1 rounded flex items-center gap-1 inline-flex">
-                          <Building2 className="w-3 h-3" />
-                          {course.university.code}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#64748B]">
+                      {institutionName && (
+                        <span className="flex items-center gap-1">
+                          <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          {institutionName}
                         </span>
                       )}
-                      <h3 className="font-semibold text-foreground mt-2 line-clamp-1">
-                        {course.title}
-                      </h3>
-                    </div>
-
-                    {course.description && (
-                      <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
-                        {course.description}
-                      </p>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
-                        <BookOpen className="w-3.5 h-3.5" />
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                         {course.modules.length} modules
                       </span>
                       <span className="flex items-center gap-1">
-                        <PlayCircle className="w-3.5 h-3.5" />
+                        <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         {totalLessons} lessons
                       </span>
                       <span className="flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5" />
-                        {course.creator.name || 'Unknown'}
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        {course.creator?.name || 'Unknown'}
                       </span>
                     </div>
 
-                    <div className="mt-4 pt-4 border-t border-border dark:border-border">
-                      <form action="/api/enrollments" method="POST">
-                        <input type="hidden" name="courseId" value={course.id} />
-                        <Button variant="default" className="w-full" type="submit">
-                          <GraduationCap className="w-4 h-4" />
-                          Enroll Now
-                        </Button>
-                      </form>
-                    </div>
+                    <form action="/api/enrollments" method="POST">
+                      <input type="hidden" name="courseId" value={course.id} />
+                      <Button variant="default" className="min-h-11 w-full" type="submit">
+                        <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                        Enroll Now
+                      </Button>
+                    </form>
                   </div>
-                </div>
+                </CourseCard>
               );
             })}
           </div>
