@@ -67,8 +67,26 @@ describe('private tutor document uploads', () => {
     });
   });
 
+  it('uploads application profile photos as private authenticated assets', async () => {
+    const response = await POST(makeUpload('profile-photo', 'image/png', 'profile.png'));
+
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(mocks.uploadOptions).toMatchObject({
+      type: 'authenticated',
+      resource_type: 'image',
+      public_id: expect.stringMatching(/^tutor-applications\/user-a\/identity\/profile-photo\//),
+    });
+  });
+
+  it('rejects profile photos that are not images', async () => {
+    const response = await POST(makeUpload('profile-photo', 'application/pdf', 'profile.pdf'));
+
+    expect(response.status).toBe(400);
+    expect(mocks.uploadStream).not.toHaveBeenCalled();
+  });
+
   it('rejects unknown document purposes instead of accepting client folders', async () => {
-    const response = await POST(makeUpload('profile-photo'));
+    const response = await POST(makeUpload('not-a-document-type'));
 
     expect(response.status).toBe(400);
     expect(mocks.uploadStream).not.toHaveBeenCalled();

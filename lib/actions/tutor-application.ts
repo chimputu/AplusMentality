@@ -1,10 +1,12 @@
 'use server';
 
 import { auth } from '@clerk/nextjs/server';
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { deleteTutorPhoto, uploadTutorPhotoFromUrl } from '@/lib/cloudinary';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { withRetry } from '@/lib/retry';
 import {
@@ -25,6 +27,7 @@ import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
 import type { OrgScope } from '@/lib/auth/org-scope';
 import {
   createPrivateTutorDocumentUrls,
+  createTutorAvatarSourceUrl,
   isOwnedPrivateTutorDocument,
   type PrivateTutorDocumentType,
 } from '@/lib/tutor-documents';
@@ -117,6 +120,7 @@ export async function submitTutorApplication(rawInput: unknown) {
     }
 
     const privateDocumentFields = [
+      ['profilePhotoUrl', 'profilePhotoPublicId', 'profile-photo'],
       ['cvUrl', 'cvPublicId', 'cv'],
       ['nrcFrontUrl', 'nrcFrontPublicId', 'nrc-front'],
       ['nrcBackUrl', 'nrcBackPublicId', 'nrc-back'],
@@ -555,112 +559,149 @@ export async function approveTutorApplication(rawInput: unknown) {
 
   if (!fullApplication) throw new Error('Application not found');
 
+  // Promote a resized public derivative of the private application photo for
+  // the tutor's public profile. Never reuse the private authenticated URL and
+  // never mutate the source application asset.
+  let publicAvatar: { secure_url: string; public_id: string } | null = null;
+  if (application.profilePhotoPublicId || application.profilePhotoUrl) {
+    const sourceUrl = createTutorAvatarSourceUrl(
+      application.userId,
+      application.profilePhotoPublicId,
+      application.profilePhotoUrl,
+    );
+    if (!sourceUrl) {
+      throw new Error('Application profile photo must be re-uploaded before approval');
+    }
+    try {
+      publicAvatar = await uploadTutorPhotoFromUrl(sourceUrl, randomUUID());
+    } catch {
+      console.error('[approveTutorApplication] Failed to create public avatar derivative');
+      throw new Error('Failed to prepare tutor profile photo');
+    }
+  }
+
   const requestId = (await headers()).get('x-request-id');
-  await prisma.$transaction(async (tx) => {
-    // Update application status
-    await tx.tutorApplication.update({
-      where: { id: input.applicationId },
-      data: {
-        status: 'APPROVED',
-        adminNotes: input.adminNotes,
-        reviewedAt: new Date(),
-        decidedAt: new Date(),
-      },
-    });
-
-    // Mark user as verified tutor, update role to TUTOR, and copy profile photo to their public profile
-    await tx.user.update({
-      where: { id: application.userId },
-      data: {
-        role: 'TUTOR',
-        clerkOrgRole: 'org:tutor',
-        isVerifiedTutor: true,
-        imageUrl: application.profilePhotoUrl ?? undefined,
-      },
-    });
-
-    // Auto-create Tutor record if one doesn't already exist for this user
-    const existingTutor = await tx.tutor.findUnique({
-      where: { userId: application.userId },
-    });
-
-    if (!existingTutor) {
-      // Derive mode from the first offering's modes, defaulting to 'online'
-      const firstOffering = fullApplication.offerings[0];
-      const mode = (firstOffering?.modes?.[0] ?? 'online').toLowerCase();
-
-      const createdTutor = await tx.tutor.create({
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Update application status
+      await tx.tutorApplication.update({
+        where: { id: input.applicationId },
         data: {
-          userId: application.userId,
-          fullName: application.fullName,
-          email: application.email,
-          phone: application.phone,
-          bio: application.teachingPhilosophy,
-          avatarUrl: application.profilePhotoUrl,
-          yearsExperience: application.experienceYears,
-          mode,
-          isVerified: true,
-          isActive: true,
+          status: 'APPROVED',
+          adminNotes: input.adminNotes,
+          reviewedAt: new Date(),
+          decidedAt: new Date(),
         },
       });
 
-      // Create TutorSpecialty records from the application's course offerings.
-      // SECURITY: only offerings whose course belongs to the application's own
-      // institution are honored — applicants cannot attach to foreign courses.
-      const appInstitutionId = fullApplication.institutionId ?? application.institutionId;
-      const candidateOfferings = fullApplication.offerings.filter(
-        (offering) => offering.courseId != null
-      );
-      const inScopeCourses = candidateOfferings.length
-        ? await tx.course.findMany({
-            where: { id: { in: candidateOfferings.map((o) => o.courseId!) } },
-            select: { id: true, programme: { select: { institutionId: true } } },
-          })
-        : [];
-      const inScopeCourseIds = new Set(
-        inScopeCourses
-          .filter((c) => !appInstitutionId || c.programme?.institutionId === appInstitutionId)
-          .map((c) => c.id)
-      );
-      const validOfferings = candidateOfferings.filter((o) => inScopeCourseIds.has(o.courseId!));
+      // Mark user as verified tutor, update role to TUTOR, and promote the public avatar derivative
+      await tx.user.update({
+        where: { id: application.userId },
+        data: {
+          role: 'TUTOR',
+          clerkOrgRole: 'org:tutor',
+          isVerifiedTutor: true,
+          ...(publicAvatar ? { imageUrl: publicAvatar.secure_url } : {}),
+        },
+      });
 
-      if (validOfferings.length > 0) {
-        const specialtyData = validOfferings.map((offering) => ({
-          tutorId: createdTutor.id,
-          courseId: offering.courseId!,
-          personalRate: offering.priceZMW ? parseFloat(String(offering.priceZMW)) : undefined,
-          groupEnabled: offering.maxStudentsPerSession > 1,
-          groupRate:
-            offering.maxStudentsPerSession > 1 && offering.priceZMW
-              ? parseFloat(String(offering.priceZMW))
-              : undefined,
-          groupMaxSize: offering.maxStudentsPerSession > 1 ? offering.maxStudentsPerSession : undefined,
-        }));
+      // Auto-create Tutor record if one doesn't already exist for this user
+      const existingTutor = await tx.tutor.findUnique({
+        where: { userId: application.userId },
+      });
 
-        await tx.tutorSpecialty.createMany({
-          data: specialtyData,
-          skipDuplicates: true,
+      if (!existingTutor) {
+        // Derive mode from the first offering's modes, defaulting to 'online'
+        const firstOffering = fullApplication.offerings[0];
+        const mode = (firstOffering?.modes?.[0] ?? 'online').toLowerCase();
+
+        const createdTutor = await tx.tutor.create({
+          data: {
+            userId: application.userId,
+            fullName: application.fullName,
+            email: application.email,
+            phone: application.phone,
+            bio: application.teachingPhilosophy,
+            avatarUrl: publicAvatar?.secure_url ?? null,
+            profileImagePublicId: publicAvatar?.public_id ?? null,
+            yearsExperience: application.experienceYears,
+            mode,
+            isVerified: true,
+            isActive: true,
+          },
         });
 
-        // Auto-assign the tutor as the primary tutor for each selected course.
-        // Course.tutorId references Tutor.id — not User.id.
-        const courseIds = validOfferings.map((o) => o.courseId!);
-        await tx.course.updateMany({
-          where: { id: { in: courseIds } },
-          data: { tutorId: createdTutor.id },
+        // Create TutorSpecialty records from the application's course offerings.
+        // SECURITY: only offerings whose course belongs to the application's own
+        // institution are honored — applicants cannot attach to foreign courses.
+        const appInstitutionId = fullApplication.institutionId ?? application.institutionId;
+        const candidateOfferings = fullApplication.offerings.filter(
+          (offering) => offering.courseId != null
+        );
+        const inScopeCourses = candidateOfferings.length
+          ? await tx.course.findMany({
+              where: { id: { in: candidateOfferings.map((o) => o.courseId!) } },
+              select: { id: true, programme: { select: { institutionId: true } } },
+            })
+          : [];
+        const inScopeCourseIds = new Set(
+          inScopeCourses
+            .filter((c) => !appInstitutionId || c.programme?.institutionId === appInstitutionId)
+            .map((c) => c.id)
+        );
+        const validOfferings = candidateOfferings.filter((o) => inScopeCourseIds.has(o.courseId!));
+
+        if (validOfferings.length > 0) {
+          const specialtyData = validOfferings.map((offering) => ({
+            tutorId: createdTutor.id,
+            courseId: offering.courseId!,
+            personalRate: offering.priceZMW ? parseFloat(String(offering.priceZMW)) : undefined,
+            groupEnabled: offering.maxStudentsPerSession > 1,
+            groupRate:
+              offering.maxStudentsPerSession > 1 && offering.priceZMW
+                ? parseFloat(String(offering.priceZMW))
+                : undefined,
+            groupMaxSize: offering.maxStudentsPerSession > 1 ? offering.maxStudentsPerSession : undefined,
+          }));
+
+          await tx.tutorSpecialty.createMany({
+            data: specialtyData,
+            skipDuplicates: true,
+          });
+
+          // Auto-assign the tutor as the primary tutor for each selected course.
+          // Course.tutorId references Tutor.id — not User.id.
+          const courseIds = validOfferings.map((o) => o.courseId!);
+          await tx.course.updateMany({
+            where: { id: { in: courseIds } },
+            data: { tutorId: createdTutor.id },
+          });
+        }
+      } else if (publicAvatar) {
+        await tx.tutor.update({
+          where: { id: existingTutor.id },
+          data: {
+            avatarUrl: publicAvatar.secure_url,
+            profileImagePublicId: publicAvatar.public_id,
+          },
         });
       }
-    }
 
-    await writeSecurityAuditEvent(tx, {
-      actorId: admin.id,
-      tenantId: application.institutionId,
-      action: 'tutor.application.approved',
-      entityType: 'tutor_application',
-      entityId: application.id,
-      requestId,
+      await writeSecurityAuditEvent(tx, {
+        actorId: admin.id,
+        tenantId: application.institutionId,
+        action: 'tutor.application.approved',
+        entityType: 'tutor_application',
+        entityId: application.id,
+        requestId,
+      });
     });
-  });
+  } catch (error) {
+    if (publicAvatar) {
+      await deleteTutorPhoto(publicAvatar.public_id);
+    }
+    throw error;
+  }
 
   // Mirror the new TUTOR role (Prisma is the source of truth) into Clerk
   // publicMetadata so the applicant sees their tutor dashboard on refresh.

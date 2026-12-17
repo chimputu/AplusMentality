@@ -22,7 +22,7 @@ export default function Step3Identity({ formData, updateField }: Props) {
             Profile Photo
           </h3>
           <p className="text-xs text-muted-foreground mb-3">
-            Upload a clear, professional photo of your face. This will appear on your public tutor profile.
+            Upload a clear, professional photo of your face. It stays private for review, and a resized copy will appear on your public tutor profile only if your application is approved.
           </p>
           <ImageUploader
             label="Profile Photo"
@@ -32,7 +32,7 @@ export default function Step3Identity({ formData, updateField }: Props) {
               updateField('profilePhotoUrl', url);
               updateField('profilePhotoPublicId', publicId);
             }}
-            folder="tutor-profile-photos"
+            documentType="profile-photo"
             aspectRatio="square"
             maxSizeMB={5}
           />

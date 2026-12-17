@@ -32,6 +32,26 @@ export async function uploadTutorPhoto(buffer: Buffer, publicId: string) {
   });
 }
 
+export async function uploadTutorPhotoFromUrl(sourceUrl: string, publicId: string) {
+  const result = await cloudinary.uploader.upload(sourceUrl, {
+    folder: 'tutors/profiles',
+    public_id: publicId,
+    overwrite: false,
+    resource_type: 'image',
+    type: 'upload',
+    transformation: [
+      { width: 400, height: 400, crop: 'fill', gravity: 'face' },
+      { quality: 'auto', fetch_format: 'auto' },
+    ],
+  });
+
+  if (!result?.secure_url || !result?.public_id) {
+    throw new Error('Upload failed');
+  }
+
+  return { secure_url: result.secure_url, public_id: result.public_id };
+}
+
 export async function deleteTutorPhoto(publicId: string) {
   try {
     await cloudinary.uploader.destroy(publicId);

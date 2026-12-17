@@ -29,7 +29,6 @@ const FOLDER_ROLES: Record<string, string[]> = {
   'assignment-answers': ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
   'lecture-slides': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
   'past-papers': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
-  'tutor-profile-photos': ['TUTOR', 'ADMIN', 'SUPER_ADMIN'],
   'blog-covers': ['ADMIN', 'SUPER_ADMIN'],
   'chat-attachments': ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
 };
@@ -98,9 +97,6 @@ export async function POST(req: NextRequest) {
     const folder = folderParam;
     if (!FOLDER_ROLES[folder].includes(user.role)) {
       return NextResponse.json({ error: 'Your role cannot upload to this folder' }, { status: 403 });
-    }
-    if (folder === 'tutor-profile-photos' && !file.type.startsWith('image/')) {
-      return NextResponse.json({ error: 'Profile photos must be images' }, { status: 400 });
     }
     if (folder === 'blog-covers' && !file.type.startsWith('image/')) {
       return NextResponse.json({ error: 'Cover images must be images' }, { status: 400 });

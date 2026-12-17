@@ -38,7 +38,9 @@ export function ImageUploader({
     }
 
     // Validate type
-    const imageOnly = documentType === 'nrc-front' || documentType === 'nrc-back' || folder === 'tutor-profile-photos';
+    const isImageOnlyDocument =
+      documentType === 'profile-photo' || documentType === 'nrc-front' || documentType === 'nrc-back';
+    const imageOnly = isImageOnlyDocument || folder === 'tutor-profile-photos';
     const allowedTypes = imageOnly
       ? ['image/jpeg', 'image/png', 'image/webp']
       : ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -145,7 +147,7 @@ export function ImageUploader({
           )}
           <input
             type="file"
-            accept={documentType === 'nrc-front' || documentType === 'nrc-back' || folder === 'tutor-profile-photos'
+            accept={documentType === 'profile-photo' || documentType === 'nrc-front' || documentType === 'nrc-back' || folder === 'tutor-profile-photos'
               ? 'image/jpeg,image/png,image/webp'
               : 'image/jpeg,image/png,image/webp,application/pdf'}
             className="hidden"

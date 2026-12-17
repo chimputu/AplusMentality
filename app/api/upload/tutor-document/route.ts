@@ -62,6 +62,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unsupported file extension' }, { status: 400 });
     }
 
+    if (documentType === 'profile-photo' && !file.type.startsWith('image/')) {
+      return NextResponse.json({ error: 'Profile photo must be an image' }, { status: 400 });
+    }
     if ((documentType === 'nrc-front' || documentType === 'nrc-back') && !file.type.startsWith('image/')) {
       return NextResponse.json({ error: 'NRC documents must be images' }, { status: 400 });
     }

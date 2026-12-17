@@ -1,6 +1,7 @@
 import cloudinary from '@/lib/cloudinary';
 
 export const PRIVATE_TUTOR_DOCUMENTS = {
+  'profile-photo': 'identity/profile-photo',
   cv: 'cv',
   'nrc-front': 'identity/nrc-front',
   'nrc-back': 'identity/nrc-back',
@@ -22,8 +23,12 @@ export function isOwnedPrivateTutorDocument(
   return publicId.startsWith(expectedPrefix);
 }
 
-export function createPrivateTutorDocumentUrl(publicId: string, sourceUrl: string | null | undefined) {
-  let format = 'pdf';
+export function createPrivateTutorDocumentUrl(
+  publicId: string,
+  sourceUrl: string | null | undefined,
+  fallbackFormat = 'pdf',
+) {
+  let format = fallbackFormat;
   if (sourceUrl) {
     try {
       const pathname = new URL(sourceUrl).pathname;
@@ -32,7 +37,7 @@ export function createPrivateTutorDocumentUrl(publicId: string, sourceUrl: strin
         format = extension.toLowerCase();
       }
     } catch {
-      format = 'pdf';
+      format = fallbackFormat;
     }
   }
 
@@ -41,6 +46,31 @@ export function createPrivateTutorDocumentUrl(publicId: string, sourceUrl: strin
     type: 'authenticated',
     expires_at: Math.floor(Date.now() / 1000) + 5 * 60,
   });
+}
+
+export function createTutorAvatarSourceUrl(
+  userId: string,
+  publicId: string | null | undefined,
+  sourceUrl: string | null | undefined,
+) {
+  if (!publicId) return null;
+
+  if (isOwnedPrivateTutorDocument(publicId, userId, 'profile-photo')) {
+    return createPrivateTutorDocumentUrl(publicId, sourceUrl, 'jpg');
+  }
+
+  // Applications submitted before F-04 stored a public `upload` photo under the
+  // retired public folder. Derive the URL from the stored public ID rather than
+  // trusting an arbitrary stored URL; the legacy asset itself is not mutated.
+  if (publicId.startsWith('aplus/tutor-profile-photos/')) {
+    return cloudinary.url(publicId, {
+      resource_type: 'image',
+      type: 'upload',
+      secure: true,
+    });
+  }
+
+  return null;
 }
 
 export function createPrivateTutorDocumentUrls(application: {
