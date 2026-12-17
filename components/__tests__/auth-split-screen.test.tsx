@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { AuthGlassShell } from '@/components/auth/auth-glass-shell';
+import { authCardAppearance } from '@/lib/clerk/appearance';
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
@@ -45,6 +46,44 @@ describe('split-screen auth shell', () => {
         <div data-testid="clerk-embed">Clerk SignIn Widget</div>
       </AuthGlassShell>,
     );
+
+    const wrapper = screen.getByRole('main').parentElement?.parentElement as HTMLElement;
+    const card = wrapper.firstElementChild as HTMLElement;
+    const showcase = screen.getByRole('complementary');
+    const authPanel = screen.getByRole('main');
+
+    expect(wrapper.className).toContain('min-h-screen');
+    expect(wrapper.className).toContain('p-4');
+    expect(wrapper.className).toContain('sm:p-6');
+    expect(card.className).toContain('max-w-4xl');
+    expect(card.className).toContain('overflow-hidden');
+    expect(card.className).not.toMatch(/min-h-/);
+    expect(showcase.className).toContain('p-6');
+    expect(showcase.className).toContain('lg:p-7');
+    expect((showcase.firstElementChild as HTMLElement).className).toContain('mb-4');
+    expect(authPanel.className).toContain('p-6');
+    expect(authPanel.className).toContain('lg:p-7');
+    expect(screen.getByRole('tablist').className).toContain('mb-5');
+    expect(screen.getByRole('tab', { name: 'Sign In' }).className).toContain('py-2');
+    const featureRows = showcase.querySelectorAll('li');
+    expect(featureRows).toHaveLength(3);
+    featureRows.forEach((row) => {
+      expect(row.className).toContain('px-3.5');
+      expect(row.className).toContain('py-2.5');
+    });
+    expect(
+      screen.getByRole('heading', { name: 'Master Your University Journey.' }).className,
+    ).toContain('text-2xl');
+    expect(screen.getByText('24/7 smart tutoring and exam prep').className).toContain(
+      'text-xs',
+    );
+    expect(screen.getByText('24/7 smart tutoring and exam prep').className).toContain(
+      'whitespace-nowrap',
+    );
+    expect(authCardAppearance.elements.card.padding).toBe('0');
+    expect(authCardAppearance.elements.header.marginBottom).toBe('0.75rem');
+    expect(authCardAppearance.elements.dividerRow.margin).toBe('0.875rem 0');
+    expect(authCardAppearance.elements.formFieldRow.marginBottom).toBe('0.75rem');
 
     expect(screen.getByText('Master Your University Journey.')).toBeTruthy();
     expect(

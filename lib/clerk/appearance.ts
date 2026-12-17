@@ -103,7 +103,7 @@ export const authCardAppearance = {
       backgroundColor: 'transparent',
       boxShadow: 'none',
       border: '0',
-      padding: '1.75rem',
+      padding: '0',
     },
     logoBox: {
       display: 'none',
@@ -111,6 +111,7 @@ export const authCardAppearance = {
     header: {
       alignItems: 'flex-start',
       textAlign: 'left',
+      marginBottom: '0.75rem',
     },
     headerTitle: {
       fontSize: '1.125rem',
@@ -145,6 +146,9 @@ export const authCardAppearance = {
     dividerLine: {
       backgroundColor: 'var(--border)',
     },
+    dividerRow: {
+      margin: '0.875rem 0',
+    },
     dividerText: {
       fontSize: '0.75rem',
       fontWeight: 500,
@@ -157,6 +161,9 @@ export const authCardAppearance = {
       fontWeight: 500,
       color: 'var(--foreground)',
       marginBottom: '0.375rem',
+    },
+    formFieldRow: {
+      marginBottom: '0.75rem',
     },
     formFieldInput: {
       minHeight: '44px',
