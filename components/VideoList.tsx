@@ -81,7 +81,11 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
 
   return (
     <>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+    {/* Single-column layout: each video spans the full content width so
+        the player covers the available space (no empty half-width column
+        when a course has one lecture, no dead white space in stretched
+        two-column cards). */}
+    <div className="grid grid-cols-1 gap-6">
       {videos.map((video) => {
         const isYoutube = isYouTube(video);
         const youtubeId = video.youtubeId || extractYouTubeId(video.url);

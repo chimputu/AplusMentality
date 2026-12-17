@@ -1715,14 +1715,6 @@ function DashboardSidebar({
         )}
       </div>
 
-      {!isAssistantPage && expanded && (
-        <div className="shrink-0 border-b border-slate-200 px-4 py-2.5 dark:border-slate-800">
-          <span className="inline-flex max-w-full items-center rounded-full border border-blue-100 bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300">
-            <span className="truncate">{roleLabel(role)}</span>
-          </span>
-        </div>
-      )}
-
       {!isAssistantPage && role !== 'SUPER_ADMIN' && (expanded ? (
         <div className="shrink-0 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800">
           <p className="mb-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">Organization</p>
