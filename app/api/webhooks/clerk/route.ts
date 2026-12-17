@@ -126,20 +126,26 @@ export async function POST(req: Request) {
 
       const privateDocumentIds = [
         user.tutorApplication?.cvPublicId,
-        user.tutorApplication?.profilePhotoPublicId,
         user.tutorApplication?.nrcFrontPublicId,
         user.tutorApplication?.nrcBackPublicId,
         user.tutorApplication?.grade12ResultsPublicId,
         user.tutorApplication?.academicRecordsPublicId,
       ].filter((publicId): publicId is string => Boolean(publicId));
 
+      // Avatars (application profile photo + approved tutor profile image) are
+      // deliberately public `upload` assets, unlike authenticated private docs.
+      const publicAvatarIds = [
+        user.tutorApplication?.profilePhotoPublicId,
+        user.tutorProfile?.profileImagePublicId,
+      ].filter((publicId): publicId is string => Boolean(publicId));
+
       await Promise.all([
         ...[...new Set(privateDocumentIds)].map((publicId) =>
           deleteTutorAsset(publicId, 'authenticated')
         ),
-        ...(user.tutorProfile?.profileImagePublicId
-          ? [deleteTutorAsset(user.tutorProfile.profileImagePublicId, 'upload')]
-          : []),
+        ...[...new Set(publicAvatarIds)].map((publicId) =>
+          deleteTutorAsset(publicId, 'upload')
+        ),
       ]);
 
       const ownedMaterials = await prisma.material.findMany({

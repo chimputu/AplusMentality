@@ -95,7 +95,7 @@ function makeUser() {
     tutorApplication: {
       id: 'application-id',
       cvPublicId: 'private/cv',
-      profilePhotoPublicId: 'private/profile',
+      profilePhotoPublicId: 'public/application-photo',
       nrcFrontPublicId: null,
       nrcBackPublicId: null,
       grade12ResultsPublicId: null,
@@ -201,11 +201,18 @@ describe('POST /api/webhooks/clerk user deletion', () => {
       type: 'authenticated',
       invalidate: true,
     });
+    expect(mocks.cloudinaryDestroy).toHaveBeenCalledWith('public/application-photo', {
+      resource_type: 'image',
+      type: 'upload',
+      invalidate: true,
+    });
     expect(mocks.cloudinaryDestroy).toHaveBeenCalledWith('public/profile', {
       resource_type: 'image',
       type: 'upload',
       invalidate: true,
     });
+    expect(mocks.cloudinaryDestroy).not.toHaveBeenCalledWith('public/application-photo', expect.objectContaining({ type: 'authenticated' }));
+    expect(mocks.cloudinaryDestroy).not.toHaveBeenCalledWith('public/profile', expect.objectContaining({ type: 'authenticated' }));
     const anonymizedClerkId = mocks.tx.user.updateMany.mock.calls[0][0].data.clerkId;
     const anonymizedId = anonymizedClerkId.replace('deleted_', '');
     expect(mocks.tx.user.updateMany).toHaveBeenCalledWith(expect.objectContaining({
