@@ -15,6 +15,7 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-shell';
+import ConfirmModal from '@/components/ui/confirm-modal';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -61,6 +62,7 @@ export default function AdminAssessmentsPage() {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>('');
   const [filterMode, setFilterMode] = useState<string>('');
+  const [pendingDelete, setPendingDelete] = useState<Assessment | null>(null);
 
   useEffect(() => {
     fetchAssessments();
@@ -80,7 +82,6 @@ export default function AdminAssessmentsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Delete this assessment?')) return;
     const res = await fetch(`/api/admin/assessments/${id}`, { method: 'DELETE' });
     if (res.ok) {
       setAssessments(prev => prev.filter(a => a.id !== id));
@@ -209,7 +210,7 @@ export default function AdminAssessmentsPage() {
                     <Eye className="w-4 h-4" />
                   </Link>
                   <button
-                    onClick={() => handleDelete(assessment.id)}
+                    onClick={() => setPendingDelete(assessment)}
                     className="p-2 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
                     title="Delete"
                   >
@@ -221,6 +222,23 @@ export default function AdminAssessmentsPage() {
           })}
         </div>
       )}
+      <ConfirmModal
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete assessment?"
+        description={
+          pendingDelete
+            ? `Are you sure you want to delete "${pendingDelete.title}"? This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={() => {
+          if (pendingDelete) handleDelete(pendingDelete.id);
+        }}
+      />
     </div>
   );
 }

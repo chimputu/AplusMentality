@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, ExternalLink, Upload } from 'lucide-react';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface QuizSubmitButtonProps {
   quizId: string;
@@ -15,20 +16,22 @@ export default function QuizSubmitButton({ quizId, formUrl, isGoogleForm }: Quiz
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) setFile(f);
   };
 
-  const handleSubmit = async () => {
+  const requestSubmit = () => {
     if (!isGoogleForm && !file) {
       toast.error('Please upload your answer file (PDF or image) before submitting.');
       return;
     }
+    setShowConfirm(true);
+  };
 
-    if (!confirm('Have you completed the quiz? Click OK to submit.')) return;
-
+  const handleSubmit = async () => {
     setLoading(true);
     try {
       let fileUrl = '';
@@ -91,7 +94,7 @@ export default function QuizSubmitButton({ quizId, formUrl, isGoogleForm }: Quiz
           </a>
         )}
         <button
-          onClick={handleSubmit}
+          onClick={requestSubmit}
           disabled={loading}
           className="inline-flex items-center gap-2 bg-green-600 text-foreground px-6 py-3 rounded-lg hover:bg-green-700 transition font-medium disabled:opacity-50"
         >
@@ -102,6 +105,16 @@ export default function QuizSubmitButton({ quizId, formUrl, isGoogleForm }: Quiz
           )}
         </button>
       </div>
+      <ConfirmModal
+        open={showConfirm}
+        onOpenChange={setShowConfirm}
+        title="Submit quiz?"
+        description="Have you completed the quiz? Your answers will be submitted and cannot be changed."
+        confirmLabel="Submit"
+        variant="default"
+        onConfirm={handleSubmit}
+        confirmButtonDisabled={loading}
+      />
     </div>
   );
 }

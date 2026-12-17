@@ -7,6 +7,7 @@ import { addCourseToProgramme, bulkAddCourses, deleteCourse } from '@/lib/action
 import { Plus, Trash2, X, BookOpen } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog } from '@/components/ui/dialog';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface Level {
   id: string;
@@ -48,6 +49,7 @@ export default function ProgrammeTreeClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
 
   const [newCode, setNewCode] = useState('');
   const [newName, setNewName] = useState('');
@@ -113,7 +115,6 @@ export default function ProgrammeTreeClient({
   };
 
   const handleDeleteCourse = async (courseId: string) => {
-    if (!confirm('Are you sure you want to delete this course?')) return;
     try {
       await deleteCourse(courseId);
       setSuccess('Course deleted!');
@@ -218,7 +219,7 @@ export default function ProgrammeTreeClient({
                               <td className="px-4 py-2 text-sm text-foreground">{course.name}</td>
                               <td className="px-4 py-2 text-sm text-muted-foreground">{course.period?.name || '—'}</td>
                               <td className="px-4 py-2 text-right">
-                                <button onClick={() => handleDeleteCourse(course.id)}
+                                <button onClick={() => setPendingDelete({ id: course.id, name: course.name })}
                                   // 44px minimum tap target on mobile, 40px on desktop
                                   className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
                                   aria-label={`Delete ${course.name}`}>
@@ -244,7 +245,7 @@ export default function ProgrammeTreeClient({
                               <div className="text-xs text-muted-foreground mt-0.5">{course.period.name}</div>
                             )}
                           </div>
-                          <button onClick={() => handleDeleteCourse(course.id)}
+                          <button onClick={() => setPendingDelete({ id: course.id, name: course.name })}
                             className="h-11 w-11 flex items-center justify-center rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition flex-shrink-0"
                             aria-label={`Delete ${course.name}`}>
                             <Trash2 className="w-4 h-4" />
@@ -351,6 +352,24 @@ export default function ProgrammeTreeClient({
           </div>
         </Dialog>
       )}
+
+      <ConfirmModal
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete course?"
+        description={
+          pendingDelete
+            ? `Are you sure you want to delete "${pendingDelete.name}"? This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={() => {
+          if (pendingDelete) handleDeleteCourse(pendingDelete.id);
+        }}
+      />
     </div>
   );
 }

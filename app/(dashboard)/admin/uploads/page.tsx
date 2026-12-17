@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { formatDate } from '@/lib/date-format';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface PendingUpload {
   id: string;
@@ -47,6 +48,7 @@ export default function AdminUploadsPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ file: string; progress: number }[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<PendingUpload | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchUploads = useCallback(async () => {
@@ -126,7 +128,6 @@ export default function AdminUploadsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this upload?')) return;
     try {
       const res = await fetch(`/api/admin/uploads/${id}`, { method: 'DELETE' });
       if (res.ok) {
@@ -357,7 +358,7 @@ export default function AdminUploadsPage() {
                         Open
                       </a>
                       <button
-                        onClick={() => handleDelete(upload.id)}
+                        onClick={() => setPendingDelete(upload)}
                         className="text-sm text-destructive hover:text-red-700 px-2"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -371,6 +372,23 @@ export default function AdminUploadsPage() {
           </div>
         )}
       </div>
+      <ConfirmModal
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete upload?"
+        description={
+          pendingDelete
+            ? `Delete "${pendingDelete.originalName}"? This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={() => {
+          if (pendingDelete) handleDelete(pendingDelete.id);
+        }}
+      />
     </div>
   );
 }

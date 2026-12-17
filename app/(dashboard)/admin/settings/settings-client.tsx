@@ -25,6 +25,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { updateInstitutionSlug, updateUniversityJoinSlug } from '@/lib/actions/institution-crud';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface AdminSettingsClientProps {
   institutionSlug?: string;
@@ -43,6 +44,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
   const { theme, setTheme, systemTheme } = useTheme();
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [slugLoading, setSlugLoading] = useState(false);
   const [slugError, setSlugError] = useState('');
   const [slugSuccess, setSlugSuccess] = useState('');
@@ -150,8 +152,6 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
   };
 
   const handleLogout = async () => {
-    if (!confirm('Are you sure you want to sign out?')) return;
-
     try {
       // Purge service-worker caches so no authenticated content survives sign-out
       if ('serviceWorker' in navigator) {
@@ -481,7 +481,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
         </h2>
         <div className="space-y-3">
           <button
-            onClick={handleLogout}
+            onClick={() => setShowSignOutConfirm(true)}
             className="w-full flex items-center justify-center gap-2 bg-red-50 dark:bg-destructive/10 text-destructive hover:bg-destructive/10 dark:hover:bg-red-900/50 px-4 py-3 rounded-lg transition font-medium min-h-11"
           >
             <LogOut className="w-4 h-4" />
@@ -516,6 +516,16 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
           )}
         </button>
       </div>
+
+      <ConfirmModal
+        open={showSignOutConfirm}
+        onOpenChange={setShowSignOutConfirm}
+        title="Sign out?"
+        description="Are you sure you want to sign out?"
+        confirmLabel="Sign Out"
+        variant="default"
+        onConfirm={handleLogout}
+      />
     </div>
   );
 }

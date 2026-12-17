@@ -23,6 +23,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface AcademicProfile {
   year: number | null;
@@ -42,6 +43,8 @@ export default function StudentSettingsPage() {
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
   const [academicLoading, setAcademicLoading] = useState(false);
   const [academicSaved, setAcademicSaved] = useState(false);
   
@@ -213,11 +216,9 @@ export default function StudentSettingsPage() {
     }
   };
 
-  const handleLogout = async () => {
-    if (confirm('Are you sure you want to sign out?')) {
-      // Clerk handles logout
-      window.location.href = '/sign-out';
-    }
+  const handleLogout = () => {
+    // Clerk handles logout
+    window.location.href = '/sign-out';
   };
 
   if (!mounted) {
@@ -537,18 +538,14 @@ export default function StudentSettingsPage() {
         </h2>
         <div className="space-y-3">
           <button
-            onClick={handleLogout}
+            onClick={() => setShowSignOutConfirm(true)}
             className="w-full flex items-center justify-center gap-2 bg-red-50 dark:bg-destructive/10 text-destructive hover:bg-destructive/10 dark:hover:bg-red-900/50 px-4 py-3 rounded-lg transition font-medium"
           >
             <LogOut className="w-4 h-4" />
             Sign Out
           </button>
           <button
-            onClick={() => {
-              if (confirm('Are you sure you want to delete your account? This cannot be undone.')) {
-                toast.success('Account deletion request sent. Contact support for assistance.');
-              }
-            }}
+            onClick={() => setShowDeleteAccountConfirm(true)}
             className="w-full flex items-center justify-center gap-2 bg-muted dark:bg-gray-700 text-muted-foreground hover:bg-muted dark:hover:bg-gray-600 px-4 py-3 rounded-lg transition"
           >
             <Trash2 className="w-4 h-4" />
@@ -583,6 +580,27 @@ export default function StudentSettingsPage() {
           )}
         </button>
       </div>
+
+      <ConfirmModal
+        open={showSignOutConfirm}
+        onOpenChange={setShowSignOutConfirm}
+        title="Sign out?"
+        description="Are you sure you want to sign out?"
+        confirmLabel="Sign Out"
+        variant="default"
+        onConfirm={handleLogout}
+      />
+      <ConfirmModal
+        open={showDeleteAccountConfirm}
+        onOpenChange={setShowDeleteAccountConfirm}
+        title="Delete account?"
+        description="Are you sure you want to delete your account? This cannot be undone."
+        confirmLabel="Delete Account"
+        variant="destructive"
+        onConfirm={() => {
+          toast.success('Account deletion request sent. Contact support for assistance.');
+        }}
+      />
     </div>
   );
 }

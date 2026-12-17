@@ -9,6 +9,7 @@ import { startAttempt, saveAnswer, submitAttempt } from '@/lib/actions/attempts'
 import { toast } from 'sonner';
 import { Clock, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface Question {
   id: string;
@@ -42,6 +43,7 @@ export default function AssessmentRunner({
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [secondsLeft, setSecondsLeft] = useState(timeLimit ? timeLimit * 60 : null);
   const [submitting, setSubmitting] = useState(false);
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -75,9 +77,11 @@ export default function AssessmentRunner({
   }, [secondsLeft]);
 
   // ── Auto-submit when time runs out ──
+  // Submits directly (no confirmation prompt): at expiry there is no
+  // "are you sure?" decision left to make.
   useEffect(() => {
     if (secondsLeft === 0 && attemptId) {
-      handleSubmit();
+      performSubmit();
     }
   }, [secondsLeft]);
 
@@ -122,9 +126,10 @@ export default function AssessmentRunner({
   };
 
   // ── Submit ──
-  const handleSubmit = async () => {
+  // Manual submits confirm first (see Submit button/modal below);
+  // the timer-expiry auto-submit calls this directly.
+  const performSubmit = async () => {
     if (!attemptId || submitting) return;
-    if (!confirm('Are you sure you want to submit?')) return;
 
     setSubmitting(true);
     try {
@@ -294,7 +299,7 @@ export default function AssessmentRunner({
         {isLast ? (
           <button
             type="button"
-            onClick={handleSubmit}
+            onClick={() => setShowSubmitConfirm(true)}
             disabled={submitting}
             className="inline-flex min-h-12 items-center justify-center gap-2 px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition disabled:opacity-50"
           >
@@ -308,6 +313,16 @@ export default function AssessmentRunner({
           </Button>
         )}
       </div>
+      <ConfirmModal
+        open={showSubmitConfirm}
+        onOpenChange={setShowSubmitConfirm}
+        title="Submit assessment?"
+        description="Are you sure you want to submit? Your answers cannot be changed after submitting."
+        confirmLabel="Submit"
+        variant="default"
+        onConfirm={performSubmit}
+        confirmButtonDisabled={submitting}
+      />
     </div>
   );
 }

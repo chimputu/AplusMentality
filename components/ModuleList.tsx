@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 import { 
   BookOpen, 
   Edit, 
@@ -43,6 +44,7 @@ interface ModuleListProps {
 export default function ModuleList({ modules, courseId, isAdmin = true }: ModuleListProps) {
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Module | null>(null);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(
     new Set(modules.map(m => m.id))
   );
@@ -58,8 +60,6 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
   };
 
   const handleDelete = async (moduleId: string) => {
-    if (!confirm('Are you sure you want to delete this module and all its lessons?')) return;
-
     setDeleting(moduleId);
     try {
       const res = await fetch(`/api/modules?id=${moduleId}`, {
@@ -101,6 +101,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
   }
 
   return (
+    <>
     <div className="space-y-4">
       {modules.map((module) => {
         const isExpanded = expandedModules.has(module.id);
@@ -146,7 +147,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                     <Edit className="w-4 h-4" />
                   </Link>
                   <button
-                    onClick={() => handleDelete(module.id)}
+                    onClick={() => setPendingDelete(module)}
                     disabled={deleting === module.id}
                     className="p-1.5 text-destructive hover:text-destructive dark:text-destructive dark:hover:text-red-300 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 transition disabled:opacity-50"
                     title="Delete Module"
@@ -258,5 +259,24 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
         </div>
       )}
     </div>
+    <ConfirmModal
+      open={pendingDelete !== null}
+      onOpenChange={(open) => {
+        if (!open) setPendingDelete(null);
+      }}
+      title="Delete module?"
+      description={
+        pendingDelete
+          ? `Are you sure you want to delete "${pendingDelete.title}" and all its lessons? This cannot be undone.`
+          : ''
+      }
+      confirmLabel="Delete"
+      variant="destructive"
+      onConfirm={() => {
+        if (pendingDelete) handleDelete(pendingDelete.id);
+      }}
+      confirmButtonDisabled={deleting !== null}
+    />
+    </>
   );
 }

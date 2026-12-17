@@ -3,9 +3,10 @@ export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
 import Link from 'next/link';
-import { Plus, Edit, Copy, Trash2 } from 'lucide-react';
+import { Plus, Edit, Copy } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
-import { listQuestions, deleteQuestion, duplicateQuestion } from '@/lib/actions/questions';
+import { listQuestions, duplicateQuestion } from '@/lib/actions/questions';
+import DeleteQuestionButton from './DeleteQuestionButton';
 import { QuestionType } from '@/generated/prisma/client';
 
 const typeColors: Record<string, string> = {
@@ -200,21 +201,7 @@ export default async function AdminQuestionsPage({
                             <Copy className="w-4 h-4" />
                           </button>
                         </form>
-                        <form
-                          action={async () => {
-                            if (confirm('Are you sure you want to delete this question?')) {
-                              await deleteQuestion(q.id);
-                            }
-                          }}
-                        >
-                          <button
-                            type="submit"
-                            className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </form>
+                        <DeleteQuestionButton questionId={q.id} />
                       </div>
                     </td>
                   </tr>

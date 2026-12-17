@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2, Calendar, User } from 'lucide-react';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface Announcement {
   id: string;
@@ -20,10 +21,9 @@ interface AnnouncementListProps {
 export default function AnnouncementList({ announcements, isAdmin = false }: AnnouncementListProps) {
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Announcement | null>(null);
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this announcement?')) return;
-
     setDeleting(id);
     try {
       const res = await fetch(`/api/announcements/${id}`, {
@@ -53,6 +53,7 @@ export default function AnnouncementList({ announcements, isAdmin = false }: Ann
   }
 
   return (
+    <>
     <div className="space-y-4">
       {announcements.map((announcement) => (
         <div
@@ -86,7 +87,7 @@ export default function AnnouncementList({ announcements, isAdmin = false }: Ann
             </div>
             {isAdmin && (
               <button
-                onClick={() => handleDelete(announcement.id)}
+                onClick={() => setPendingDelete(announcement)}
                 disabled={deleting === announcement.id}
                 className="text-destructive hover:text-red-700 dark:text-destructive dark:hover:text-red-300 transition flex-shrink-0 disabled:opacity-50"
               >
@@ -97,5 +98,24 @@ export default function AnnouncementList({ announcements, isAdmin = false }: Ann
         </div>
       ))}
     </div>
+    <ConfirmModal
+      open={pendingDelete !== null}
+      onOpenChange={(open) => {
+        if (!open) setPendingDelete(null);
+      }}
+      title="Delete announcement?"
+      description={
+        pendingDelete
+          ? `Are you sure you want to delete "${pendingDelete.title}"? This cannot be undone.`
+          : ''
+      }
+      confirmLabel="Delete"
+      variant="destructive"
+      onConfirm={() => {
+        if (pendingDelete) handleDelete(pendingDelete.id);
+      }}
+      confirmButtonDisabled={deleting !== null}
+    />
+    </>
   );
 }

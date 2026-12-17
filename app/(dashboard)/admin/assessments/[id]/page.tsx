@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog } from '@/components/ui/dialog';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 // Assessment state type — matches the shape returned by getAssessment() server action.
 // Uses 'any' because this is a client component and Prisma types (Date objects)
@@ -68,6 +69,8 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
   const [questionSearch, setQuestionSearch] = useState('');
   const [editData, setEditData] = useState<any>({});
   const [error, setError] = useState<string | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [pendingRemoveQuestionId, setPendingRemoveQuestionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -146,7 +149,6 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
   }
 
   async function handleDelete() {
-    if (!confirm('Are you sure you want to delete this assessment? This cannot be undone.')) return;
     try {
       await deleteAssessment(id);
       router.push('/admin/assessments');
@@ -167,7 +169,6 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
   }
 
   async function handleRemoveQuestion(questionId: string) {
-    if (!confirm('Remove this question from the assessment?')) return;
     try {
       await removeQuestionFromAssessment(id, questionId);
       fetchAssessment();
@@ -338,7 +339,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
           <BarChart3 className="w-4 h-4" /> Analytics
         </Link>
 
-        <Button variant="ghost" className="ml-auto" onClick={handleDelete}>
+        <Button variant="ghost" className="ml-auto" onClick={() => setShowDeleteConfirm(true)}>
           <Trash2 className="w-4 h-4" /> Delete
         </Button>
       </div>
@@ -593,7 +594,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                   </p>
                   <span className="text-xs text-muted-foreground">{q.points} pts</span>
                   <button
-                    onClick={() => handleRemoveQuestion(q.id)}
+                    onClick={() => setPendingRemoveQuestionId(q.id)}
                     className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
                   >
                     <X className="w-4 h-4" />
@@ -724,6 +725,29 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
           
         </Dialog>
       )}
+
+      <ConfirmModal
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Delete assessment?"
+        description="Are you sure you want to delete this assessment? This cannot be undone."
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={handleDelete}
+      />
+      <ConfirmModal
+        open={pendingRemoveQuestionId !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRemoveQuestionId(null);
+        }}
+        title="Remove question?"
+        description="Remove this question from the assessment?"
+        confirmLabel="Remove"
+        variant="destructive"
+        onConfirm={() => {
+          if (pendingRemoveQuestionId) handleRemoveQuestion(pendingRemoveQuestionId);
+        }}
+      />
     </div>
   );
 }
