@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { syncOrganizationToClerk, syncAllOrgsToClerk, importMissingClerkOrgs } from '@/lib/actions/institution-crud';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 // Client component for the per-institution Sync button.
 // (Event handlers cannot live in the server-component page file.)
@@ -41,10 +42,8 @@ export function SyncButton({ institutionId }: { institutionId: string }) {
 // row (created in the Clerk Dashboard but webhook never landed).
 export function ImportFromClerkButton() {
   const [busy, setBusy] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const handleImport = async () => {
-    if (!confirm('Import any Clerk organizations that are missing from this app? Existing universities are linked/updated, not duplicated.')) {
-      return;
-    }
     setBusy(true);
     try {
       const result = await importMissingClerkOrgs();
@@ -62,24 +61,34 @@ export function ImportFromClerkButton() {
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleImport}
-      disabled={busy}
-      className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 disabled:cursor-not-allowed rounded-md transition-colors"
-    >
-      {busy ? 'Importing…' : 'Import from Clerk'}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setShowConfirm(true)}
+        disabled={busy}
+        className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-400 disabled:cursor-not-allowed rounded-md transition-colors"
+      >
+        {busy ? 'Importing…' : 'Import from Clerk'}
+      </button>
+      <ConfirmModal
+        open={showConfirm}
+        onOpenChange={setShowConfirm}
+        title="Import from Clerk?"
+        description="Import any Clerk organizations that are missing from this app? Existing universities are linked/updated, not duplicated."
+        confirmLabel="Import"
+        variant="default"
+        onConfirm={handleImport}
+        confirmButtonDisabled={busy}
+      />
+    </>
   );
 }
 
 // Client component for the Sync All button
 export function SyncAllButton({ notLinkedCount }: { notLinkedCount: number }) {
   const [busy, setBusy] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const handleSyncAll = async () => {
-    if (!confirm(`This will attempt to sync ${notLinkedCount} unlinked institutions with Clerk. Continue?`)) {
-      return;
-    }
     setBusy(true);
     try {
       const result = await syncAllOrgsToClerk();
@@ -97,8 +106,20 @@ export function SyncAllButton({ notLinkedCount }: { notLinkedCount: number }) {
   };
 
   return (
-    <Button variant="ghost" type="button" onClick={handleSyncAll} disabled={notLinkedCount === 0 || busy}>
-      {busy ? 'Syncing…' : `Sync All (${notLinkedCount})`}
-    </Button>
+    <>
+      <Button variant="ghost" type="button" onClick={() => setShowConfirm(true)} disabled={notLinkedCount === 0 || busy}>
+        {busy ? 'Syncing…' : `Sync All (${notLinkedCount})`}
+      </Button>
+      <ConfirmModal
+        open={showConfirm}
+        onOpenChange={setShowConfirm}
+        title="Sync all institutions?"
+        description={`This will attempt to sync ${notLinkedCount} unlinked institutions with Clerk. Continue?`}
+        confirmLabel="Sync All"
+        variant="default"
+        onConfirm={handleSyncAll}
+        confirmButtonDisabled={busy}
+      />
+    </>
   );
 }

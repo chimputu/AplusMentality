@@ -265,7 +265,7 @@ Medium = degraded consistency; Low = polish. “Fixed” = changed in this audit
 | UI-005 | **High** | `/`, `/pricing`, `/blog` · all, both themes | `blog-card.tsx:80`, `HomePageClient.tsx:1237,1139-1149`, `PricingClient.tsx:116,243` | Axe *serious* colour-contrast: slate-400 meta (~2.9:1), white on `bg-blue-500` (~3.7:1), Latest-News block missing `dark:` variants (exposed by tokenising its bg), `BlogCard` always-white in dark mode; plus *serious* `label-content-name-mismatch` ×5 on university cards. → **Fixed:** slate-500, `bg-blue-600`, dark variants, card dark theme, aria-label removed (name from content). Axe now clean except moderate heading-order. |
 | UI-006 | **High** | Test harness · all | `playwright.config.ts`, `next.config.ts:14` | Dev server pinned to single-stack `127.0.0.1`/`localhost` broke Next's internal proxy (30s→500) and, via `allowedDevOrigins`, silently killed client hydration in e2e (effects never fired; materials specs hung). → **Fixed:** dual-stack default bind + `allowedDevOrigins:['127.0.0.1']` + 127.0.0.1 baseURL + 30s expect timeout. Materials/viewer/search specs pass in dev. |
 | UI-007 | Medium | App-wide | 134 files `<button>`, 72 `<input>`, 48 `<select>`, 29 `<table>` | Raw elements where shadcn exists (`Button`); no Input/Select/Table/Dialog primitives exist to migrate to. → Recommended: add `ui/input`, `ui/select`, `ui/table`, `ui/dialog` (Radix) and migrate page-by-page; do not mass-rewrite blindly. |
-| UI-008 | Medium | 25 sites, admin/student | `DeleteButton.tsx:28`, `QuizSubmitButton.tsx:30`, `assessment-runner.tsx:124`, … | Native `confirm()` alongside the proper `ConfirmModal`. → Recommended: migrate to `ConfirmModal` (portal, focus, 44px close — close button enlarged in this audit). |
+| UI-008 | Medium | 25 sites, admin/student | `DeleteButton.tsx:28`, `QuizSubmitButton.tsx:30`, `assessment-runner.tsx:124`, … | Native `confirm()` alongside the proper `ConfirmModal`. → **Fixed (2026-12-17, `fix/ui-008-confirm-modal`):** all 25 sites / 22 files migrated to `ConfirmModal` (pending-target pattern, as in `CourseList`); zero `confirm(` left in `*.ts(x)`. Banners/questions deletes moved from server-action forms (where `confirm()` cannot exist) to new client `DeleteBannerButton`/`DeleteQuestionButton`; the assessment-runner timer auto-submit now bypasses the modal. Regression tests in `components/__tests__/confirm-migration.test.tsx`. |
 | UI-009 | Medium | Homepage · 360–1440 | `HomePageClient.tsx:207,215` toggles 32×10 / 10×10; footer inline links 15–20px; logo 32px tall | Sub-44px touch targets (20–27 measured per viewport; cookie/banner/newsletter fixed to 44px). → Recommended: pad footer/icon links to `min-h-11`, enlarge the two grading toggles. (UI-009b: mobile drawer has no focus trap.) |
 | UI-010 | Medium | Public/auth | `liquid-glass-hero-demo.tsx:33,51,53` (`#070b14` ×3), `auth-glass-shell.tsx:126` inline `#dbe4f0` dot-grid | Remaining hardcoded hex outside tokens. The 5 `bg-[#F8FAFC]`/`dark:bg-[#0a0a0a]` sites were **fixed** to `bg-background`. Hero scrim is a documented photographic exception; dot-grid → CSS var recommended. |
 | UI-011 | Low | App-wide | `globals.css:122` (fixed), 49× `text-[10px/11px]` | Body font silently Arial over the Inter token (**fixed** to Inter). Micro-label sizes remain off-scale. |
@@ -361,9 +361,12 @@ groundwork from UI-010/011/012. ~300 files migrated; legacy utility CSS (`.card`
   `ui/select` primitive (existing `DataSelect` is the custom replacement where used), so these
   stay native-but-token-styled for now. `DashboardHome` still uses local `primaryBtn/outlineBtn`
   class strings for its modal triggers.
-- **UI-008 (native `confirm()`) NOT done:** ~22 sites / 20 files remain (e.g. `DeleteButton`,
-  `QuizSubmitButton`, `assessment-runner`, admin delete buttons). `ConfirmModal`'s API is ready;
-  this is a follow-up branch, deliberately kept out of the mass migration to limit blast radius.
+- **UI-008 (native `confirm()`) NOT done at Phase 2:** ~22 sites / 20 files remained (e.g. `DeleteButton`,
+  `QuizSubmitButton`, `assessment-runner`, admin delete buttons). **Done 2026-12-17** on
+  `fix/ui-008-confirm-modal`: all 25 sites migrated to `ConfirmModal`; banners/questions server-action
+  `confirm()` calls (broken server-side) replaced by client delete buttons calling the same server
+  actions; runner auto-submit bypasses the confirmation. Verified: `tsc` clean, 624 unit tests pass
+  (618 + 6 new regression tests), production build pass, no new lint findings in touched files.
 
 **Verification (2026-12-16, Mobile 360×640 unless noted):**
 - `npx tsc --noEmit` pass · unit tests **618 passed / 1 skipped** (97 files) · `npm run build` pass.
@@ -411,7 +414,7 @@ icons, logo links (`Logo` + homepage footer), footer/blog links padded to `min-h
 newsletter ✅ emoji → lucide `CheckCircle`. Shared `AppFooter` links got the same padding.
 
 **Issue deltas:** UI-007 **largely resolved** (primitives exist; most raw elements migrated —
-native `<select>` clusters + `confirm()` remain). UI-010/UI-012 **partially resolved** (tokens
+native `<select>` clusters remain; `confirm()` resolved 2026-12-17). UI-010/UI-012 **partially resolved** (tokens
 exist; remaining hardcoded hex is the documented hero scrim + `chart-palette` is now the single
 chart source). UI-021 **partially resolved** (`Skeleton`/`Spinner`/`EmptyState` primitives exist
 and are adopted in migrated pages; a full sweep of hand-rolled empty states is still open).
@@ -428,7 +431,8 @@ Blocking items:
 3. ~~shadcn migration incomplete (no Input/Select/Table/Dialog primitives; raw elements throughout)~~
    — Phase 2 (above) added Input/Textarea/Label/Field/Card/Badge/Alert/Dialog/Skeleton/Spinner/
    EmptyState/PageShell and migrated ~300 files; still no `ui/select` primitive (19 native
-   `<select>` remain, token-styled). ~22 native `confirm()` dialogs remain — UI-008 (follow-up).
+   `<select>` remain, token-styled). ~~Native `confirm()` dialogs — UI-008~~ **resolved 2026-12-17**
+   (all 25 sites on `ConfirmModal`; see UI-008 row).
 4. Duplicate course-card/file-viewer/uploader components — UI-020.
 5. ~~Homepage heading-order + missing `<main>` landmark~~ — fixed for `/` in the landing
    follow-up (above); other public pages still lack a `<main>` landmark — UI-014 (remainder).

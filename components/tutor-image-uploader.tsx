@@ -6,6 +6,7 @@ import { Camera, X, Trash2, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { toast } from 'sonner';
 import { isNextOptimizableImageUrl } from '@/lib/image-url';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -24,6 +25,7 @@ export default function TutorImageUploader({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -106,8 +108,6 @@ export default function TutorImageUploader({
   );
 
   const handleRemove = useCallback(async () => {
-    if (!confirm('Are you sure you want to remove this photo?')) return;
-
     setDeleting(true);
     try {
       const res = await fetch(`/api/tutors/upload?tutorId=${tutorId}`, {
@@ -212,7 +212,7 @@ export default function TutorImageUploader({
         {activeUrl && !previewUrl && (
           <button
             type="button"
-            onClick={handleRemove}
+            onClick={() => setShowRemoveConfirm(true)}
             disabled={uploading || deleting}
             className="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -232,6 +232,16 @@ export default function TutorImageUploader({
       <p className="text-xs text-muted-foreground text-center">
         JPG, PNG, or WebP. Max 5 MB.
       </p>
+      <ConfirmModal
+        open={showRemoveConfirm}
+        onOpenChange={setShowRemoveConfirm}
+        title="Remove photo?"
+        description="Are you sure you want to remove this photo?"
+        confirmLabel="Remove"
+        variant="destructive"
+        onConfirm={handleRemove}
+        confirmButtonDisabled={deleting}
+      />
     </div>
   );
 }

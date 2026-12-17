@@ -7,6 +7,7 @@ import { BookOpen, ArrowLeft, Search, Trash2 } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
 import Image from 'next/image';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface SavedBook {
   savedId: string;
@@ -31,6 +32,7 @@ export default function SavedBooksPage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<SavedBook | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -76,8 +78,6 @@ export default function SavedBooksPage() {
   }, [search, books]);
 
   const handleRemove = async (book: SavedBook) => {
-    if (!confirm(`Remove "${book.title}" from your library?`)) return;
-
     setRemoving(book.id);
     try {
       const res = await fetch(`/api/books/saved/${book.id}`, {
@@ -241,7 +241,7 @@ export default function SavedBooksPage() {
                       View
                     </Link>
                     <button
-                      onClick={() => handleRemove(book)}
+                      onClick={() => setPendingRemove(book)}
                       disabled={removing === book.id}
                       className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/10 dark:hover:bg-red-900/40 transition disabled:opacity-50"
                       aria-label="Remove from library"
@@ -260,6 +260,24 @@ export default function SavedBooksPage() {
           })}
         </div>
       )}
+      <ConfirmModal
+        open={pendingRemove !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRemove(null);
+        }}
+        title="Remove book?"
+        description={
+          pendingRemove
+            ? `Remove "${pendingRemove.title}" from your library?`
+            : ''
+        }
+        confirmLabel="Remove"
+        variant="destructive"
+        onConfirm={() => {
+          if (pendingRemove) handleRemove(pendingRemove);
+        }}
+        confirmButtonDisabled={removing !== null}
+      />
     </div>
   );
 }

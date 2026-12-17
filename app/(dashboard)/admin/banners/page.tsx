@@ -1,9 +1,10 @@
 export const dynamic = 'force-dynamic';
 
 import Link from 'next/link';
-import { Plus, Edit, Eye, Trash2, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Plus, Edit, Eye, ToggleLeft, ToggleRight } from 'lucide-react';
 import { BannerScope } from '@/generated/prisma/client';
-import { deleteBanner, listBanners, toggleBannerActive } from '@/lib/actions/banner';
+import { listBanners, toggleBannerActive } from '@/lib/actions/banner';
+import DeleteBannerButton from './DeleteBannerButton';
 import { formatDate } from '@/lib/date-format';
 import { PageHeader } from '@/components/ui/page-shell';
 import { buttonVariants } from '@/components/ui/button';
@@ -237,22 +238,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
                     >
                       <Eye className="w-4 h-4" />
                     </Link>
-                    <form
-                      action={async () => {
-                        if (confirm('Are you sure you want to delete this banner?')) {
-                          await deleteBanner(banner.id);
-                        }
-                      }}
-                    >
-                      <button
-                        type="submit"
-                        className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-900/30 text-muted-foreground hover:text-destructive dark:hover:text-red-400 transition"
-                        title="Delete"
-                        aria-label="Delete banner"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </form>
+                    <DeleteBannerButton bannerId={banner.id} />
                   </div>
                 </td>
               </tr>

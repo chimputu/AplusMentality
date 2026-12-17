@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useWindowOrigin, youtubeSrcWithOrigin } from '@/lib/youtube-embed';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 export interface Video {
   id: string;
@@ -46,10 +47,10 @@ function getVideoType(url: string): string {
 export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
   const router = useRouter();
   const [failedVideos, setFailedVideos] = useState<Set<string>>(new Set());
+  const [pendingDelete, setPendingDelete] = useState<Video | null>(null);
   const origin = useWindowOrigin();
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this video?')) return;
     try {
       const res = await fetch(`/api/videos/${id}`, { method: 'DELETE' });
       if (res.ok) {
@@ -79,6 +80,7 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
   }
 
   return (
+    <>
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
       {videos.map((video) => {
         const isYoutube = isYouTube(video);
@@ -128,7 +130,7 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
               <div className="flex justify-between items-start gap-2">
                 <h3 className="text-sm md:text-lg font-semibold break-words">{video.title}</h3>
                 {isAdmin && (
-                  <Button variant="ghost" size="sm" className="md:text-sm flex-shrink-0" onClick={() => handleDelete(video.id)}>
+                  <Button variant="ghost" size="sm" className="md:text-sm flex-shrink-0" onClick={() => setPendingDelete(video)}>
                     Delete
                   </Button>
                 )}
@@ -156,5 +158,23 @@ export default function VideoList({ videos, isAdmin = false }: VideoListProps) {
         );
       })}
     </div>
+    <ConfirmModal
+      open={pendingDelete !== null}
+      onOpenChange={(open) => {
+        if (!open) setPendingDelete(null);
+      }}
+      title="Delete video?"
+      description={
+        pendingDelete
+          ? `Are you sure you want to delete "${pendingDelete.title}"? This cannot be undone.`
+          : ''
+      }
+      confirmLabel="Delete"
+      variant="destructive"
+      onConfirm={() => {
+        if (pendingDelete) handleDelete(pendingDelete.id);
+      }}
+    />
+    </>
   );
 }

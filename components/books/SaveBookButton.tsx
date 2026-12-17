@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { BookMarked, BookmarkCheck, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface BookData {
   source: 'gutenberg' | 'openlibrary';
@@ -33,6 +34,7 @@ export default function SaveBookButton({
   const [saved, setSaved] = useState(initialSaved);
   const [loading, setLoading] = useState(false);
   const [bookDbId, setBookDbId] = useState<string | null>(null);
+  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
 
   // Check if already saved (belt and suspenders)
   useEffect(() => {
@@ -77,14 +79,18 @@ export default function SaveBookButton({
     }
   };
 
-  const handleRemove = async () => {
+  // Entry point for the saved-state button: without a DB id there is
+  // nothing to confirm against, so just unsave locally (previous behavior).
+  const requestRemove = () => {
     if (!bookDbId) {
-      // Fallback: try to find and remove
       setSaved(false);
       return;
     }
+    setShowRemoveConfirm(true);
+  };
 
-    if (!confirm('Remove this book from your library?')) return;
+  const handleRemove = async () => {
+    if (!bookDbId) return;
 
     setLoading(true);
     try {
@@ -108,14 +114,26 @@ export default function SaveBookButton({
 
   if (saved) {
     return (
-      <Button variant="ghost" onClick={handleRemove} disabled={loading}>
-        {loading ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <BookmarkCheck className="w-4 h-4" />
-        )}
-        In Your Library
-      </Button>
+      <>
+        <Button variant="ghost" onClick={requestRemove} disabled={loading}>
+          {loading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <BookmarkCheck className="w-4 h-4" />
+          )}
+          In Your Library
+        </Button>
+        <ConfirmModal
+          open={showRemoveConfirm}
+          onOpenChange={setShowRemoveConfirm}
+          title="Remove book?"
+          description="Remove this book from your library?"
+          confirmLabel="Remove"
+          variant="destructive"
+          onConfirm={handleRemove}
+          confirmButtonDisabled={loading}
+        />
+      </>
     );
   }
 
