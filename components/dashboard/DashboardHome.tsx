@@ -19,6 +19,7 @@ import {
   FileText,
   ShieldCheck,
   Building2,
+  Box,
   Globe2,
   CheckCircle2,
   Circle,
@@ -38,9 +39,9 @@ import { CreateCourseModal, AddVideoModal, CreateAnnouncementModal } from './Das
 // page <main> (dark:bg-slate-950) are the exception and need dark:text-*.
 const cardCls = 'rounded-2xl border border-slate-200 bg-white shadow-xs';
 const primaryBtn =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 const outlineBtn =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-foreground transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -230,27 +231,33 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
   return (
     <div className="mx-auto w-full max-w-wide space-y-5 px-3 py-4 sm:px-4 lg:px-6">
       {/* ── Hero ─────────────────────────────────────────── */}
-      <section className={`${cardCls} p-5 sm:p-6`}>
+      <section className={`${cardCls} p-6 sm:p-7`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Welcome back, {user.firstName}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome back, {user.firstName}</h1>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
                   isPlatformAdmin ? 'bg-slate-900 text-white' : isAdmin ? 'bg-primary text-white' : 'bg-primary-light text-primary'
                 }`}
               >
-                {isPlatformAdmin ? <Globe2 className="h-3.5 w-3.5" aria-hidden="true" /> : isAdmin ? <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                {isPlatformAdmin ? <Box className="h-3.5 w-3.5" aria-hidden="true" /> : isAdmin ? <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
                 {user.roleLabel}
               </span>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-muted-foreground">{user.scopeLabel}</span>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  isPlatformAdmin ? 'bg-blue-50 text-blue-900' : 'bg-slate-100 text-muted-foreground'
+                }`}
+              >
+                {user.scopeLabel}
+              </span>
               {user.institutionVerified ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                   <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Verified
                 </span>
               ) : null}
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
+            <p className="mt-2.5 max-w-xl text-sm text-slate-600">{subtitle}</p>
           </div>
 
           <div className="flex flex-wrap gap-2 lg:justify-end">
@@ -260,7 +267,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                   <Plus className="h-4 w-4" aria-hidden="true" /> Create Course
                 </button>
                 <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
-                  <Plus className="h-4 w-4" aria-hidden="true" /> Add Video
+                  <Video className="h-4 w-4" aria-hidden="true" /> Add Video
                 </button>
                 <button type="button" onClick={() => setModal('announcement')} className={outlineBtn}>
                   <Plus className="h-4 w-4" aria-hidden="true" /> New Announcement
