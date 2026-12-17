@@ -2,24 +2,23 @@
 import { Input } from '@/components/ui/input';
 import { useWindowOrigin, youtubeSrcWithOrigin } from '@/lib/youtube-embed';
 
-import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
-import { motion } from 'motion/react';
+import { motion, type Variants } from 'motion/react';
 import {
   Mail, Phone, MapPin, Send,
   Share2, Globe, AtSign, Link as LinkIcon,
   BookOpen,
-  GraduationCap, Target, Users as UsersIcon, CheckCircle,
-  FileText, Book, ClipboardList, Crown,
+  GraduationCap, Target, CheckCircle,
+  Crown,
   TrendingUp, UserPlus,
   ExternalLink, ArrowRight,
 } from 'lucide-react';
-import { CourseCard } from '@/components/course-card';
 import { BlogCard, type BlogCardPost } from '@/components/blog/blog-card';
+import { CourseJourneySection, type CourseJourneyCourse } from '@/components/course-journey-section';
 import { InstitutionLogo } from '@/components/institution-logo';
 import { Logo } from '@/components/Logo';
 import LiquidGlassHeroDemo from '@/components/liquid-glass-hero-demo';
@@ -52,16 +51,7 @@ const WorldMapDemoLazy = dynamic(() => import('@/components/world-map-demo'), {
   ),
 });
 
-const AnimatedTestimonialsDemoLazy = dynamic(() => import('@/components/animated-testimonials-demo'), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-[300px] bg-muted rounded-2xl animate-pulse flex items-center justify-center">
-      <span className="text-muted-foreground">Loading testimonials...</span>
-    </div>
-  ),
-});
-
-const fadeInUp: any = {
+const fadeInUp: Variants = {
   hidden: { opacity: 0, y: 30 },
   visible: {
     opacity: 1,
@@ -70,7 +60,7 @@ const fadeInUp: any = {
   },
 };
 
-const staggerContainer: any = {
+const staggerContainer: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -78,11 +68,6 @@ const staggerContainer: any = {
   },
 };
 
-// Mobile-safe animation: always visible, just fades in
-const mobileSafe: any = {
-  hidden: { opacity: 1, y: 0 },
-  visible: { opacity: 1, y: 0 },
-};
 
 const partnerInstitutions = [
   { name: 'University of Zambia', shortName: 'UNZA', logoUrl: '/universities/University_of_Zambia.png' },
@@ -183,18 +168,20 @@ function FeatureCardsMarquee() {
   );
 }
 
-export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogCardPost[] }) {
-  const router = useRouter();
+export default function HomePageClient({
+  latestNews = [],
+  courseJourneyCourses = [],
+}: {
+  latestNews?: BlogCardPost[];
+  courseJourneyCourses?: CourseJourneyCourse[];
+}) {
   const { isSignedIn } = useUser();
   const embedOrigin = useWindowOrigin();
 
   // Fetch user's institutionId for homepage banners
   const [institutionId, setInstitutionId] = useState<string | undefined>(undefined);
   useEffect(() => {
-    if (!isSignedIn) {
-      setInstitutionId(undefined);
-      return;
-    }
+    if (!isSignedIn) return;
     let cancelled = false;
     fetch('/api/users/me')
       .then((res) => {
@@ -248,55 +235,11 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
     }
   };
 
-  const handleEnroll = (courseCode: string) => {
-    if (!isSignedIn) {
-      router.push(`/sign-up?redirect=/student?enrolled=${courseCode}`);
-    } else {
-      router.push(`/student?enrolled=${courseCode}`);
-    }
-  };
-
-  const handleViewAllCourses = () => {
-    if (!isSignedIn) {
-      router.push('/sign-up');
-    } else {
-      router.push('/courses');
-    }
-  };
-
-  // ---- Combined Course Data ----
-  const year1Courses = [
-    // Semester 1
-    { code: 'CHE111', title: 'Introductory Chemistry', description: 'Atomic structure, bonding, and stoichiometry.', image: '/photos/chem111.png' },
-    { code: 'BIO111', title: 'Bio-molecules and Cells', description: 'Cell biology, genetics, and molecular foundations.', image: '/photos/bio111.png' },
-    { code: 'PHY101', title: 'Fundamentals of Physics', description: 'Mechanics, thermodynamics, and waves.', image: '/photos/phy101.png' },
-    { code: 'MSM111', title: 'Mathematical Methods I', description: 'Limits, derivatives, and integrals.', image: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?w=400&h=200&fit=crop' },
-    // Semester 2
-    { code: 'BIO112', title: 'Molecular Biology and Genetics', description: 'DNA replication, transcription, and inheritance.', image: '/photos/bio111.png' },
-    { code: 'PHY102', title: 'Introductory Physics II', description: 'Electromagnetism, optics, and modern physics.', image: '/photos/phy101.png' },
-    { code: 'MSM112', title: 'Mathematical Methods II', description: 'Differential equations, vectors, and matrices.', image: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?w=400&h=200&fit=crop' },
-    { code: 'CHE112', title: 'Introductory Chemistry II', description: 'Organic chemistry, acids, and bases.', image: '/photos/chem111.png' },
-  ];
-
-  const year2Courses = [
-    // Semester 1
-    { code: 'ICT402', title: 'Statistics and Empirical Methods for Computing', description: 'Statistical analysis, regression, and data interpretation.', image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop' },
-    { code: 'ICT261', title: 'Intro to OOP and JAVA', description: 'Object-oriented programming principles with Java.', image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=400&h=200&fit=crop' },
-    { code: 'ICT221', title: 'Computer Architecture', description: 'CPU design, memory hierarchy, and instruction sets.', image: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=400&h=200&fit=crop' },
-    { code: 'ICT241', title: 'Digital Design', description: 'Logic gates, flip-flops, and combinational circuits.', image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=400&h=200&fit=crop' },
-    { code: 'ICT201', title: 'Discrete Mathematics', description: 'Logic, sets, relations, and graph theory.', image: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?w=400&h=200&fit=crop' },
-    // Semester 2
-    { code: 'ICT222', title: 'Operating Systems', description: 'Process management, memory, and file systems.', image: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=400&h=200&fit=crop' },
-    { code: 'ICT242', title: 'Networking and Communication', description: 'OSI model, TCP/IP, and network security.', image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop' },
-    { code: 'ICT202', title: 'Data Structures and Algorithms', description: 'Stacks, queues, trees, and sorting algorithms.', image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=400&h=200&fit=crop' },
-    { code: 'ICT262', title: 'Intermediate Java Programming', description: 'Advanced OOP, collections, and multithreading.', image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=400&h=200&fit=crop' },
-    { code: 'ICT271', title: 'Databases', description: 'SQL, database design, and transaction management.', image: '/photos/databases.png' },
-  ];
 
   return (
     <div className="min-h-dvh bg-muted overflow-x-hidden">
       {/* ===== BANNERS — MUST BE FIRST so they appear above the navbar ===== */}
-      <BannerCarouselLazy placement="HOMEPAGE" institutionId={institutionId} />
+      <BannerCarouselLazy placement="HOMEPAGE" institutionId={isSignedIn ? institutionId : undefined} />
 
       {/* ===== HERO — LIQUID GLASS ===== */}
       <LiquidGlassHeroDemo />
@@ -464,128 +407,7 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
       {/* ============================================================== */}
       {/* ===== COURSES BY YEAR ===== */}
       {/* ============================================================== */}
-      <motion.section
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0 }}
-        variants={staggerContainer}
-        className="py-10 sm:py-12 bg-muted"
-      >
-        <div className="w-full px-3 sm:px-4">
-          <motion.div variants={fadeInUp} className="text-center mb-10">
-            <GraduationCap className="w-12 h-12 text-primary mx-auto mb-4" />
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground">Your Course Journey</h2>
-            <p className="mt-2 text-muted-foreground max-w-narrow mx-auto">
-              From Natural Sciences to Computer Science. A complete academic pathway
-               aligned with Zambian university standards.
-            </p>
-          </motion.div>
-
-          {/* ===== YEAR 1 – Natural Sciences ===== */}
-          <motion.div variants={fadeInUp} className="mb-12">
-            <div className="flex flex-wrap items-center justify-between mb-4">
-              <div>
-                <span className="inline-block bg-info-bg text-primary text-xs font-semibold px-3 py-1 rounded-full">
-                  Year 1 - Semester 1
-                </span>
-                <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-1">Natural Sciences Foundation</h3>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-              {year1Courses.slice(0,4).map((course, idx) => (
-                <CourseCard
-                  key={idx}
-                  code={course.code}
-                  title={course.title}
-                  description={course.description}
-                  image={course.image}
-                  category="Natural Sciences"
-                  variant="blue"
-                  onEnroll={() => handleEnroll(course.code)}
-                />
-              ))}
-            </div>
-          </motion.div>
-
-          {/* ===== YEAR 1 - Semester 2 ===== */}
-          <motion.div variants={fadeInUp} className="mb-12">
-            <div className="flex flex-wrap items-center justify-between mb-4">
-              <div>
-                <span className="inline-block bg-info-bg text-primary text-xs font-semibold px-3 py-1 rounded-full">
-                  Year 1 - Semester 2
-                </span>
-                <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-1">Natural Sciences Advanced</h3>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-              {year1Courses.slice(4).map((course, idx) => (
-                <CourseCard
-                  key={idx}
-                  code={course.code}
-                  title={course.title}
-                  description={course.description}
-                  image={course.image}
-                  category="Natural Sciences"
-                  variant="blue"
-                  onEnroll={() => handleEnroll(course.code)}
-                />
-              ))}
-            </div>
-          </motion.div>
-
-          {/* ===== YEAR 2 - Semester 1 ===== */}
-          <motion.div variants={fadeInUp} className="mb-12">
-            <div className="flex flex-wrap items-center justify-between mb-4">
-              <div>
-                <span className="inline-block bg-info-bg text-primary text-xs font-semibold px-3 py-1 rounded-full">
-                  Year 2 - Semester 1
-                </span>
-                <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-1">Computer Science Foundation</h3>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-              {year2Courses.slice(0,5).map((course, idx) => (
-                <CourseCard
-                  key={idx}
-                  code={course.code}
-                  title={course.title}
-                  description={course.description}
-                  image={course.image}
-                  category="Computer Science"
-                  variant="blue"
-                  onEnroll={() => handleEnroll(course.code)}
-                />
-              ))}
-            </div>
-          </motion.div>
-
-          {/* ===== YEAR 2 - Semester 2 =====*/}
-          <motion.div variants={fadeInUp}>
-            <div className="flex flex-wrap items-center justify-between mb-4">
-              <div>
-                <span className="inline-block bg-info-bg text-primary text-xs font-semibold px-3 py-1 rounded-full">
-                  Year 2 - Semester 2
-                </span>
-                <h3 className="text-xl sm:text-2xl font-bold text-foreground mt-1">Computer Science Advanced</h3>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-              {year2Courses.slice(5).map((course, idx) => (
-                <CourseCard
-                  key={idx}
-                  code={course.code}
-                  title={course.title}
-                  description={course.description}
-                  image={course.image}
-                  category="Computer Science"
-                  variant="blue"
-                  onEnroll={() => handleEnroll(course.code)}
-                />
-              ))}
-            </div>
-          </motion.div>
-        </div>
-      </motion.section>
+      <CourseJourneySection courses={courseJourneyCourses} />
 
       {/* ===== SIGN UP AS A TUTOR ===== */}
       <motion.section
@@ -717,10 +539,10 @@ export default function HomePageClient({ latestNews = [] }: { latestNews?: BlogC
         <div className="w-full px-3 sm:px-4">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
-              Aligned with Zambia's University Curriculum
+              Aligned with Zambia&apos;s University Curriculum
             </h2>
             <p className="mt-2 text-muted-foreground max-w-prose mx-auto">
-              Supporting students across Zambia's leading academic institutions
+              Supporting students across Zambia&apos;s leading academic institutions
             </p>
           </div>
 

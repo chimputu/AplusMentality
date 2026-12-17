@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { withRetry } from '@/lib/retry';
 import { redirect } from 'next/navigation';
 import HomePageClient from '@/components/HomePageClient';
+import type { CourseJourneyCourse } from '@/components/course-journey-section';
 
 // This page conditionally redirects authenticated users — skip static generation
 export const dynamic = 'force-dynamic';
@@ -163,6 +164,54 @@ export default async function HomePage() {
     console.error('[HomePage] Failed to fetch latest blog posts:', err);
   }
 
+  let courseJourneyCourses: CourseJourneyCourse[] = [];
+  try {
+    const courseRows = await prisma.course.findMany({
+      where: { isPublished: true, programmeId: { not: null } },
+      orderBy: { code: 'asc' },
+      select: {
+        id: true,
+        code: true,
+        title: true,
+        description: true,
+        thumbnail: true,
+        category: true,
+        year: true,
+        yearNumber: true,
+        period: true,
+        programme: {
+          select: {
+            name: true,
+            shortName: true,
+            code: true,
+            institution: { select: { slug: true } },
+          },
+        },
+      },
+    });
+
+    courseJourneyCourses = courseRows.map((course) => ({
+      id: course.id,
+      code: course.code,
+      title: course.title,
+      description: course.description,
+      thumbnail: course.thumbnail,
+      category: course.category,
+      year: course.year,
+      yearNumber: course.yearNumber,
+      period: course.period,
+      programmeName: course.programme?.name ?? null,
+      programmeShortName: course.programme?.shortName ?? null,
+      programmeCode: course.programme?.code ?? null,
+      href: course.programme?.institution?.slug
+        ? `/explore/${encodeURIComponent(course.programme.institution.slug)}/courses/${encodeURIComponent(course.code)}`
+        : `/student/courses/${course.id}`,
+      isFree: true,
+    }));
+  } catch (err) {
+    console.error('[HomePage] Failed to fetch course journey courses:', err);
+  }
+
   return (
     <>
       {/* Structured data: WebSite with SearchAction */}
@@ -189,7 +238,7 @@ export default async function HomePage() {
       {/* Landmark for the landing page (UI-014): exactly one <main> per page;
           dashboard routes render their own inside the root #main-content div. */}
       <main>
-        <HomePageClient latestNews={latestNews} />
+        <HomePageClient latestNews={latestNews} courseJourneyCourses={courseJourneyCourses} />
       </main>
     </>
   );
