@@ -20,6 +20,8 @@ export interface CourseCardProps {
   imageActions?: ReactNode;
   /** Supplementary body content (stats, progress, instructor, etc.). */
   children?: ReactNode;
+  /** Compact density for 4-column grids. */
+  compact?: boolean;
   onClick?: () => void;
   className?: string;
 }
@@ -45,6 +47,7 @@ export function CourseCard({
   statusBadge,
   imageActions,
   children,
+  compact = false,
   onClick,
   className = '',
 }: CourseCardProps) {
@@ -59,7 +62,7 @@ export function CourseCard({
       } ${className}`}
     >
       {/* Full-bleed cover image — zero padding, straight bottom edge */}
-      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-slate-100">
+      <div className={`relative ${compact ? 'aspect-[16/10]' : 'aspect-[4/3]'} w-full shrink-0 overflow-hidden bg-slate-100`}>
         {showImage ? (
           // Plain <img>: course thumbnails may come from hosts outside next/image remotePatterns.
           // eslint-disable-next-line @next/next/no-img-element
@@ -89,24 +92,24 @@ export function CourseCard({
       </div>
 
       {/* Content */}
-      <div className="flex min-w-0 flex-1 flex-col p-5">
+      <div className={`flex min-w-0 flex-1 flex-col ${compact ? 'p-3.5' : 'p-5'}`}>
         <div className="flex items-center justify-between gap-2">
           <span className="min-w-0 truncate text-xs font-medium tracking-wide text-[#64748B]">
             {code}
           </span>
           {category ? (
-            <span className="max-w-[60%] shrink-0 truncate rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] leading-none font-medium text-[#166534]">
+            <span className="max-w-[60%] shrink-0 truncate rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] leading-none font-medium text-[#166534]">
               {category}
             </span>
           ) : null}
         </div>
 
-        <h3 className="mt-2.5 line-clamp-2 text-lg leading-snug font-bold text-[#111827]">
+        <h3 className={`${compact ? 'mt-2 text-base' : 'mt-2.5 text-lg'} line-clamp-2 leading-snug font-bold text-[#111827]`}>
           {title}
         </h3>
 
         {description ? (
-          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#4B5563]">
+          <p className={`${compact ? 'mt-1 text-xs' : 'mt-1.5 text-sm'} line-clamp-2 leading-relaxed text-[#4B5563]`}>
             {description}
           </p>
         ) : null}
@@ -114,9 +117,9 @@ export function CourseCard({
         {children ? <div className="mt-3 min-w-0">{children}</div> : null}
 
         {/* Pinned footer */}
-        <div className="mt-auto pt-5">
-          <div className="flex items-center justify-between gap-3 border-t border-[#E5E7EB] pt-4">
-            <span className="min-w-0 truncate text-sm font-medium text-[#1F2937]">
+        <div className={`mt-auto ${compact ? 'pt-3' : 'pt-5'}`}>
+          <div className={`flex items-center justify-between gap-2 border-t border-[#E5E7EB] ${compact ? 'pt-2.5' : 'pt-4'}`}>
+            <span className={`min-w-0 truncate ${compact ? 'text-xs' : 'text-sm'} font-medium text-[#1F2937]`}>
               {priceLabel}
             </span>
             <Link
@@ -124,7 +127,7 @@ export function CourseCard({
               onClick={(event) => {
                 if (onClick) event.stopPropagation();
               }}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm text-sm font-semibold text-[#2563EB] transition-colors hover:text-blue-700 hover:underline focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:outline-none"
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm ${compact ? 'text-xs' : 'text-sm'} font-semibold text-[#2563EB] transition-colors hover:text-blue-700 hover:underline focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:outline-none`}
             >
               {linkLabel}
               <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />

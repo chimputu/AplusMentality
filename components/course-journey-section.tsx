@@ -367,7 +367,13 @@ export function CourseJourneySection({
                   Pick your field of study, select your term, and unlock every course.
                 </p>
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href="/courses"
+                  className="inline-flex min-h-11 items-center justify-center rounded-none border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  View more
+                </Link>
                 <button
                   type="button"
                   aria-label="Scroll programmes left"
@@ -407,10 +413,10 @@ export function CourseJourneySection({
                           setSelectedSemester(1);
                         }
                       }}
-                      className={`-mb-px min-h-11 shrink-0 rounded-none border-b-2 px-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] ${
+                      className={`-mb-px min-h-11 shrink-0 rounded-none border-b-2 px-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                         active
-                          ? 'border-[#111827] font-semibold text-[#111827]'
-                          : 'border-transparent font-medium text-[#6B7280] hover:text-[#111827]'
+                          ? 'border-blue-500 font-semibold text-[#111827]'
+                          : 'border-transparent font-medium text-[#6B7280] hover:border-blue-500/40 hover:text-[#111827]'
                       }`}
                     >
                       {item.label}
@@ -468,7 +474,7 @@ export function CourseJourneySection({
           </p>
 
           {visibleCourses.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" data-testid="course-grid">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="course-grid">
               {visibleCourses.map((course) => (
                 <CourseCard
                   key={`${course.id}-${course.code}`}
@@ -480,6 +486,7 @@ export function CourseJourneySection({
                   imageAlt={course.title}
                   priceLabel={course.isFree ? 'Free' : 'Paid access'}
                   href={course.href}
+                  compact
                 />
               ))}
             </div>

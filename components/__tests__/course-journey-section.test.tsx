@@ -43,6 +43,8 @@ describe('CourseJourneySection', () => {
     expect(activeTab.getAttribute('aria-pressed')).toBe('true');
     expect(activeTab.className).toContain('rounded-none');
     expect(activeTab.className).toContain('border-b-2');
+    expect(activeTab.className).toContain('border-blue-500');
+    expect(screen.getByRole('link', { name: 'View more' }).getAttribute('href')).toBe('/courses');
 
     // Degree brackets removed from tab labels
     expect(screen.getByRole('button', { name: 'Computer Science' })).toBeTruthy();
@@ -110,7 +112,7 @@ describe('CourseJourneySection', () => {
     expect(scrollLeft.className).toContain('min-h-11');
     expect(scrollLeft.className).toContain('rounded-none');
     expect(screen.getByRole('button', { name: 'Computer Science' }).className).toContain('min-h-11');
-    expect(container.querySelector('[data-testid="course-grid"]')?.className).toContain('lg:grid-cols-3');
+    expect(container.querySelector('[data-testid="course-grid"]')?.className).toContain('lg:grid-cols-4');
     expect(screen.getByRole('heading', { name: 'How It Works' })).toBeTruthy();
     expect(screen.getByText('Create your account')).toBeTruthy();
     expect(screen.getByText('Pick your courses')).toBeTruthy();
