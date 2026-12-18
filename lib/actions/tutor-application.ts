@@ -26,15 +26,40 @@ import { updateUserClerkOrgRole } from '@/lib/clerk-org';
 import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
 import type { OrgScope } from '@/lib/auth/org-scope';
 import {
-  createPrivateTutorDocumentUrls,
+  PRIVATE_TUTOR_DOCUMENT_STORAGE_FIELDS,
   createTutorAvatarSourceUrl,
+  createTutorDocumentAccessUrls,
   isOwnedPrivateTutorDocument,
   type PrivateTutorDocumentType,
+  type TutorApplicationDocumentFields,
 } from '@/lib/tutor-documents';
 
 // ============================================
 // Internal Helpers
 // ============================================
+
+function withSanitizedTutorDocuments<T extends TutorApplicationDocumentFields & { id: string }>(
+  application: T,
+) {
+  const documents = createTutorDocumentAccessUrls(application.id, application);
+  const sanitized = { ...application } as Omit<
+    T,
+    (typeof PRIVATE_TUTOR_DOCUMENT_STORAGE_FIELDS)[number]
+  >;
+  for (const field of PRIVATE_TUTOR_DOCUMENT_STORAGE_FIELDS) {
+    delete (sanitized as Record<string, unknown>)[field];
+  }
+  return {
+    ...sanitized,
+    documents,
+    profilePhotoUrl: documents['profile-photo'],
+    cvUrl: documents.cv,
+    nrcFrontUrl: documents['nrc-front'],
+    nrcBackUrl: documents['nrc-back'],
+    grade12ResultsUrl: documents['grade12-results'],
+    academicRecordsUrl: documents['academic-records'],
+  };
+}
 
 async function requireAuth() {
   const { userId } = await auth();
@@ -130,10 +155,10 @@ export async function submitTutorApplication(rawInput: unknown) {
     for (const [urlField, publicIdField, documentType] of privateDocumentFields) {
       const url = input[urlField];
       const publicId = input[publicIdField];
-      if (url && (!publicId || !isOwnedPrivateTutorDocument(publicId, user.id, documentType))) {
+      if (publicId && !isOwnedPrivateTutorDocument(publicId, user.id, documentType)) {
         return { success: false, error: 'Please re-upload your private documents before submitting.' };
       }
-      if (!url && publicId) {
+      if (url && !publicId) {
         return { success: false, error: 'Please re-upload your private documents before submitting.' };
       }
     }
@@ -172,7 +197,7 @@ export async function submitTutorApplication(rawInput: unknown) {
             phone: input.phone,
             qualifications: (input.qualifications ?? null) as any,
             experienceYears: input.experienceYears,
-            cvUrl: input.cvUrl,
+            cvUrl: null,
             cvPublicId: input.cvPublicId || null,
             teachingPhilosophy: input.teachingPhilosophy,
             institutionId: input.institutionId,
@@ -181,22 +206,22 @@ export async function submitTutorApplication(rawInput: unknown) {
             rejectionReason: null,
             reviewedAt: null,
             decidedAt: null,
-            profilePhotoUrl: input.profilePhotoUrl,
+            profilePhotoUrl: null,
             profilePhotoPublicId: input.profilePhotoPublicId,
-            nrcFrontUrl: input.nrcFrontUrl,
+            nrcFrontUrl: null,
             nrcFrontPublicId: input.nrcFrontPublicId,
-            nrcBackUrl: input.nrcBackUrl,
+            nrcBackUrl: null,
             nrcBackPublicId: input.nrcBackPublicId,
             nrcNumber: input.nrcNumber || null,
             grade12School: input.grade12School,
             grade12Year: input.grade12Year,
-            grade12ResultsUrl: input.grade12ResultsUrl,
+            grade12ResultsUrl: null,
             grade12ResultsPublicId: input.grade12ResultsPublicId || null,
             grade12Summary: input.grade12Summary,
             currentInstitution: input.currentInstitution,
             currentProgramme: input.currentProgramme,
             currentYear: input.currentYear,
-            academicRecordsUrl: input.academicRecordsUrl,
+            academicRecordsUrl: null,
             academicRecordsPublicId: input.academicRecordsPublicId || null,
             academicSummary: input.academicSummary,
             teachingModes: input.teachingModes,
@@ -243,27 +268,27 @@ export async function submitTutorApplication(rawInput: unknown) {
             phone: input.phone,
             qualifications: (input.qualifications ?? null) as any,
             experienceYears: input.experienceYears,
-            cvUrl: input.cvUrl,
+            cvUrl: null,
             cvPublicId: input.cvPublicId || null,
             teachingPhilosophy: input.teachingPhilosophy,
             institutionId: input.institutionId,
             status: 'PENDING',
-            profilePhotoUrl: input.profilePhotoUrl,
+            profilePhotoUrl: null,
             profilePhotoPublicId: input.profilePhotoPublicId,
-            nrcFrontUrl: input.nrcFrontUrl,
+            nrcFrontUrl: null,
             nrcFrontPublicId: input.nrcFrontPublicId,
-            nrcBackUrl: input.nrcBackUrl,
+            nrcBackUrl: null,
             nrcBackPublicId: input.nrcBackPublicId,
             nrcNumber: input.nrcNumber || null,
             grade12School: input.grade12School,
             grade12Year: input.grade12Year,
-            grade12ResultsUrl: input.grade12ResultsUrl,
+            grade12ResultsUrl: null,
             grade12ResultsPublicId: input.grade12ResultsPublicId || null,
             grade12Summary: input.grade12Summary,
             currentInstitution: input.currentInstitution,
             currentProgramme: input.currentProgramme,
             currentYear: input.currentYear,
-            academicRecordsUrl: input.academicRecordsUrl,
+            academicRecordsUrl: null,
             academicRecordsPublicId: input.academicRecordsPublicId || null,
             academicSummary: input.academicSummary,
             teachingModes: input.teachingModes,
@@ -376,22 +401,30 @@ export async function getMyTutorApplication() {
 
   if (!application) return null;
 
+  const sanitized = withSanitizedTutorDocuments(application);
+
   return {
-    id: application.id,
-    fullName: application.fullName,
-    email: application.email,
-    phone: application.phone,
-    qualifications: application.qualifications,
-    experienceYears: application.experienceYears,
-    ...createPrivateTutorDocumentUrls(application),
-    teachingPhilosophy: application.teachingPhilosophy,
-    status: application.status,
-    rejectionReason: application.rejectionReason,
-    adminNotes: application.adminNotes,
-    submittedAt: application.submittedAt,
-    reviewedAt: application.reviewedAt,
-    decidedAt: application.decidedAt,
-    institution: application.institution,
+    id: sanitized.id,
+    fullName: sanitized.fullName,
+    email: sanitized.email,
+    phone: sanitized.phone,
+    qualifications: sanitized.qualifications,
+    experienceYears: sanitized.experienceYears,
+    documents: sanitized.documents,
+    profilePhotoUrl: sanitized.profilePhotoUrl,
+    cvUrl: sanitized.cvUrl,
+    nrcFrontUrl: sanitized.nrcFrontUrl,
+    nrcBackUrl: sanitized.nrcBackUrl,
+    grade12ResultsUrl: sanitized.grade12ResultsUrl,
+    academicRecordsUrl: sanitized.academicRecordsUrl,
+    teachingPhilosophy: sanitized.teachingPhilosophy,
+    status: sanitized.status,
+    rejectionReason: sanitized.rejectionReason,
+    adminNotes: sanitized.adminNotes,
+    submittedAt: sanitized.submittedAt,
+    reviewedAt: sanitized.reviewedAt,
+    decidedAt: sanitized.decidedAt,
+    institution: sanitized.institution,
   };
 }
 
@@ -517,10 +550,7 @@ export async function getTutorApplication(applicationId: string) {
     return null;
   }
 
-  return {
-    ...application,
-    ...createPrivateTutorDocumentUrls(application),
-  };
+  return withSanitizedTutorDocuments(application);
 }
 
 // ============================================

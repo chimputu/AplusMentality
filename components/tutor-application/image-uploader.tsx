@@ -9,7 +9,8 @@ import type { PrivateTutorDocumentType } from '@/lib/tutor-documents';
 interface ImageUploaderProps {
   label: string;
   description?: string;
-  value?: string;         // Cloudinary URL
+  value?: string;         // Cloudinary URL (public uploads only)
+  publicId?: string;      // Private asset publicId
   onChange: (url: string, publicId: string) => void;
   folder?: string;
   documentType?: PrivateTutorDocumentType;
@@ -21,6 +22,7 @@ export function ImageUploader({
   label,
   description,
   value,
+  publicId,
   onChange,
   folder,
   documentType,
@@ -28,7 +30,7 @@ export function ImageUploader({
   maxSizeMB = 5,
 }: ImageUploaderProps) {
   const [uploading, setUploading] = useState(false);
-  const [uploaded, setUploaded] = useState(!!value);
+  const [uploaded, setUploaded] = useState(Boolean(value || publicId));
 
   async function handleFile(file: File) {
     // Validate size
@@ -67,7 +69,7 @@ export function ImageUploader({
       if (!res.ok) throw new Error('Upload failed');
 
       const data = await res.json();
-      onChange(data.url, data.publicId);
+      onChange(data.url ?? '', data.publicId);
       setUploaded(true);
       toast.success('Uploaded successfully');
     } catch (err: any) {
@@ -84,15 +86,18 @@ export function ImageUploader({
         <p className="text-xs text-muted-foreground">{description}</p>
       )}
 
-      {uploaded && value ? (
+      {uploaded && (documentType ? Boolean(publicId || value) : Boolean(value)) ? (
         <div className="relative rounded-control border border-control-border overflow-hidden">
           {documentType ? (
             <div className="p-4 bg-muted text-center">
               <p className="text-sm text-muted-foreground">
-                {value.toLowerCase().includes('.pdf') ? 'Private document uploaded' : 'Private image uploaded'}
+                {(publicId || value || '').toLowerCase().endsWith('-pdf') ||
+                (value || '').toLowerCase().includes('.pdf')
+                  ? 'Private document uploaded'
+                  : 'Private image uploaded'}
               </p>
             </div>
-          ) : value.endsWith('.pdf') ? (
+          ) : value?.endsWith('.pdf') ? (
             <div className="p-4 bg-muted text-center">
               <p className="text-sm text-muted-foreground">PDF uploaded</p>
             </div>
@@ -103,7 +108,7 @@ export function ImageUploader({
               'aspect-video'
             }`}>
               <Image
-                src={value}
+                src={value!}
                 alt={label}
                 fill
                 sizes="(max-width: 200px) 100vw, 200px"

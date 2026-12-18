@@ -149,6 +149,7 @@ export default async function ApplicationDetailPage({
                       alt="Profile"
                       width={64}
                       height={64}
+                      unoptimized
                       className="w-16 h-16 rounded-full object-cover border-2 border-border"
                     />
                     <div className="space-x-2">

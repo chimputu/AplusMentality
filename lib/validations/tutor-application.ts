@@ -52,16 +52,16 @@ export const statementSchema = z.object({
 
 // ─── Profile Photo ───
 export const profilePhotoSchema = z.object({
-  profilePhotoUrl: z.string().url('Profile photo is required'),
-  profilePhotoPublicId: z.string().min(1),
+  profilePhotoUrl: z.string().url().optional().or(z.literal('')),
+  profilePhotoPublicId: z.string().min(1, 'Profile photo is required'),
 });
 
 // ─── NRC (Green Card) ───
 export const nrcSchema = z.object({
-  nrcFrontUrl: z.string().url('NRC front photo is required'),
-  nrcFrontPublicId: z.string().min(1),
-  nrcBackUrl: z.string().url('NRC back photo is required'),
-  nrcBackPublicId: z.string().min(1),
+  nrcFrontUrl: z.string().url().optional().or(z.literal('')),
+  nrcFrontPublicId: z.string().min(1, 'NRC front photo is required'),
+  nrcBackUrl: z.string().url().optional().or(z.literal('')),
+  nrcBackPublicId: z.string().min(1, 'NRC back photo is required'),
   nrcNumber: z.string()
     .regex(/^\d{6}\/\d{2}\/\d{1}$/, 'Format: 123456/78/9')
     .optional()

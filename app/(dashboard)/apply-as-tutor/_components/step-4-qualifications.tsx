@@ -125,6 +125,7 @@ export default function Step3Qualifications({ formData, updateField }: Props) {
             label="Grade 12 Results Document"
             description="Upload your Grade 12 certificate or results slip"
             value={formData.grade12ResultsUrl}
+            publicId={formData.grade12ResultsPublicId}
             onChange={(url, publicId) => {
               updateField('grade12ResultsUrl', url);
               updateField('grade12ResultsPublicId', publicId);
@@ -172,6 +173,7 @@ export default function Step3Qualifications({ formData, updateField }: Props) {
             label="Academic Records Document"
             description="Upload current transcript or academic record (optional)"
             value={formData.academicRecordsUrl}
+            publicId={formData.academicRecordsPublicId}
             onChange={(url, publicId) => {
               updateField('academicRecordsUrl', url);
               updateField('academicRecordsPublicId', publicId);

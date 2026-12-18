@@ -28,6 +28,7 @@ export default function Step3Identity({ formData, updateField }: Props) {
             label="Profile Photo"
             description="Square image (1:1), min 400x400px, max 5 MB. JPG, PNG, or WebP."
             value={formData.profilePhotoUrl}
+            publicId={formData.profilePhotoPublicId}
             onChange={(url, publicId) => {
               updateField('profilePhotoUrl', url);
               updateField('profilePhotoPublicId', publicId);
@@ -52,6 +53,7 @@ export default function Step3Identity({ formData, updateField }: Props) {
               label="Front Side"
               description="Accepted: JPG, PNG, WebP · Max 5 MB"
               value={formData.nrcFrontUrl}
+              publicId={formData.nrcFrontPublicId}
               onChange={(url, publicId) => {
                 updateField('nrcFrontUrl', url);
                 updateField('nrcFrontPublicId', publicId);
@@ -65,6 +67,7 @@ export default function Step3Identity({ formData, updateField }: Props) {
               label="Back Side"
               description="Accepted: JPG, PNG, WebP · Max 5 MB"
               value={formData.nrcBackUrl}
+              publicId={formData.nrcBackPublicId}
               onChange={(url, publicId) => {
                 updateField('nrcBackUrl', url);
                 updateField('nrcBackPublicId', publicId);

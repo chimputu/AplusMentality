@@ -48,7 +48,7 @@ export default function Step4Documents({ formData, updateField }: Props) {
       }
 
       const data = await res.json();
-      updateField('cvUrl', data.url);
+      updateField('cvUrl', data.url ?? '');
       updateField('cvPublicId', data.publicId);
     } catch (err: any) {
       setUploadError(err.message || 'Failed to upload file');
@@ -71,7 +71,7 @@ export default function Step4Documents({ formData, updateField }: Props) {
           <div className="mb-2 text-sm text-destructive">{uploadError}</div>
         )}
 
-        {formData.cvUrl ? (
+        {formData.cvPublicId || formData.cvUrl ? (
           <div className="flex items-center justify-between p-3 rounded-control border border-control-border">
             <div className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-primary" />

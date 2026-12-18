@@ -106,4 +106,46 @@ describe('private tutor document URLs', () => {
       'https://example.test/untrusted',
     )).toBeNull();
   });
+
+  it('infers document format from publicId suffix when stored URL is omitted and builds internal access paths', async () => {
+    const {
+      createTutorDocumentAccessUrls,
+      resolveTutorApplicationDocumentUrl,
+    } = await import('./tutor-documents');
+
+    const application = {
+      userId: 'user-a',
+      profilePhotoPublicId: 'tutor-applications/user-a/identity/profile-photo/photo-webp',
+      profilePhotoUrl: null,
+      cvPublicId: 'tutor-applications/user-a/cv/resume-pdf',
+      cvUrl: null,
+      nrcFrontPublicId: 'aplusmentality/tutor-documents/user-a/legacy-front',
+      nrcFrontUrl: 'https://attacker.example/ignored',
+      nrcBackPublicId: 'tutor-applications/user-b/identity/nrc-back/foreign-png',
+      nrcBackUrl: null,
+    };
+
+    expect(createTutorDocumentAccessUrls('app-42', application)).toEqual({
+      'profile-photo': '/api/tutor-applications/app-42/documents/profile-photo',
+      cv: '/api/tutor-applications/app-42/documents/cv',
+      'nrc-front': '/api/tutor-applications/app-42/documents/nrc-front',
+      'nrc-back': null,
+      'grade12-results': null,
+      'academic-records': null,
+    });
+
+    expect(resolveTutorApplicationDocumentUrl(application, 'profile-photo')).toBe(
+      'https://media.example.test/private-document',
+    );
+    expect(mocks.privateDownloadUrl).toHaveBeenCalledWith(
+      'tutor-applications/user-a/identity/profile-photo/photo-webp',
+      'webp',
+      expect.objectContaining({ type: 'authenticated', resource_type: 'image' }),
+    );
+
+    expect(resolveTutorApplicationDocumentUrl(application, 'nrc-front')).toBe(
+      'https://res.cloudinary.com/example/image/upload/legacy-photo',
+    );
+    expect(resolveTutorApplicationDocumentUrl(application, 'nrc-back')).toBeNull();
+  });
 });

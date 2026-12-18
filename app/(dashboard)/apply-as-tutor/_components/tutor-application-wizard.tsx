@@ -128,7 +128,11 @@ export default function TutorApplicationWizard() {
       case 2:
         return true;
       case 3:
-        return formData.profilePhotoUrl && formData.nrcFrontUrl && formData.nrcBackUrl;
+        return Boolean(
+          formData.profilePhotoPublicId &&
+          formData.nrcFrontPublicId &&
+          formData.nrcBackPublicId
+        );
       case 4:
         return formData.grade12School.length >= 3 && formData.grade12Year > 0 && formData.grade12Summary.length >= 3;
       case 5:

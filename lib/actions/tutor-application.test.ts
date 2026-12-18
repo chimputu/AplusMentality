@@ -5,7 +5,9 @@ const mocks = vi.hoisted(() => ({
   headers: vi.fn(),
   revalidatePath: vi.fn(),
   userFindUnique: vi.fn(),
+  userFindMany: vi.fn(),
   applicationFindUnique: vi.fn(),
+  applicationCreate: vi.fn(),
   transaction: vi.fn(),
   tx: {
     tutorApplication: { update: vi.fn() },
@@ -30,8 +32,11 @@ vi.mock('next/headers', () => ({ headers: mocks.headers }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    user: { findUnique: mocks.userFindUnique },
-    tutorApplication: { findUnique: mocks.applicationFindUnique },
+    user: { findUnique: mocks.userFindUnique, findMany: mocks.userFindMany },
+    tutorApplication: {
+      findUnique: mocks.applicationFindUnique,
+      create: mocks.applicationCreate,
+    },
     $transaction: mocks.transaction,
   },
 }));
@@ -61,7 +66,12 @@ vi.mock('cloudinary', () => ({
   },
 }));
 
-import { approveTutorApplication, submitTutorApplication } from './tutor-application';
+import {
+  approveTutorApplication,
+  getMyTutorApplication,
+  getTutorApplication,
+  submitTutorApplication,
+} from './tutor-application';
 
 const PRIVATE_PHOTO_URL =
   'https://res.cloudinary.com/example/image/authenticated/v1/private-application-photo';
@@ -217,6 +227,101 @@ describe('submitTutorApplication profile photo ownership', () => {
       error: 'Please re-upload your private documents before submitting.',
     });
     expect(mocks.applicationFindUnique).not.toHaveBeenCalled();
+  });
+
+  it('accepts publicId-only document fields and persists null for all raw Cloudinary URL columns', async () => {
+    mocks.applicationFindUnique.mockResolvedValue(null);
+    mocks.applicationCreate.mockResolvedValue({ id: 'app-new', institutionId: 'inst-1' });
+    mocks.userFindMany.mockResolvedValue([]);
+
+    const payload = {
+      ...validApplication(PRIVATE_PHOTO_PUBLIC_ID),
+      profilePhotoUrl: '',
+      nrcFrontUrl: '',
+      nrcBackUrl: '',
+      cvUrl: '',
+      cvPublicId: 'tutor-applications/user-1/cv/resume-pdf',
+    };
+
+    const result = await submitTutorApplication(payload);
+
+    expect(result).toEqual({ success: true, applicationId: 'app-new' });
+    expect(mocks.applicationCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          profilePhotoUrl: null,
+          profilePhotoPublicId: PRIVATE_PHOTO_PUBLIC_ID,
+          nrcFrontUrl: null,
+          nrcFrontPublicId: 'tutor-applications/user-1/identity/nrc-front/front',
+          nrcBackUrl: null,
+          nrcBackPublicId: 'tutor-applications/user-1/identity/nrc-back/back',
+          cvUrl: null,
+          cvPublicId: 'tutor-applications/user-1/cv/resume-pdf',
+          grade12ResultsUrl: null,
+          academicRecordsUrl: null,
+        }),
+      }),
+    );
+  });
+});
+
+describe('getTutorApplication and getMyTutorApplication document sanitization', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('strips raw publicIds and Cloudinary URLs and returns authenticated internal document routes', async () => {
+    const dbApplication = makeApplication({
+      cvPublicId: 'tutor-applications/user-1/cv/resume-pdf',
+      cvUrl: 'https://res.cloudinary.com/example/image/authenticated/v1/resume.pdf',
+      nrcFrontPublicId: 'tutor-applications/user-1/identity/nrc-front/front-png',
+      nrcFrontUrl: 'https://res.cloudinary.com/example/image/authenticated/v1/front.png',
+      nrcBackPublicId: 'tutor-applications/other-user/identity/nrc-back/tampered',
+      nrcBackUrl: 'https://attacker.example/tampered.png',
+      references: [],
+      offerings: [],
+      institution: { id: 'inst-1', name: 'Test University', shortName: 'TU' },
+      user: {
+        id: 'user-1',
+        clerkId: 'clerk-jane',
+        firstName: 'Jane',
+        lastName: 'Doe',
+        email: 'jane@example.com',
+        imageUrl: null,
+        role: 'STUDENT',
+        institutionId: 'inst-1',
+      },
+    });
+
+    mocks.auth.mockResolvedValue({ userId: 'clerk-admin' });
+    mocks.userFindUnique.mockResolvedValue({
+      id: 'admin-1',
+      role: 'ADMIN',
+      institutionId: 'inst-1',
+      clerkId: 'clerk-admin',
+    });
+    mocks.applicationFindUnique.mockResolvedValue(dbApplication);
+
+    const adminView = await getTutorApplication('app-1');
+    expect(adminView).toBeTruthy();
+    expect(adminView).not.toHaveProperty('profilePhotoPublicId');
+    expect(adminView).not.toHaveProperty('cvPublicId');
+    expect(adminView).not.toHaveProperty('nrcFrontPublicId');
+    expect(adminView).not.toHaveProperty('nrcBackPublicId');
+    expect(adminView?.profilePhotoUrl).toBe('/api/tutor-applications/app-1/documents/profile-photo');
+    expect(adminView?.cvUrl).toBe('/api/tutor-applications/app-1/documents/cv');
+    expect(adminView?.nrcFrontUrl).toBe('/api/tutor-applications/app-1/documents/nrc-front');
+    expect(adminView?.nrcBackUrl).toBeNull();
+    expect(mocks.privateDownloadUrl).not.toHaveBeenCalled();
+
+    mocks.auth.mockResolvedValue({ userId: 'clerk-jane' });
+    mocks.userFindUnique.mockResolvedValue({ id: 'user-1', role: 'STUDENT' });
+    mocks.applicationFindUnique.mockResolvedValue(dbApplication);
+
+    const applicantView = await getMyTutorApplication();
+    expect(applicantView?.cvUrl).toBe('/api/tutor-applications/app-1/documents/cv');
+    expect(applicantView?.nrcBackUrl).toBeNull();
+    expect(applicantView).not.toHaveProperty('cvPublicId');
   });
 });
 

@@ -63,8 +63,14 @@ describe('private tutor document uploads', () => {
     expect(mocks.uploadOptions).toMatchObject({
       type: 'authenticated',
       resource_type: 'image',
-      public_id: expect.stringMatching(/^tutor-applications\/user-a\/identity\/nrc-front\//),
+      public_id: expect.stringMatching(/^tutor-applications\/user-a\/identity\/nrc-front\/[0-9a-f-]+-png$/),
     });
+    const body = await response.json();
+    expect(body).toEqual({
+      publicId: 'tutor-applications/user-a/identity/nrc-front/document',
+      format: 'png',
+    });
+    expect(body).not.toHaveProperty('url');
   });
 
   it('uploads application profile photos as private authenticated assets', async () => {

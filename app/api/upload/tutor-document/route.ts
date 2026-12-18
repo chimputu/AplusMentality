@@ -70,6 +70,7 @@ export async function POST(req: NextRequest) {
     }
 
     const folder = PRIVATE_TUTOR_DOCUMENTS[documentType];
+    const normalizedFormat = ext === '.jpeg' ? 'jpg' : ext.slice(1);
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
@@ -86,7 +87,7 @@ export async function POST(req: NextRequest) {
       cloudinary.uploader
         .upload_stream(
           {
-            public_id: `tutor-applications/${authResult.user.id}/${folder}/${randomUUID()}`,
+            public_id: `tutor-applications/${authResult.user.id}/${folder}/${randomUUID()}-${normalizedFormat}`,
             resource_type: 'image',
             type: 'authenticated',
             use_filename: false,
@@ -106,17 +107,16 @@ export async function POST(req: NextRequest) {
         .end(buffer);
     });
 
-    if (!result || !result.secure_url) {
+    if (!result || !result.public_id) {
       return NextResponse.json(
-        { error: 'Upload succeeded but no URL returned' },
+        { error: 'Upload succeeded but no asset identifier returned' },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
-      url: result.secure_url,
       publicId: result.public_id,
-      format: result.format,
+      format: result.format || normalizedFormat,
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Upload failed';
