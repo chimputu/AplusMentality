@@ -15,17 +15,20 @@ test('Course Journey has no page overflow and keeps controls tappable at mobile 
     // SSR renders the section before React hydrates in dev mode. Retry the
     // click until the programme actually selects (aria-pressed flips), so the
     // assertion below is not racing a pre-hydration click that gets dropped.
-    const medicine = page.getByRole('button', { name: 'Medicine & Surgery (MBChB)' });
+    const medicine = page.getByRole('button', { name: 'Medicine & Surgery' });
     await expect(async () => {
       if ((await medicine.getAttribute('aria-pressed')) !== 'true') {
         await medicine.click();
       }
       await expect(medicine).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 });
     }).toPass({ timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Year 6' })).toBeVisible();
+
+    const yearSelect = journey.getByRole('combobox', { name: 'Year' });
+    await expect(yearSelect).toBeVisible();
+    await expect(yearSelect.locator('option')).toHaveCount(6);
 
     const layout = await journey.evaluate((section) => {
-      const shortTargets = Array.from(section.querySelectorAll<HTMLElement>('button, a[href]'))
+      const shortTargets = Array.from(section.querySelectorAll<HTMLElement>('button, select, a[href]'))
         .map((element) => {
           const rect = element.getBoundingClientRect();
           return { width: rect.width, height: rect.height };

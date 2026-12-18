@@ -30,36 +30,59 @@ describe('CourseJourneySection', () => {
     cleanup();
   });
 
-  it('defaults to the Natural Sciences semester 1 courses and counts rendered modules', () => {
+  it('defaults to Natural Sciences Year 1 Semester 1 with flat underline tabs and compact dropdowns', () => {
     render(<CourseJourneySection />);
 
-    expect(screen.getByRole('heading', { name: 'Your Course Journey' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Bachelor of Natural Sciences' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('heading', { name: 'Semesters of Study (1-Year Programme)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Explore Programmes' })).toBeTruthy();
+    expect(
+      screen.getByText('Pick your field of study, select your term, and unlock every course.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /Semesters of Study/i })).toBeNull();
+
+    const activeTab = screen.getByRole('button', { name: 'Bachelor of Natural Sciences' });
+    expect(activeTab.getAttribute('aria-pressed')).toBe('true');
+    expect(activeTab.className).toContain('rounded-none');
+    expect(activeTab.className).toContain('border-b-2');
+
+    // Degree brackets removed from tab labels
+    expect(screen.getByRole('button', { name: 'Computer Science' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Bachelor of Laws' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Civil Engineering' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Nursing' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pharmacy' })).toBeTruthy();
+
+    const yearSelect = screen.getByRole('combobox', { name: 'Year' }) as HTMLSelectElement;
+    const semesterSelect = screen.getByRole('combobox', { name: 'Semester' }) as HTMLSelectElement;
+    expect(yearSelect.value).toBe('1');
+    expect(yearSelect.options).toHaveLength(1);
+    expect(semesterSelect.value).toBe('1');
+    expect(semesterSelect.options).toHaveLength(2);
+
     expect(screen.getByRole('status').textContent).toContain('4 Courses Available');
     expect(screen.getByText('BIO111')).toBeTruthy();
     expect(screen.getByText('CHE111')).toBeTruthy();
     expect(screen.getByText('PHY101')).toBeTruthy();
     expect(screen.getByText('MSM111')).toBeTruthy();
-    expect(screen.getByText('Select Semester 2 on the slider above to view second semester modules.')).toBeTruthy();
   });
 
-  it('switches programme structure, resets to the first period, and displays empty upcoming states', () => {
+  it('filters by semester and year dropdowns, updates available years per programme, and resets to Year 1 / Semester 1', () => {
     render(<CourseJourneySection />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Semester 2' }));
+    const semesterSelect = screen.getByRole('combobox', { name: 'Semester' }) as HTMLSelectElement;
+    fireEvent.change(semesterSelect, { target: { value: '2' } });
     expect(screen.getByRole('status').textContent).toContain('Year 1, Semester 2');
     expect(screen.getByRole('status').textContent).toContain('4 Courses Available');
     expect(screen.getByText('BIO112')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Medicine & Surgery (MBChB)' }));
-    expect(screen.getByRole('heading', { name: 'Years of Study' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Year 1' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Year 6' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Medicine & Surgery' }));
+    const yearSelect = screen.getByRole('combobox', { name: 'Year' }) as HTMLSelectElement;
+    expect(yearSelect.value).toBe('1');
+    expect(semesterSelect.value).toBe('1');
+    expect(yearSelect.options).toHaveLength(6);
     expect(screen.getByRole('heading', { name: 'Coming soon' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Year 6' }));
-    expect(screen.getByRole('status').textContent).toContain('Year 6 modules (0 Courses Available)');
+    fireEvent.change(yearSelect, { target: { value: '6' } });
+    expect(screen.getByRole('status').textContent).toContain('Year 6, Semester 1 modules (0 Courses Available)');
     expect(screen.getByRole('link', { name: 'Notify me' }).getAttribute('href')).toBe('#newsletter-email');
   });
 
@@ -74,7 +97,7 @@ describe('CourseJourneySection', () => {
     expect(databaseCourseLink).toBeTruthy();
   });
 
-  it('provides large touch targets, responsive course columns, programme scroll controls, and icon-free steps', () => {
+  it('provides square unrounded scroll controls, 44px touch targets, responsive course columns, and icon-free steps', () => {
     const { container } = render(<CourseJourneySection />);
 
     const programmeScroller = container.querySelector('[aria-label="Programmes"]') as HTMLElement;
@@ -83,8 +106,10 @@ describe('CourseJourneySection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Scroll programmes right' }));
     expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
 
-    expect(screen.getByRole('button', { name: 'Scroll programmes left' }).className).toContain('min-h-11');
-    expect(screen.getByRole('button', { name: 'Computer Science (BSc)' }).className).toContain('min-h-11');
+    const scrollLeft = screen.getByRole('button', { name: 'Scroll programmes left' });
+    expect(scrollLeft.className).toContain('min-h-11');
+    expect(scrollLeft.className).toContain('rounded-none');
+    expect(screen.getByRole('button', { name: 'Computer Science' }).className).toContain('min-h-11');
     expect(container.querySelector('[data-testid="course-grid"]')?.className).toContain('lg:grid-cols-3');
     expect(screen.getByRole('heading', { name: 'How It Works' })).toBeTruthy();
     expect(screen.getByText('Create your account')).toBeTruthy();

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { CourseCard } from '@/components/course-card';
 
 export interface CourseJourneyCourse {
@@ -25,6 +25,7 @@ export interface CourseJourneyCourse {
 interface ProgrammeDefinition {
   key: string;
   name: string;
+  label: string;
   years: number;
   periodType: 'SEMESTER' | 'YEAR';
   aliases: string[];
@@ -36,6 +37,7 @@ const PROGRAMMES: ProgrammeDefinition[] = [
   {
     key: 'natural-sciences',
     name: 'Bachelor of Natural Sciences',
+    label: 'Bachelor of Natural Sciences',
     years: 1,
     periodType: 'SEMESTER',
     aliases: ['Bachelor of Natural Sciences', 'BSc Natural Sciences', 'Natural Sciences', 'BSc NS', 'BNS'],
@@ -45,6 +47,7 @@ const PROGRAMMES: ProgrammeDefinition[] = [
   {
     key: 'computer-science',
     name: 'Computer Science (BSc)',
+    label: 'Computer Science',
     years: 4,
     periodType: 'YEAR',
     aliases: ['Computer Science (BSc)', 'BSc Computer Science', 'Computer Science', 'BSC-CS'],
@@ -54,6 +57,7 @@ const PROGRAMMES: ProgrammeDefinition[] = [
   {
     key: 'law',
     name: 'Bachelor of Laws (LLB)',
+    label: 'Bachelor of Laws',
     years: 4,
     periodType: 'YEAR',
     aliases: ['Bachelor of Laws (LLB)', 'Bachelor of Laws', 'LLB', 'Law'],
@@ -63,6 +67,7 @@ const PROGRAMMES: ProgrammeDefinition[] = [
   {
     key: 'civil-engineering',
     name: 'Civil Engineering (BEng)',
+    label: 'Civil Engineering',
     years: 5,
     periodType: 'YEAR',
     aliases: ['Civil Engineering (BEng)', 'Civil Engineering', 'BEng Civil'],
@@ -72,6 +77,7 @@ const PROGRAMMES: ProgrammeDefinition[] = [
   {
     key: 'nursing',
     name: 'Nursing (BSc)',
+    label: 'Nursing',
     years: 4,
     periodType: 'YEAR',
     aliases: ['Nursing (BSc)', 'Bachelor of Nursing', 'Nursing', 'BSc Nursing'],
@@ -81,6 +87,7 @@ const PROGRAMMES: ProgrammeDefinition[] = [
   {
     key: 'pharmacy',
     name: 'Pharmacy (BPharm)',
+    label: 'Pharmacy',
     years: 4,
     periodType: 'YEAR',
     aliases: ['Pharmacy (BPharm)', 'Bachelor of Pharmacy', 'Pharmacy', 'BPharm'],
@@ -90,6 +97,7 @@ const PROGRAMMES: ProgrammeDefinition[] = [
   {
     key: 'business-administration',
     name: 'Business Administration (BBA)',
+    label: 'Business Administration',
     years: 4,
     periodType: 'YEAR',
     aliases: ['Business Administration (BBA)', 'Business Administration', 'BBA'],
@@ -99,6 +107,7 @@ const PROGRAMMES: ProgrammeDefinition[] = [
   {
     key: 'education',
     name: 'Education (BEd)',
+    label: 'Education',
     years: 4,
     periodType: 'YEAR',
     aliases: ['Education (BEd)', 'Bachelor of Education', 'Education', 'BEd'],
@@ -108,6 +117,7 @@ const PROGRAMMES: ProgrammeDefinition[] = [
   {
     key: 'medicine',
     name: 'Medicine & Surgery (MBChB)',
+    label: 'Medicine & Surgery',
     years: 6,
     periodType: 'YEAR',
     aliases: ['Medicine & Surgery (MBChB)', 'Medicine and Surgery', 'Medicine', 'MBChB'],
@@ -280,24 +290,28 @@ export function CourseJourneySection({
   courses?: CourseJourneyCourse[];
 }) {
   const [selectedProgrammeKey, setSelectedProgrammeKey] = useState('natural-sciences');
-  const [selectedPeriod, setSelectedPeriod] = useState(1);
+  const [selectedYear, setSelectedYear] = useState(1);
+  const [selectedSemester, setSelectedSemester] = useState(1);
   const programmeScrollerRef = useRef<HTMLDivElement>(null);
   const programme = PROGRAMMES.find(({ key }) => key === selectedProgrammeKey) ?? PROGRAMMES[0];
-  const periods = Array.from({ length: programme.periodType === 'SEMESTER' ? 2 : programme.years }, (_, index) => index + 1);
+  const years = Array.from({ length: programme.years }, (_, index) => index + 1);
+  const semesters = [1, 2];
 
   const visibleCourses = useMemo(() => {
     const matchingCourses = courses.filter((course) => courseMatchesProgramme(course, programme));
     const periodCourses = matchingCourses.filter((course) => {
+      const courseYear = course.yearNumber ?? course.year;
+      const courseSemester = getSemesterNumber(course.period);
       if (programme.periodType === 'SEMESTER') {
-        const year = course.yearNumber ?? course.year;
-        return (year === null || year === 1) && getSemesterNumber(course.period) === selectedPeriod;
+        return (courseYear === null || courseYear === 1) && courseSemester === selectedSemester;
       }
-      return (course.yearNumber ?? course.year) === selectedPeriod;
+      // Courses without a recorded semester stay visible in both semesters.
+      return courseYear === selectedYear && (courseSemester === null || courseSemester === selectedSemester);
     });
 
     const fallbackCourses = programme.key === 'natural-sciences'
       ? NATURAL_SCIENCES_FALLBACK.filter(
-          (course) => getSemesterNumber(course.period) === selectedPeriod,
+          (course) => getSemesterNumber(course.period) === selectedSemester,
         )
       : [];
     const existingCodes = new Set(periodCourses.map(({ code }) => code.toUpperCase()));
@@ -315,7 +329,7 @@ export function CourseJourneySection({
         }
         return a.code.localeCompare(b.code);
       });
-  }, [courses, programme, selectedPeriod]);
+  }, [courses, programme, selectedYear, selectedSemester]);
 
   const scrollProgrammes = (direction: -1 | 1) => {
     const scroller = programmeScrollerRef.current;
@@ -327,38 +341,38 @@ export function CourseJourneySection({
     });
   };
 
-  const periodLabel = programme.periodType === 'SEMESTER'
-    ? `Year 1, Semester ${selectedPeriod}`
-    : `Year ${selectedPeriod}`;
-  const upcomingYears = periods.filter((period) => period > selectedPeriod);
-  const helperText = programme.periodType === 'SEMESTER'
-    ? `Select Semester ${selectedPeriod === 1 ? 2 : 1} on the slider above to view ${selectedPeriod === 1 ? 'second' : 'first'} semester modules.`
-    : upcomingYears.length > 0
-      ? `Select ${upcomingYears.map((year) => `Year ${year}`).join(', ')} on the slider above to view upcoming modules.`
-      : 'You are viewing the final year. Select an earlier year on the slider above to revisit its modules.';
+  const periodLabel = `Year ${selectedYear}, Semester ${selectedSemester}`;
+  const helperText = 'Use the Year and Semester menus above to view other modules.';
+  const selectClasses =
+    'min-h-11 w-full cursor-pointer appearance-none rounded-none border border-[#E5E7EB] bg-white py-2 pl-4 pr-10 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]';
 
   return (
     <>
-      <section aria-labelledby="course-journey-heading" className="bg-[#F8FAFC] py-12 sm:py-14">
+      <section aria-labelledby="course-journey-heading" className="bg-white py-12 sm:py-14">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <header className="mb-8 text-center">
-            <h2 id="course-journey-heading" className="text-2xl font-bold text-slate-900 sm:text-3xl">
+            <h2 id="course-journey-heading" className="text-2xl font-bold text-[#111827] sm:text-3xl">
               Your Course Journey
             </h2>
-            <p className="mx-auto mt-2 max-w-3xl text-sm text-slate-600 sm:text-base">
+            <p className="mx-auto mt-2 max-w-3xl text-sm text-[#6B7280] sm:text-base">
               Select your programme and year of study to see the exact course modules you will be taking.
             </p>
           </header>
 
-          <div className="mb-7">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-base font-bold text-slate-900">Programme Navbar Slider</h3>
+          <div>
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-xl font-bold text-[#111827]">Explore Programmes</h3>
+                <p className="mt-1 text-sm text-[#6B7280]">
+                  Pick your field of study, select your term, and unlock every course.
+                </p>
+              </div>
               <div className="flex shrink-0 gap-2">
                 <button
                   type="button"
                   aria-label="Scroll programmes left"
                   onClick={() => scrollProgrammes(-1)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-[#E5E7EB] bg-white text-[#374151] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]"
                 >
                   <ChevronLeft className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -366,86 +380,90 @@ export function CourseJourneySection({
                   type="button"
                   aria-label="Scroll programmes right"
                   onClick={() => scrollProgrammes(1)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-[#E5E7EB] bg-white text-[#374151] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]"
                 >
                   <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <div
-              ref={programmeScrollerRef}
-              className="flex gap-2 overflow-x-auto whitespace-nowrap scroll-smooth hide-scrollbar"
-              aria-label="Programmes"
-            >
-              {PROGRAMMES.map((item) => {
-                const active = item.key === selectedProgrammeKey;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      if (!active) {
-                        setSelectedProgrammeKey(item.key);
-                        setSelectedPeriod(1);
-                      }
-                    }}
-                    className={`min-h-11 shrink-0 rounded-full border px-5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
-                      active
-                        ? 'border-[#2563EB] bg-[#2563EB] text-white'
-                        : 'border-slate-200 bg-white text-slate-900 hover:border-slate-300'
-                    }`}
-                  >
-                    {item.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mb-7">
-            <h3 className="mb-3 text-center text-base font-bold text-slate-900">
-              {programme.periodType === 'SEMESTER'
-                ? 'Semesters of Study (1-Year Programme)'
-                : 'Years of Study'}
-            </h3>
-            <div className="overflow-x-auto hide-scrollbar">
+            <div className="border-b border-[#E5E7EB]">
               <div
-                className={`relative mx-auto grid gap-2 ${programme.periodType === 'SEMESTER' ? 'grid-cols-2' : 'min-w-[34rem] md:min-w-0'}`}
-                style={{ gridTemplateColumns: `repeat(${periods.length}, minmax(0, 1fr))` }}
+                ref={programmeScrollerRef}
+                className="flex gap-6 overflow-x-auto whitespace-nowrap scroll-smooth hide-scrollbar"
+                aria-label="Programmes"
               >
-                <span aria-hidden="true" className="absolute left-[8%] right-[8%] top-1/2 h-px -translate-y-1/2 bg-slate-200" />
-                {periods.map((period) => {
-                  const active = period === selectedPeriod;
-                  const label = programme.periodType === 'SEMESTER' ? `Semester ${period}` : `Year ${period}`;
+                {PROGRAMMES.map((item) => {
+                  const active = item.key === selectedProgrammeKey;
                   return (
                     <button
-                      key={period}
+                      key={item.key}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setSelectedPeriod(period)}
-                      className={`relative z-10 min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                      onClick={() => {
+                        if (!active) {
+                          setSelectedProgrammeKey(item.key);
+                          setSelectedYear(1);
+                          setSelectedSemester(1);
+                        }
+                      }}
+                      className={`-mb-px min-h-11 shrink-0 rounded-none border-b-2 px-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] ${
                         active
-                          ? 'border-[#2563EB] bg-[#2563EB] text-white'
-                          : 'border-slate-300 bg-white text-slate-900 hover:border-slate-400'
+                          ? 'border-[#111827] font-semibold text-[#111827]'
+                          : 'border-transparent font-medium text-[#6B7280] hover:text-[#111827]'
                       }`}
                     >
-                      {label}
+                      {item.label}
                     </button>
                   );
                 })}
               </div>
             </div>
-            <p className="mt-3 text-center text-sm text-slate-600">{programme.helperCaption}</p>
           </div>
 
-          <p role="status" aria-live="polite" className="mb-4 text-center text-sm text-slate-600">
-            Showing: <strong className="font-semibold text-slate-900">{programme.name}</strong>
+          <div className="mx-auto mb-6 mt-5 flex max-w-sm items-center justify-center gap-3">
+            <div className="relative flex-1">
+              <select
+                aria-label="Year"
+                value={selectedYear}
+                onChange={(event) => setSelectedYear(Number(event.target.value))}
+                className={selectClasses}
+              >
+                {years.map((year) => (
+                  <option key={year} value={year}>{`Year ${year}`}</option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#374151]"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </div>
+            <div className="relative flex-1">
+              <select
+                aria-label="Semester"
+                value={selectedSemester}
+                onChange={(event) => setSelectedSemester(Number(event.target.value))}
+                className={selectClasses}
+              >
+                {semesters.map((semester) => (
+                  <option key={semester} value={semester}>{`Semester ${semester}`}</option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#374151]"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          <p role="status" aria-live="polite" className="mb-5 text-center text-sm text-[#6B7280]">
+            Showing: <strong className="font-semibold text-[#111827]">{programme.label}</strong>
             {' • '}
-            <strong className="font-semibold text-slate-900">{periodLabel}</strong>
+            <strong className="font-semibold text-[#111827]">{periodLabel}</strong>
             {' modules ('}
-            <strong className="font-semibold text-slate-900">{visibleCourses.length} Courses Available</strong>
+            <strong className="font-semibold text-[#111827]">{visibleCourses.length} Courses Available</strong>
             {')'}
           </p>
 
@@ -466,27 +484,27 @@ export function CourseJourneySection({
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-sm">
-              <h3 className="text-lg font-bold text-slate-900">Coming soon</h3>
-              <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">
+            <div className="rounded-none border border-[#E5E7EB] bg-white px-6 py-10 text-center">
+              <h3 className="text-lg font-bold text-[#111827]">Coming soon</h3>
+              <p className="mx-auto mt-2 max-w-xl text-sm text-[#6B7280]">
                 Modules for this study period are being prepared. Join the newsletter for updates when new course materials are available.
               </p>
               <Link
                 href="#newsletter-email"
-                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-[#2563EB] px-5 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-none bg-[#111827] px-5 text-sm font-semibold text-white hover:bg-[#1F2937] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] focus-visible:ring-offset-2"
               >
                 Notify me
               </Link>
             </div>
           )}
 
-          <p className="mt-5 text-center text-sm text-slate-600">{helperText}</p>
+          <p className="mt-5 text-center text-sm text-[#6B7280]">{helperText}</p>
         </div>
       </section>
 
-      <section aria-labelledby="how-it-works-heading" className="bg-white py-14">
+      <section aria-labelledby="how-it-works-heading" className="border-t border-[#E5E7EB] bg-white py-14">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 id="how-it-works-heading" className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">
+          <h2 id="how-it-works-heading" className="text-center text-2xl font-bold text-[#111827] sm:text-3xl">
             How It Works
           </h2>
           <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-3">
@@ -496,10 +514,10 @@ export function CourseJourneySection({
               ['3', 'Study or book a tutor', 'Practise on your own, or get one-on-one help from a verified tutor.'],
             ].map(([number, title, description]) => (
               <div key={number} className="flex items-start gap-4">
-                <span className="text-4xl font-bold leading-none text-[#2563EB]">{number}</span>
+                <span className="text-4xl font-bold leading-none text-[#111827]">{number}</span>
                 <div>
-                  <h3 className="font-bold text-slate-900">{title}</h3>
-                  <p className="mt-1 text-slate-600">{description}</p>
+                  <h3 className="font-bold text-[#111827]">{title}</h3>
+                  <p className="mt-1 text-[#6B7280]">{description}</p>
                 </div>
               </div>
             ))}
