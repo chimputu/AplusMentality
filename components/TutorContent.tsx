@@ -45,27 +45,27 @@ export default function TutorContent({
   return (
     <div className="space-y-6">
       {/* Welcome Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-white to-blue-50/60 p-5 text-foreground shadow-sm sm:p-6 dark:border-border dark:from-card dark:via-card dark:to-slate-800/50">
         {/* Decorative glow effect */}
-        <div className="absolute -top-20 -right-20 w-64 h-64 bg-primary/20 rounded-full blur-3xl" />
-        <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl dark:bg-primary/15" />
+        <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-primary text-sm font-medium uppercase tracking-wider">Welcome back</p>
-            <h1 className="text-3xl md:text-4xl font-bold text-white mt-1">{displayName}!</h1>
-            <p className="text-slate-300 mt-2">
+            <p className="text-sm font-medium tracking-wider text-primary uppercase">Welcome back</p>
+            <h1 className="mt-1 text-3xl font-bold text-foreground md:text-4xl">{displayName}!</h1>
+            <p className="mt-2 text-muted-foreground">
               {institutionName ? `Teaching at ${institutionName}` : 'Manage your tutoring sessions'}
             </p>
           </div>
           <div className="flex items-center gap-2">
             {stats.isVerified && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10">
-                <CheckCircle className="w-4 h-4 text-green-400" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 transition-colors dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 Verified
               </span>
             )}
             {stats.isActive && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10">
-                <Clock className="w-4 h-4 text-primary" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 transition-colors dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">
+                <Clock className="h-4 w-4 text-primary" />
                 Active
               </span>
             )}

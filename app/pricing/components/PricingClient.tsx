@@ -230,23 +230,23 @@ export default function PricingClient() {
       {/* ===== CTA SECTION ===== */}
       <section className="px-4 pb-24">
         <div className="max-w-narrow mx-auto text-center">
-          <div className="rounded-2xl bg-gray-900 dark:bg-muted p-8 sm:p-12">
-            <h2 className="text-2xl font-bold text-white">
+          <div className="rounded-2xl border border-border bg-gradient-to-br from-card via-card to-blue-50/60 p-8 shadow-sm sm:p-12 dark:to-slate-800/50">
+            <h2 className="text-2xl font-bold text-foreground">
               Ready to Start Learning?
             </h2>
-            <p className="mt-3 text-neutral-400 max-w-lg mx-auto">
+            <p className="mx-auto mt-3 max-w-lg text-muted-foreground">
               Join thousands of Zambian students accessing free study materials and premium tutoring.
             </p>
-            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/sign-up"
-                className="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground px-8 py-3 rounded-full font-semibold transition"
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3 font-semibold text-primary-foreground transition hover:bg-primary-hover"
               >
                 Create Free Account
               </Link>
               <Link
                 href="/docs"
-                className="inline-flex items-center gap-2 text-neutral-400 hover:text-white px-8 py-3 rounded-full font-semibold transition"
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-8 py-3 font-semibold text-foreground transition hover:bg-muted"
               >
                 Read Our Docs
               </Link>
