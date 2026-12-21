@@ -219,7 +219,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                  isPlatformAdmin ? 'bg-slate-900 text-white' : isAdmin ? 'bg-primary text-white' : 'bg-primary-light text-primary'
+                  isPlatformAdmin ? 'bg-blue-700 text-white' : isAdmin ? 'bg-primary text-white' : 'bg-primary-light text-primary'
                 }`}
               >
                 {isPlatformAdmin ? <Box className="h-3.5 w-3.5" aria-hidden="true" /> : isAdmin ? <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
@@ -370,10 +370,10 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                   aria-selected={tab === t.key}
                   onClick={() => setTab(t.key)}
                   className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
-                    tab === t.key ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-muted-foreground hover:bg-slate-50'
+                    tab === t.key ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-muted-foreground hover:bg-slate-50'
                   }`}
                 >
-                  {t.label} <span className={tab === t.key ? 'text-slate-300' : 'text-muted-foreground'}>· {t.count}</span>
+                  {t.label} <span className={tab === t.key ? 'text-blue-100' : 'text-muted-foreground'}>· {t.count}</span>
                 </button>
               ))}
             </div>

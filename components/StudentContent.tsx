@@ -197,57 +197,57 @@ export default function StudentContent({
       <BannerCarousel placement="DASHBOARD" institutionId={institutionId} />
 
       {/* Hero Banner */}
-      <div className="w-full overflow-hidden rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6">
+      <div className="w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-white to-blue-50/60 p-5 text-foreground shadow-sm sm:p-6 dark:border-border dark:from-card dark:via-card dark:to-slate-800/50">
         <div className="flex items-start justify-between gap-6">
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-sm font-semibold text-warning">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="text-sm font-semibold tracking-wider text-primary uppercase">
                 Welcome Back
               </span>
             </div>
-            <h1 className="text-3xl md:text-4xl font-bold">
-              Hello, {displayName}! 
+            <h1 className="text-3xl font-bold text-foreground md:text-4xl">
+              Hello, {displayName}!
             </h1>
             {(universityName || programmeName || year) && (
-              <div className="mt-3 flex flex-wrap gap-3">
+              <div className="mt-3 flex flex-wrap gap-2.5">
                 {universityName && (
-                  <div className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5">
-                    <School className="w-4 h-4 text-blue-300" />
-                    <span className="text-sm text-white">
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-1.5 shadow-2xs dark:border-border dark:bg-muted/60">
+                    <School className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <span className="text-sm font-medium text-foreground">
                       {universityName}
                       {universityCode && (
-                        <span className="text-muted-foreground ml-1">({universityCode})</span>
+                        <span className="ml-1 text-muted-foreground">({universityCode})</span>
                       )}
                     </span>
                   </div>
                 )}
                 {programmeName && (
-                  <div className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5">
-                    <GraduationCap className="w-4 h-4 text-green-300" />
-                    <span className="text-sm text-white">{programmeName}</span>
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-1.5 shadow-2xs dark:border-border dark:bg-muted/60">
+                    <GraduationCap className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="text-sm font-medium text-foreground">{programmeName}</span>
                   </div>
                 )}
                 {year && (
-                  <div className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5">
-                    <BookOpen className="w-4 h-4 text-yellow-300" />
-                    <span className="text-sm text-white">Year {year}</span>
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-1.5 shadow-2xs dark:border-border dark:bg-muted/60">
+                    <BookOpen className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                    <span className="text-sm font-medium text-foreground">Year {year}</span>
                   </div>
                 )}
               </div>
             )}
-            <p className="text-slate-300 mt-3 text-sm md:text-base">
+            <p className="mt-3 text-sm text-muted-foreground md:text-base">
               Stay updated with the latest announcements and videos from your mentors.
             </p>
-            <div className="inline-flex items-center gap-2 mt-5 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-              <Bell className="w-4 h-4 text-primary" />
-              <span className="text-sm text-white">
+            <div className="mt-5 inline-flex items-center gap-2 rounded-xl border border-blue-200/80 bg-blue-50/80 px-4 py-2.5 dark:border-blue-500/30 dark:bg-blue-500/10">
+              <Bell className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium text-blue-900 dark:text-blue-200">
                 {newThisWeek} new this week
               </span>
             </div>
           </div>
 
-          <div className="hidden sm:flex w-16 h-16 md:w-20 md:h-20 rounded-full bg-card/10 border border-white/10 items-center justify-center flex-shrink-0">
-            <span className="text-2xl md:text-3xl font-bold text-white">{initial}</span>
+          <div className="hidden h-16 w-16 flex-shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 sm:flex md:h-20 md:w-20 dark:border-primary/30 dark:bg-primary/15">
+            <span className="text-2xl font-bold text-primary md:text-3xl">{initial}</span>
           </div>
         </div>
       </div>

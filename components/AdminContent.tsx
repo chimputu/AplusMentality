@@ -121,29 +121,32 @@ export default function AdminContent({
       <BannerCarousel placement="DASHBOARD" institutionId={institutionId} />
 
       {/* Welcome Section */}
-      <div id="dashboard" className="scroll-mt-20 rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6 dark:bg-slate-900">
-        <div className="flex items-center space-x-3 mb-2">
-          <h1 className="text-2xl font-bold">Welcome back, {displayName}! </h1>
+      <div
+        id="dashboard"
+        className="scroll-mt-20 rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-white to-blue-50/60 p-5 text-foreground shadow-sm sm:p-6 dark:border-border dark:from-card dark:via-card dark:to-slate-800/50"
+      >
+        <div className="mb-2 flex items-center space-x-3">
+          <h1 className="text-2xl font-bold text-foreground">Welcome back, {displayName}!</h1>
         </div>
-        <p className="text-slate-300 text-sm">
+        <p className="text-sm text-muted-foreground">
           Manage announcements, upload videos, and keep your students engaged.
         </p>
-        <div className="flex gap-4 mt-4 flex-wrap">
-          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-            <span className="text-sm text-white">Announcements</span>
-            <p className="text-xl font-bold text-white">{announcements.length}</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <div className="rounded-xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-2xs dark:border-border dark:bg-muted/60">
+            <span className="text-xs font-medium text-muted-foreground">Announcements</span>
+            <p className="text-xl font-bold text-foreground tabular-nums">{announcements.length}</p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-            <span className="text-sm text-white">Videos</span>
-            <p className="text-xl font-bold text-white">{videos.length}</p>
+          <div className="rounded-xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-2xs dark:border-border dark:bg-muted/60">
+            <span className="text-xs font-medium text-muted-foreground">Videos</span>
+            <p className="text-xl font-bold text-foreground tabular-nums">{videos.length}</p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-            <span className="text-sm text-white">Users</span>
-            <p className="text-xl font-bold text-white">{users.length}</p>
+          <div className="rounded-xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-2xs dark:border-border dark:bg-muted/60">
+            <span className="text-xs font-medium text-muted-foreground">Users</span>
+            <p className="text-xl font-bold text-foreground tabular-nums">{users.length}</p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-            <span className="text-sm text-white">Courses</span>
-            <p className="text-xl font-bold text-white">{courses.length}</p>
+          <div className="rounded-xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-2xs dark:border-border dark:bg-muted/60">
+            <span className="text-xs font-medium text-muted-foreground">Courses</span>
+            <p className="text-xl font-bold text-foreground tabular-nums">{courses.length}</p>
           </div>
         </div>
       </div>

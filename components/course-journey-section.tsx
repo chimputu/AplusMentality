@@ -498,7 +498,7 @@ export function CourseJourneySection({
               </p>
               <Link
                 href="#newsletter-email"
-                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-none bg-[#111827] px-5 text-sm font-semibold text-white hover:bg-[#1F2937] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] focus-visible:ring-offset-2"
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-none bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Notify me
               </Link>

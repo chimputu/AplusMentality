@@ -39,22 +39,22 @@ export default function LecturerContent({
   return (
     <div className="space-y-6">
       {/* Welcome Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-slate-900 p-5 text-white shadow-sm sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-white to-indigo-50/60 p-5 text-foreground shadow-sm sm:p-6 dark:border-border dark:from-card dark:via-card dark:to-slate-800/50">
         {/* Decorative glow effect */}
-        <div className="absolute -top-20 -right-20 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl" />
-        <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-500/15" />
+        <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="text-indigo-400 text-sm font-medium uppercase tracking-wider">Welcome back</p>
-            <h1 className="text-3xl md:text-4xl font-bold text-white mt-1">{displayName}!</h1>
-            <p className="text-slate-300 mt-2">
+            <p className="text-sm font-medium tracking-wider text-indigo-600 uppercase dark:text-indigo-400">Welcome back</p>
+            <h1 className="mt-1 text-3xl font-bold text-foreground md:text-4xl">{displayName}!</h1>
+            <p className="mt-2 text-muted-foreground">
               {institutionName
                 ? `Lecturing at ${institutionName}`
                 : 'Manage your courses and assessments'}
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/10">
-              <GraduationCap className="w-4 h-4 text-indigo-400" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 transition-colors dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300">
+              <GraduationCap className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
               Lecturer
             </span>
           </div>
