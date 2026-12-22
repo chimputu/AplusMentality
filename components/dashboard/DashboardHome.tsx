@@ -39,9 +39,9 @@ import { CreateCourseModal, AddVideoModal, CreateAnnouncementModal } from './Das
 // page <main> (dark:bg-slate-950) are the exception and need dark:text-*.
 const cardCls = 'rounded-2xl border border-slate-200 bg-white shadow-xs';
 const primaryBtn =
-  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+  'inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 const outlineBtn =
-  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+  'inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-foreground transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -214,7 +214,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
       {/* ── Hero ─────────────────────────────────────────── */}
       <section className={`${cardCls} p-6 sm:p-7`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome back, {user.firstName}</h1>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <span
@@ -241,38 +241,38 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
             <p className="mt-2.5 max-w-xl text-sm text-slate-600">{subtitle}</p>
           </div>
 
-          <div className="flex flex-wrap gap-2 lg:justify-end">
+          <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap lg:justify-end">
             {isAdmin ? (
               <>
                 <button type="button" onClick={() => setModal('course')} className={primaryBtn}>
-                  <Plus className="h-4 w-4" aria-hidden="true" /> Create Course
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Create Course
                 </button>
                 <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
-                  <Video className="h-4 w-4" aria-hidden="true" /> Add Video
+                  <Video className="h-4 w-4 shrink-0" aria-hidden="true" /> Add Video
                 </button>
                 <button type="button" onClick={() => setModal('announcement')} className={outlineBtn}>
-                  <Plus className="h-4 w-4" aria-hidden="true" /> New Announcement
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> New Announcement
                 </button>
               </>
             ) : user.role === 'LECTURER' || user.role === 'TUTOR' ? (
               <>
                 <Link href="/materials/contribute" className={primaryBtn}>
-                  <Upload className="h-4 w-4" aria-hidden="true" /> Upload Material
+                  <Upload className="h-4 w-4 shrink-0" aria-hidden="true" /> Upload Material
                 </Link>
                 <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
-                  <Video className="h-4 w-4" aria-hidden="true" /> Add Video
+                  <Video className="h-4 w-4 shrink-0" aria-hidden="true" /> Add Video
                 </button>
                 <Link href={user.role === 'LECTURER' ? '/lecturer/quizzes/new' : '/tutor/quizzes'} className={outlineBtn}>
-                  <FileQuestion className="h-4 w-4" aria-hidden="true" /> Create Assessment
+                  <FileQuestion className="h-4 w-4 shrink-0" aria-hidden="true" /> Create Assessment
                 </Link>
               </>
             ) : (
               <>
                 <Link href="/student/ai" className={primaryBtn}>
-                  <Sparkles className="h-4 w-4" aria-hidden="true" /> Ask AI Assistant
+                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" /> Ask AI Assistant
                 </Link>
                 <Link href="/student/past-papers" className={outlineBtn}>
-                  <FileText className="h-4 w-4" aria-hidden="true" /> Browse Past Papers
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> Browse Past Papers
                 </Link>
               </>
             )}

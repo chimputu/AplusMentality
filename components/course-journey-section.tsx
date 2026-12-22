@@ -341,7 +341,6 @@ export function CourseJourneySection({
     });
   };
 
-  const periodLabel = `Year ${selectedYear}, Semester ${selectedSemester}`;
   const helperText = 'Use the Year and Semester menus above to view other modules.';
   const selectClasses =
     'min-h-11 w-full cursor-pointer appearance-none rounded-none border border-[#E5E7EB] bg-white py-2 pl-4 pr-10 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]';
@@ -463,15 +462,6 @@ export function CourseJourneySection({
               />
             </div>
           </div>
-
-          <p role="status" aria-live="polite" className="mb-5 text-center text-sm text-[#6B7280]">
-            Showing: <strong className="font-semibold text-[#111827]">{programme.label}</strong>
-            {' • '}
-            <strong className="font-semibold text-[#111827]">{periodLabel}</strong>
-            {' modules ('}
-            <strong className="font-semibold text-[#111827]">{visibleCourses.length} Courses Available</strong>
-            {')'}
-          </p>
 
           {visibleCourses.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="course-grid">

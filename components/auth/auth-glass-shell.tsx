@@ -55,7 +55,7 @@ function AuthTabToggle({ mode }: { mode: AuthMode }) {
     <div
       role="tablist"
       aria-label="Authentication"
-      className="mx-auto mb-5 flex w-full max-w-xs rounded-full bg-slate-100 p-1"
+      className="mx-auto mb-3.5 flex w-full max-w-[280px] rounded-full bg-slate-100 p-1"
     >
       {TABS.map((tab) => {
         const active = mode === tab.key;
@@ -66,7 +66,7 @@ function AuthTabToggle({ mode }: { mode: AuthMode }) {
             role="tab"
             aria-selected={active}
             aria-current={active ? 'page' : undefined}
-            className="relative flex flex-1 items-center justify-center rounded-full px-4 py-2 text-sm font-medium"
+            className="relative flex min-h-[44px] flex-1 items-center justify-center rounded-full px-3.5 py-1.5 text-sm font-medium"
           >
             {active && (
               <motion.span
@@ -91,9 +91,9 @@ function AuthTabToggle({ mode }: { mode: AuthMode }) {
 
 /**
  * Split-screen sign-in / register shell, presented as a compact centered
- * card (~896px max-width, 16px radius) on a `#F8FAFC` canvas with a faint dot grid.
+ * card (~800px max-width, 16px radius) on a `#F8FAFC` canvas with a faint dot grid.
  *
- * Desktop: 45/55 grid inside the card — left `#F8FAFC` showcase panel
+ * Desktop: 46/54 grid inside the card — left `#F8FAFC` showcase panel
  * (vertically centered, headline and feature cards);
  * right white panel with the animated Sign In / Register pill toggle
  * and the Clerk form centered at `max-w-sm`.
@@ -118,39 +118,39 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
 
   return (
     <div
-      className="flex min-h-screen w-full items-center justify-center bg-background p-4 text-slate-900 sm:p-6"
+      className="flex min-h-screen w-full items-center justify-center bg-background p-3 text-slate-900 sm:p-4"
       style={{
         backgroundImage: 'radial-gradient(circle, #dbe4f0 1px, transparent 1px)',
         backgroundSize: '22px 22px',
       }}
     >
-      <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[45fr_55fr]">
+      <div className="grid w-full max-w-[800px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[46fr_54fr]">
       {/* Left: App Showcase */}
-      <aside className="relative hidden flex-col justify-center overflow-hidden border-b border-slate-200 bg-background p-6 lg:flex lg:border-b-0 lg:border-r lg:p-7">
-        <div className="relative mb-4">
+      <aside className="relative hidden flex-col justify-center overflow-hidden border-b border-slate-200 bg-background p-5 lg:flex lg:border-b-0 lg:border-r lg:p-5">
+        <div className="relative mb-3">
           <BrandLockup />
         </div>
 
         <div className="relative max-w-lg">
-          <h1 className="mb-2 text-2xl font-bold leading-tight tracking-tight text-slate-900">
+          <h1 className="mb-1.5 text-xl font-bold leading-tight tracking-tight text-slate-900">
             Master Your University Journey.
           </h1>
-          <p className="mb-4 text-sm text-slate-600">
+          <p className="mb-3 text-[13px] leading-snug text-slate-600">
             All-in-one academic platform for Zambian university students,
             lecturers, and tutors.
           </p>
 
-          <ul className="space-y-2.5">
+          <ul className="space-y-2">
             {FEATURES.map(({ icon: Icon, title, description }) => (
               <li
                 key={title}
-                className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs"
+                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 shadow-xs"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span>
-                  <span className="block text-sm font-semibold text-slate-900">
+                  <span className="block text-[13px] font-semibold leading-tight text-slate-900">
                     {title}
                   </span>
                   <span className="block whitespace-nowrap text-xs leading-tight text-slate-500">
@@ -162,17 +162,17 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
           </ul>
         </div>
 
-        <div className="relative mt-4">
-          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-muted-foreground shadow-xs">
-            <GraduationCap className="h-4 w-4 text-primary" aria-hidden="true" />
+        <div className="relative mt-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
+            <GraduationCap className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             Trusted across Zambian Universities
           </span>
         </div>
       </aside>
 
       {/* Right: Interactive Auth Form */}
-      <main className="flex flex-col items-center justify-center bg-white p-6 lg:p-7">
-        <header className="mb-6 flex w-full items-center justify-between lg:hidden">
+      <main className="flex flex-col items-center justify-center bg-white p-4 sm:p-5 lg:p-5">
+        <header className="mb-4 flex w-full items-center justify-between lg:hidden">
           <BrandLockup />
           <ThemeToggle isSignedIn={false} className="flex min-h-11 min-w-11 items-center justify-center" />
         </header>
@@ -192,16 +192,24 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
               </motion.div>
             </AnimatePresence>
 
-            <p className="mt-6 text-center text-xs text-muted-foreground">
+            <p className="mt-3.5 text-center text-xs leading-relaxed text-muted-foreground text-balance">
               By continuing you agree to our{' '}
-              <Link href="/terms-of-service" className="underline underline-offset-4 hover:text-foreground">
+              <Link
+                href="/terms-of-service"
+                className="whitespace-nowrap underline underline-offset-4 hover:text-foreground"
+              >
                 Terms of Service
               </Link>{' '}
               and{' '}
-              <Link href="/privacy-policy" className="underline underline-offset-4 hover:text-foreground">
-                Privacy Policy
-              </Link>
-              .
+              <span className="whitespace-nowrap">
+                <Link
+                  href="/privacy-policy"
+                  className="underline underline-offset-4 hover:text-foreground"
+                >
+                  Privacy Policy
+                </Link>
+                .
+              </span>
             </p>
           </div>
       </main>

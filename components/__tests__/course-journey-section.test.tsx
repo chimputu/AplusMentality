@@ -60,7 +60,8 @@ describe('CourseJourneySection', () => {
     expect(semesterSelect.value).toBe('1');
     expect(semesterSelect.options).toHaveLength(2);
 
-    expect(screen.getByRole('status').textContent).toContain('4 Courses Available');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByTestId('course-grid').children).toHaveLength(4);
     expect(screen.getByText('BIO111')).toBeTruthy();
     expect(screen.getByText('CHE111')).toBeTruthy();
     expect(screen.getByText('PHY101')).toBeTruthy();
@@ -72,8 +73,8 @@ describe('CourseJourneySection', () => {
 
     const semesterSelect = screen.getByRole('combobox', { name: 'Semester' }) as HTMLSelectElement;
     fireEvent.change(semesterSelect, { target: { value: '2' } });
-    expect(screen.getByRole('status').textContent).toContain('Year 1, Semester 2');
-    expect(screen.getByRole('status').textContent).toContain('4 Courses Available');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByTestId('course-grid').children).toHaveLength(4);
     expect(screen.getByText('BIO112')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Medicine & Surgery' }));
@@ -84,14 +85,16 @@ describe('CourseJourneySection', () => {
     expect(screen.getByRole('heading', { name: 'Coming soon' })).toBeTruthy();
 
     fireEvent.change(yearSelect, { target: { value: '6' } });
-    expect(screen.getByRole('status').textContent).toContain('Year 6, Semester 1 modules (0 Courses Available)');
+    expect(screen.queryByTestId('course-grid')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Coming soon' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Notify me' }).getAttribute('href')).toBe('#newsletter-email');
   });
 
   it('merges database modules with the legacy Natural Sciences fallback and uses the course preview URL', () => {
     render(<CourseJourneySection courses={[databaseCourse]} />);
 
-    expect(screen.getByRole('status').textContent).toContain('5 Courses Available');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByTestId('course-grid').children).toHaveLength(5);
     expect(screen.getByText('Additional Cell Biology')).toBeTruthy();
     const databaseCourseLink = screen
       .getAllByRole('link', { name: 'Explore' })
