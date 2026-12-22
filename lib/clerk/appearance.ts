@@ -111,10 +111,10 @@ export const authCardAppearance = {
     header: {
       alignItems: 'flex-start',
       textAlign: 'left',
-      marginBottom: '0.75rem',
+      marginBottom: '0.5rem',
     },
     headerTitle: {
-      fontSize: '1.125rem',
+      fontSize: '1.0625rem',
       fontWeight: 700,
       letterSpacing: '-0.02em',
       color: 'var(--foreground)',
@@ -124,7 +124,7 @@ export const authCardAppearance = {
       fontSize: '0.875rem',
       color: 'var(--muted-foreground)',
       textAlign: 'left',
-      marginTop: '0.25rem',
+      marginTop: '0.125rem',
     },
     socialButtonsBlockButton: {
       minHeight: '44px',
@@ -147,7 +147,7 @@ export const authCardAppearance = {
       backgroundColor: 'var(--border)',
     },
     dividerRow: {
-      margin: '0.875rem 0',
+      margin: '0.625rem 0',
     },
     dividerText: {
       fontSize: '0.75rem',
@@ -160,10 +160,10 @@ export const authCardAppearance = {
       fontSize: '0.875rem',
       fontWeight: 500,
       color: 'var(--foreground)',
-      marginBottom: '0.375rem',
+      marginBottom: '0.25rem',
     },
     formFieldRow: {
-      marginBottom: '0.75rem',
+      marginBottom: '0.5rem',
     },
     formFieldInput: {
       minHeight: '44px',
@@ -239,7 +239,7 @@ export const authCardAppearance = {
     footer: {
       backgroundColor: 'var(--muted)',
       borderTop: '1px solid var(--border)',
-      padding: '1rem 1.75rem',
+      padding: '0.75rem 1.25rem',
     },
     footerAction: {
       width: '100%',
