@@ -79,7 +79,7 @@ export default function MarkLessonCompleteButton({
     <button
       onClick={handleMarkComplete}
       disabled={loading}
-      className="w-full bg-green-600 text-foreground px-6 py-3 rounded-lg hover:bg-green-700 transition font-medium disabled:opacity-50"
+      className="w-full bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition font-medium disabled:opacity-50"
     >
       {loading ? 'Updating...' : 'Mark as Complete'}
     </button>

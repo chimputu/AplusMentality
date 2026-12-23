@@ -522,7 +522,7 @@ export default function UserManagement({
             onClick={() => setFilterRole('ADMIN')}
             className={`px-4 py-2 rounded-lg transition ${
               filterRole === 'ADMIN'
-                ? 'bg-purple-600 text-foreground'
+                ? 'bg-purple-600 text-white'
                 : 'bg-muted text-muted-foreground dark:text-foreground hover:bg-muted '
             }`}
           >

@@ -333,7 +333,7 @@ export default function BannerForm({
                     className="w-full h-32 object-cover"
                   />
                   {formData.imageUrl && (
-                    <div className="absolute top-2 left-2 bg-green-500 text-foreground text-xs px-2 py-1 rounded-full flex items-center gap-1 font-medium">
+                    <div className="absolute top-2 left-2 bg-green-600 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1 font-medium">
                       <Check className="w-3 h-3" /> Uploaded
                     </div>
                   )}

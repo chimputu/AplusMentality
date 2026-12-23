@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { GraduationCap, MapPin, Clock, DollarSign, MessageSquare } from 'lucide-react';
 import type { Prisma } from '@/generated/prisma/client';
@@ -16,6 +17,7 @@ interface TutorCardProps {
 }
 
 export default function TutorCard({ tutor }: TutorCardProps) {
+  const [avatarBroken, setAvatarBroken] = useState(false);
   // Calculate average rate from specialties
   const rates = tutor.specialties
     ?.filter((s) => s.personalRate)
@@ -27,10 +29,12 @@ export default function TutorCard({ tutor }: TutorCardProps) {
       {/* Header */}
       <div className="flex items-start gap-3 mb-3">
         <div className="w-12 h-12 rounded-full bg-info-bg dark:bg-info-bg flex items-center justify-center flex-shrink-0">
-          {tutor.avatarUrl ? (
+          {tutor.avatarUrl && !avatarBroken ? (
+            // eslint-disable-next-line @next/next/no-img-element -- external uploaded avatar URL
             <img
               src={tutor.avatarUrl}
               alt={tutor.fullName}
+              onError={() => setAvatarBroken(true)}
               className="w-12 h-12 rounded-full object-cover"
             />
           ) : (

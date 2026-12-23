@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+
+const EMPTY_SUBSCRIBE = () => () => {};
 
 /**
  * YouTube embeds loaded without an `origin` query param stall on a black
@@ -8,7 +10,8 @@ import { useEffect, useState } from 'react';
  * modal: same embed URL plays (readyState 4) once `origin` is present.
  * `appendOriginParam` is for client-mounted players (window exists);
  * `useWindowOrigin` is for server-rendered client components, where the
- * origin is applied after mount to avoid hydration mismatches.
+ * origin is read via `useSyncExternalStore` to avoid hydration mismatches
+ * and extra effect-driven re-renders.
  */
 export function appendOriginParam(src: string): string {
   if (typeof window === 'undefined') return src;
@@ -22,11 +25,11 @@ export function appendOriginParam(src: string): string {
 }
 
 export function useWindowOrigin(): string {
-  const [origin, setOrigin] = useState('');
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
-  return origin;
+  return useSyncExternalStore(
+    EMPTY_SUBSCRIBE,
+    () => window.location.origin,
+    () => '',
+  );
 }
 
 export function youtubeSrcWithOrigin(baseSrc: string, origin: string): string {
