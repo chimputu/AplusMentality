@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { X, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 
@@ -45,26 +45,26 @@ const variantStyles: Record<string, { bg: string; border: string; text: string; 
   SUCCESS: {
     bg: 'bg-green-50 dark:bg-success-bg',
     border: 'border-l-green-500',
-    text: 'text-success dark:text-green-200',
-    cta: 'bg-green-600 hover:bg-green-700 text-foreground',
+    text: 'text-emerald-800 dark:text-green-200',
+    cta: 'bg-green-600 hover:bg-green-700 text-white',
   },
   WARNING: {
-    bg: 'bg-primary-light dark:bg-info-bg',
-    border: 'border-l-blue-500',
-    text: 'text-primary dark:text-blue-200',
-    cta: 'bg-primary hover:bg-primary-hover text-foreground',
+    bg: 'bg-amber-50 dark:bg-warning-bg',
+    border: 'border-l-amber-500',
+    text: 'text-amber-900 dark:text-amber-200',
+    cta: 'bg-amber-600 hover:bg-amber-700 text-white',
   },
   DANGER: {
     bg: 'bg-red-50 dark:bg-destructive/10',
     border: 'border-l-red-500',
-    text: 'text-destructive dark:text-red-200',
+    text: 'text-red-800 dark:text-red-200',
     cta: 'bg-red-600 hover:bg-red-700 text-white',
   },
   PROMO: {
     bg: 'bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30',
     border: 'border-l-purple-500',
-    text: 'text-purple-800 dark:text-purple-200',
-    cta: 'bg-purple-600 hover:bg-purple-700 text-foreground',
+    text: 'text-purple-900 dark:text-purple-200',
+    cta: 'bg-purple-600 hover:bg-purple-700 text-white',
   },
 };
 
@@ -79,6 +79,7 @@ function BannerCard({
   onDismiss: (id: string) => void;
 }) {
   const style = variantStyles[banner.variant] || variantStyles.INFO;
+  const [imageFailed, setImageFailed] = useState(false);
 
   return (
     <div
@@ -89,7 +90,7 @@ function BannerCard({
         <div className="flex-1 flex items-center gap-4 min-w-0">
           <div className="flex-1 min-w-0">
             <h3 className={`font-semibold text-sm ${style.text}`}>{banner.title}</h3>
-            <p className={`text-sm mt-0.5 ${style.text} opacity-80`}>{banner.message}</p>
+            <p className={`text-sm mt-0.5 ${style.text} opacity-85`}>{banner.message}</p>
             {banner.ctaLabel && banner.ctaUrl && (
               <Link
                 href={banner.ctaUrl}
@@ -104,10 +105,12 @@ function BannerCard({
           </div>
 
           {/* Image (hidden on mobile) */}
-          {banner.imageUrl && (
+          {banner.imageUrl && !imageFailed && (
+            // eslint-disable-next-line @next/next/no-img-element -- external uploaded banner URL
             <img
               src={banner.imageUrl}
               alt={banner.title}
+              onError={() => setImageFailed(true)}
               className="hidden md:block w-24 h-16 object-cover rounded-lg flex-shrink-0"
             />
           )}
@@ -115,8 +118,9 @@ function BannerCard({
 
         {/* Dismiss button */}
         <button
+          type="button"
           onClick={() => onDismiss(banner.id)}
-          className="p-1 rounded-full hover:bg-black/10 dark:hover:bg-card/10 transition flex-shrink-0"
+          className="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition flex-shrink-0"
           aria-label="Dismiss banner"
         >
           <X className="w-4 h-4 text-muted-foreground" />
@@ -142,7 +146,6 @@ export default function BannerCarousel({
 
 function BannerCarouselInner({
   placement,
-  institutionId,
 }: {
   placement: 'HOMEPAGE' | 'DASHBOARD';
   institutionId?: string;
@@ -160,29 +163,23 @@ function BannerCarouselInner({
     return new Set();
   });
 
-  const fetchBanners = useCallback(async () => {
-    try {
-      let url = `/api/banners/active?placement=${placement}`;
-      if (institutionId) {
-        url += `&institutionId=${institutionId}`;
-      }
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        const bannerCount = (data.banners || []).length;
-        console.log(`[banner-carousel] Fetched ${bannerCount} banner(s) for placement=${placement} institution=${institutionId ?? 'none'}`);
-        setBanners(data.banners || []);
-      } else {
-        console.error(`[banner-carousel] API returned ${res.status} for placement=${placement}`);
-      }
-    } catch (error) {
-      console.error('[banner-carousel] Failed to fetch banners:', error);
-    }
-  }, [placement, institutionId]);
-
   useEffect(() => {
-    fetchBanners();
-  }, [fetchBanners]);
+    let cancelled = false;
+    fetch(`/api/banners/active?placement=${placement}`, { cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (!cancelled) setBanners(data.banners || []);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.error('[banner-carousel] Failed to fetch banners:', error);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [placement]);
 
   const dismissBanner = (id: string) => {
     const newDismissed = new Set(dismissed);
@@ -204,8 +201,7 @@ function BannerCarouselInner({
     return <BannerCard banner={visibleBanners[0]} onDismiss={dismissBanner} />;
   }
 
-  // Multiple banners: infinite CSS marquee
-  // Duplicate the list for seamless looping
+  // Multiple banners: infinite CSS marquee (pauses on hover, static for reduced motion)
   const marqueeBanners = [...visibleBanners, ...visibleBanners];
 
   return (
@@ -226,10 +222,17 @@ function BannerCarouselInner({
         .banner-marquee-animate:hover {
           animation-play-state: paused;
         }
+        @media (prefers-reduced-motion: reduce) {
+          .banner-marquee-animate {
+            animation: none;
+            flex-wrap: wrap;
+            white-space: normal;
+          }
+        }
       `}</style>
       <div className="banner-marquee-animate">
         {marqueeBanners.map((banner, index) => (
-          <div key={`${banner.id}-${index}`} className="w-96 flex-shrink-0 px-2">
+          <div key={`${banner.id}-${index}`} className="w-96 max-w-[90vw] flex-shrink-0 px-2 whitespace-normal">
             <BannerCard banner={banner} onDismiss={dismissBanner} />
           </div>
         ))}

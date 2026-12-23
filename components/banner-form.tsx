@@ -52,22 +52,22 @@ const variantStyles: Record<string, { bg: string; border: string; text: string }
   SUCCESS: {
     bg: 'bg-green-50 dark:bg-success-bg',
     border: 'border-l-green-500',
-    text: 'text-success dark:text-green-200',
+    text: 'text-emerald-800 dark:text-green-200',
   },
   WARNING: {
-    bg: 'bg-primary-light dark:bg-info-bg',
-    border: 'border-l-blue-500',
-    text: 'text-primary dark:text-blue-200',
+    bg: 'bg-amber-50 dark:bg-warning-bg',
+    border: 'border-l-amber-500',
+    text: 'text-amber-900 dark:text-amber-200',
   },
   DANGER: {
     bg: 'bg-red-50 dark:bg-destructive/10',
     border: 'border-l-red-500',
-    text: 'text-destructive dark:text-red-200',
+    text: 'text-red-800 dark:text-red-200',
   },
   PROMO: {
     bg: 'bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30',
     border: 'border-l-purple-500',
-    text: 'text-purple-800 dark:text-purple-200',
+    text: 'text-purple-900 dark:text-purple-200',
   },
 };
 
@@ -75,11 +75,25 @@ interface BannerFormProps {
   bannerId?: string;
   initialData?: BannerFormData;
   isSuperAdmin?: boolean;
+  adminInstitutionId?: string;
+  adminInstitutionName?: string;
 }
 
-export default function BannerForm({ bannerId, initialData, isSuperAdmin = false }: BannerFormProps) {
+export default function BannerForm({
+  bannerId,
+  initialData,
+  isSuperAdmin = false,
+  adminInstitutionId,
+  adminInstitutionName,
+}: BannerFormProps) {
   const router = useRouter();
-  const [formData, setFormData] = useState<BannerFormData>(initialData || initialFormData);
+  const defaultData: BannerFormData = initialData || {
+    ...initialFormData,
+    placement: isSuperAdmin ? 'HOMEPAGE' : 'DASHBOARD',
+    scope: isSuperAdmin ? 'GLOBAL' : 'SPECIFIC',
+    institutionIds: !isSuperAdmin && adminInstitutionId ? [adminInstitutionId] : [],
+  };
+  const [formData, setFormData] = useState<BannerFormData>(defaultData);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [imagePreview, setImagePreview] = useState(initialData?.imageUrl || '');
@@ -245,26 +259,32 @@ export default function BannerForm({ bannerId, initialData, isSuperAdmin = false
               <label className="block text-sm font-medium text-foreground mb-2">
                 Placement
               </label>
-              <div className="flex gap-2">
-                {(['HOMEPAGE', 'DASHBOARD', 'BOTH'] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => handleChange('placement', p)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition ${
-                      formData.placement === p
-                        ? 'bg-primary text-white border-primary'
-                        : 'border-border text-muted-foreground hover:border-foreground'
-                    }`}
-                  >
-                    {p === 'HOMEPAGE' ? 'Homepage' : p === 'DASHBOARD' ? 'Dashboard' : 'Both'}
-                  </button>
-                ))}
-              </div>
+              {isSuperAdmin ? (
+                <div className="flex gap-2 flex-wrap">
+                  {(['HOMEPAGE', 'DASHBOARD', 'BOTH'] as const).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => handleChange('placement', p)}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition ${
+                        formData.placement === p
+                          ? 'bg-primary text-white border-primary'
+                          : 'border-border text-muted-foreground hover:border-foreground'
+                      }`}
+                    >
+                      {p === 'HOMEPAGE' ? 'Homepage (Public)' : p === 'DASHBOARD' ? 'Dashboard (Logged-in)' : 'Both (Public + Dashboard)'}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-border bg-muted/60 px-3.5 py-2.5 text-xs text-muted-foreground">
+                  <span className="font-semibold text-foreground">Dashboard (Inside your university only)</span> — University admins cannot publish banners to the public homepage or outside their institution.
+                </div>
+              )}
             </div>
 
             {/* Target Audience - Scope */}
-            {isSuperAdmin && (
+            {isSuperAdmin ? (
               <div className="border-t border-border pt-4">
                 <ScopeSelector
                   scope={formData.scope}
@@ -277,6 +297,10 @@ export default function BannerForm({ bannerId, initialData, isSuperAdmin = false
                   }}
                   onInstitutionIdsChange={(ids) => handleChange('institutionIds', ids)}
                 />
+              </div>
+            ) : (
+              <div className="rounded-lg border border-primary/25 bg-primary-light px-3.5 py-2.5 text-xs text-primary dark:text-blue-200">
+                Target audience: <span className="font-semibold">{adminInstitutionName || 'Your university'}</span> — only logged-in students, tutors, and staff from your university will see this banner.
               </div>
             )}
 

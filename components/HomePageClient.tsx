@@ -21,6 +21,7 @@ import { BecomeATutorSection } from '@/components/become-a-tutor-section';
 import { CourseJourneySection, type CourseJourneyCourse } from '@/components/course-journey-section';
 import { InstitutionLogo } from '@/components/institution-logo';
 import { Logo } from '@/components/Logo';
+import { FestiveHolidayBanner } from '@/components/festive-holiday-banner';
 import LiquidGlassHeroDemo from '@/components/liquid-glass-hero-demo';
 import { toast } from 'sonner';
 
@@ -244,6 +245,9 @@ export default function HomePageClient({
 
   return (
     <div className="min-h-dvh bg-muted overflow-x-hidden">
+      {/* ===== CHRISTMAS & NEW YEAR PROMO BANNER ===== */}
+      <FestiveHolidayBanner variant="public" />
+
       {/* ===== BANNERS — MUST BE FIRST so they appear above the navbar ===== */}
       <BannerCarouselLazy placement="HOMEPAGE" institutionId={isSignedIn ? institutionId : undefined} />
 

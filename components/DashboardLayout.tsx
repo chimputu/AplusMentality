@@ -58,6 +58,7 @@ import { AssistantSidebarContent } from '@/components/assistant/assistant-sideba
 import { OfflineDetector } from './offline-detector';
 import { Logo } from '@/components/Logo';
 import { StickyBanner } from '@/components/ui/sticky-banner';
+import { FestiveHolidayBanner } from '@/components/festive-holiday-banner';
 import type { Role } from '@/generated/prisma/client';
 
 /**
@@ -1582,7 +1583,10 @@ export default function DashboardLayout({
         </div>
       )}
 
-      {/* Sticky Banner — only renders when a GLOBAL announcement exists */}
+      {/* Christmas & New Year Promotional Banner */}
+      <FestiveHolidayBanner variant="dashboard" />
+
+      {/* Sticky Banner — renders highest-priority active announcement in user scope */}
       {announcement && (
         <StickyBanner
           className={`top-16 z-20 ${getBannerVariantBg(announcement.variant)} border-b ${getBannerVariantBorder(announcement.variant)}`}
