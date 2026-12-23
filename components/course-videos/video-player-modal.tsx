@@ -5,7 +5,7 @@
 // admin course workspace and the student course page.
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PlayCircle, X } from 'lucide-react';
+import { Maximize2, Play, PlayCircle, Video as VideoIcon, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { appendOriginParam } from '@/lib/youtube-embed';
 
@@ -32,9 +32,36 @@ export function formatDuration(totalSeconds: number | null | undefined): string 
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+function extractYouTubeId(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=)([\w-]+)/,
+    /(?:youtu\.be\/)([\w-]+)/,
+    /(?:youtube\.com\/embed\/)([\w-]+)/,
+    /(?:youtube\.com\/shorts\/)([\w-]+)/,
+  ];
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match?.[1]) return match[1];
+  }
+  return null;
+}
+
 function vimeoIdFromUrl(url: string): string | null {
   const match = url.match(/vimeo\.com\/(\d+)/);
   return match?.[1] ?? null;
+}
+
+function getResolvedYouTubeId(video: CourseVideo): string | null {
+  return video.youtubeId || extractYouTubeId(video.url);
+}
+
+function getVideoType(url: string): string {
+  const lower = url.toLowerCase();
+  if (lower.endsWith('.webm')) return 'video/webm';
+  if (lower.endsWith('.mov')) return 'video/quicktime';
+  if (lower.endsWith('.avi')) return 'video/x-msvideo';
+  return 'video/mp4';
 }
 
 export function VideoPlayerModal({
@@ -55,7 +82,8 @@ export function VideoPlayerModal({
 
   if (!video) return null;
 
-  const vimeoId = !video.youtubeId ? vimeoIdFromUrl(video.url) : null;
+  const youtubeId = getResolvedYouTubeId(video);
+  const vimeoId = !youtubeId ? vimeoIdFromUrl(video.url) : null;
   const duration = formatDuration(video.duration);
 
   return (
@@ -67,10 +95,10 @@ export function VideoPlayerModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-narrow overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-xl dark:bg-slate-900"
+        className="max-h-[90dvh] w-full max-w-narrow overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-4 dark:border-slate-800">
+        <div className="flex items-start justify-between gap-4 border-b border-border p-4">
           <div className="min-w-0">
             <h3 className="truncate text-base font-semibold text-foreground">
               {video.title}
@@ -81,19 +109,19 @@ export function VideoPlayerModal({
             type="button"
             onClick={onClose}
             aria-label="Close video player"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         <div className="aspect-video w-full bg-slate-950">
-          {video.youtubeId ? (
+          {youtubeId ? (
             <iframe
               className="h-full w-full"
-              src={appendOriginParam(`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1`)}
+              src={appendOriginParam(`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`)}
               title={video.title}
-              allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
               allowFullScreen
             />
           ) : vimeoId ? (
@@ -112,12 +140,15 @@ export function VideoPlayerModal({
               controls
               autoPlay
               preload="metadata"
-            />
+            >
+              <source src={video.url} type={getVideoType(video.url)} />
+              Your browser does not support the video tag.
+            </video>
           )}
         </div>
 
         {video.description && (
-          <p className="p-4 text-sm whitespace-pre-wrap text-pretty text-muted-foreground dark:text-slate-300">
+          <p className="p-4 text-sm whitespace-pre-wrap text-pretty text-muted-foreground">
             {video.description}
           </p>
         )}
@@ -132,6 +163,184 @@ export interface CourseVideoGridItem extends CourseVideo {
   lessonId?: string | null;
 }
 
+function CourseVideoCard({
+  video,
+  isPlaying,
+  onPlay,
+  onExpand,
+}: {
+  video: CourseVideoGridItem;
+  isPlaying: boolean;
+  onPlay: () => void;
+  onExpand: () => void;
+}) {
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const [previewVideoFailed, setPreviewVideoFailed] = useState(false);
+
+  const youtubeId = getResolvedYouTubeId(video);
+  const vimeoId = !youtubeId ? vimeoIdFromUrl(video.url) : null;
+  const isYouTube = Boolean(youtubeId) || video.source === 'youtube';
+  const duration = formatDuration(video.duration);
+
+  const candidateThumbs = [
+    video.thumbnail,
+    youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null,
+    youtubeId ? `https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg` : null,
+  ].filter((url): url is string => Boolean(url) && !failedUrls.includes(url as string));
+
+  const thumbUrl = candidateThumbs[0] ?? null;
+
+  const markThumbFailed = (url: string) => {
+    setFailedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
+  };
+
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+      <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
+        {isPlaying ? (
+          youtubeId ? (
+            <iframe
+              className="h-full w-full bg-black"
+              src={appendOriginParam(`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`)}
+              title={video.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
+              allowFullScreen
+            />
+          ) : vimeoId ? (
+            <iframe
+              className="h-full w-full bg-black"
+              src={`https://player.vimeo.com/video/${vimeoId}?autoplay=1`}
+              title={video.title}
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+            />
+          ) : (
+            <video
+              className="h-full w-full bg-black"
+              src={video.url}
+              poster={thumbUrl ?? undefined}
+              controls
+              autoPlay
+              preload="metadata"
+            >
+              <source src={video.url} type={getVideoType(video.url)} />
+              Your browser does not support the video tag.
+            </video>
+          )
+        ) : (
+          <button
+            type="button"
+            onClick={onPlay}
+            aria-label={`Play ${video.title}`}
+            className="relative block h-full w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+          >
+            {thumbUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- external thumbnails (YouTube/Cloudinary)
+              <img
+                src={thumbUrl}
+                alt={video.title}
+                loading="lazy"
+                onError={() => markThumbFailed(thumbUrl)}
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            ) : !isYouTube && !vimeoId && video.url && !previewVideoFailed ? (
+              <video
+                src={`${video.url}#t=0.5`}
+                preload="metadata"
+                muted
+                playsInline
+                onError={() => setPreviewVideoFailed(true)}
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-50 via-slate-100 to-slate-200 dark:from-slate-800 dark:via-slate-900 dark:to-slate-950">
+                <VideoIcon className="h-12 w-12 text-slate-400 dark:text-slate-600" aria-hidden="true" />
+              </div>
+            )}
+
+            {/* Subtle scrim so controls and duration always read cleanly */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent opacity-80 transition-opacity group-hover:opacity-95"
+            />
+
+            {/* Center YouTube-style play button */}
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <span
+                className={cn(
+                  'flex items-center justify-center text-white shadow-lg transition-all duration-200 group-hover:scale-110',
+                  isYouTube
+                    ? 'h-12 w-16 rounded-2xl bg-[#FF0000]/95 group-hover:bg-[#FF0000]'
+                    : 'size-13 rounded-full bg-primary/95 group-hover:bg-primary',
+                )}
+              >
+                <Play className="h-6 w-6 fill-current pl-0.5" aria-hidden="true" />
+              </span>
+            </span>
+
+            {duration && (
+              <span className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-md bg-black/80 px-1.5 py-0.5 text-caption font-semibold text-white tabular-nums">
+                {duration}
+              </span>
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* Metadata footer */}
+      <div className="flex flex-1 flex-col gap-1.5 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <button
+            type="button"
+            onClick={onPlay}
+            className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+          >
+            <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary sm:text-base">
+              {video.title}
+            </h3>
+          </button>
+          {!video.lessonId && (
+            <button
+              type="button"
+              onClick={onExpand}
+              aria-label={`Open ${video.title} in theater player`}
+              title="Open in player"
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {video.description && (
+          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+            {video.description}
+          </p>
+        )}
+
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+          {isYouTube ? (
+            <span className="inline-flex items-center rounded-md bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:bg-red-500/15 dark:text-red-300">
+              YouTube
+            </span>
+          ) : vimeoId ? (
+            <span className="inline-flex items-center rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
+              Vimeo
+            </span>
+          ) : (
+            <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+              Video
+            </span>
+          )}
+          {video.moduleTitle && (
+            <span className="truncate text-xs text-muted-foreground">{video.moduleTitle}</span>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export function CourseVideosGrid({
   videos,
   emptyMessage = 'No videos yet.',
@@ -140,77 +349,41 @@ export function CourseVideosGrid({
   emptyMessage?: string;
 }) {
   const router = useRouter();
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<CourseVideo | null>(null);
 
   if (videos.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
-        <PlayCircle className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
+      <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
+        <PlayCircle className="mx-auto h-8 w-8 text-muted-foreground/50" aria-hidden="true" />
         <p className="mt-2 text-sm text-muted-foreground">{emptyMessage}</p>
       </div>
     );
   }
 
-  const handleSelect = (video: CourseVideoGridItem) => {
+  const handlePlay = (video: CourseVideoGridItem) => {
     if (video.lessonId) {
       router.push(`/student/lessons/${video.lessonId}`);
     } else {
-      setActiveVideo(video);
+      setPlayingId(video.id);
     }
   };
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {videos.map((video) => {
-          const duration = formatDuration(video.duration);
-          return (
-            <button
-              key={video.id + (video.lessonId ?? '')}
-              type="button"
-              onClick={() => handleSelect(video)}
-              className="group overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-xs transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="relative aspect-video bg-slate-900">
-                {video.thumbnail ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- external thumbnails (YouTube/Cloudinary)
-                  <img
-                    src={video.thumbnail}
-                    alt=""
-                    className="h-full w-full object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center">
-                    <PlayCircle className="h-10 w-10 text-white/70" aria-hidden="true" />
-                  </div>
-                )}
-                <span className="absolute inset-0 flex items-center justify-center">
-                  <span
-                    className={cn(
-                      'flex size-11 items-center justify-center rounded-full bg-slate-950/60 text-white',
-                      'transition group-hover:scale-105 group-hover:bg-primary',
-                    )}
-                  >
-                    <PlayCircle className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                </span>
-                {duration && (
-                  <span className="absolute right-2 bottom-2 rounded bg-slate-950/75 px-1.5 py-0.5 text-caption font-medium text-white tabular-nums">
-                    {duration}
-                  </span>
-                )}
-              </div>
-              <div className="p-3">
-                <p className="truncate text-sm font-medium text-foreground">
-                  {video.title}
-                </p>
-                {video.moduleTitle && (
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{video.moduleTitle}</p>
-                )}
-              </div>
-            </button>
-          );
-        })}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        {videos.map((video) => (
+          <CourseVideoCard
+            key={video.id + (video.lessonId ?? '')}
+            video={video}
+            isPlaying={playingId === video.id}
+            onPlay={() => handlePlay(video)}
+            onExpand={() => {
+              setPlayingId(null);
+              setActiveVideo(video);
+            }}
+          />
+        ))}
       </div>
 
       <VideoPlayerModal video={activeVideo} onClose={() => setActiveVideo(null)} />
