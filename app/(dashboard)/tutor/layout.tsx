@@ -16,7 +16,7 @@ export default async function TutorLayout({ children }: TutorLayoutProps) {
   // Handle missing institution gracefully
   const institutionName = u.institution?.shortName ?? u.institution?.name ?? null;
 
-  const announcement = await getActiveGlobalAnnouncement();
+  const announcement = await getActiveGlobalAnnouncement(u.institutionId);
 
   return (
     <DashboardLayout role={role} announcement={announcement}>

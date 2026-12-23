@@ -18,7 +18,7 @@ export default async function MaterialsLayout({ children }: { children: ReactNod
     redirect('/onboarding');
   }
 
-  const announcement = await getActiveGlobalAnnouncement();
+  const announcement = await getActiveGlobalAnnouncement(user.institutionId);
   return (
     <DashboardLayout role={role} announcement={announcement}>
       <div className="w-full">{children}</div>

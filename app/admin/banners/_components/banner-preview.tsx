@@ -13,31 +13,36 @@ interface BannerPreviewProps {
   priority: number;
 }
 
-const variantStyles: Record<string, { bg: string; border: string; text: string }> = {
+const variantStyles: Record<string, { bg: string; border: string; text: string; cta: string }> = {
   INFO: {
     bg: 'bg-primary-light dark:bg-info-bg',
     border: 'border-l-blue-500',
     text: 'text-primary dark:text-blue-200',
+    cta: 'bg-primary text-white',
   },
   SUCCESS: {
     bg: 'bg-green-50 dark:bg-success-bg',
     border: 'border-l-green-500',
-    text: 'text-success dark:text-green-200',
+    text: 'text-emerald-800 dark:text-green-200',
+    cta: 'bg-green-600 text-white',
   },
   WARNING: {
-    bg: 'bg-primary-light dark:bg-info-bg',
-    border: 'border-l-blue-500',
-    text: 'text-primary dark:text-blue-200',
+    bg: 'bg-amber-50 dark:bg-warning-bg',
+    border: 'border-l-amber-500',
+    text: 'text-amber-900 dark:text-amber-200',
+    cta: 'bg-amber-600 text-white',
   },
   DANGER: {
     bg: 'bg-red-50 dark:bg-destructive/10',
     border: 'border-l-red-500',
-    text: 'text-destructive dark:text-red-200',
+    text: 'text-red-800 dark:text-red-200',
+    cta: 'bg-red-600 text-white',
   },
   PROMO: {
     bg: 'bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30',
     border: 'border-l-purple-500',
-    text: 'text-purple-800 dark:text-purple-200',
+    text: 'text-purple-900 dark:text-purple-200',
+    cta: 'bg-purple-600 text-white',
   },
 };
 
@@ -56,12 +61,12 @@ export default function BannerPreview({
   const style = variantStyles[variant] || variantStyles.INFO;
 
   const getScopeLabel = () => {
-    if (scope === 'GLOBAL') return '🌍 Everyone (including logged-out users)';
-    if (scope === 'ALL') return '🏫 All universities (logged-in users)';
+    if (scope === 'GLOBAL') return 'Everyone (including logged-out visitors)';
+    if (scope === 'ALL') return 'All universities (logged-in users only)';
     if (institutionIds.length > 0) {
-      return `🎓 ${institutionIds.length} selected university${institutionIds.length > 1 ? 'ies' : ''}`;
+      return `${institutionIds.length} selected ${institutionIds.length === 1 ? 'university' : 'universities'} (dashboard only)`;
     }
-    return '⚠️ No universities selected';
+    return 'No universities selected';
   };
 
   return (
@@ -77,20 +82,19 @@ export default function BannerPreview({
             <h4 className={`font-semibold text-sm ${style.text}`}>
               {title || 'Banner Title'}
             </h4>
-            <p className={`text-sm mt-1 ${style.text} opacity-80`}>
+            <p className={`text-sm mt-1 ${style.text} opacity-85`}>
               {message || 'Banner message will appear here...'}
             </p>
             {ctaLabel && (
               <span
-                className={`inline-flex items-center mt-2 px-3 py-1 text-xs font-medium rounded-md ${
-                  style.text.replace('text-', 'bg-').replace('800', '600').replace('200', '600')
-                } text-white`}
+                className={`inline-flex items-center mt-2 px-3 py-1 text-xs font-medium rounded-md ${style.cta}`}
               >
                 {ctaLabel}
               </span>
             )}
           </div>
           {imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- arbitrary banner upload URL
             <img
               src={imageUrl}
               alt="Preview"
@@ -103,7 +107,7 @@ export default function BannerPreview({
         <p>Placement: {placement === 'HOMEPAGE' ? 'Homepage' : placement === 'DASHBOARD' ? 'Dashboard' : 'Both'}</p>
         <p>Priority: {priority}</p>
         <p>Status: {isActive ? 'Active' : 'Inactive'}</p>
-        <p className="font-medium text-muted-foreground dark:text-gray-300">
+        <p className="font-medium text-foreground">
           Will appear to: {getScopeLabel()}
         </p>
       </div>

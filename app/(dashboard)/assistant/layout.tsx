@@ -16,7 +16,7 @@ export default async function AssistantLayout({ children }: { children: ReactNod
 
   let announcement = null;
   try {
-    announcement = await getActiveGlobalAnnouncement();
+    announcement = await getActiveGlobalAnnouncement(user.institutionId);
   } catch (err) {
     console.error('[AssistantLayout] Failed to fetch global announcement:', err);
   }

@@ -211,10 +211,19 @@ export async function getActiveBanners(
     ],
   };
 
-  // Scope-based filtering
+  // Scope-based filtering:
+  // - Platform Owner (GLOBAL) banners are visible to everyone (authenticated and unauthenticated).
+  // - ALL banners are visible to logged-in users across all universities.
+  // - SPECIFIC banners are ONLY visible inside the dashboard (never on public HOMEPAGE)
+  //   to users belonging to the targeted institution.
   const andClauses = where.AND as Prisma.BannerWhereInput[];
-  if (institutionId) {
-    // Logged-in user — show GLOBAL, ALL, and SPECIFIC matching their institution
+  if (placement === 'HOMEPAGE') {
+    andClauses.push(
+      institutionId
+        ? { OR: [{ scope: 'GLOBAL' }, { scope: 'ALL' }] }
+        : { scope: 'GLOBAL' }
+    );
+  } else if (institutionId) {
     andClauses.push({
       OR: [
         { scope: 'GLOBAL' },
@@ -223,10 +232,13 @@ export async function getActiveBanners(
           scope: 'SPECIFIC',
           targets: { some: { institutionId } },
         },
+        {
+          scope: 'SPECIFIC',
+          institutionId,
+        },
       ],
     });
   } else {
-    // Logged-out user — show GLOBAL and ALL banners (not SPECIFIC)
     andClauses.push({
       OR: [
         { scope: 'GLOBAL' },
@@ -282,9 +294,14 @@ export async function createBanner(rawInput: unknown) {
 
     const input = createBannerSchema.parse(rawInput);
 
-    // GLOBAL/ALL banners are platform-wide: SUPER_ADMIN only.
-    if (!scope.isSuperAdmin && (input.scope === 'GLOBAL' || input.scope === 'ALL')) {
-      return { success: false, error: 'Only super admins can create global banners' };
+    // GLOBAL/ALL banners and public HOMEPAGE/BOTH placements are platform-wide: SUPER_ADMIN only.
+    if (!scope.isSuperAdmin) {
+      if (input.scope === 'GLOBAL' || input.scope === 'ALL') {
+        return { success: false, error: 'Only super admins can create global banners' };
+      }
+      if (input.placement === 'HOMEPAGE' || input.placement === 'BOTH') {
+        return { success: false, error: 'University admins can only post banners inside their university dashboard' };
+      }
     }
 
     // ADMIN can only target their own institution; SUPER_ADMIN (whose institutionId is null) can target any explicit institutionIds.
@@ -384,6 +401,9 @@ export async function updateBanner(id: string, rawInput: unknown) {
       if (existing.scope === 'GLOBAL' || existing.scope === 'ALL'
         || input.scope === 'GLOBAL' || input.scope === 'ALL') {
         return { success: false, error: 'Only super admins can modify global banners' };
+      }
+      if (input.placement === 'HOMEPAGE' || input.placement === 'BOTH') {
+        return { success: false, error: 'University admins can only post banners inside their university dashboard' };
       }
       const bannerTargetsOwnOrg =
         existing.institutionId === scope.institutionId;
@@ -554,33 +574,51 @@ export async function toggleBannerActive(id: string) {
  * Used by the StickyBanner in DashboardLayout to show site-wide announcements.
  * Returns null when no active announcement exists.
  */
-export async function getActiveGlobalAnnouncement() {
+export async function getActiveGlobalAnnouncement(institutionId?: string | null) {
   try {
     const now = new Date();
 
-    const where: Prisma.BannerWhereInput = {
-      scope: 'GLOBAL',
-      isActive: true,
-      startsAt: { lte: now },
-      AND: [
-        {
-          OR: [
-            { endsAt: null },
-            { endsAt: { gte: now } },
+    const andClauses: Prisma.BannerWhereInput[] = [
+      {
+        OR: [
+          { endsAt: null },
+          { endsAt: { gte: now } },
+        ],
+      },
+      {
+        OR: [
+          { placement: 'DASHBOARD' },
+          { placement: 'BOTH' },
+        ],
+      },
+    ];
+
+    const where: Prisma.BannerWhereInput = institutionId
+      ? {
+          isActive: true,
+          startsAt: { lte: now },
+          AND: [
+            ...andClauses,
+            {
+              OR: [
+                { scope: 'GLOBAL' },
+                { scope: 'ALL' },
+                { scope: 'SPECIFIC', targets: { some: { institutionId } } },
+                { scope: 'SPECIFIC', institutionId },
+              ],
+            },
           ],
-        },
-        {
-          OR: [
-            { placement: 'DASHBOARD' },
-            { placement: 'BOTH' },
-          ],
-        },
-      ],
-    };
+        }
+      : {
+          scope: 'GLOBAL',
+          isActive: true,
+          startsAt: { lte: now },
+          AND: andClauses,
+        };
 
     const banner = await prisma.banner.findFirst({
       where,
-      orderBy: { priority: 'desc' },
+      orderBy: [{ priority: 'desc' }, { startsAt: 'desc' }],
     });
 
     if (!banner) return null;

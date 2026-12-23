@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
   // schema mismatch in the Banner table doesn't crash the entire layout
   let announcement = null;
   try {
-    announcement = await getActiveGlobalAnnouncement();
+    announcement = await getActiveGlobalAnnouncement(u.institutionId);
   } catch (err) {
     console.error('[AdminLayout] Failed to fetch global announcement:', err);
   }

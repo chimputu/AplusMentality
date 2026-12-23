@@ -1,54 +1,80 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthUser } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
-    const placement = searchParams.get('placement') as 'HOMEPAGE' | 'DASHBOARD' | null;
-    const institutionId = searchParams.get('institutionId') || null;
+    const placement = searchParams.get('placement');
 
-    if (!placement) {
+    if (placement !== 'HOMEPAGE' && placement !== 'DASHBOARD') {
       return NextResponse.json(
-        { error: 'placement query parameter is required' },
+        { error: 'placement query parameter must be HOMEPAGE or DASHBOARD' },
         { status: 400 }
       );
     }
 
+    // Resolve session server-side so callers cannot spoof ?institutionId= to read another university's banners.
+    const auth = await getAuthUser().catch(() => null);
+    const isAuthenticated = Boolean(auth);
+    const userInstitutionId = auth?.user?.institutionId ?? null;
+    const isSuperAdmin = auth?.role === 'SUPER_ADMIN';
+
+    // Unauthenticated callers can only read public HOMEPAGE banners.
+    if (placement === 'DASHBOARD' && !isAuthenticated) {
+      return NextResponse.json({ banners: [], count: 0 });
+    }
+
     const now = new Date();
 
-    // Build scope filter based on whether user is logged in
-    const scopeFilter = institutionId
-      ? {
-          OR: [
-            { scope: 'GLOBAL' },
-            { scope: 'ALL' },
-            {
-              scope: 'SPECIFIC',
-              targets: { some: { institutionId } },
-            },
-          ],
-        }
-      : {
-          // Guest users see GLOBAL and ALL banners, but not SPECIFIC
-          OR: [
-            { scope: 'GLOBAL' },
-            { scope: 'ALL' },
-          ],
-        };
+    let scopeFilter: Record<string, unknown>;
+    if (placement === 'HOMEPAGE') {
+      // Unauthenticated visitors on the public homepage only see GLOBAL platform-owner banners.
+      // Authenticated visitors also see ALL-university banners. University-specific banners stay inside the app.
+      scopeFilter = isAuthenticated
+        ? { OR: [{ scope: 'GLOBAL' }, { scope: 'ALL' }] }
+        : { scope: 'GLOBAL' };
+    } else if (isSuperAdmin) {
+      // Platform owner can preview/see all active dashboard banners.
+      scopeFilter = {};
+    } else if (userInstitutionId) {
+      scopeFilter = {
+        OR: [
+          { scope: 'GLOBAL' },
+          { scope: 'ALL' },
+          {
+            scope: 'SPECIFIC',
+            targets: { some: { institutionId: userInstitutionId } },
+          },
+          {
+            scope: 'SPECIFIC',
+            institutionId: userInstitutionId,
+          },
+        ],
+      };
+    } else {
+      scopeFilter = {
+        OR: [{ scope: 'GLOBAL' }, { scope: 'ALL' }],
+      };
+    }
+
+    const andClauses: Record<string, unknown>[] = [
+      {
+        OR: [
+          { endsAt: null },
+          { endsAt: { gte: now } },
+        ],
+      },
+    ];
+    if (Object.keys(scopeFilter).length > 0) {
+      andClauses.push(scopeFilter);
+    }
 
     const where: any = {
       isActive: true,
       startsAt: { lte: now },
       placement: { in: [placement, 'BOTH'] },
-      AND: [
-        {
-          OR: [
-            { endsAt: null },
-            { endsAt: { gte: now } },
-          ],
-        },
-        scopeFilter,
-      ],
+      AND: andClauses,
     };
 
     const banners = await prisma.banner.findMany({

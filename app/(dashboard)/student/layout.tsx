@@ -19,7 +19,7 @@ export default async function StudentLayout({ children }: StudentLayoutProps) {
     redirect('/onboarding');
   }
 
-  const announcement = await getActiveGlobalAnnouncement();
+  const announcement = await getActiveGlobalAnnouncement(user.institutionId);
 
   return (
     <DashboardLayout role={role} announcement={announcement}>

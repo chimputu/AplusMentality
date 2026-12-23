@@ -70,4 +70,50 @@ describe('banner active date filtering (endsAt OR regression)', () => {
       ])
     );
   });
+
+  it('unauthenticated HOMEPAGE only queries GLOBAL banners', async () => {
+    findManyMock.mockResolvedValueOnce([]);
+    await getActiveBanners('HOMEPAGE', null);
+
+    const where = findManyMock.mock.calls[0][0].where;
+    expect(where.AND).toEqual(expect.arrayContaining([{ scope: 'GLOBAL' }]));
+  });
+
+  it('authenticated DASHBOARD queries GLOBAL, ALL, and matching SPECIFIC banners', async () => {
+    findManyMock.mockResolvedValueOnce([]);
+    await getActiveBanners('DASHBOARD', 'inst_mu');
+
+    const where = findManyMock.mock.calls[0][0].where;
+    expect(where.AND).toEqual(
+      expect.arrayContaining([
+        {
+          OR: [
+            { scope: 'GLOBAL' },
+            { scope: 'ALL' },
+            { scope: 'SPECIFIC', targets: { some: { institutionId: 'inst_mu' } } },
+            { scope: 'SPECIFIC', institutionId: 'inst_mu' },
+          ],
+        },
+      ])
+    );
+  });
+
+  it('getActiveGlobalAnnouncement(institutionId) includes institution-specific banners', async () => {
+    findFirstMock.mockResolvedValueOnce(null);
+    await getActiveGlobalAnnouncement('inst_cbu');
+
+    const where = findFirstMock.mock.calls[0][0].where;
+    expect(where.AND).toEqual(
+      expect.arrayContaining([
+        {
+          OR: [
+            { scope: 'GLOBAL' },
+            { scope: 'ALL' },
+            { scope: 'SPECIFIC', targets: { some: { institutionId: 'inst_cbu' } } },
+            { scope: 'SPECIFIC', institutionId: 'inst_cbu' },
+          ],
+        },
+      ])
+    );
+  });
 });
