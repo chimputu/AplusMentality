@@ -54,10 +54,10 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   // - Onboarded students go to /student (matches StudentLayout's `!hasInstitutionProfile && !user.onboarded` gate)
   if (user) {
     if (user.role === 'SUPER_ADMIN') {
-      redirect('/admin');
+      redirect('/admin?welcome=1');
     }
     if (user.onboarded || (user.role !== 'STUDENT' && Boolean(user.institutionId))) {
-      redirect(getDefaultDashboardForRole(user.role));
+      redirect(`${getDefaultDashboardForRole(user.role)}?welcome=1`);
     }
   }
 

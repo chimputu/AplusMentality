@@ -80,4 +80,24 @@ describe('PostAuthTransition', () => {
     expect(await screen.findByText('brand-splash')).toBeInTheDocument();
     expect(window.location.search).toBe('?tab=courses');
   });
+
+  it('?welcome=1 shows the splash immediately before Clerk session finishes loading', async () => {
+    mocks.session = null;
+    mocks.isLoaded = false;
+    window.history.replaceState(null, '', '/admin?welcome=1');
+    const { rerender } = renderWrapper();
+    expect(screen.getByText('brand-splash')).toBeInTheDocument();
+    expect(window.location.search).toBe('');
+    expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+
+    // Once Clerk resolves the session, it records the id without re-triggering.
+    mocks.session = { id: 'sess_after_load' };
+    mocks.isLoaded = true;
+    rerender(
+      <PostAuthTransition>
+        <p>dashboard content</p>
+      </PostAuthTransition>,
+    );
+    expect(window.sessionStorage.getItem(STORAGE_KEY)).toBe('sess_after_load');
+  });
 });
