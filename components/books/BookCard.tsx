@@ -64,7 +64,7 @@ export default function BookCard({ book, onSave, isSaved }: BookCardProps) {
 
         {/* Free download badge */}
         {hasFreeDownload && (
-          <div className="absolute top-2 left-2 bg-green-500 text-foreground text-caption font-semibold px-2 py-1 rounded-full flex items-center gap-1">
+          <div className="absolute top-2 left-2 bg-green-600 text-white text-caption font-semibold px-2 py-1 rounded-full flex items-center gap-1">
             <Download className="w-3 h-3" />
             Free
           </div>

@@ -72,6 +72,7 @@ const KPI_ICONS = {
 } as const;
 
 function DashboardCourseCard({ course }: { course: DashboardCourse }) {
+  const [avatarBroken, setAvatarBroken] = useState(false);
   const { percentage, completedItems, totalItems, label: progressLabel } = course.progress;
   const stats = [
     { Icon: Video, count: course.counts.videos, title: 'Videos' },
@@ -111,9 +112,15 @@ function DashboardCourseCard({ course }: { course: DashboardCourse }) {
 
         {course.instructorName ? (
           <div className="flex items-center gap-2.5">
-            {course.instructorImage ? (
+            {course.instructorImage && !avatarBroken ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={course.instructorImage} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" loading="lazy" />
+              <img
+                src={course.instructorImage}
+                alt=""
+                onError={() => setAvatarBroken(true)}
+                className="h-7 w-7 shrink-0 rounded-full object-cover"
+                loading="lazy"
+              />
             ) : (
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-xs font-semibold text-primary">
                 {initials(course.instructorName)}
