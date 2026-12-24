@@ -8,19 +8,7 @@ import { Plus, FileText, Edit } from 'lucide-react';
 import DeleteButton from '@/components/DeleteButton';
 import PastPaperAdminActions from '@/components/PastPaperAdminActions';
 
-const CATEGORY_LABELS: Record<string, string> = {
-  test: 'Test',
-  quiz: 'Quiz',
-  assignment: 'Assignment',
-  final_exam: 'Final Exam',
-};
-
-const CATEGORY_COLORS: Record<string, string> = {
-  test: 'bg-info-bg text-primary dark:bg-info-bg dark:text-primary',
-  quiz: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400',
-  assignment: 'bg-success-bg text-success dark:bg-success-bg dark:text-success',
-  final_exam: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
-};
+import { CATEGORY_COLORS, CATEGORY_LABELS } from '@/lib/past-papers/categories';
 
 export default async function AdminPastPapersPage() {
   const { role, user } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
@@ -51,7 +39,7 @@ export default async function AdminPastPapersPage() {
             Past Papers
           </h1>
           <p className="text-muted-foreground dark:text-muted-foreground text-sm">
-            Upload tests, quizzes, assignments, and final exams (PDF, image, DOCX)
+            Upload tests, quizzes, assignments, final exams, and tutorial sheets (PDF, image, DOCX)
           </p>
         </div>
         <Link

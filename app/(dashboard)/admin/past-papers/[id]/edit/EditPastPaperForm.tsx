@@ -28,6 +28,7 @@ const CATEGORIES = [
   { value: 'quiz', label: 'Quiz', icon: '❓' },
   { value: 'assignment', label: 'Assignment', icon: '📋' },
   { value: 'final_exam', label: 'Final Exam', icon: '🎓' },
+  { value: 'tutorial_sheet', label: 'Tutorial Sheet', icon: '📄' },
 ];
 
 export default function EditPastPaperForm({ initialData }: Props) {
@@ -144,7 +145,7 @@ export default function EditPastPaperForm({ initialData }: Props) {
         <label className="block text-sm font-medium text-foreground mb-2">
           Category *
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.value}

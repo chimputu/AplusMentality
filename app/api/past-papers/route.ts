@@ -18,6 +18,9 @@ export async function GET(req: NextRequest) {
         const courseCode = searchParams.get('courseCode');
         const courseId = searchParams.get('courseId');
         const year = searchParams.get('year');
+        const includeTutorials =
+            searchParams.get('includeTutorials') === '1' ||
+            category === 'tutorial_sheet';
 
         const institutionId =
             searchParams.get('institutionId') || searchParams.get('institution');
@@ -25,31 +28,46 @@ export async function GET(req: NextRequest) {
         const universityId =
             searchParams.get('universityId') || searchParams.get('university');
 
-        const where: any = {};
+        const where: Record<string, unknown> = {};
+        const tutorialWhere: Record<string, unknown> = {};
 
         if (category) where.category = category;
-        if (courseCode) where.courseCode = courseCode;
-        if (courseId) where.courseId = courseId;
-        if (year) where.year = parseInt(year);
-
-        if (institutionId) {
-            where.course = {
-                ...where.course,
-                programme: {
-                    institutionId,
-                },
+        if (courseCode) {
+            where.courseCode = courseCode;
+            tutorialWhere.course = {
+                ...(tutorialWhere.course as Record<string, unknown> | undefined),
+                code: courseCode,
             };
-        } else if (universityId) {
+        }
+        if (courseId) {
+            where.courseId = courseId;
+            tutorialWhere.courseId = courseId;
+        }
+        if (year) where.year = parseInt(year, 10);
+
+        const instFilter = institutionId || universityId;
+        if (instFilter) {
             where.course = {
-                ...where.course,
-                programme: { institutionId: universityId },
+                ...(where.course as Record<string, unknown> | undefined),
+                programme: { institutionId: instFilter },
+            };
+            tutorialWhere.course = {
+                ...(tutorialWhere.course as Record<string, unknown> | undefined),
+                programme: { institutionId: instFilter },
             };
         }
 
         // SECURITY: Filter by user's academic scope (university, year, period)
         const scopeWhere = buildCourseResourceScopeWhereFromUser(auth.user);
         if (scopeWhere.course) {
-            where.course = { ...where.course, ...scopeWhere.course };
+            where.course = {
+                ...(where.course as Record<string, unknown> | undefined),
+                ...scopeWhere.course,
+            };
+            tutorialWhere.course = {
+                ...(tutorialWhere.course as Record<string, unknown> | undefined),
+                ...scopeWhere.course,
+            };
         }
 
         const papers = await prisma.pastPaper.findMany({
@@ -84,7 +102,72 @@ export async function GET(req: NextRequest) {
             orderBy: { createdAt: 'desc' },
         });
 
-        return NextResponse.json(papers);
+        const normalizedPapers = papers.map((p) => ({
+            ...p,
+            source: 'past_paper' as const,
+        }));
+
+        if (!includeTutorials || year) {
+            return NextResponse.json(normalizedPapers);
+        }
+
+        const tutorialSheets = await prisma.tutorialSheet.findMany({
+            where: tutorialWhere,
+            include: {
+                course: {
+                    select: {
+                        id: true,
+                        code: true,
+                        title: true,
+                        programme: {
+                            select: {
+                                id: true,
+                                name: true,
+                                institutionId: true,
+                                institution: {
+                                    select: {
+                                        id: true,
+                                        name: true,
+                                        slug: true,
+                                        shortName: true,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        const normalizedTutorials = tutorialSheets.map((sheet) => {
+            const lowerUrl = sheet.url.toLowerCase();
+            let fileType: string | null = null;
+            if (lowerUrl.includes('.pdf')) fileType = 'pdf';
+            else if (lowerUrl.includes('.docx')) fileType = 'docx';
+            else if (lowerUrl.includes('.doc')) fileType = 'doc';
+            else if (/\.(png|jpe?g|webp|gif|svg)/.test(lowerUrl)) fileType = 'image';
+
+            return {
+                id: `tutorial-${sheet.id}`,
+                title: sheet.title,
+                description: `Tutorial Sheet ${sheet.number}`,
+                courseCode: sheet.course?.code ?? null,
+                year: null,
+                semester: null,
+                category: 'tutorial_sheet',
+                fileUrl: sheet.url,
+                fileType,
+                fileSize: null,
+                courseId: sheet.courseId,
+                course: sheet.course,
+                creator: null,
+                source: 'tutorial_sheet' as const,
+                createdAt: sheet.createdAt,
+            };
+        });
+
+        return NextResponse.json([...normalizedPapers, ...normalizedTutorials]);
     } catch (error) {
         console.error('[past-papers GET] Error:', error);
         return NextResponse.json([]);
