@@ -237,9 +237,7 @@ export const authCardAppearance = {
       color: 'var(--foreground)',
     },
     footer: {
-      backgroundColor: 'var(--muted)',
-      borderTop: '1px solid var(--border)',
-      padding: '0.75rem 1.25rem',
+      display: 'none',
     },
     footerAction: {
       width: '100%',

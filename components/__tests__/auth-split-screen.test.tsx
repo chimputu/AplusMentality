@@ -92,7 +92,10 @@ describe('split-screen auth shell', () => {
     expect(authCardAppearance.elements.header.marginBottom).toBe('0.5rem');
     expect(authCardAppearance.elements.dividerRow.margin).toBe('0.625rem 0');
     expect(authCardAppearance.elements.formFieldRow.marginBottom).toBe('0.5rem');
-    expect(authCardAppearance.elements.footer.padding).toBe('0.75rem 1.25rem');
+    screen.getAllByText('University Platform').forEach((el) => {
+      expect(el.className).not.toContain('ml-[42px]');
+    });
+    expect(authCardAppearance.elements.footer.display).toBe('none');
 
     expect(screen.getByText('Master Your University Journey.')).toBeTruthy();
     expect(

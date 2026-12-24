@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     const institutions = await prisma.university.findMany({
@@ -15,6 +17,7 @@ export async function GET() {
         shortName: true,
         type: true,
         slug: true,
+        hasBranches: true,
       },
       orderBy: { name: 'asc' },
     });

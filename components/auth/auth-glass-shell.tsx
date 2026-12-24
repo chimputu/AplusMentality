@@ -43,7 +43,7 @@ function BrandLockup() {
   return (
     <div className="flex flex-col gap-0">
       <Logo />
-      <span className="ml-[42px] text-xs font-medium text-muted-foreground">
+      <span className="-mt-1 text-xs font-medium text-muted-foreground">
         University Platform
       </span>
     </div>

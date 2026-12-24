@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 // GET — list academic levels for dropdown (public — used by onboarding)
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const institutionId = searchParams.get('institutionId');
 
-    const where: any = {};
+    const where: { institutionId?: string } = {};
     if (institutionId) where.institutionId = institutionId;
 
     const levels = await prisma.academicLevel.findMany({

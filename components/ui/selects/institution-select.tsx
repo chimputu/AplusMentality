@@ -25,7 +25,7 @@ export function InstitutionSelect({
       disabled={disabled}
       className={className}
       fetchFn={async () => {
-        const res = await fetch('/api/institutions/picker');
+        const res = await fetch('/api/institutions/picker', { cache: 'no-store' });
         if (!res.ok) {
           const errorBody = await res.text().catch(() => '');
           const errorMsg = `Failed to fetch institutions: HTTP ${res.status} ${res.statusText}${errorBody ? ' — ' + errorBody : ''}`;
