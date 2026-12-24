@@ -91,16 +91,34 @@ describe('CourseJourneySection', () => {
     expect(screen.getByRole('link', { name: 'Notify me' }).getAttribute('href')).toBe('#newsletter-email');
   });
 
-  it('merges database modules with the legacy Natural Sciences fallback and uses the course preview URL', () => {
+  it('caps the grid at 4 courses, expands via the public View all button, and uses the course preview URL', () => {
     render(<CourseJourneySection courses={[databaseCourse]} />);
 
     expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByTestId('course-grid').children).toHaveLength(4);
+    expect(screen.queryByText('Additional Cell Biology')).toBeNull();
+
+    const viewAllButton = screen.getByRole('button', { name: /View all 5 courses/i });
+    fireEvent.click(viewAllButton);
+
     expect(screen.getByTestId('course-grid').children).toHaveLength(5);
     expect(screen.getByText('Additional Cell Biology')).toBeTruthy();
     const databaseCourseLink = screen
       .getAllByRole('link', { name: 'Explore' })
       .find((link) => link.getAttribute('href') === '/explore/mulungushi/courses/BIO113');
     expect(databaseCourseLink).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show fewer courses' }));
+    expect(screen.getByTestId('course-grid').children).toHaveLength(4);
+  });
+
+  it('hides the img and shows the neutral slate fallback when a thumbnail fails to load', () => {
+    render(<CourseJourneySection />);
+
+    const msmImg = screen.getByRole('img', { name: 'Mathematical Methods I' });
+    fireEvent.error(msmImg);
+
+    expect(screen.queryByRole('img', { name: 'Mathematical Methods I' })).toBeNull();
   });
 
   it('provides square unrounded scroll controls, 44px touch targets, responsive course columns, and icon-free steps', () => {

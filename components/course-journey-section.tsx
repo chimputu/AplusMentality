@@ -310,8 +310,13 @@ function HomeCourseCard({
   course: CourseJourneyCourse;
   fallbackCategory: string;
 }) {
-  const [imgBroken, setImgBroken] = useState(false);
-  const showImage = Boolean(course.thumbnail) && !imgBroken;
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  const showImage = Boolean(course.thumbnail) && brokenSrc !== course.thumbnail;
+  const handleImgRef = (el: HTMLImageElement | null) => {
+    if (el && el.complete && el.naturalWidth === 0 && course.thumbnail) {
+      setBrokenSrc(course.thumbnail);
+    }
+  };
   const department = course.category || fallbackCategory;
   const showPaidPill =
     (typeof course.price === 'number' && course.price > 0) || course.isPaid === true;
@@ -359,15 +364,16 @@ function HomeCourseCard({
         {showImage ? (
           // eslint-disable-next-line @next/next/no-img-element -- external course thumbnails
           <img
+            ref={handleImgRef}
             src={course.thumbnail as string}
             alt={course.title}
             loading="lazy"
-            onError={() => setImgBroken(true)}
+            onError={() => setBrokenSrc(course.thumbnail)}
             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
           />
         ) : (
           <div
-            className="flex h-full w-full items-center justify-center text-slate-400"
+            className="flex h-full w-full items-center justify-center bg-slate-100 text-slate-400"
             aria-hidden="true"
           >
             <BookOpen className="h-10 w-10" />
@@ -456,6 +462,7 @@ export function CourseJourneySection({
   const [selectedProgrammeKey, setSelectedProgrammeKey] = useState('natural-sciences');
   const [selectedYear, setSelectedYear] = useState(1);
   const [selectedSemester, setSelectedSemester] = useState(1);
+  const [showAll, setShowAll] = useState(false);
   const programmeScrollerRef = useRef<HTMLDivElement>(null);
   const programme = PROGRAMMES.find(({ key }) => key === selectedProgrammeKey) ?? PROGRAMMES[0];
   const years = Array.from({ length: programme.years }, (_, index) => index + 1);
@@ -572,6 +579,7 @@ export function CourseJourneySection({
                           setSelectedProgrammeKey(item.key);
                           setSelectedYear(1);
                           setSelectedSemester(1);
+                          setShowAll(false);
                         }
                       }}
                       className={`-mb-px min-h-11 shrink-0 rounded-none border-b-2 px-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
@@ -593,7 +601,10 @@ export function CourseJourneySection({
               <select
                 aria-label="Year"
                 value={selectedYear}
-                onChange={(event) => setSelectedYear(Number(event.target.value))}
+                onChange={(event) => {
+                  setSelectedYear(Number(event.target.value));
+                  setShowAll(false);
+                }}
                 className={selectClasses}
               >
                 {years.map((year) => (
@@ -610,7 +621,10 @@ export function CourseJourneySection({
               <select
                 aria-label="Semester"
                 value={selectedSemester}
-                onChange={(event) => setSelectedSemester(Number(event.target.value))}
+                onChange={(event) => {
+                  setSelectedSemester(Number(event.target.value));
+                  setShowAll(false);
+                }}
                 className={selectClasses}
               >
                 {semesters.map((semester) => (
@@ -626,15 +640,35 @@ export function CourseJourneySection({
           </div>
 
           {visibleCourses.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="course-grid">
-              {visibleCourses.map((course) => (
-                <HomeCourseCard
-                  key={`${course.id}-${course.code}`}
-                  course={course}
-                  fallbackCategory={programme.category}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid="course-grid">
+                {(showAll ? visibleCourses : visibleCourses.slice(0, 4)).map((course) => (
+                  <HomeCourseCard
+                    key={`${course.id}-${course.code}`}
+                    course={course}
+                    fallbackCategory={programme.category}
+                  />
+                ))}
+              </div>
+              {visibleCourses.length > 4 ? (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAll((prev) => !prev)}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-blue-300 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-border dark:bg-card dark:text-foreground dark:hover:border-primary dark:hover:text-primary"
+                  >
+                    {showAll ? (
+                      'Show fewer courses'
+                    ) : (
+                      <>
+                        {`View all ${visibleCourses.length} courses`}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : null}
+            </>
           ) : (
             <div className="rounded-none border border-border bg-card px-6 py-10 text-center">
               <h3 className="text-lg font-bold text-foreground">Coming soon</h3>
