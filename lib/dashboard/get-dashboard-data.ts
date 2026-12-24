@@ -402,7 +402,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       icon: 'materials',
     },
     {
-      label: 'Active Assessments',
+      label: 'Assessments',
       value: assessmentsTotal,
       subLabel: `${quizzesCount} quizzes · ${testsCount} tests · ${assignmentsCount} assignments${nativeAssessmentsCount ? ` · ${nativeAssessmentsCount} native` : ''}`,
       icon: 'assessments',

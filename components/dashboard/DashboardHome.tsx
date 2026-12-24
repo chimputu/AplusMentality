@@ -12,7 +12,6 @@ import {
   Video,
   Presentation,
   HelpCircle,
-  ExternalLink,
   Megaphone,
   Sparkles,
   FileText,
@@ -33,15 +32,14 @@ import type { DashboardData, DashboardCourse } from '@/lib/dashboard/get-dashboa
 import { CourseCard } from '@/components/course-card';
 import { CreateCourseModal, AddVideoModal, CreateAnnouncementModal } from './DashboardModals';
 
-// NOTE: cards in this file are hardcoded bg-white with no dark variant, so
-// text on them must NOT use dark: variants (e.g. dark:text-muted-foreground renders
-// on white in dark mode and fails contrast). Headings placed directly on the
-// page <main> (dark:bg-slate-950) are the exception and need dark:text-*.
-const cardCls = 'rounded-2xl border border-slate-200 bg-white shadow-xs';
+// NOTE: cards in this file enforce the strict 3-role color system on white surfaces
+// (#FFFFFF cards, #E2E8F0 borders, #F1F5F9 subtle bg, #0F172A/#475569/#64748B text,
+// #2563EB brand accent, #DCFCE7/#15803D & #FEF3C7/#B45309 semantic status only).
+const cardCls = 'rounded-2xl border border-[#E2E8F0] bg-white shadow-xs';
 const primaryBtn =
-  'inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+  'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#2563EB] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2';
 const outlineBtn =
-  'inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-foreground transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+  'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#334155] transition hover:border-slate-300 hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2';
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -65,24 +63,45 @@ function initials(name: string): string {
 }
 
 const KPI_ICONS = {
-  courses: { Icon: BookOpen, tint: 'bg-primary-light text-primary' },
-  students: { Icon: Users, tint: 'bg-emerald-50 text-emerald-600' },
-  materials: { Icon: Library, tint: 'bg-amber-50 text-warning' },
-  assessments: { Icon: ClipboardList, tint: 'bg-violet-50 text-violet-600' },
+  courses: { Icon: BookOpen, tint: 'bg-[#F1F5F9] text-[#475569]' },
+  students: { Icon: Users, tint: 'bg-[#F1F5F9] text-[#475569]' },
+  materials: { Icon: Library, tint: 'bg-[#F1F5F9] text-[#475569]' },
+  assessments: { Icon: ClipboardList, tint: 'bg-[#F1F5F9] text-[#475569]' },
 } as const;
 
 function DashboardCourseCard({ course }: { course: DashboardCourse }) {
   const [avatarBroken, setAvatarBroken] = useState(false);
   const { percentage, completedItems, totalItems, label: progressLabel } = course.progress;
   const stats = [
-    { Icon: Video, count: course.counts.videos, title: 'Videos' },
-    { Icon: Presentation, count: course.counts.slides, title: 'Lecture Slides' },
-    { Icon: HelpCircle, count: course.counts.quizzes + course.counts.tests + course.counts.assessments, title: 'Quizzes' },
-    { Icon: FileText, count: course.counts.assignments + course.counts.pastPapers, title: 'Assignments & Past Papers' },
+    {
+      Icon: Video,
+      count: course.counts.videos,
+      label: 'Videos',
+      href: `${course.manageHref}?tab=materials#course-videos`,
+    },
+    {
+      Icon: Presentation,
+      count: course.counts.slides,
+      label: 'Slides',
+      href: `${course.manageHref}?tab=materials`,
+    },
+    {
+      Icon: HelpCircle,
+      count: course.counts.quizzes + course.counts.tests + course.counts.assessments,
+      label: 'Quizzes',
+      href: `${course.manageHref}?tab=assessments`,
+    },
+    {
+      Icon: FileText,
+      count: course.counts.assignments + course.counts.pastPapers,
+      label: 'Documents',
+      href: `${course.manageHref}?tab=materials`,
+    },
   ];
 
   return (
     <CourseCard
+      compact
       code={course.code}
       category={course.category || course.departmentLabel}
       title={course.title}
@@ -93,66 +112,76 @@ function DashboardCourseCard({ course }: { course: DashboardCourse }) {
       href={course.manageHref}
       statusBadge={
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-bold shadow-sm ${
-            course.isPublished ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-warning'
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-xs ${
+            course.isPublished
+              ? 'bg-[#DCFCE7] text-[#15803D]'
+              : 'bg-[#FEF3C7] text-[#B45309]'
           }`}
         >
-          {course.isPublished ? <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" /> : null}
+          {course.isPublished ? (
+            <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" aria-hidden="true" />
+          ) : null}
           {course.isPublished ? 'Published' : 'Draft'}
         </span>
       }
     >
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="min-w-0 truncate font-medium text-[#64748B]">{course.departmentLabel}</span>
-          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-[#64748B]">
-            <Users className="h-4 w-4" aria-hidden="true" /> {course.enrolledCount} Enrolled
+          {course.instructorName ? (
+            <div className="flex min-w-0 items-center gap-2">
+              {course.instructorImage && !avatarBroken ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={course.instructorImage}
+                  alt=""
+                  onError={() => setAvatarBroken(true)}
+                  className="h-6 w-6 shrink-0 rounded-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] text-[10px] font-semibold text-[#475569]">
+                  {initials(course.instructorName)}
+                </span>
+              )}
+              <span className="truncate text-xs font-medium text-[#475569]">
+                {course.instructorName}
+              </span>
+            </div>
+          ) : (
+            <span className="truncate text-xs text-[#64748B]">Unassigned</span>
+          )}
+          <span className="flex shrink-0 items-center gap-1 font-medium whitespace-nowrap text-[#64748B]">
+            <Users className="h-3.5 w-3.5" aria-hidden="true" /> {course.enrolledCount} Enrolled
           </span>
         </div>
 
-        {course.instructorName ? (
-          <div className="flex items-center gap-2.5">
-            {course.instructorImage && !avatarBroken ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={course.instructorImage}
-                alt=""
-                onError={() => setAvatarBroken(true)}
-                className="h-7 w-7 shrink-0 rounded-full object-cover"
-                loading="lazy"
-              />
-            ) : (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-xs font-semibold text-primary">
-                {initials(course.instructorName)}
-              </span>
-            )}
-            <span className="truncate text-sm text-[#4B5563]">{course.instructorName}</span>
-          </div>
-        ) : null}
-
-        <div className="grid grid-cols-4 rounded-xl border border-slate-100 bg-slate-50 px-2 py-2.5 text-sm font-semibold text-slate-800">
-          {stats.map(({ Icon, count, title }) => (
-            <span key={title} title={title} className="flex items-center justify-center gap-1.5 tabular-nums">
-              <Icon className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+        <div className="grid grid-cols-4 gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+          {stats.map(({ Icon, count, label, href }) => (
+            <Link
+              key={label}
+              href={href}
+              onClick={(e) => e.stopPropagation()}
+              title={`View ${label} (${count})`}
+              aria-label={`View ${label} (${count})`}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {count}
-            </span>
+            </Link>
           ))}
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-[#64748B]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              {progressLabel}
-            </span>
-            <span className="font-semibold text-slate-800 tabular-nums">
+          <div className="mb-1 flex items-center justify-between text-xs">
+            <span className="font-medium text-[#64748B]">{progressLabel}</span>
+            <span className="font-semibold text-[#0F172A] tabular-nums">
               {completedItems !== null && totalItems !== null
                 ? `${percentage}% · ${completedItems}/${totalItems}`
                 : `${percentage}%`}
             </span>
           </div>
           <div
-            className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
             role="progressbar"
             aria-valuenow={percentage}
             aria-valuemin={0}
@@ -160,19 +189,10 @@ function DashboardCourseCard({ course }: { course: DashboardCourse }) {
             aria-label={`${progressLabel}: ${percentage}%`}
           >
             <div
-              className={`h-full rounded-full transition-all duration-500 ease-out ${percentage >= 100 ? 'bg-emerald-500' : 'bg-primary'}`}
+              className="h-full rounded-full bg-[#2563EB] transition-all duration-500 ease-out"
               style={{ width: `${percentage}%` }}
             />
           </div>
-        </div>
-
-        <div className="flex justify-end">
-          <Link
-            href={course.materialsHref}
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
-          >
-            Materials <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
         </div>
       </div>
     </CourseCard>
@@ -217,35 +237,35 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
         : 'Your teaching workspace at a glance.';
 
   return (
-    <div className="mx-auto w-full max-w-wide space-y-5 px-3 py-4 sm:px-4 lg:px-6">
+    <div className="mx-auto w-full max-w-wide space-y-5 bg-[#F8FAFC] px-3 py-4 sm:px-4 lg:px-6">
       {/* ── Hero ─────────────────────────────────────────── */}
-      <section className={`${cardCls} p-6 sm:p-7`}>
+      <section className={`${cardCls} p-5 sm:p-6`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome back, {user.firstName}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">Welcome back, {user.firstName}</h1>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                  isPlatformAdmin ? 'bg-blue-700 text-white' : isAdmin ? 'bg-primary text-white' : 'bg-primary-light text-primary'
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                  isPlatformAdmin
+                    ? 'bg-slate-900 text-white'
+                    : isAdmin
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-700 border border-slate-200'
                 }`}
               >
                 {isPlatformAdmin ? <Box className="h-3.5 w-3.5" aria-hidden="true" /> : isAdmin ? <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
                 {user.roleLabel}
               </span>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  isPlatformAdmin ? 'bg-blue-50 text-blue-900' : 'bg-slate-100 text-muted-foreground'
-                }`}
-              >
+              <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
                 {user.scopeLabel}
               </span>
               {user.institutionVerified ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#15803D]">
                   <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Verified
                 </span>
               ) : null}
             </div>
-            <p className="mt-2.5 max-w-xl text-sm text-slate-600">{subtitle}</p>
+            <p className="mt-2.5 max-w-xl text-sm text-[#475569]">{subtitle}</p>
           </div>
 
           <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap lg:justify-end">
@@ -295,9 +315,9 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
             <div key={kpi.label} className={`${cardCls} p-4`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-muted-foreground">{kpi.label}</p>
-                  <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{kpi.value.toLocaleString()}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{kpi.subLabel}</p>
+                  <p className="text-sm font-medium text-[#475569]">{kpi.label}</p>
+                  <p className="mt-1 text-3xl font-bold tracking-tight text-[#0F172A] tabular-nums">{kpi.value.toLocaleString()}</p>
+                  <p className="mt-1 text-xs text-[#64748B]">{kpi.subLabel}</p>
                 </div>
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tint}`}>
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -313,8 +333,8 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
         <div className="space-y-5 lg:col-span-2">
           {showSetup ? (
             <section className={`${cardCls} p-5`} aria-label="Quick setup checklist">
-              <h2 className="text-base font-bold text-slate-900">Quick setup checklist</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">Finish these steps to launch your space on A+ Mentality.</p>
+              <h2 className="text-base font-bold text-[#0F172A]">Quick setup checklist</h2>
+              <p className="mt-0.5 text-sm text-[#64748B]">Finish these steps to launch your space on A+ Mentality.</p>
               <ul className="mt-4 space-y-3">
                 {[
                   { done: data.setup.hasProgramme, label: 'Add a programme', hint: 'Courses live under programmes.', href: data.programmesHref, cta: 'Open programmes' },
@@ -325,22 +345,22 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                   <li key={step.label} className="flex items-center justify-between gap-3">
                     <span className="flex items-start gap-2.5">
                       {step.done ? (
-                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" aria-hidden="true" />
+                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A]" aria-hidden="true" />
                       ) : (
                         <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-300" aria-hidden="true" />
                       )}
                       <span>
-                        <span className={`block text-sm font-semibold ${step.done ? 'text-muted-foreground line-through' : 'text-slate-900'}`}>{step.label}</span>
-                        <span className="block text-xs text-muted-foreground">{step.hint}</span>
+                        <span className={`block text-sm font-semibold ${step.done ? 'text-[#64748B] line-through' : 'text-[#0F172A]'}`}>{step.label}</span>
+                        <span className="block text-xs text-[#64748B]">{step.hint}</span>
                       </span>
                     </span>
                     {!step.done ? (
                       step.href ? (
-                        <Link href={step.href} className="shrink-0 text-sm font-semibold text-primary hover:underline">
+                        <Link href={step.href} className="shrink-0 text-sm font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline">
                           {step.cta}
                         </Link>
                       ) : (
-                        <button type="button" onClick={step.action} className="shrink-0 text-sm font-semibold text-primary hover:underline">
+                        <button type="button" onClick={step.action} className="shrink-0 text-sm font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline">
                           {step.cta}
                         </button>
                       )
@@ -354,44 +374,56 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
           {/* Course catalog */}
           <section aria-label="Active course catalog">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-lg font-bold text-foreground">Active Course Catalog</h2>
-              <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-xs focus-within:border-primary focus-within:ring-2 focus-within:ring-blue-100">
-                <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <h2 className="text-lg font-bold text-[#0F172A]">Active Course Catalog</h2>
+              <div className="relative w-full sm:w-72">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search by title, code or department…"
+                  placeholder="Search courses, codes, or departments..."
                   aria-label="Search courses"
-                  className="w-full min-w-0 bg-transparent text-sm text-slate-900 placeholder:text-muted-foreground focus:outline-none sm:w-64"
+                  className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white pr-3 pl-9 text-sm text-[#0F172A] placeholder:text-[#64748B] transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Filter courses by status">
-              {tabs.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.key}
-                  onClick={() => setTab(t.key)}
-                  className={`inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
-                    tab === t.key ? 'bg-primary text-white' : 'border border-slate-200 bg-white text-muted-foreground hover:bg-slate-50'
-                  }`}
-                >
-                  {t.label} <span className={tab === t.key ? 'text-blue-100' : 'text-muted-foreground'}>· {t.count}</span>
-                </button>
-              ))}
+              {tabs.map((t) => {
+                const isActive = tab === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setTab(t.key)}
+                    className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 ${
+                      isActive
+                        ? 'bg-[#2563EB] text-white'
+                        : 'border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <span>{t.label}</span>
+                    <span
+                      className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {t.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {filtered.length === 0 ? (
               <div className={`${cardCls} mt-4 px-5 py-10 text-center`}>
                 <BookOpen className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
-                <p className="mt-2 text-sm font-semibold text-slate-900">
+                <p className="mt-2 text-sm font-semibold text-[#0F172A]">
                   {data.courses.length === 0 ? 'No courses in scope yet' : 'No courses match your search'}
                 </p>
-                <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                <p className="mx-auto mt-1 max-w-sm text-sm text-[#64748B]">
                   {data.courses.length === 0
                     ? isAdmin || user.role === 'LECTURER'
                       ? 'Create your first course and it will appear here instantly.'
@@ -419,12 +451,14 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
           {isAdmin ? (
             <section className={`${cardCls} p-5`} aria-label="Pending approvals">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                  <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" /> Pending Approvals
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#0F172A]">
+                  <ShieldCheck className="h-4 w-4 text-slate-500" aria-hidden="true" /> Pending Approvals
                 </h2>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                    data.pendingTotal > 0 ? 'bg-amber-50 text-warning' : 'bg-emerald-50 text-emerald-700'
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    data.pendingTotal > 0
+                      ? 'bg-[#FEF3C7] text-[#B45309]'
+                      : 'bg-[#DCFCE7] text-[#15803D]'
                   }`}
                 >
                   {data.pendingTotal} Pending

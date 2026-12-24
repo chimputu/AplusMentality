@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import {
   BookOpen,
-  ExternalLink,
   FileQuestion,
   FileText,
   Pencil,
@@ -89,10 +88,30 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
   const documentsCount = (course._count?.pastPapers || 0) + (course._count?.tutorialSheets || 0);
 
   const stats = [
-    { Icon: Video, count: videosCount, label: 'Videos' },
-    { Icon: Presentation, count: slidesCount, label: 'Slides' },
-    { Icon: FileQuestion, count: quizzesCount, label: 'Quizzes' },
-    { Icon: FileText, count: documentsCount, label: 'Documents' },
+    {
+      Icon: Video,
+      count: videosCount,
+      label: 'Videos',
+      href: `${manageHref}?tab=materials#course-videos`,
+    },
+    {
+      Icon: Presentation,
+      count: slidesCount,
+      label: 'Slides',
+      href: `${manageHref}?tab=materials`,
+    },
+    {
+      Icon: FileQuestion,
+      count: quizzesCount,
+      label: 'Quizzes',
+      href: `${manageHref}?tab=assessments`,
+    },
+    {
+      Icon: FileText,
+      count: documentsCount,
+      label: 'Documents',
+      href: `${manageHref}?tab=materials`,
+    },
   ];
 
   // Readiness = share of content signals present (modules, videos, slides,
@@ -102,6 +121,7 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
 
   return (
     <CourseCard
+      compact
       code={course.code}
       category={course.category || course.institutionLabel || 'General'}
       title={course.title}
@@ -113,16 +133,15 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
       onClick={() => router.push(manageHref)}
       statusBadge={
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-bold shadow-sm ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-xs ${
             course.isPublished
-              ? 'bg-emerald-50 text-emerald-700'
-              : 'bg-amber-100 text-amber-700'
+              ? 'bg-[#DCFCE7] text-[#15803D]'
+              : 'bg-[#FEF3C7] text-[#B45309]'
           }`}
         >
-          <span
-            className={`h-2 w-2 rounded-full ${course.isPublished ? 'bg-emerald-500' : 'bg-amber-500'}`}
-            aria-hidden="true"
-          />
+          {course.isPublished ? (
+            <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" aria-hidden="true" />
+          ) : null}
           {course.isPublished ? 'Published' : 'Draft'}
         </span>
       }
@@ -134,9 +153,9 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
               onClick={(e) => e.stopPropagation()}
               aria-label={`Edit ${course.title}`}
               title="Edit Course"
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white"
+              className="flex min-h-9 min-w-9 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white"
             >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
             <button
               type="button"
@@ -147,84 +166,76 @@ function AdminCourseCard({ course, isAdmin, onDeleteRequest, deleting }: AdminCo
               disabled={deleting === course.id}
               aria-label={`Delete ${course.title}`}
               title="Delete Course"
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/95 text-red-600 shadow-sm backdrop-blur-sm transition-colors hover:bg-white disabled:opacity-50"
+              className="flex min-h-9 min-w-9 items-center justify-center rounded-full bg-white/95 text-red-600 shadow-sm backdrop-blur-sm transition-colors hover:bg-white disabled:opacity-50"
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </>
         ) : undefined
       }
     >
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="min-w-0 truncate font-medium text-[#64748B]">
-            {course.institutionLabel || course.category || 'General'}
-          </span>
-          <span className="flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap text-[#64748B]">
-            <Users className="h-4 w-4" aria-hidden="true" /> {enrolled} Enrolled
+          {course.instructorName ? (
+            <div className="flex min-w-0 items-center gap-2">
+              {course.instructorImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={course.instructorImage}
+                  alt=""
+                  className="h-6 w-6 shrink-0 rounded-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] text-[10px] font-semibold text-[#475569]">
+                  {initials(course.instructorName)}
+                </span>
+              )}
+              <span className="truncate text-xs font-medium text-[#475569]">
+                {course.instructorName}
+              </span>
+            </div>
+          ) : (
+            <span className="truncate text-xs text-[#64748B]">Unassigned</span>
+          )}
+          <span className="flex shrink-0 items-center gap-1 font-medium whitespace-nowrap text-[#64748B]">
+            <Users className="h-3.5 w-3.5" aria-hidden="true" /> {enrolled} Enrolled
           </span>
         </div>
 
-        {course.instructorName ? (
-          <div className="flex items-center gap-2.5">
-            {course.instructorImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={course.instructorImage}
-                alt=""
-                className="h-7 w-7 shrink-0 rounded-full object-cover"
-                loading="lazy"
-              />
-            ) : (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-light text-caption font-semibold text-primary">
-                {initials(course.instructorName)}
-              </span>
-            )}
-            <span className="truncate text-sm text-[#4B5563]">{course.instructorName}</span>
-          </div>
-        ) : null}
-
-        {/* Icon stats strip — centered, truncated labels: nothing overflows */}
-        <div className="grid grid-cols-4 rounded-xl bg-slate-50 px-1 py-2.5">
-          {stats.map(({ Icon, count, label }) => (
-            <span key={label} title={`${label}: ${count}`} className="flex min-w-0 flex-col items-center gap-0.5 px-1">
-              <Icon className="h-4 w-4 shrink-0 text-[#64748B]" aria-hidden="true" />
-              <span className="text-xs leading-none font-semibold text-[#111827] tabular-nums">{count}</span>
-              <span className="text-[10px] leading-none whitespace-nowrap text-[#64748B]">{label}</span>
-            </span>
+        {/* Clickable icon + count material strip */}
+        <div className="grid grid-cols-4 gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+          {stats.map(({ Icon, count, label, href }) => (
+            <Link
+              key={label}
+              href={href}
+              onClick={(e) => e.stopPropagation()}
+              title={`View ${label} (${count})`}
+              aria-label={`View ${label} (${count})`}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {count}
+            </Link>
           ))}
         </div>
 
         {/* Course readiness */}
         <div>
           <div className="flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 font-medium text-[#64748B]">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-              Course Readiness
-            </span>
-            <span className="font-bold text-[#111827] tabular-nums">{readiness}%</span>
+            <span className="font-medium text-[#64748B]">Course Readiness</span>
+            <span className="font-semibold text-[#0F172A] tabular-nums">{readiness}%</span>
           </div>
           <div
-            className="mt-1.5 h-1.5 rounded-full bg-[#E5E7EB]"
+            className="mt-1 h-1.5 rounded-full bg-slate-100"
             role="progressbar"
             aria-valuenow={readiness}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label={`Course readiness ${readiness}%`}
           >
-            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${readiness}%` }} />
+            <div className="h-full rounded-full bg-[#2563EB] transition-all" style={{ width: `${readiness}%` }} />
           </div>
-        </div>
-
-        <div className="flex justify-end">
-          <Link
-            href={`/materials?courseId=${course.id}`}
-            onClick={(e) => e.stopPropagation()}
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
-          >
-            Materials
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
         </div>
       </div>
     </CourseCard>

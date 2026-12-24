@@ -33,7 +33,7 @@ describe('CourseCard', () => {
     expect(article?.className).toContain('flex-col');
     expect(article?.className).toContain('rounded-2xl');
     expect(article?.className).toContain('bg-white');
-    expect(article?.className).toContain('border-[#E5E7EB]');
+    expect(article?.className).toContain('border-[#E2E8F0]');
     expect(article?.className).toContain('overflow-hidden');
 
     const image = screen.getByRole('img', { name: 'Bio-molecules and Cells' });
@@ -43,14 +43,14 @@ describe('CourseCard', () => {
     expect(screen.getByText('BIO111').className).toContain('text-[#64748B]');
     const category = screen.getByText('Natural Sciences');
     expect(category.className).toContain('rounded-full');
-    expect(category.className).toContain('bg-[#DCFCE7]');
-    expect(category.className).toContain('text-[#166534]');
-    expect(screen.getByRole('heading', { name: 'Bio-molecules and Cells' }).className).toContain('text-[#111827]');
+    expect(category.className).toContain('bg-slate-100');
+    expect(category.className).toContain('text-slate-700');
+    expect(screen.getByRole('heading', { name: 'Bio-molecules and Cells' }).className).toContain('text-[#0F172A]');
     expect(screen.getByText('Cell biology, genetics, and molecular foundations.').className).toContain('line-clamp-2');
     expect(screen.getByText('3 videos')).toBeTruthy();
 
     const priceLabel = screen.getByText('Free');
-    expect(priceLabel.className).toContain('text-[#1F2937]');
+    expect(priceLabel.className).toContain('text-[#475569]');
     expect(priceLabel.className).not.toContain('bg-');
 
     const explore = screen.getByRole('link', { name: 'Explore' });
