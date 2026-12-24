@@ -68,58 +68,79 @@ const statusBadge = (status: string) => {
 
 export default function ApplicationTable({ applications, total }: Props) {
   const [actionId, setActionId] = useState<string | null>(null);
+  const [dialogTargetId, setDialogTargetId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [showInfoDialog, setShowInfoDialog] = useState(false);
 
+  const closeRejectDialog = () => {
+    setShowRejectDialog(false);
+    setDialogTargetId(null);
+    setRejectReason('');
+  };
+
+  const closeInfoDialog = () => {
+    setShowInfoDialog(false);
+    setDialogTargetId(null);
+    setInfoMessage('');
+  };
+
   const handleApprove = async (id: string) => {
     setActionId(id);
     try {
-      await approveTutorApplication({ applicationId: id });
+      const res = await approveTutorApplication({ applicationId: id });
+      if (res && typeof res === 'object' && 'success' in res && !res.success) {
+        throw new Error('Failed to approve application');
+      }
+      toast.success('Application approved. User promoted to Tutor.');
       window.location.reload();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to approve');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to approve');
     } finally {
       setActionId(null);
     }
   };
 
   const handleReject = async () => {
-    if (!showRejectDialog) {
-      setShowRejectDialog(true);
-      return;
-    }
-    if (actionId) {
-      setActionId(actionId);
-      try {
-        await rejectTutorApplication({ applicationId: actionId, rejectionReason: rejectReason });
-        window.location.reload();
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to reject');
-      } finally {
-        setActionId(null);
-        setShowRejectDialog(false);
+    if (!dialogTargetId) return;
+    setActionId(dialogTargetId);
+    try {
+      const res = await rejectTutorApplication({
+        applicationId: dialogTargetId,
+        rejectionReason: rejectReason.trim(),
+      });
+      if (res && typeof res === 'object' && 'success' in res && !res.success) {
+        throw new Error('Failed to reject application');
       }
+      toast.success('Application rejected.');
+      closeRejectDialog();
+      window.location.reload();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to reject');
+    } finally {
+      setActionId(null);
     }
   };
 
   const handleRequestInfo = async () => {
-    if (!showInfoDialog) {
-      setShowInfoDialog(true);
-      return;
-    }
-    if (actionId) {
-      setActionId(actionId);
-      try {
-        await requestMoreInfo({ applicationId: actionId, adminNotes: infoMessage });
-        window.location.reload();
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to request info');
-      } finally {
-        setActionId(null);
-        setShowInfoDialog(false);
+    if (!dialogTargetId) return;
+    setActionId(dialogTargetId);
+    try {
+      const res = await requestMoreInfo({
+        applicationId: dialogTargetId,
+        adminNotes: infoMessage.trim(),
+      });
+      if (res && typeof res === 'object' && 'success' in res && !res.success) {
+        throw new Error('Failed to send info request');
       }
+      toast.success('Information request sent.');
+      closeInfoDialog();
+      window.location.reload();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to request info');
+    } finally {
+      setActionId(null);
     }
   };
 
@@ -168,7 +189,8 @@ export default function ApplicationTable({ applications, total }: Props) {
                     {(app.status === 'PENDING' || app.status === 'UNDER_REVIEW') && (
                       <>
                         <button
-                          onClick={() => { setActionId(app.id); handleApprove(app.id); }}
+                          type="button"
+                          onClick={() => void handleApprove(app.id)}
                           disabled={actionId === app.id}
                           className="p-1.5 text-muted-foreground hover:text-success dark:hover:text-green-400 disabled:opacity-50"
                           title="Approve"
@@ -176,7 +198,11 @@ export default function ApplicationTable({ applications, total }: Props) {
                           {actionId === app.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                         </button>
                         <button
-                          onClick={() => { setActionId(app.id); handleReject(); }}
+                          type="button"
+                          onClick={() => {
+                            setDialogTargetId(app.id);
+                            setShowRejectDialog(true);
+                          }}
                           disabled={actionId === app.id}
                           className="p-1.5 text-muted-foreground hover:text-destructive dark:hover:text-red-400 disabled:opacity-50"
                           title="Reject"
@@ -184,7 +210,11 @@ export default function ApplicationTable({ applications, total }: Props) {
                           <X className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => { setActionId(app.id); handleRequestInfo(); }}
+                          type="button"
+                          onClick={() => {
+                            setDialogTargetId(app.id);
+                            setShowInfoDialog(true);
+                          }}
                           disabled={actionId === app.id}
                           className="p-1.5 text-muted-foreground hover:text-primary dark:hover:text-primary disabled:opacity-50"
                           title="Request info"
@@ -205,19 +235,19 @@ export default function ApplicationTable({ applications, total }: Props) {
       {showRejectDialog && (
         <Dialog
           open
-          onOpenChange={(open) => { if (!open) setShowRejectDialog(false); }}
+          onOpenChange={(open) => { if (!open) closeRejectDialog(); }}
           ariaLabel="Reject application"
           size="sm"
         >
           <DialogHeader title="Reject Application" />
           <DialogBody className="pb-6">
-            <Textarea className="w-full" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={4} placeholder="Provide a detailed reason for rejection..." />
+            <Textarea className="w-full" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={4} placeholder="Provide a detailed reason for rejection (min 10 characters)..." />
             <div className="mt-4 flex items-center justify-end gap-2">
-              <Button variant="ghost" onClick={() => setShowRejectDialog(false)}>
+              <Button variant="ghost" onClick={closeRejectDialog} disabled={Boolean(actionId)}>
                 Cancel
               </Button>
-              <Button variant="destructive" onClick={handleReject} disabled={rejectReason.length < 10}>
-                Reject
+              <Button variant="destructive" onClick={() => void handleReject()} disabled={rejectReason.trim().length < 10 || Boolean(actionId)}>
+                {actionId ? 'Rejecting...' : 'Reject'}
               </Button>
             </div>
           </DialogBody>
@@ -228,19 +258,19 @@ export default function ApplicationTable({ applications, total }: Props) {
       {showInfoDialog && (
         <Dialog
           open
-          onOpenChange={(open) => { if (!open) setShowInfoDialog(false); }}
+          onOpenChange={(open) => { if (!open) closeInfoDialog(); }}
           ariaLabel="Request more information"
           size="sm"
         >
           <DialogHeader title="Request More Information" />
           <DialogBody className="pb-6">
-            <Textarea className="w-full" value={infoMessage} onChange={(e) => setInfoMessage(e.target.value)} rows={4} placeholder="Specify what additional information is needed..." />
+            <Textarea className="w-full" value={infoMessage} onChange={(e) => setInfoMessage(e.target.value)} rows={4} placeholder="Specify what additional information is needed (min 10 characters)..." />
             <div className="mt-4 flex items-center justify-end gap-2">
-              <Button variant="ghost" onClick={() => setShowInfoDialog(false)}>
+              <Button variant="ghost" onClick={closeInfoDialog} disabled={Boolean(actionId)}>
                 Cancel
               </Button>
-              <Button variant="default" onClick={handleRequestInfo} disabled={infoMessage.length < 10}>
-                Send Request
+              <Button variant="default" onClick={() => void handleRequestInfo()} disabled={infoMessage.trim().length < 10 || Boolean(actionId)}>
+                {actionId ? 'Sending...' : 'Send Request'}
               </Button>
             </div>
           </DialogBody>

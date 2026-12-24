@@ -29,6 +29,33 @@ export default async function ApplyAsTutorPage() {
     redirect('/student');
   }
 
+  // Redirect applicants who already have an active or approved application
+  // so they see their live status banner instead of re-filling the wizard.
+  try {
+    const existing = await withRetry(
+      () =>
+        prisma.tutorApplication.findUnique({
+          where: { userId: u.id },
+          select: { status: true },
+        }),
+      { attempts: 3, delayMs: 500 },
+    );
+    if (
+      existing &&
+      (existing.status === 'PENDING' ||
+        existing.status === 'UNDER_REVIEW' ||
+        existing.status === 'APPROVED')
+    ) {
+      redirect('/apply-as-tutor/status');
+    }
+  } catch (err: unknown) {
+    // Allow Next.js redirect errors to bubble up.
+    if (err && typeof err === 'object' && 'digest' in err && typeof err.digest === 'string' && err.digest.startsWith('NEXT_REDIRECT')) {
+      throw err;
+    }
+    console.error('[ApplyAsTutor] Failed to check existing application');
+  }
+
   return (
     <div className="p-4 md:p-8">
       <TutorApplicationWizard />
