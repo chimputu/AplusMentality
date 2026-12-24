@@ -512,35 +512,34 @@ export function CourseJourneySection({
     <>
       <section aria-labelledby="course-journey-heading" className="bg-background py-12 sm:py-14">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <header className="mb-8 text-center">
-            <h2 id="course-journey-heading" className="text-2xl font-bold text-foreground sm:text-3xl">
-              Your Course Journey
-            </h2>
-            <p className="mx-auto mt-2 max-w-3xl text-sm text-muted-foreground sm:text-base">
-              Select your programme and year of study to see the exact course modules you will be taking.
-            </p>
-          </header>
-
           <div>
-            <div className="mb-4 flex items-start justify-between gap-3">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h3 className="text-xl font-bold text-foreground">Explore Programmes</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Pick your field of study, select your term, and unlock every course.
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+                  COURSE JOURNEY
+                </p>
+                <h2
+                  id="course-journey-heading"
+                  className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-foreground"
+                >
+                  Explore Programmes
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-muted-foreground">
+                  Choose your programme and year of study to browse your courses and study materials.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   href="/courses"
-                  className="inline-flex min-h-11 items-center justify-center rounded-none border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  View more
+                  View all
                 </Link>
                 <button
                   type="button"
                   aria-label="Scroll programmes left"
                   onClick={() => scrollProgrammes(-1)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-border dark:bg-card dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ChevronLeft className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -548,7 +547,7 @@ export function CourseJourneySection({
                   type="button"
                   aria-label="Scroll programmes right"
                   onClick={() => scrollProgrammes(1)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-border dark:bg-card dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
