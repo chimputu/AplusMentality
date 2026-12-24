@@ -34,8 +34,9 @@ describe('CourseJourneySection', () => {
     render(<CourseJourneySection />);
 
     expect(screen.getByRole('heading', { name: 'Explore Programmes' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Your Course Journey' })).toBeNull();
     expect(
-      screen.getByText('Pick your field of study, select your term, and unlock every course.'),
+      screen.getByText('Choose your programme and year of study to browse your courses and study materials.'),
     ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: /Semesters of Study/i })).toBeNull();
 
@@ -44,7 +45,7 @@ describe('CourseJourneySection', () => {
     expect(activeTab.className).toContain('rounded-none');
     expect(activeTab.className).toContain('border-b-2');
     expect(activeTab.className).toContain('border-primary');
-    expect(screen.getByRole('link', { name: 'View more' }).getAttribute('href')).toBe('/courses');
+    expect(screen.getByRole('link', { name: 'View all' }).getAttribute('href')).toBe('/courses');
 
     // Degree brackets removed from tab labels
     expect(screen.getByRole('button', { name: 'Computer Science' })).toBeTruthy();
@@ -113,7 +114,7 @@ describe('CourseJourneySection', () => {
 
     const scrollLeft = screen.getByRole('button', { name: 'Scroll programmes left' });
     expect(scrollLeft.className).toContain('min-h-11');
-    expect(scrollLeft.className).toContain('rounded-none');
+    expect(scrollLeft.className).toContain('rounded-xl');
     expect(screen.getByRole('button', { name: 'Computer Science' }).className).toContain('min-h-11');
     expect(container.querySelector('[data-testid="course-grid"]')?.className).toContain('lg:grid-cols-4');
     expect(screen.getByRole('heading', { name: 'How It Works' })).toBeTruthy();
