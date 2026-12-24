@@ -12,6 +12,7 @@ import {
   Share2, Globe, AtSign, Link as LinkIcon,
   BookOpen,
   GraduationCap, Target, CheckCircle,
+  Presentation, FileText,
   Crown,
   TrendingUp,
   ExternalLink, ArrowRight,
@@ -396,19 +397,31 @@ export default function HomePageClient({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             <div className="bg-muted rounded-xl p-6 text-center hover:shadow-lg transition border border-border">
-              <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-foreground">Curriculum-Aligned Content</h3>
-              <p className="text-muted-foreground text-sm mt-2">Handpicked videos, courses, and resources tailored to the Zambian curriculum and HEA standards.</p>
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-blue-600 dark:bg-card dark:text-primary">
+                <Presentation className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground">Organized Slides &amp; Videos</h3>
+              <p className="text-muted-foreground text-sm mt-2">
+                Follow every course week by week with structured lecture slides and companion videos.
+              </p>
             </div>
             <div className="bg-muted rounded-xl p-6 text-center hover:shadow-lg transition border border-border">
-              <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-foreground">Expert Mentorship</h3>
-              <p className="text-muted-foreground text-sm mt-2">Learn from experienced professionals, industry leaders, and academic scholars who guide you every step of the way.</p>
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-blue-600 dark:bg-card dark:text-primary">
+                <FileText className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground">Past Papers by Category</h3>
+              <p className="text-muted-foreground text-sm mt-2">
+                Prepare faster with exam past papers, tests, quizzes, assignments, labs, and tutorial sheets.
+              </p>
             </div>
             <div className="bg-muted rounded-xl p-6 text-center hover:shadow-lg transition border border-border">
-              <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-foreground">Community Support</h3>
-              <p className="text-muted-foreground text-sm mt-2">Join a vibrant community of Zambian learners, share ideas, collaborate, and grow together.</p>
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-blue-600 dark:bg-card dark:text-primary">
+                <GraduationCap className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground">Free Materials, Optional Tutoring</h3>
+              <p className="text-muted-foreground text-sm mt-2">
+                Access course materials for free, and book paid 1-on-1 tutoring whenever you need extra help.
+              </p>
             </div>
           </div>
         </div>
@@ -437,28 +450,28 @@ export default function HomePageClient({
                 <li className="flex gap-4">
                   <CheckCircle className="w-6 h-6 text-primary shrink-0" />
                   <div>
-                    <strong className="text-foreground">Curriculum-Aligned Content.</strong>
+                    <strong className="text-foreground">Curriculum-Aligned Content</strong>
                     <p className="text-muted-foreground text-sm mt-1">All materials follow the Zambian syllabus and HEA standards.</p>
                   </div>
                 </li>
                 <li className="flex gap-4">
                   <CheckCircle className="w-6 h-6 text-primary shrink-0" />
                   <div>
-                    <strong className="text-foreground">Expert Mentors.</strong>
+                    <strong className="text-foreground">Expert Mentors</strong>
                     <p className="text-muted-foreground text-sm mt-1">Learn from qualified professionals who guide you every step.</p>
                   </div>
                 </li>
                 <li className="flex gap-4">
                   <CheckCircle className="w-6 h-6 text-primary shrink-0" />
                   <div>
-                    <strong className="text-foreground">Community Support.</strong>
+                    <strong className="text-foreground">Community Support</strong>
                     <p className="text-muted-foreground text-sm mt-1">Join a community of like-minded Zambian learners.</p>
                   </div>
                 </li>
                 <li className="flex gap-4">
                   <CheckCircle className="w-6 h-6 text-primary shrink-0" />
                   <div>
-                    <strong className="text-foreground">Progress Tracking.</strong>
+                    <strong className="text-foreground">Progress Tracking</strong>
                     <p className="text-muted-foreground text-sm mt-1">See your growth in real time and stay motivated.</p>
                   </div>
                 </li>
