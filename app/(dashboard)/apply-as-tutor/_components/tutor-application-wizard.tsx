@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-shell';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { submitTutorApplication } from '@/lib/actions/tutor-application';
 import Step1Personal from './step-1-personal';
@@ -15,6 +16,7 @@ import Step7Offerings from './step-7-offerings';
 import Step8Teaching from './step-8-teaching';
 import Step9Statement from './step-9-statement';
 import {
+  ArrowLeft,
   ChevronRight,
   ChevronLeft,
   User,
@@ -197,6 +199,15 @@ export default function TutorApplicationWizard() {
 
   return (
     <div className="max-w-4xl mx-auto">
+      {/* Back arrow button */}
+      <Link
+        href="/student"
+        className="mb-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        Back
+      </Link>
+
       {/* Header */}
       <PageHeader title={<>Apply as Tutor</>} description={<>Complete the steps below to apply for a tutor position.</>} className="mb-8" />
 
