@@ -2,8 +2,24 @@
 
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { CourseCard } from '@/components/course-card';
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  HelpCircle,
+  Presentation,
+  Video,
+} from 'lucide-react';
+
+export interface CourseJourneyCourseCounts {
+  videos: number;
+  slides: number;
+  quizzes: number;
+  pastPapers: number;
+}
 
 export interface CourseJourneyCourse {
   id: string;
@@ -20,6 +36,9 @@ export interface CourseJourneyCourse {
   programmeCode: string | null;
   href: string;
   isFree: boolean;
+  price?: number | null;
+  isPaid?: boolean;
+  counts?: CourseJourneyCourseCounts;
 }
 
 interface ProgrammeDefinition {
@@ -284,6 +303,151 @@ function getSemesterNumber(period: string | null) {
   return Number.isNaN(number) ? null : number;
 }
 
+function HomeCourseCard({
+  course,
+  fallbackCategory,
+}: {
+  course: CourseJourneyCourse;
+  fallbackCategory: string;
+}) {
+  const [imgBroken, setImgBroken] = useState(false);
+  const showImage = Boolean(course.thumbnail) && !imgBroken;
+  const department = course.category || fallbackCategory;
+  const showPaidPill =
+    (typeof course.price === 'number' && course.price > 0) || course.isPaid === true;
+
+  const counts = course.counts ?? { videos: 0, slides: 0, quizzes: 0, pastPapers: 0 };
+  const materialChips = [
+    {
+      key: 'videos',
+      Icon: Video,
+      count: counts.videos,
+      label: `${counts.videos} ${counts.videos === 1 ? 'Video' : 'Videos'}`,
+      href: `${course.href}?tab=videos`,
+    },
+    {
+      key: 'slides',
+      Icon: Presentation,
+      count: counts.slides,
+      label: `${counts.slides} ${counts.slides === 1 ? 'Slide' : 'Slides'}`,
+      href: `${course.href}?tab=slides`,
+    },
+    {
+      key: 'quizzes',
+      Icon: HelpCircle,
+      count: counts.quizzes,
+      label: `${counts.quizzes} ${counts.quizzes === 1 ? 'Quiz' : 'Quizzes'}`,
+      href: `${course.href}?tab=quizzes`,
+    },
+    {
+      key: 'past-papers',
+      Icon: FileText,
+      count: counts.pastPapers,
+      label: `${counts.pastPapers} ${counts.pastPapers === 1 ? 'Past Paper' : 'Past Papers'}`,
+      href: `${course.href}?tab=past-papers`,
+    },
+  ];
+
+  return (
+    <article className="group flex h-[380px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+      {/* Top Image Area — 60% Height */}
+      <Link
+        href={course.href}
+        aria-label={course.title}
+        className="relative h-[60%] w-full shrink-0 overflow-hidden bg-slate-100 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-inset"
+      >
+        {showImage ? (
+          // eslint-disable-next-line @next/next/no-img-element -- external course thumbnails
+          <img
+            src={course.thumbnail as string}
+            alt={course.title}
+            loading="lazy"
+            onError={() => setImgBroken(true)}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div
+            className="flex h-full w-full items-center justify-center text-slate-400"
+            aria-hidden="true"
+          >
+            <BookOpen className="h-10 w-10" />
+          </div>
+        )}
+
+        {/* Floating frosted corner pills */}
+        <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+          <span className="rounded-full bg-slate-900/75 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+            {course.code}
+          </span>
+          {department ? (
+            <span className="max-w-[60%] truncate rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-slate-800 backdrop-blur-sm shadow-xs">
+              {department}
+            </span>
+          ) : null}
+        </div>
+      </Link>
+
+      {/* Bottom Text Area — 40% Height */}
+      <div className="flex h-[40%] flex-col justify-between bg-white p-4">
+        <div className="min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <Link
+              href={course.href}
+              className="min-w-0 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm"
+            >
+              <h3 className="line-clamp-1 text-base font-semibold text-slate-900 transition-colors group-hover:text-blue-600">
+                {course.title}
+              </h3>
+            </Link>
+            {showPaidPill ? (
+              <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                {typeof course.price === 'number' && course.price > 0
+                  ? `K${course.price}`
+                  : 'Paid'}
+              </span>
+            ) : null}
+          </div>
+          {course.description ? (
+            <p className="mt-1 line-clamp-2 text-sm text-slate-500">
+              {course.description}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Bottom Row */}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <div className="flex min-w-0 items-center gap-1 overflow-x-auto hide-scrollbar">
+            {materialChips.map(({ key, Icon, count, label, href }) => (
+              <Link
+                key={key}
+                href={href}
+                onClick={(e) => e.stopPropagation()}
+                title={label}
+                aria-label={label}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {count}
+              </Link>
+            ))}
+          </div>
+
+          <Link
+            href={course.href}
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-blue-600 transition-colors group-hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm"
+          >
+            Explore
+            <ArrowRight
+              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export function CourseJourneySection({
   courses = [],
 }: {
@@ -466,17 +630,10 @@ export function CourseJourneySection({
           {visibleCourses.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="course-grid">
               {visibleCourses.map((course) => (
-                <CourseCard
+                <HomeCourseCard
                   key={`${course.id}-${course.code}`}
-                  code={course.code}
-                  category={course.category || programme.category}
-                  title={course.title}
-                  description={course.description}
-                  image={course.thumbnail}
-                  imageAlt={course.title}
-                  priceLabel={course.isFree ? 'Free' : 'Paid access'}
-                  href={course.href}
-                  compact
+                  course={course}
+                  fallbackCategory={programme.category}
                 />
               ))}
             </div>
