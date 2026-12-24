@@ -45,7 +45,7 @@ describe('NewCourseForm institution prerequisite', () => {
     render(<NewCourseForm isSuperAdmin />);
 
     // Initially the programme select is gated on institution selection.
-    expect(await screen.findByText('Select institution first')).toBeInTheDocument();
+    expect(await screen.findByText('Select university first')).toBeInTheDocument();
 
     await waitFor(() => {
       expect(selectWithOption('Mulungushi University')).toBeInTheDocument();
@@ -56,7 +56,7 @@ describe('NewCourseForm institution prerequisite', () => {
 
     // Regression: programme select must enable and load programmes.
     await waitFor(() => {
-      expect(screen.queryByText('Select institution first')).not.toBeInTheDocument();
+      expect(screen.queryByText('Select university first')).not.toBeInTheDocument();
     });
     await waitFor(() => {
       expect(selectWithOption('Bachelor of Commerce')).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('NewCourseForm institution prerequisite', () => {
       />,
     );
 
-    expect(screen.queryByText('Select institution first')).not.toBeInTheDocument();
+    expect(screen.queryByText('Select university first')).not.toBeInTheDocument();
     await waitFor(() => {
       expect(selectWithOption('Bachelor of Commerce')).toBeInTheDocument();
     });
