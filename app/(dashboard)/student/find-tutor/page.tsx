@@ -44,7 +44,7 @@ export default async function FindTutorPage({
 
   const result = await getTutors(filters);
   const tutors = 'tutors' in result ? (result.tutors ?? []) : [];
-  const announcement = await getActiveGlobalAnnouncement();
+  const announcement = await getActiveGlobalAnnouncement(user?.institutionId);
 
   return (
     <DashboardLayout role={user?.role || 'STUDENT'} announcement={announcement}>

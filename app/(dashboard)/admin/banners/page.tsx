@@ -230,7 +230,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
                       <Edit className="w-4 h-4" />
                     </Link>
                     <Link
-                      href={banner.placement === 'DASHBOARD' ? '/dashboard' : '/'}
+                      href={banner.placement === 'DASHBOARD' || banner.scope === 'SPECIFIC' ? '/dashboard' : '/'}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-1.5 rounded-md hover:bg-muted text-muted-foreground transition"
