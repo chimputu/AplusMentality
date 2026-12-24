@@ -2,46 +2,45 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   BookOpen,
-  BookOpenCheck,
-  Calendar,
-  ClipboardList,
+  ChevronRight,
   Download,
-  ExternalLink,
+  Eye,
   File as FileIcon,
-  FileQuestion,
-  FileSpreadsheet,
   FileText,
-  FolderOpen,
-  GraduationCap,
   Image as ImageIcon,
-  Layers,
   Loader2,
   Pencil,
   Plus,
   RefreshCw,
   Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { getInlineUrl } from '@/lib/cloudinary-url';
 import FileViewer from '@/components/FileViewer';
 import {
-  CATEGORY_COLORS,
   CATEGORY_LABELS,
-  CATEGORY_PLURAL_LABELS,
   PAST_PAPER_CATEGORIES,
   getCategoryMeta,
   isValidViewCategory,
   type PastPaperCategoryKey,
   type PastPaperViewCategory,
 } from '@/lib/past-papers/categories';
+
+export interface CourseOption {
+  id: string;
+  code: string;
+  title: string;
+  department?: string | null;
+}
 
 export interface PastPaperItem {
   id: string;
@@ -59,6 +58,8 @@ export interface PastPaperItem {
     id?: string;
     code: string;
     title: string;
+    description?: string | null;
+    programme?: { name: string } | null;
   } | null;
   creator?: {
     name: string | null;
@@ -68,21 +69,23 @@ export interface PastPaperItem {
 
 interface CourseGroup {
   key: string;
+  courseId: string | null;
   code: string;
   title: string;
+  description: string | null;
+  department: string | null;
   papers: PastPaperItem[];
   counts: Record<string, number>;
+  activeCategoryCount: number;
 }
 
 interface PastPapersBrowserProps {
   title?: string;
-  subtitle?: string;
   initialPapers?: PastPaperItem[];
   fetchFromApi?: boolean;
   includeTutorials?: boolean;
-  uploadHref?: string;
-  uploadLabel?: string;
   editable?: boolean;
+  courseOptions?: CourseOption[];
 }
 
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
@@ -95,33 +98,403 @@ function getCourseGroupKey(paper: PastPaperItem): string {
   return 'general';
 }
 
-function getCategoryIcon(category: PastPaperCategoryKey | 'all', className = 'w-6 h-6') {
-  switch (category) {
-    case 'final_exam':
-      return <GraduationCap className={className} />;
-    case 'test':
-      return <ClipboardList className={className} />;
-    case 'quiz':
-      return <FileQuestion className={className} />;
-    case 'assignment':
-      return <BookOpenCheck className={className} />;
-    case 'tutorial_sheet':
-      return <FileSpreadsheet className={className} />;
-    default:
-      return <Layers className={className} />;
-  }
+function getFileTypeBadge(fileType: string | null, fileUrl: string): string {
+  const t = (fileType || '').toLowerCase();
+  if (t === 'pdf') return 'PDF';
+  if (t === 'docx') return 'DOCX';
+  if (t === 'doc') return 'DOC';
+  if (t === 'image' || IMAGE_EXTS.includes(t)) return 'IMG';
+  const lowerUrl = fileUrl.toLowerCase();
+  if (lowerUrl.includes('.pdf')) return 'PDF';
+  if (lowerUrl.includes('.docx')) return 'DOCX';
+  if (lowerUrl.includes('.doc')) return 'DOC';
+  if (/\.(png|jpe?g|webp|gif|svg)/.test(lowerUrl)) return 'IMG';
+  return 'FILE';
 }
 
 function getFileIcon(type: string | null) {
   const t = type?.toLowerCase() || '';
-  if (t === 'pdf') return <FileText className="w-5 h-5 text-destructive" />;
   if (t === 'image' || IMAGE_EXTS.includes(t)) {
-    return <ImageIcon className="w-5 h-5 text-primary" />;
+    return <ImageIcon className="h-5 w-5" aria-hidden="true" />;
   }
   if (t === 'docx' || t === 'doc') {
-    return <FileIcon className="w-5 h-5 text-indigo-500" />;
+    return <FileIcon className="h-5 w-5" aria-hidden="true" />;
   }
-  return <FileText className="w-5 h-5 text-muted-foreground" />;
+  return <FileText className="h-5 w-5" aria-hidden="true" />;
+}
+
+function detectUploadedFileType(file: File): string {
+  if (file.type === 'application/pdf') return 'pdf';
+  if (file.type.startsWith('image/')) return 'image';
+  if (
+    file.type ===
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+    file.type === 'application/msword'
+  ) {
+    return file.name.toLowerCase().endsWith('.docx') ? 'docx' : 'doc';
+  }
+  return 'other';
+}
+
+function PastPaperFormModal({
+  mode,
+  paper,
+  defaultCourseId,
+  courseOptions,
+  onClose,
+  onSaved,
+}: {
+  mode: 'create' | 'edit';
+  paper?: PastPaperItem;
+  defaultCourseId?: string | null;
+  courseOptions: CourseOption[];
+  onClose: () => void;
+  onSaved: (savedPaper: PastPaperItem) => void;
+}) {
+  const [courseId, setCourseId] = useState(
+    paper?.courseId || paper?.course?.id || defaultCourseId || courseOptions[0]?.id || ''
+  );
+  const [title, setTitle] = useState(paper?.title ?? '');
+  const [category, setCategory] = useState<PastPaperCategoryKey>(
+    (paper?.category && getCategoryMeta(paper.category)?.value) || 'final_exam'
+  );
+  const [year, setYear] = useState(paper?.year ? String(paper.year) : '');
+  const [semester, setSemester] = useState(paper?.semester ?? '');
+  const [description, setDescription] = useState(paper?.description ?? '');
+
+  const [fileUrl, setFileUrl] = useState(paper?.fileUrl ?? '');
+  const [fileType, setFileType] = useState(paper?.fileType ?? '');
+  const [fileSize, setFileSize] = useState<number | null>(null);
+  const [fileName, setFileName] = useState('');
+
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving && !uploading) onClose();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [saving, uploading, onClose]);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setError('');
+    setFileName(file.name);
+    setFileSize(file.size);
+    const detected = detectUploadedFileType(file);
+    setFileType(detected);
+
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({ error: 'Upload failed' }));
+        throw new Error(data.error || 'Upload failed');
+      }
+      const data = await res.json();
+      setFileUrl(data.url);
+      toast.success('File uploaded');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Upload failed';
+      setError(msg);
+      setFileName('');
+      setFileSize(null);
+      toast.error(msg);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
+      setError('Title is required');
+      return;
+    }
+    if (mode === 'create' && !courseId) {
+      setError('Please select a course');
+      return;
+    }
+    if (!fileUrl) {
+      setError('Please upload a file');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const selectedCourse = courseOptions.find((c) => c.id === courseId);
+      const url = mode === 'create' ? '/api/past-papers' : `/api/past-papers/${paper!.id}`;
+      const method = mode === 'create' ? 'POST' : 'PUT';
+
+      const payload = {
+        title: trimmedTitle,
+        description: description.trim() || null,
+        category,
+        courseId: mode === 'create' ? courseId : undefined,
+        courseCode: selectedCourse?.code || paper?.courseCode || null,
+        year: year ? parseInt(year, 10) : null,
+        semester: semester.trim() || null,
+        fileUrl,
+        fileType: fileType || null,
+        fileSize,
+      };
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({ error: 'Failed to save past paper' }));
+        throw new Error(data.error || 'Failed to save past paper');
+      }
+
+      const saved = await res.json();
+      const normalized: PastPaperItem = {
+        id: saved.id,
+        title: saved.title,
+        description: saved.description ?? null,
+        courseCode: saved.courseCode ?? selectedCourse?.code ?? paper?.courseCode ?? null,
+        courseId: saved.courseId ?? courseId ?? null,
+        year: saved.year ?? null,
+        semester: saved.semester ?? null,
+        category: saved.category,
+        fileUrl: saved.fileUrl,
+        fileType: saved.fileType ?? null,
+        source: 'past_paper',
+        course:
+          saved.course ??
+          (selectedCourse
+            ? {
+                id: selectedCourse.id,
+                code: selectedCourse.code,
+                title: selectedCourse.title,
+                programme: selectedCourse.department ? { name: selectedCourse.department } : null,
+              }
+            : paper?.course ?? null),
+        creator: paper?.creator ?? null,
+        createdAt: saved.createdAt ?? new Date().toISOString(),
+      };
+
+      toast.success(mode === 'create' ? 'Past paper uploaded' : 'Past paper updated');
+      onSaved(normalized);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to save past paper';
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={mode === 'create' ? 'Upload Past Paper' : `Edit ${paper?.title}`}
+      onClick={() => !saving && !uploading && onClose()}
+    >
+      <div
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900">
+              {mode === 'create' ? 'Upload Past Paper' : 'Edit Past Paper'}
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Choose a category from the 7 standardized types.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving || uploading}
+            aria-label="Close modal"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {error}
+            </div>
+          )}
+
+          {mode === 'create' && (
+            <div>
+              <label
+                htmlFor="pp-course"
+                className="mb-1 block text-xs font-medium text-slate-700"
+              >
+                Course *
+              </label>
+              <select
+                id="pp-course"
+                value={courseId}
+                onChange={(e) => setCourseId(e.target.value)}
+                required
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+              >
+                <option value="">Select a course…</option>
+                {courseOptions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} — {c.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="pp-title" className="mb-1 block text-xs font-medium text-slate-700">
+              Title *
+            </label>
+            <Input
+              id="pp-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              placeholder="e.g. ICT261 Final Exam 2025"
+              className="rounded-xl border-slate-200 bg-white text-slate-900"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="pp-category" className="mb-1 block text-xs font-medium text-slate-700">
+              Category *
+            </label>
+            <select
+              id="pp-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as PastPaperCategoryKey)}
+              required
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+            >
+              {PAST_PAPER_CATEGORIES.map((cat) => (
+                <option key={cat.value} value={cat.value}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="pp-year" className="mb-1 block text-xs font-medium text-slate-700">
+                Year
+              </label>
+              <Input
+                id="pp-year"
+                type="number"
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                placeholder="e.g. 2025"
+                className="rounded-xl border-slate-200 bg-white text-slate-900"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="pp-semester"
+                className="mb-1 block text-xs font-medium text-slate-700"
+              >
+                Semester
+              </label>
+              <select
+                id="pp-semester"
+                value={semester}
+                onChange={(e) => setSemester(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+              >
+                <option value="">Optional…</option>
+                <option value="Semester 1">Semester 1</option>
+                <option value="Semester 2">Semester 2</option>
+                <option value="Final">Final</option>
+                <option value="Supplementary">Supplementary</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="pp-desc" className="mb-1 block text-xs font-medium text-slate-700">
+              Description
+            </label>
+            <Textarea
+              id="pp-desc"
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Optional notes about this paper…"
+              className="rounded-xl border-slate-200 bg-white text-slate-900"
+            />
+          </div>
+
+          <div>
+            <span className="mb-1 block text-xs font-medium text-slate-700">
+              {mode === 'create' ? 'File (PDF, Image, or DOCX) *' : 'Replace File (optional)'}
+            </span>
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-[#F8FAFC] px-4 py-5 text-sm text-slate-600 transition hover:border-blue-300 hover:bg-blue-50/40">
+              {uploading ? (
+                <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden="true" />
+              ) : (
+                <Upload className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              )}
+              <span>
+                {uploading
+                  ? 'Uploading…'
+                  : fileName
+                    ? fileName
+                    : fileUrl
+                      ? 'Current file attached — click to replace'
+                      : 'Click to choose a file'}
+              </span>
+              <input
+                type="file"
+                accept=".pdf,.docx,.doc,image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving || uploading}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving || uploading || !fileUrl}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {saving ? 'Saving…' : mode === 'create' ? 'Upload Past Paper' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
 
 function DeletePaperModal({
@@ -163,22 +536,32 @@ function DeletePaperModal({
       onClick={() => !deleting && onClose()}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-base font-semibold text-foreground">Delete past paper?</h3>
-        <p className="mt-1.5 text-sm text-muted-foreground">
+        <h3 className="text-base font-semibold text-slate-900">Delete past paper?</h3>
+        <p className="mt-1.5 text-sm text-slate-500">
           This will permanently remove{' '}
-          <span className="font-medium text-foreground">&ldquo;{paper.title}&rdquo;</span>.
+          <span className="font-medium text-slate-900">&ldquo;{paper.title}&rdquo;</span>.
         </p>
         <div className="mt-5 flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={deleting}>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={deleting}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
             Cancel
-          </Button>
-          <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting}>
-            {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
+          </button>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleting}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-50"
+          >
+            {deleting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {deleting ? 'Deleting…' : 'Delete'}
-          </Button>
+          </button>
         </div>
       </div>
     </div>
@@ -187,13 +570,11 @@ function DeletePaperModal({
 
 export function PastPapersBrowser({
   title = 'Past Papers',
-  subtitle = 'Select a course card to browse its past exams, tests, quizzes, assignments, and tutorial sheets',
   initialPapers,
   fetchFromApi = !initialPapers,
   includeTutorials = true,
-  uploadHref,
-  uploadLabel = 'Add Paper',
   editable = false,
+  courseOptions = [],
 }: PastPapersBrowserProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -202,9 +583,9 @@ export function PastPapersBrowser({
   const universityFilter = searchParams.get('university') || '';
   const activeCourseKey = searchParams.get('course') || null;
   const rawCategory = searchParams.get('category');
-  const activeCategory: PastPaperViewCategory | null = isValidViewCategory(rawCategory)
+  const activeCategory: PastPaperViewCategory = isValidViewCategory(rawCategory)
     ? rawCategory
-    : null;
+    : 'all';
 
   const [papers, setPapers] = useState<PastPaperItem[]>(initialPapers ?? []);
   const [loading, setLoading] = useState(fetchFromApi);
@@ -213,12 +594,13 @@ export function PastPapersBrowser({
 
   const [courseSearch, setCourseSearch] = useState('');
   const [paperSearch, setPaperSearch] = useState('');
-  const [yearFilter, setYearFilter] = useState('');
 
-  // Preview & Delete modal states
+  // Preview & CRUD modal states
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState('');
   const [previewType, setPreviewType] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editingPaper, setEditingPaper] = useState<PastPaperItem | null>(null);
   const [deletingPaper, setDeletingPaper] = useState<PastPaperItem | null>(null);
 
   useEffect(() => {
@@ -263,20 +645,19 @@ export function PastPapersBrowser({
   }, []);
 
   const navigate = useCallback(
-    (courseKey: string | null, category: PastPaperViewCategory | null) => {
+    (courseKey: string | null, category: PastPaperViewCategory | null = null) => {
       const next = new URLSearchParams(searchParams.toString());
       if (courseKey) {
         next.set('course', courseKey);
       } else {
         next.delete('course');
       }
-      if (category) {
+      if (category && category !== 'all') {
         next.set('category', category);
       } else {
         next.delete('category');
       }
       setPaperSearch('');
-      setYearFilter('');
       const qs = next.toString();
       router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
@@ -288,17 +669,23 @@ export function PastPapersBrowser({
     for (const paper of papers) {
       const key = getCourseGroupKey(paper);
       const code = (paper.course?.code || paper.courseCode || 'General').trim();
-      const titleText =
+      const courseTitle =
         paper.course?.title || (code === 'General' ? 'Uncategorized Papers' : code);
+      const department = paper.course?.programme?.name ?? null;
+      const description = paper.course?.description ?? null;
 
       let group = map.get(key);
       if (!group) {
         group = {
           key,
+          courseId: paper.course?.id ?? paper.courseId ?? null,
           code,
-          title: titleText,
+          title: courseTitle,
+          description,
+          department,
           papers: [],
           counts: { all: 0 },
+          activeCategoryCount: 0,
         };
         for (const cat of PAST_PAPER_CATEGORIES) {
           group.counts[cat.value] = 0;
@@ -310,6 +697,12 @@ export function PastPapersBrowser({
       group.counts[paper.category] = (group.counts[paper.category] ?? 0) + 1;
     }
 
+    for (const group of map.values()) {
+      group.activeCategoryCount = PAST_PAPER_CATEGORIES.filter(
+        (cat) => (group.counts[cat.value] ?? 0) > 0
+      ).length;
+    }
+
     return [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
   }, [papers]);
 
@@ -317,7 +710,10 @@ export function PastPapersBrowser({
     if (!courseSearch.trim()) return courseGroups;
     const q = courseSearch.trim().toLowerCase();
     return courseGroups.filter(
-      (g) => g.code.toLowerCase().includes(q) || g.title.toLowerCase().includes(q)
+      (g) =>
+        g.code.toLowerCase().includes(q) ||
+        g.title.toLowerCase().includes(q) ||
+        (g.department?.toLowerCase() || '').includes(q)
     );
   }, [courseGroups, courseSearch]);
 
@@ -326,33 +722,30 @@ export function PastPapersBrowser({
     return courseGroups.find((g) => g.key === activeCourseKey) ?? null;
   }, [courseGroups, activeCourseKey]);
 
-  const scopedPapers = useMemo(
-    () => (activeCourse ? activeCourse.papers : papers),
-    [activeCourse, papers]
-  );
+  const coursePapers = useMemo(() => activeCourse?.papers ?? [], [activeCourse]);
 
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: scopedPapers.length };
+    const counts: Record<string, number> = { all: coursePapers.length };
     for (const cat of PAST_PAPER_CATEGORIES) {
       counts[cat.value] = 0;
     }
-    for (const paper of scopedPapers) {
+    for (const paper of coursePapers) {
       counts[paper.category] = (counts[paper.category] ?? 0) + 1;
     }
     return counts;
-  }, [scopedPapers]);
+  }, [coursePapers]);
 
-  const years = useMemo(() => {
-    const list = scopedPapers
-      .filter((p) => !activeCategory || activeCategory === 'all' || p.category === activeCategory)
-      .map((p) => p.year)
-      .filter((y): y is number => typeof y === 'number' && !Number.isNaN(y));
-    return [...new Set(list)].sort((a, b) => b - a);
-  }, [scopedPapers, activeCategory]);
+  const visibleCategories = useMemo(
+    () =>
+      editable
+        ? PAST_PAPER_CATEGORIES
+        : PAST_PAPER_CATEGORIES.filter((cat) => (categoryCounts[cat.value] ?? 0) > 0),
+    [editable, categoryCounts]
+  );
 
   const filteredPapers = useMemo(() => {
-    let result = scopedPapers;
-    if (activeCategory && activeCategory !== 'all') {
+    let result = coursePapers;
+    if (activeCategory !== 'all') {
       result = result.filter((p) => p.category === activeCategory);
     }
     if (paperSearch.trim()) {
@@ -360,20 +753,23 @@ export function PastPapersBrowser({
       result = result.filter(
         (p) =>
           p.title.toLowerCase().includes(q) ||
-          (p.courseCode?.toLowerCase() || '').includes(q) ||
-          (p.course?.code?.toLowerCase() || '').includes(q) ||
-          (p.description?.toLowerCase() || '').includes(q)
+          (p.description?.toLowerCase() || '').includes(q) ||
+          (CATEGORY_LABELS[p.category]?.toLowerCase() || '').includes(q)
       );
     }
-    if (yearFilter) {
-      result = result.filter((p) => String(p.year) === yearFilter);
-    }
     return result;
-  }, [scopedPapers, activeCategory, paperSearch, yearFilter]);
+  }, [coursePapers, activeCategory, paperSearch]);
+
+  const groupedByCategory = useMemo(() => {
+    return PAST_PAPER_CATEGORIES.map((cat) => ({
+      cat,
+      items: filteredPapers.filter((p) => p.category === cat.value),
+    })).filter((section) => section.items.length > 0);
+  }, [filteredPapers]);
 
   const handlePreview = (paper: PastPaperItem) => {
-    const t = paper.fileType?.toLowerCase() || '';
-    if (t === 'docx' || t === 'doc') {
+    const badge = getFileTypeBadge(paper.fileType, paper.fileUrl);
+    if (badge === 'DOCX' || badge === 'DOC') {
       window.open(getInlineUrl(paper.fileUrl), '_blank', 'noopener,noreferrer');
       return;
     }
@@ -388,30 +784,111 @@ export function PastPapersBrowser({
     setPreviewType(null);
   };
 
+  const handleCreated = (created: PastPaperItem) => {
+    setCreateOpen(false);
+    setPapers((prev) => [created, ...prev]);
+    router.refresh();
+  };
+
+  const handleUpdated = (updated: PastPaperItem) => {
+    setEditingPaper(null);
+    setPapers((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    router.refresh();
+  };
+
   const handleDeleted = () => {
     if (!deletingPaper) return;
     const deletedId = deletingPaper.id;
     setDeletingPaper(null);
-    if (fetchFromApi) {
-      setPapers((prev) => prev.filter((p) => p.id !== deletedId));
-    } else {
-      setPapers((prev) => prev.filter((p) => p.id !== deletedId));
-      router.refresh();
-    }
+    setPapers((prev) => prev.filter((p) => p.id !== deletedId));
+    router.refresh();
+  };
+
+  const renderPaperCard = (paper: PastPaperItem) => {
+    const canEditOrDelete = editable && paper.source !== 'tutorial_sheet';
+    const fileBadge = getFileTypeBadge(paper.fileType, paper.fileUrl);
+    const catLabel = CATEGORY_LABELS[paper.category] || paper.category;
+
+    return (
+      <article
+        key={paper.id}
+        className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+      >
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+            {getFileIcon(paper.fileType)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="line-clamp-2 font-semibold text-slate-900 text-sm leading-snug">
+              {paper.title}
+            </h3>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                {catLabel}
+              </span>
+              <span className="rounded-md border border-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-500 uppercase">
+                {fileBadge}
+              </span>
+            </div>
+            {paper.description && (
+              <p className="mt-1.5 line-clamp-1 text-xs text-slate-500">{paper.description}</p>
+            )}
+          </div>
+          {canEditOrDelete && (
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setEditingPaper(paper)}
+                title="Edit"
+                aria-label={`Edit ${paper.title}`}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-blue-50 hover:text-blue-600"
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeletingPaper(paper)}
+                title="Delete"
+                aria-label={`Delete ${paper.title}`}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handlePreview(paper)}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-100"
+          >
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            View
+          </button>
+          <a
+            href={paper.fileUrl}
+            download
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Download
+          </a>
+        </div>
+      </article>
+    );
   };
 
   if (loading) {
     return (
-      <div className="max-w-page mx-auto space-y-6">
-        <div className="space-y-2">
-          <div className="h-8 w-44 rounded-lg bg-muted animate-pulse" />
-          <div className="h-4 w-80 max-w-full rounded bg-muted animate-pulse" />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="mx-auto max-w-page space-y-6">
+        <div className="h-10 w-64 rounded-xl bg-slate-200/70 animate-pulse" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-40 rounded-2xl border border-border bg-card p-6 animate-pulse"
+              className="h-36 rounded-2xl border border-slate-200 bg-white p-5 animate-pulse"
             />
           ))}
         </div>
@@ -421,571 +898,306 @@ export function PastPapersBrowser({
 
   if (error) {
     return (
-      <div className="max-w-page mx-auto">
-        <div className="text-center py-12 bg-card rounded-2xl border border-border">
-          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-3" />
-          <h3 className="text-lg font-semibold text-foreground mb-1">
-            Failed to load past papers
-          </h3>
-          <p className="text-muted-foreground mb-4">
-            Something went wrong while fetching data. Please try again.
+      <div className="mx-auto max-w-page">
+        <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+          <AlertCircle className="mx-auto mb-3 h-10 w-10 text-red-600" aria-hidden="true" />
+          <h3 className="text-base font-semibold text-slate-900">Failed to load past papers</h3>
+          <p className="mt-1 mb-4 text-sm text-slate-500">
+            Something went wrong while fetching past papers. Please try again.
           </p>
-          <Button variant="default" size="lg" onClick={handleRetry}>
-            <RefreshCw className="w-4 h-4" />
-            Retry
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  // LEVEL 1: Course Cards Hub (no course and no category selected)
-  if (!activeCourseKey && !activeCategory) {
-    return (
-      <div className="max-w-page mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">{title}</h1>
-            <p className="text-muted-foreground text-sm mt-1">{subtitle}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              <FolderOpen className="w-3.5 h-3.5 text-primary" />
-              {courseGroups.length} {courseGroups.length === 1 ? 'course' : 'courses'} · {papers.length}{' '}
-              {papers.length === 1 ? 'item' : 'items'}
-            </span>
-            {uploadHref && (
-              <Link
-                href={uploadHref}
-                className="inline-flex items-center gap-2 min-h-11 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition"
-              >
-                <Plus className="w-4 h-4" />
-                {uploadLabel}
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {papers.length === 0 ? (
-          <div className="text-center py-14 bg-card rounded-2xl border border-border">
-            <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-foreground">No past papers yet</h3>
-            <p className="text-muted-foreground text-sm mt-1 mb-5">
-              {uploadHref
-                ? 'Upload your first past paper or tutorial sheet to get started.'
-                : 'Past papers and tutorial sheets will appear here once uploaded.'}
-            </p>
-            {uploadHref && (
-              <Link
-                href={uploadHref}
-                className="inline-flex items-center gap-2 min-h-11 px-5 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition"
-              >
-                <Plus className="w-4 h-4" />
-                {uploadLabel}
-              </Link>
-            )}
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="flex-1 min-w-0">
-                <SearchInput
-                  placeholder="Search courses by code or title..."
-                  value={courseSearch}
-                  onChange={(e) => setCourseSearch(e.target.value)}
-                  aria-label="Search courses"
-                />
-              </div>
-              <Button
-                variant="outline"
-                className="min-h-11 gap-2"
-                onClick={() => navigate(null, 'all')}
-              >
-                <Layers className="w-4 h-4" />
-                Browse All Items
-              </Button>
-            </div>
-
-            {filteredCourseGroups.length === 0 ? (
-              <div className="text-center py-12 bg-card rounded-2xl border border-border">
-                <BookOpen className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-muted-foreground text-sm">
-                  No courses match &ldquo;{courseSearch}&rdquo;.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredCourseGroups.map((group) => (
-                  <button
-                    key={group.key}
-                    type="button"
-                    onClick={() => navigate(group.key, null)}
-                    className="group text-left bg-card rounded-2xl border border-border hover:border-primary/40 p-5 shadow-sm hover:shadow-md transition-all flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <div className="flex items-start justify-between gap-3 mb-3">
-                      <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
-                        <BookOpen className="w-5 h-5" />
-                      </div>
-                      <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                        {group.counts.all} {group.counts.all === 1 ? 'item' : 'items'}
-                      </span>
-                    </div>
-
-                    <span className="text-xs font-mono font-semibold text-primary">
-                      {group.code}
-                    </span>
-                    <h2 className="text-base font-semibold text-foreground mt-0.5 line-clamp-2 group-hover:text-primary transition-colors">
-                      {group.title}
-                    </h2>
-
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {PAST_PAPER_CATEGORIES.filter((cat) => (group.counts[cat.value] ?? 0) > 0).map(
-                        (cat) => (
-                          <span
-                            key={cat.value}
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${cat.badgeClass}`}
-                          >
-                            {group.counts[cat.value]} {cat.pluralLabel}
-                          </span>
-                        )
-                      )}
-                    </div>
-
-                    <div className="mt-auto pt-4 border-t border-border/60 flex items-center justify-between text-sm font-medium text-primary">
-                      <span>View categories</span>
-                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    );
-  }
-
-  // LEVEL 2: Categories inside a specific course
-  if (activeCourseKey && !activeCategory) {
-    if (!activeCourse) {
-      return (
-        <div className="max-w-page mx-auto">
-          <div className="text-center py-12 bg-card rounded-2xl border border-border">
-            <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-            <h3 className="text-lg font-semibold text-foreground mb-1">Course not found</h3>
-            <p className="text-muted-foreground text-sm mb-4">
-              This course has no available past papers right now.
-            </p>
-            <Button variant="outline" onClick={() => navigate(null, null)}>
-              <ArrowLeft className="w-4 h-4" />
-              Back to Courses
-            </Button>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="max-w-page mx-auto space-y-6">
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => navigate(null, null)}
-              className="inline-flex items-center gap-2 min-h-11 px-3 -ml-3 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to Courses
-            </button>
-
-            {uploadHref && (
-              <Link
-                href={uploadHref}
-                className="inline-flex items-center gap-2 min-h-11 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition"
-              >
-                <Plus className="w-4 h-4" />
-                {uploadLabel}
-              </Link>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <BookOpen className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-xs font-mono font-semibold text-primary">
-                {activeCourse.code}
-              </span>
-              <h1 className="text-2xl font-bold text-foreground">{activeCourse.title}</h1>
-              <p className="text-muted-foreground text-sm mt-0.5">
-                Choose a category to view, download{editable ? ', edit, or delete' : ''} papers for{' '}
-                {activeCourse.code}.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {PAST_PAPER_CATEGORIES.map((cat) => {
-            const count = categoryCounts[cat.value] ?? 0;
-            return (
-              <button
-                key={cat.value}
-                type="button"
-                onClick={() => navigate(activeCourse.key, cat.value)}
-                className={`group text-left bg-card rounded-2xl border border-border ${cat.accentBorderHover} p-6 shadow-sm hover:shadow-md transition-all flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
-              >
-                <div className="flex items-start justify-between gap-3 mb-4">
-                  <div
-                    className={`w-12 h-12 rounded-xl ${cat.iconBgClass} ${cat.iconTextClass} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}
-                  >
-                    {getCategoryIcon(cat.value, 'w-6 h-6')}
-                  </div>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                    {count} {count === 1 ? 'file' : 'files'}
-                  </span>
-                </div>
-
-                <h2 className="text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
-                  {cat.pluralLabel}
-                </h2>
-                <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed flex-1">
-                  {cat.description}
-                </p>
-
-                <div className="mt-5 pt-3 border-t border-border/60 flex items-center justify-between text-sm font-medium text-primary">
-                  <span>Browse {cat.pluralLabel.toLowerCase()}</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                </div>
-              </button>
-            );
-          })}
-
           <button
             type="button"
-            onClick={() => navigate(activeCourse.key, 'all')}
-            className="group text-left bg-card rounded-2xl border border-border hover:border-primary/40 p-6 shadow-sm hover:shadow-md transition-all flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={handleRetry}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
           >
-            <div className="flex items-start justify-between gap-3 mb-4">
-              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
-                {getCategoryIcon('all', 'w-6 h-6')}
-              </div>
-              <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                {activeCourse.counts.all} {activeCourse.counts.all === 1 ? 'file' : 'files'}
-              </span>
-            </div>
-
-            <h2 className="text-lg font-semibold text-foreground group-hover:text-primary transition-colors">
-              All in {activeCourse.code}
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed flex-1">
-              View every exam, test, quiz, assignment, and tutorial sheet for this course.
-            </p>
-
-            <div className="mt-5 pt-3 border-t border-border/60 flex items-center justify-between text-sm font-medium text-primary">
-              <span>View all</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </div>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Retry
           </button>
         </div>
       </div>
     );
   }
 
-  // LEVEL 3: Categorized Paper List (scoped to course when activeCourseKey is set)
-  const resolvedCategory: PastPaperViewCategory = activeCategory ?? 'all';
-  const activeMeta = resolvedCategory === 'all' ? undefined : getCategoryMeta(resolvedCategory);
-
   return (
-    <div className="max-w-page mx-auto space-y-6">
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate(activeCourse ? activeCourse.key : null, null)}
-              className="inline-flex items-center gap-2 min-h-11 px-3 -ml-3 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              {activeCourse ? `Back to ${activeCourse.code} Categories` : 'Back to Courses'}
-            </button>
-            {activeCourse && (
-              <button
-                type="button"
-                onClick={() => navigate(null, null)}
-                className="inline-flex items-center min-h-11 px-3 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition"
-              >
-                All Courses
-              </button>
-            )}
+    <div className="mx-auto max-w-page space-y-6 bg-[#F8FAFC]">
+      {/* LEVEL 1: COURSE DIRECTORY */}
+      {!activeCourseKey ? (
+        <>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-1 sm:justify-end">
+              <div className="w-full sm:max-w-sm">
+                <SearchInput
+                  placeholder="Search by course name, code, or department..."
+                  value={courseSearch}
+                  onChange={(e) => setCourseSearch(e.target.value)}
+                  aria-label="Search courses"
+                  className="rounded-xl border-slate-200 bg-white text-slate-900"
+                />
+              </div>
+
+              {editable && (
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(true)}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Upload Past Paper
+                </button>
+              )}
+            </div>
           </div>
 
-          {uploadHref && (
-            <Link
-              href={uploadHref}
-              className="inline-flex items-center gap-2 min-h-11 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition"
-            >
-              <Plus className="w-4 h-4" />
-              {uploadLabel}
-            </Link>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3.5">
-          <div
-            className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-              activeMeta
-                ? `${activeMeta.iconBgClass} ${activeMeta.iconTextClass}`
-                : 'bg-primary/10 text-primary'
-            }`}
-          >
-            {getCategoryIcon(resolvedCategory, 'w-6 h-6')}
-          </div>
-          <div>
-            {activeCourse && (
-              <span className="text-xs font-mono font-semibold text-primary">
-                {activeCourse.code} · {activeCourse.title}
-              </span>
-            )}
-            <h1 className="text-2xl font-bold text-foreground">
-              {CATEGORY_PLURAL_LABELS[resolvedCategory] || 'Past Papers'}
-            </h1>
-            <p className="text-muted-foreground text-sm mt-0.5">
-              {activeMeta?.description ||
-                'All past papers and tutorial sheets across every category.'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Category Switcher Tabs */}
-      <div
-        className="flex flex-nowrap gap-2 overflow-x-auto pb-1 hide-scrollbar"
-        role="tablist"
-        aria-label="Past paper categories"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={resolvedCategory === 'all'}
-          onClick={() => navigate(activeCourse ? activeCourse.key : null, 'all')}
-          className={`shrink-0 inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full text-sm font-medium border transition ${
-            resolvedCategory === 'all'
-              ? 'bg-primary text-white border-primary shadow-sm'
-              : 'bg-card text-foreground border-border hover:bg-muted'
-          }`}
-        >
-          All
-          <span
-            className={`rounded-full px-1.5 py-0.5 text-xs ${
-              resolvedCategory === 'all'
-                ? 'bg-white/20 text-white'
-                : 'bg-muted text-muted-foreground'
-            }`}
-          >
-            {categoryCounts.all ?? 0}
-          </span>
-        </button>
-
-        {PAST_PAPER_CATEGORIES.map((cat) => {
-          const isSelected = resolvedCategory === cat.value;
-          const count = categoryCounts[cat.value] ?? 0;
-          return (
-            <button
-              key={cat.value}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() => navigate(activeCourse ? activeCourse.key : null, cat.value)}
-              className={`shrink-0 inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full text-sm font-medium border transition ${
-                isSelected
-                  ? 'bg-primary text-white border-primary shadow-sm'
-                  : 'bg-card text-foreground border-border hover:bg-muted'
-              }`}
-            >
-              {cat.pluralLabel}
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-xs ${
-                  isSelected
-                    ? 'bg-white/20 text-white'
-                    : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex-1 min-w-0">
-          <SearchInput
-            placeholder="Search by title, course code, or description..."
-            value={paperSearch}
-            onChange={(e) => setPaperSearch(e.target.value)}
-            aria-label="Search past papers"
-          />
-        </div>
-
-        {years.length > 0 && (
-          <select
-            value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
-            aria-label="Filter by year"
-            className="min-h-11 border border-control-border rounded-lg px-4 py-2 bg-card text-foreground text-sm"
-          >
-            <option value="">All Years</option>
-            {years.map((y) => (
-              <option key={y} value={String(y)}>
-                {y}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      {/* Result Count */}
-      <p className="text-sm text-muted-foreground">
-        {filteredPapers.length} {filteredPapers.length === 1 ? 'item' : 'items'} found
-      </p>
-
-      {/* Papers Grid */}
-      {filteredPapers.length === 0 ? (
-        <div className="text-center py-12 bg-card rounded-2xl border border-border">
-          <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-          <h3 className="text-base font-semibold text-foreground mb-1">
-            No {CATEGORY_PLURAL_LABELS[resolvedCategory]?.toLowerCase() || 'papers'} found
-          </h3>
-          <p className="text-muted-foreground text-sm mb-4">
-            {paperSearch || yearFilter
-              ? 'Try clearing your search or year filter.'
-              : 'Items added to this category will appear here.'}
-          </p>
-          <div className="flex items-center justify-center gap-2">
-            {(paperSearch || yearFilter) && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setPaperSearch('');
-                  setYearFilter('');
-                }}
-              >
-                Clear filters
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              onClick={() => navigate(activeCourse ? activeCourse.key : null, null)}
-            >
-              <ArrowLeft className="w-4 h-4" />
-              {activeCourse ? 'Categories' : 'All Courses'}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredPapers.map((paper) => {
-            const canEditOrDelete = editable && paper.source !== 'tutorial_sheet';
-            return (
-              <div
-                key={paper.id}
-                className="bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition flex flex-col"
-              >
-                <div className="flex items-start gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                    {getFileIcon(paper.fileType)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold text-foreground line-clamp-2">
-                      {paper.title}
-                    </h3>
-                    {(paper.courseCode || paper.course?.code) && (
-                      <p className="text-xs text-muted-foreground mt-0.5 font-mono">
-                        {paper.courseCode || paper.course?.code}
+          {filteredCourseGroups.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white py-14 text-center shadow-xs">
+              <BookOpen className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
+              <h3 className="text-base font-semibold text-slate-900">
+                {courseGroups.length === 0 ? 'No past papers yet' : 'No courses match your search'}
+              </h3>
+              <p className="mt-1 text-sm text-slate-500">
+                {courseGroups.length === 0
+                  ? editable
+                    ? 'Upload your first past paper to create a course folder.'
+                    : 'Past papers will appear here once uploaded.'
+                  : 'Try searching with a different course name, code, or department.'}
+              </p>
+              {editable && courseGroups.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(true)}
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Upload Past Paper
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredCourseGroups.map((group) => (
+                <button
+                  key={group.key}
+                  type="button"
+                  onClick={() => navigate(group.key, 'all')}
+                  className="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-xs transition cursor-pointer hover:border-blue-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                        {group.code}
+                      </span>
+                      {group.department && (
+                        <span className="inline-flex max-w-full truncate items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
+                          {group.department}
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="mt-3 text-base font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
+                      {group.title}
+                    </h2>
+                    {group.description && (
+                      <p className="mt-1 line-clamp-1 text-sm text-slate-500">
+                        {group.description}
                       </p>
                     )}
                   </div>
-                  {canEditOrDelete && (
-                    <div className="flex shrink-0 items-center gap-0.5">
-                      <Link
-                        href={`/admin/past-papers/${paper.id}/edit`}
-                        aria-label={`Edit ${paper.title}`}
-                        title="Edit"
-                        className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => setDeletingPaper(paper)}
-                        aria-label={`Delete ${paper.title}`}
-                        title="Delete"
-                        className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">
+                    <div className="flex items-center gap-3">
+                      <span>
+                        {group.counts.all} {group.counts.all === 1 ? 'Paper' : 'Papers'}
+                      </span>
+                      <span className="text-slate-300">•</span>
+                      <span>
+                        {group.activeCategoryCount}{' '}
+                        {group.activeCategoryCount === 1 ? 'Category' : 'Categories'}
+                      </span>
                     </div>
+                    <ArrowRight
+                      className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      ) : !activeCourse ? (
+        <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+          <BookOpen className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
+          <h3 className="text-base font-semibold text-slate-900">Course not found</h3>
+          <p className="mt-1 mb-4 text-sm text-slate-500">
+            This course does not have any available past papers right now.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate(null)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            Back to Past Papers
+          </button>
+        </div>
+      ) : (
+        /* LEVEL 2: COURSE PAST PAPERS VIEW */
+        <>
+          <div className="space-y-4">
+            {/* Breadcrumb */}
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm">
+              <button
+                type="button"
+                onClick={() => navigate(null)}
+                className="font-medium text-slate-500 transition hover:text-blue-600"
+              >
+                Past Papers
+              </button>
+              <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+              <span className="font-medium text-slate-900">
+                {activeCourse.code} — {activeCourse.title}
+              </span>
+            </nav>
+
+            {/* Header */}
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                    {activeCourse.code}
+                  </span>
+                  {activeCourse.department && (
+                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
+                      {activeCourse.department}
+                    </span>
                   )}
                 </div>
+                <h1 className="mt-2 text-2xl font-bold text-slate-900">{activeCourse.title}</h1>
+              </div>
 
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-block px-2.5 py-1 rounded-full text-xs font-medium ${
-                      CATEGORY_COLORS[paper.category] || 'bg-muted text-foreground'
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="w-full sm:w-72">
+                  <SearchInput
+                    placeholder="Search papers in this course..."
+                    value={paperSearch}
+                    onChange={(e) => setPaperSearch(e.target.value)}
+                    aria-label="Search papers in this course"
+                    className="rounded-xl border-slate-200 bg-white text-slate-900"
+                  />
+                </div>
+
+                {editable && (
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(true)}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Upload Past Paper
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Category Filter Bar */}
+            <div
+              className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar"
+              role="tablist"
+              aria-label="Past paper categories"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === 'all'}
+                onClick={() => navigate(activeCourse.key, 'all')}
+                className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                  activeCategory === 'all'
+                    ? 'bg-blue-600 text-white'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <span>All</span>
+                <span
+                  className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums ${
+                    activeCategory === 'all'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {categoryCounts.all ?? 0}
+                </span>
+              </button>
+
+              {visibleCategories.map((cat) => {
+                const isActive = activeCategory === cat.value;
+                const count = categoryCounts[cat.value] ?? 0;
+                return (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => navigate(activeCourse.key, cat.value)}
+                    className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                      isActive
+                        ? 'bg-blue-600 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    {CATEGORY_LABELS[paper.category] || paper.category}
-                  </span>
-                  {paper.source === 'tutorial_sheet' && (
-                    <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
-                      Course Tutorial
+                    <span>{cat.label}</span>
+                    <span
+                      className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums ${
+                        isActive
+                          ? 'bg-white/20 text-white'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {count}
                     </span>
-                  )}
-                </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-                {paper.description && (
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                    {paper.description}
-                  </p>
-                )}
-
-                <div className="flex flex-wrap gap-3 text-xs text-muted-foreground mb-4 mt-auto">
-                  {paper.year && (
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3" /> {paper.year}
+          {/* Papers Content */}
+          {filteredPapers.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+              <FileText className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
+              <h3 className="text-base font-semibold text-slate-900">No papers found</h3>
+              <p className="mt-1 text-sm text-slate-500">
+                {paperSearch
+                  ? 'Try clearing your search query.'
+                  : editable
+                    ? 'Upload a paper to populate this category.'
+                    : 'No papers are available in this category yet.'}
+              </p>
+            </div>
+          ) : activeCategory === 'all' ? (
+            <div className="space-y-6">
+              {groupedByCategory.map(({ cat, items }) => (
+                <section key={cat.value} className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-semibold text-slate-900">{cat.label}</h2>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
+                      {items.length}
                     </span>
-                  )}
-                  {paper.semester && <span>• {paper.semester}</span>}
-                  {paper.creator?.name && <span>• {paper.creator.name}</span>}
-                </div>
-
-                <div className="flex gap-2">
-                  <Button
-                    variant="default"
-                    className="flex-1 min-h-11 gap-1.5"
-                    onClick={() => handlePreview(paper)}
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" /> Open
-                  </Button>
-                  <a
-                    href={paper.fileUrl}
-                    download
-                    className="inline-flex items-center justify-center min-h-11 min-w-11 bg-muted hover:bg-muted/80 text-foreground px-3 py-2 rounded-lg text-sm font-medium transition"
-                    title="Download"
-                    aria-label={`Download ${paper.title}`}
-                  >
-                    <Download className="w-4 h-4" />
-                  </a>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {items.map(renderPaperCard)}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredPapers.map(renderPaperCard)}
+            </div>
+          )}
+        </>
       )}
 
+      {/* Document Preview Viewer */}
       <FileViewer
         isOpen={!!previewUrl}
         onClose={closePreview}
@@ -997,6 +1209,29 @@ export function PastPapersBrowser({
         }
       />
 
+      {/* Admin Upload Modal */}
+      {createOpen && (
+        <PastPaperFormModal
+          mode="create"
+          defaultCourseId={activeCourse?.courseId ?? null}
+          courseOptions={courseOptions}
+          onClose={() => setCreateOpen(false)}
+          onSaved={handleCreated}
+        />
+      )}
+
+      {/* Admin Edit Modal */}
+      {editingPaper && (
+        <PastPaperFormModal
+          mode="edit"
+          paper={editingPaper}
+          courseOptions={courseOptions}
+          onClose={() => setEditingPaper(null)}
+          onSaved={handleUpdated}
+        />
+      )}
+
+      {/* Admin Delete Confirmation Modal */}
       {deletingPaper && (
         <DeletePaperModal
           paper={deletingPaper}

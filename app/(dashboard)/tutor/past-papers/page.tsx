@@ -17,7 +17,15 @@ export default async function TutorPastPapersPage() {
       prisma.pastPaper.findMany({
         where,
         include: {
-          course: { select: { id: true, code: true, title: true } },
+          course: {
+            select: {
+              id: true,
+              code: true,
+              title: true,
+              description: true,
+              programme: { select: { name: true } },
+            },
+          },
           creator: { select: { name: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -26,7 +34,15 @@ export default async function TutorPastPapersPage() {
       prisma.tutorialSheet.findMany({
         where: where.course ? { course: where.course } : {},
         include: {
-          course: { select: { id: true, code: true, title: true } },
+          course: {
+            select: {
+              id: true,
+              code: true,
+              title: true,
+              description: true,
+              programme: { select: { name: true } },
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
         take: 100,
@@ -38,6 +54,7 @@ export default async function TutorPastPapersPage() {
       title: p.title,
       description: p.description,
       courseCode: p.courseCode,
+      courseId: p.courseId,
       year: p.year,
       semester: p.semester,
       category: p.category,
@@ -62,6 +79,7 @@ export default async function TutorPastPapersPage() {
         title: sheet.title,
         description: `Tutorial Sheet ${sheet.number}`,
         courseCode: sheet.course?.code ?? null,
+        courseId: sheet.courseId,
         year: null,
         semester: null,
         category: 'tutorial_sheet',
@@ -82,7 +100,6 @@ export default async function TutorPastPapersPage() {
   return (
     <PastPapersBrowser
       title="Past Papers"
-      subtitle="Select a category card to view published past papers and tutorial sheets for tutoring"
       initialPapers={papersData}
       fetchFromApi={false}
     />

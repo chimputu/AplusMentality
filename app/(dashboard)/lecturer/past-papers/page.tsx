@@ -13,7 +13,13 @@ export default async function LecturerPastPapersPage() {
       where: { createdBy: userId },
       include: {
         course: {
-          select: { id: true, code: true, title: true },
+          select: {
+            id: true,
+            code: true,
+            title: true,
+            description: true,
+            programme: { select: { name: true } },
+          },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -24,6 +30,7 @@ export default async function LecturerPastPapersPage() {
       title: p.title,
       description: p.description,
       courseCode: p.courseCode,
+      courseId: p.courseId,
       year: p.year,
       semester: p.semester,
       category: p.category,
@@ -39,12 +46,9 @@ export default async function LecturerPastPapersPage() {
 
   return (
     <PastPapersBrowser
-      title="My Past Papers"
-      subtitle="Select a category card to view past papers and tutorial sheets you have uploaded"
+      title="Past Papers"
       initialPapers={papersData}
       fetchFromApi={false}
-      uploadHref="/admin/past-papers/create"
-      uploadLabel="Upload Paper"
     />
   );
 }

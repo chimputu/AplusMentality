@@ -4,11 +4,5 @@
 import { PastPapersBrowser } from '@/components/past-papers/PastPapersBrowser';
 
 export default function StudentPastPapersPage() {
-  return (
-    <PastPapersBrowser
-      title="Past Papers"
-      subtitle="Select a course card to browse past exams, tests, quizzes, assignments, and tutorial sheets"
-      includeTutorials
-    />
-  );
+  return <PastPapersBrowser title="Past Papers" includeTutorials />;
 }
