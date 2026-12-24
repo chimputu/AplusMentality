@@ -7,7 +7,7 @@ import { PRIVATE_TUTOR_DOCUMENTS, isPrivateTutorDocumentType } from '@/lib/tutor
 import { matchesFileMagicBytes } from '@/lib/security/file-signature';
 
 // SECURITY: Server-side upload limits for tutor documents
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB (matches MAX_DOCUMENT_SIZE in validation schema)
 const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'];
 // Rate limiter: 5 tutor document uploads per minute per user

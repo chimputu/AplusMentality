@@ -355,6 +355,9 @@ export async function submitTutorApplication(rawInput: unknown) {
     }
 
     revalidatePath('/apply-as-tutor');
+    revalidatePath('/apply-as-tutor/status');
+    revalidatePath('/admin/tutor-applications');
+    revalidatePath('/admin');
     return { success: true, applicationId: application.id };
   } catch (err: unknown) {
     const code = typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
@@ -766,6 +769,8 @@ export async function approveTutorApplication(rawInput: unknown) {
   }
 
   revalidatePath('/admin/tutor-applications');
+  revalidatePath('/admin');
+  revalidatePath('/apply-as-tutor/status');
   revalidatePath('/api/student/tutors');
   return { success: true };
 }
@@ -829,6 +834,8 @@ export async function rejectTutorApplication(rawInput: unknown) {
   await sendTutorApplicationEmail(rejectedEmail).catch(console.error);
 
   revalidatePath('/admin/tutor-applications');
+  revalidatePath('/admin');
+  revalidatePath('/apply-as-tutor/status');
   return { success: true };
 }
 
@@ -873,6 +880,8 @@ export async function requestMoreInfo(rawInput: unknown) {
   });
 
   revalidatePath('/admin/tutor-applications');
+  revalidatePath('/admin');
+  revalidatePath('/apply-as-tutor/status');
   return { success: true };
 }
 
