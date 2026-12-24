@@ -91,6 +91,12 @@ export async function GET(req: NextRequest) {
                         id: true,
                         title: true,
                         code: true,
+                        description: true,
+                        programme: {
+                            select: {
+                                name: true,
+                            },
+                        },
                     },
                 },
                 creator: {
