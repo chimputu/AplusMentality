@@ -24,6 +24,8 @@ import { toast } from 'sonner';
 import { SearchInput } from '@/components/ui/search-input';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { MaterialCoverDisplay } from '@/components/cover/material-cover-display';
+import { MaterialCoverPicker } from '@/components/cover/material-cover-picker';
 import { getInlineUrl } from '@/lib/cloudinary-url';
 import FileViewer from '@/components/FileViewer';
 import {
@@ -53,6 +55,7 @@ export interface PastPaperItem {
   category: string;
   fileUrl: string;
   fileType: string | null;
+  thumbnailUrl?: string | null;
   source?: 'past_paper' | 'tutorial_sheet';
   course?: {
     id?: string;
@@ -164,6 +167,7 @@ function PastPaperFormModal({
 
   const [fileUrl, setFileUrl] = useState(paper?.fileUrl ?? '');
   const [fileType, setFileType] = useState(paper?.fileType ?? '');
+  const [thumbnailUrl, setThumbnailUrl] = useState(paper?.thumbnailUrl ?? '');
   const [fileSize, setFileSize] = useState<number | null>(null);
   const [fileName, setFileName] = useState('');
 
@@ -247,6 +251,7 @@ function PastPaperFormModal({
         fileUrl,
         fileType: fileType || null,
         fileSize,
+        thumbnailUrl: thumbnailUrl.trim() || null,
       };
 
       const res = await fetch(url, {
@@ -272,6 +277,7 @@ function PastPaperFormModal({
         category: saved.category,
         fileUrl: saved.fileUrl,
         fileType: saved.fileType ?? null,
+        thumbnailUrl: saved.thumbnailUrl ?? payload.thumbnailUrl,
         source: 'past_paper',
         course:
           saved.course ??
@@ -472,6 +478,14 @@ function PastPaperFormModal({
               />
             </label>
           </div>
+
+          <MaterialCoverPicker
+            value={thumbnailUrl || null}
+            onChange={(nextValue) => setThumbnailUrl(nextValue ?? '')}
+            courseCode={courseOptions.find((c) => c.id === courseId)?.code ?? paper?.courseCode ?? null}
+            title={title}
+            fallbackKind="paper"
+          />
 
           <div className="flex items-center justify-end gap-2 pt-2">
             <button
@@ -812,8 +826,18 @@ export function PastPapersBrowser({
     return (
       <article
         key={paper.id}
-        className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+        className="flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
       >
+        {paper.thumbnailUrl ? (
+          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100">
+            <MaterialCoverDisplay
+              value={paper.thumbnailUrl}
+              alt={paper.title}
+              fallbackKind="paper"
+              compact
+            />
+          </div>
+        ) : null}
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
             {getFileIcon(paper.fileType)}
