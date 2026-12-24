@@ -190,6 +190,7 @@ export default async function AdminQuestionsPage({
                         </Link>
                         <form
                           action={async () => {
+                            'use server';
                             await duplicateQuestion(q.id);
                           }}
                         >

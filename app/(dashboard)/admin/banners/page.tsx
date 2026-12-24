@@ -70,11 +70,16 @@ export default async function AdminBannersPage({
   );
 }
 
+async function handleToggleBannerActive(id: string) {
+  'use server';
+  await toggleBannerActive(id);
+}
+
 function BannersTable({ banners }: { banners: BannerListItem[] }) {
   const variantColors: Record<string, string> = {
     INFO: 'bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300',
     SUCCESS: 'bg-success-bg text-success dark:bg-success-bg dark:text-green-300',
-    WARNING: 'bg-info-bg text-primary dark:bg-info-bg dark:text-blue-300',
+    WARNING: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
     DANGER: 'bg-destructive/10 text-destructive dark:bg-destructive/10 dark:text-red-300',
     PROMO: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
   };
@@ -168,7 +173,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-            {(Array.isArray(banners) ? banners : []).map((banner: any) => (
+            {(Array.isArray(banners) ? banners : []).map((banner: BannerListItem) => (
               <tr key={banner.id} className="hover:bg-muted">
                 <td className="px-4 py-3">
                   <div>
@@ -204,11 +209,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
                   {banner.endsAt ? formatDate(banner.endsAt) : '—'}
                 </td>
                 <td className="px-4 py-3">
-                  <form
-                    action={async () => {
-                      await toggleBannerActive(banner.id);
-                    }}
-                  >
+                  <form action={handleToggleBannerActive.bind(null, banner.id)}>
                     <button type="submit" className="cursor-pointer" aria-label={banner.isActive ? 'Deactivate banner' : 'Activate banner'}>
                       {banner.isActive ? (
                         <ToggleRight className="w-5 h-5 text-green-500" />
@@ -229,7 +230,7 @@ function BannersTable({ banners }: { banners: BannerListItem[] }) {
                       <Edit className="w-4 h-4" />
                     </Link>
                     <Link
-                      href="/"
+                      href={banner.placement === 'DASHBOARD' ? '/dashboard' : '/'}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-1.5 rounded-md hover:bg-muted text-muted-foreground transition"
