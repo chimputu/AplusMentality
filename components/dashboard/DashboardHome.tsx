@@ -32,14 +32,11 @@ import type { DashboardData, DashboardCourse } from '@/lib/dashboard/get-dashboa
 import { CourseCard } from '@/components/course-card';
 import { CreateCourseModal, AddVideoModal, CreateAnnouncementModal } from './DashboardModals';
 
-// NOTE: cards in this file enforce the strict 3-role color system on white surfaces
-// (#FFFFFF cards, #E2E8F0 borders, #F1F5F9 subtle bg, #0F172A/#475569/#64748B text,
-// #2563EB brand accent, #DCFCE7/#15803D & #FEF3C7/#B45309 semantic status only).
-const cardCls = 'rounded-2xl border border-[#E2E8F0] bg-white shadow-xs';
+const cardCls = 'rounded-2xl border border-border bg-card shadow-xs';
 const primaryBtn =
-  'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#2563EB] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2';
+  'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 const outlineBtn =
-  'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#334155] transition hover:border-slate-300 hover:bg-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2';
+  'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground transition hover:border-control-border hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -63,10 +60,10 @@ function initials(name: string): string {
 }
 
 const KPI_ICONS = {
-  courses: { Icon: BookOpen, tint: 'bg-[#F1F5F9] text-[#475569]' },
-  students: { Icon: Users, tint: 'bg-[#F1F5F9] text-[#475569]' },
-  materials: { Icon: Library, tint: 'bg-[#F1F5F9] text-[#475569]' },
-  assessments: { Icon: ClipboardList, tint: 'bg-[#F1F5F9] text-[#475569]' },
+  courses: { Icon: BookOpen, tint: 'bg-muted text-muted-foreground' },
+  students: { Icon: Users, tint: 'bg-muted text-muted-foreground' },
+  materials: { Icon: Library, tint: 'bg-muted text-muted-foreground' },
+  assessments: { Icon: ClipboardList, tint: 'bg-muted text-muted-foreground' },
 } as const;
 
 function DashboardCourseCard({ course }: { course: DashboardCourse }) {
@@ -114,12 +111,12 @@ function DashboardCourseCard({ course }: { course: DashboardCourse }) {
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-xs ${
             course.isPublished
-              ? 'bg-[#DCFCE7] text-[#15803D]'
-              : 'bg-[#FEF3C7] text-[#B45309]'
+              ? 'bg-success-bg text-emerald-800 dark:text-success'
+              : 'bg-warning-bg text-amber-800 dark:text-warning'
           }`}
         >
           {course.isPublished ? (
-            <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
           ) : null}
           {course.isPublished ? 'Published' : 'Draft'}
         </span>
@@ -139,23 +136,23 @@ function DashboardCourseCard({ course }: { course: DashboardCourse }) {
                   loading="lazy"
                 />
               ) : (
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] text-[10px] font-semibold text-[#475569]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
                   {initials(course.instructorName)}
                 </span>
               )}
-              <span className="truncate text-xs font-medium text-[#475569]">
+              <span className="truncate text-xs font-medium text-muted-foreground">
                 {course.instructorName}
               </span>
             </div>
           ) : (
-            <span className="truncate text-xs text-[#64748B]">Unassigned</span>
+            <span className="truncate text-xs text-muted-foreground">Unassigned</span>
           )}
-          <span className="flex shrink-0 items-center gap-1 font-medium whitespace-nowrap text-[#64748B]">
+          <span className="flex shrink-0 items-center gap-1 font-medium whitespace-nowrap text-muted-foreground">
             <Users className="h-3.5 w-3.5" aria-hidden="true" /> {course.enrolledCount} Enrolled
           </span>
         </div>
 
-        <div className="grid grid-cols-4 gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+        <div className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-muted/60 p-1">
           {stats.map(({ Icon, count, label, href }) => (
             <Link
               key={label}
@@ -163,7 +160,7 @@ function DashboardCourseCard({ course }: { course: DashboardCourse }) {
               onClick={(e) => e.stopPropagation()}
               title={`View ${label} (${count})`}
               aria-label={`View ${label} (${count})`}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-info-bg hover:text-primary cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {count}
@@ -173,15 +170,15 @@ function DashboardCourseCard({ course }: { course: DashboardCourse }) {
 
         <div>
           <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="font-medium text-[#64748B]">{progressLabel}</span>
-            <span className="font-semibold text-[#0F172A] tabular-nums">
+            <span className="font-medium text-muted-foreground">{progressLabel}</span>
+            <span className="font-semibold text-foreground tabular-nums">
               {completedItems !== null && totalItems !== null
                 ? `${percentage}% · ${completedItems}/${totalItems}`
                 : `${percentage}%`}
             </span>
           </div>
           <div
-            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
+            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
             role="progressbar"
             aria-valuenow={percentage}
             aria-valuemin={0}
@@ -189,7 +186,7 @@ function DashboardCourseCard({ course }: { course: DashboardCourse }) {
             aria-label={`${progressLabel}: ${percentage}%`}
           >
             <div
-              className="h-full rounded-full bg-[#2563EB] transition-all duration-500 ease-out"
+              className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
               style={{ width: `${percentage}%` }}
             />
           </div>
@@ -237,35 +234,33 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
         : 'Your teaching workspace at a glance.';
 
   return (
-    <div className="mx-auto w-full max-w-wide space-y-5 bg-[#F8FAFC] px-3 py-4 sm:px-4 lg:px-6">
+    <div className="mx-auto w-full max-w-wide space-y-5 bg-background px-3 py-4 sm:px-4 lg:px-6">
       {/* ── Hero ─────────────────────────────────────────── */}
       <section className={`${cardCls} p-5 sm:p-6`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">Welcome back, {user.firstName}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Welcome back, {user.firstName}</h1>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                  isPlatformAdmin
-                    ? 'bg-slate-900 text-white'
-                    : isAdmin
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-700 border border-slate-200'
+                  isPlatformAdmin || isAdmin
+                    ? 'bg-foreground text-background'
+                    : 'border border-border bg-muted text-foreground'
                 }`}
               >
                 {isPlatformAdmin ? <Box className="h-3.5 w-3.5" aria-hidden="true" /> : isAdmin ? <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
                 {user.roleLabel}
               </span>
-              <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+              <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground">
                 {user.scopeLabel}
               </span>
               {user.institutionVerified ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-semibold text-[#15803D]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-success">
                   <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Verified
                 </span>
               ) : null}
             </div>
-            <p className="mt-2.5 max-w-xl text-sm text-[#475569]">{subtitle}</p>
+            <p className="mt-2.5 max-w-xl text-sm text-muted-foreground">{subtitle}</p>
           </div>
 
           <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap lg:justify-end">
@@ -315,9 +310,9 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
             <div key={kpi.label} className={`${cardCls} p-4`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#475569]">{kpi.label}</p>
-                  <p className="mt-1 text-3xl font-bold tracking-tight text-[#0F172A] tabular-nums">{kpi.value.toLocaleString()}</p>
-                  <p className="mt-1 text-xs text-[#64748B]">{kpi.subLabel}</p>
+                  <p className="text-sm font-medium text-muted-foreground">{kpi.label}</p>
+                  <p className="mt-1 text-3xl font-bold tracking-tight text-foreground tabular-nums">{kpi.value.toLocaleString()}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{kpi.subLabel}</p>
                 </div>
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tint}`}>
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -333,8 +328,8 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
         <div className="space-y-5 lg:col-span-2">
           {showSetup ? (
             <section className={`${cardCls} p-5`} aria-label="Quick setup checklist">
-              <h2 className="text-base font-bold text-[#0F172A]">Quick setup checklist</h2>
-              <p className="mt-0.5 text-sm text-[#64748B]">Finish these steps to launch your space on A+ Mentality.</p>
+              <h2 className="text-base font-bold text-foreground">Quick setup checklist</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">Finish these steps to launch your space on A+ Mentality.</p>
               <ul className="mt-4 space-y-3">
                 {[
                   { done: data.setup.hasProgramme, label: 'Add a programme', hint: 'Courses live under programmes.', href: data.programmesHref, cta: 'Open programmes' },
@@ -345,22 +340,22 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                   <li key={step.label} className="flex items-center justify-between gap-3">
                     <span className="flex items-start gap-2.5">
                       {step.done ? (
-                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A]" aria-hidden="true" />
+                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
                       ) : (
-                        <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-300" aria-hidden="true" />
+                        <Circle className="mt-0.5 h-5 w-5 shrink-0 text-border" aria-hidden="true" />
                       )}
                       <span>
-                        <span className={`block text-sm font-semibold ${step.done ? 'text-[#64748B] line-through' : 'text-[#0F172A]'}`}>{step.label}</span>
-                        <span className="block text-xs text-[#64748B]">{step.hint}</span>
+                        <span className={`block text-sm font-semibold ${step.done ? 'text-muted-foreground line-through' : 'text-foreground'}`}>{step.label}</span>
+                        <span className="block text-xs text-muted-foreground">{step.hint}</span>
                       </span>
                     </span>
                     {!step.done ? (
                       step.href ? (
-                        <Link href={step.href} className="shrink-0 text-sm font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline">
+                        <Link href={step.href} className="shrink-0 text-sm font-semibold text-primary hover:text-primary-hover hover:underline">
                           {step.cta}
                         </Link>
                       ) : (
-                        <button type="button" onClick={step.action} className="shrink-0 text-sm font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline">
+                        <button type="button" onClick={step.action} className="shrink-0 text-sm font-semibold text-primary hover:text-primary-hover hover:underline">
                           {step.cta}
                         </button>
                       )
@@ -374,16 +369,16 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
           {/* Course catalog */}
           <section aria-label="Active course catalog">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-lg font-bold text-[#0F172A]">Active Course Catalog</h2>
+              <h2 className="text-lg font-bold text-foreground">Active Course Catalog</h2>
               <div className="relative w-full sm:w-72">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search courses, codes, or departments..."
                   aria-label="Search courses"
-                  className="h-10 w-full rounded-xl border border-[#E2E8F0] bg-white pr-3 pl-9 text-sm text-[#0F172A] placeholder:text-[#64748B] transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-control-border bg-input pr-3 pl-9 text-sm text-foreground placeholder:text-muted-foreground transition focus:border-primary focus:ring-2 focus:ring-ring/20 focus:outline-none"
                 />
               </div>
             </div>
@@ -398,16 +393,16 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setTab(t.key)}
-                    className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 ${
+                    className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                       isActive
-                        ? 'bg-[#2563EB] text-white'
-                        : 'border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'border border-border bg-card text-muted-foreground hover:bg-muted'
                     }`}
                   >
                     <span>{t.label}</span>
                     <span
                       className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                        isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'
                       }`}
                     >
                       {t.count}
@@ -419,11 +414,11 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
 
             {filtered.length === 0 ? (
               <div className={`${cardCls} mt-4 px-5 py-10 text-center`}>
-                <BookOpen className="mx-auto h-8 w-8 text-slate-300" aria-hidden="true" />
-                <p className="mt-2 text-sm font-semibold text-[#0F172A]">
+                <BookOpen className="mx-auto h-8 w-8 text-muted-foreground/50" aria-hidden="true" />
+                <p className="mt-2 text-sm font-semibold text-foreground">
                   {data.courses.length === 0 ? 'No courses in scope yet' : 'No courses match your search'}
                 </p>
-                <p className="mx-auto mt-1 max-w-sm text-sm text-[#64748B]">
+                <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
                   {data.courses.length === 0
                     ? isAdmin || user.role === 'LECTURER'
                       ? 'Create your first course and it will appear here instantly.'
@@ -451,14 +446,14 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
           {isAdmin ? (
             <section className={`${cardCls} p-5`} aria-label="Pending approvals">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-base font-bold text-[#0F172A]">
-                  <ShieldCheck className="h-4 w-4 text-slate-500" aria-hidden="true" /> Pending Approvals
+                <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+                  <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Pending Approvals
                 </h2>
                 <span
                   className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                     data.pendingTotal > 0
-                      ? 'bg-[#FEF3C7] text-[#B45309]'
-                      : 'bg-[#DCFCE7] text-[#15803D]'
+                      ? 'bg-warning-bg text-amber-800 dark:text-warning'
+                      : 'bg-success-bg text-emerald-800 dark:text-success'
                   }`}
                 >
                   {data.pendingTotal} Pending
@@ -467,11 +462,11 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
               {data.pendingApprovals.length === 0 ? (
                 <p className="mt-3 text-sm text-muted-foreground">You are all caught up — no tutor applications, requests, changes or materials are waiting for review.</p>
               ) : (
-                <ul className="mt-3 divide-y divide-slate-100">
+                <ul className="mt-3 divide-y divide-border">
                   {data.pendingApprovals.map((item) => (
                     <li key={`${item.kind}-${item.id}`} className="flex items-center justify-between gap-3 py-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900">{item.label}</p>
+                        <p className="truncate text-sm font-semibold text-foreground">{item.label}</p>
                         <p className="truncate text-xs text-muted-foreground">
                           {item.kind} · {item.detail} · {relativeTime(item.createdAt)}
                         </p>
@@ -488,23 +483,23 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
 
           {data.tutorInfo ? (
             <section className={`${cardCls} p-5`} aria-label="Tutor status">
-              <h2 className="text-base font-bold text-slate-900">Tutor Status</h2>
+              <h2 className="text-base font-bold text-foreground">Tutor Status</h2>
               <dl className="mt-3 space-y-2 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Application</dt>
-                  <dd className="font-semibold text-slate-900">{data.tutorInfo.applicationStatus ?? 'Approved profile'}</dd>
+                  <dd className="font-semibold text-foreground">{data.tutorInfo.applicationStatus ?? 'Approved profile'}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Pending requests</dt>
-                  <dd className="font-semibold text-slate-900">{data.tutorInfo.pendingRequests}</dd>
+                  <dd className="font-semibold text-foreground">{data.tutorInfo.pendingRequests}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Course specialties</dt>
-                  <dd className="font-semibold text-slate-900">{data.tutorInfo.specialtyCount}</dd>
+                  <dd className="font-semibold text-foreground">{data.tutorInfo.specialtyCount}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Verification</dt>
-                  <dd className="font-semibold text-slate-900">{data.tutorInfo.isVerified ? 'Verified' : 'Not verified'}</dd>
+                  <dd className="font-semibold text-foreground">{data.tutorInfo.isVerified ? 'Verified' : 'Not verified'}</dd>
                 </div>
               </dl>
               <Link href="/tutor/requests" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
@@ -515,7 +510,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
 
           <section className={`${cardCls} p-5`} aria-label="Announcements and banners">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
                 <Megaphone className="h-4 w-4 text-primary" aria-hidden="true" /> Announcements
               </h2>
               <Link href={data.announcementsHref} className="shrink-0 text-sm font-semibold text-primary hover:underline">
@@ -527,19 +522,19 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
             ) : (
               <ul className="mt-3 space-y-3">
                 {data.banners.map((b) => (
-                  <li key={b.id} className="rounded-xl border border-blue-100 bg-primary-light p-3">
+                  <li key={b.id} className="rounded-xl border border-border bg-primary-light p-3">
                     <p className="flex items-center gap-1.5 text-xs font-bold text-primary uppercase">
                       <BellRing className="h-3.5 w-3.5" aria-hidden="true" /> Banner · {relativeTime(b.createdAt)}
                     </p>
-                    <p className="mt-1 text-sm font-semibold text-slate-900">{b.title}</p>
+                    <p className="mt-1 text-sm font-semibold text-foreground">{b.title}</p>
                     <p className="line-clamp-2 text-sm text-muted-foreground">{b.message}</p>
                   </li>
                 ))}
                 {data.announcements.map((a) => (
-                  <li key={a.id} className="border-b border-slate-100 pb-3 last:border-0 last:pb-0">
+                  <li key={a.id} className="border-b border-border pb-3 last:border-0 last:pb-0">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-semibold text-slate-900">{a.title}</p>
-                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-caption font-semibold text-muted-foreground">{a.audienceLabel}</span>
+                      <p className="truncate text-sm font-semibold text-foreground">{a.title}</p>
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-caption font-semibold text-muted-foreground">{a.audienceLabel}</span>
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{a.content}</p>
                     <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
@@ -553,7 +548,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
 
           {data.snapshot ? (
             <section className={`${cardCls} p-5`} aria-label={data.snapshot.title}>
-              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
                 {isPlatformAdmin ? <Globe2 className="h-4 w-4 text-primary" aria-hidden="true" /> : <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />}
                 {data.snapshot.title}
               </h2>
@@ -561,16 +556,16 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                 {data.snapshot.lines.map((line) => (
                   <div key={line.label} className="flex items-center justify-between gap-3 text-sm">
                     <dt className="text-muted-foreground">{line.label}</dt>
-                    <dd className="font-semibold text-slate-900 tabular-nums">{line.value}</dd>
+                    <dd className="font-semibold text-foreground tabular-nums">{line.value}</dd>
                   </div>
                 ))}
               </dl>
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-3">
                 {data.snapshot.links.map((l) => (
                   <Link
                     key={l.href}
                     href={l.href}
-                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-slate-200"
+                    className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-accent"
                   >
                     {l.label} <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </Link>
@@ -585,14 +580,14 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
           ) : null}
 
           <section className={`${cardCls} p-5`} aria-label="Recent activity">
-            <h2 className="text-base font-bold text-slate-900">Recent Activity</h2>
+            <h2 className="text-base font-bold text-foreground">Recent Activity</h2>
             {data.activity.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">No activity in scope yet — the latest courses, uploads, submissions and signups will stream here.</p>
             ) : (
               <ol className="mt-3 space-y-3">
                 {data.activity.map((a) => (
                   <li key={a.id} className="flex gap-3">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-muted-foreground">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
                       {a.kind === 'course' ? <BookOpen className="h-4 w-4" aria-hidden="true" />
                         : a.kind === 'video' ? <Video className="h-4 w-4" aria-hidden="true" />
                         : a.kind === 'signup' ? <Users className="h-4 w-4" aria-hidden="true" />
@@ -601,7 +596,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                         : <FileText className="h-4 w-4" aria-hidden="true" />}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">{a.label}</p>
+                      <p className="truncate text-sm font-semibold text-foreground">{a.label}</p>
                       <p className="truncate text-xs text-muted-foreground">{a.detail}</p>
                       <p className="text-xs text-muted-foreground">{relativeTime(a.at)}</p>
                     </div>
@@ -632,21 +627,21 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
 export function DashboardSkeleton() {
   return (
     <div className="mx-auto w-full max-w-wide space-y-5 px-3 py-4 sm:px-4 lg:px-6" role="status" aria-busy="true" aria-label="Loading dashboard">
-      <div className="h-36 animate-pulse rounded-2xl bg-slate-200/70" />
+      <div className="h-36 animate-pulse rounded-2xl bg-muted" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
+          <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted" />
         ))}
       </div>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <div className="grid grid-cols-1 gap-4 lg:col-span-2 md:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-72 animate-pulse rounded-2xl bg-slate-200/70" />
+            <div key={i} className="h-72 animate-pulse rounded-2xl bg-muted" />
           ))}
         </div>
         <div className="space-y-6">
-          <div className="h-48 animate-pulse rounded-2xl bg-slate-200/70" />
-          <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />
+          <div className="h-48 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-64 animate-pulse rounded-2xl bg-muted" />
         </div>
       </div>
     </div>

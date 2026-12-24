@@ -1,15 +1,13 @@
 /**
  * Centralized chart colors.
  *
- * Recharts/SVG attributes need literal color strings, so chart hex values
- * live here — and only here — instead of being scattered through chart
- * components. Values match the previously inline grid/axis colors and the
- * existing series hue, so adopting these constants changes nothing visually.
- * The same values are mirrored as CSS variables (`--chart-grid`,
- * `--chart-axis`) in app/globals.css for non-SVG uses.
+ * Grid and axis chrome reference the theme CSS variables from `app/globals.css`
+ * so Recharts SVG strokes/fills and tooltip borders automatically adapt to
+ * light (`#e2e8f0` / `#475569`) and dark (`#262626` / `#a3a3a3`) themes.
+ * Series colors stay fixed categorical hues for cross-theme chart legibility.
  */
-export const CHART_GRID_COLOR = '#374151';
-export const CHART_AXIS_COLOR = '#9ca3af';
+export const CHART_GRID_COLOR = 'var(--border)';
+export const CHART_AXIS_COLOR = 'var(--muted-foreground)';
 
 export const CHART_SERIES_COLORS = [
   '#8884d8',
