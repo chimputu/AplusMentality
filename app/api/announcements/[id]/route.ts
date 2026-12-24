@@ -21,6 +21,7 @@ export async function DELETE(
       where: { id },
       select: {
         id: true,
+        institutionId: true,
         author: { select: { institutionId: true } },
       },
     });
@@ -28,7 +29,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'Announcement not found' }, { status: 404 });
     }
 
-    assertTenantScope(auth.user, existing.author.institutionId ?? null);
+    const targetInstitutionId = existing.institutionId ?? existing.author?.institutionId ?? null;
+    assertTenantScope(auth.user, targetInstitutionId);
 
     await prisma.announcement.delete({
       where: { id },

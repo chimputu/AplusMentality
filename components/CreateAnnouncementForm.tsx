@@ -16,25 +16,34 @@ export default function CreateAnnouncementForm() {
   const [institutionId, setInstitutionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [lockedInstitutionName, setLockedInstitutionName] = useState<string | null>(null);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [loadingInstitutions, setLoadingInstitutions] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
-    // Check if the user is a Super Admin and fetch institutions
+    // Check user role and fetch institutions from the real picker endpoint.
     const checkRoleAndFetchInstitutions = async () => {
       try {
         const res = await fetch('/api/users/me');
         if (res.ok) {
-          const user = await res.json();
-          if (user.role === 'SUPER_ADMIN') {
+          const data = await res.json();
+          const role = data?.user?.role ?? data?.role;
+          const userInstitutionId = data?.user?.institutionId ?? data?.institutionId ?? null;
+          const instRes = await fetch('/api/institutions/picker');
+          const instPayload = instRes.ok ? await instRes.json() : null;
+          const instList: Institution[] = Array.isArray(instPayload?.data)
+            ? instPayload.data
+            : Array.isArray(instPayload)
+              ? instPayload
+              : [];
+
+          if (role === 'SUPER_ADMIN') {
             setIsSuperAdmin(true);
-            // Fetch all institutions for the dropdown
-            const instRes = await fetch('/api/institutions');
-            if (instRes.ok) {
-              const instData = await instRes.json();
-              setInstitutions(Array.isArray(instData) ? instData : []);
-            }
+            setInstitutions(instList);
+          } else if (userInstitutionId) {
+            const matched = instList.find((inst) => inst.id === userInstitutionId);
+            setLockedInstitutionName(matched?.name ?? 'Your university');
           }
         }
       } catch (error) {
@@ -44,28 +53,33 @@ export default function CreateAnnouncementForm() {
       }
     };
 
-    checkRoleAndFetchInstitutions();
+    void checkRoleAndFetchInstitutions();
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !content) return;
+    if (!title.trim() || !content.trim()) return;
 
     setLoading(true);
     try {
       const res = await fetch('/api/announcements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, content, institutionId }),
+        body: JSON.stringify({
+          title: title.trim(),
+          content: content.trim(),
+          institutionId: isSuperAdmin ? institutionId : undefined,
+        }),
       });
 
       if (res.ok) {
         setTitle('');
         setContent('');
         setInstitutionId(null);
+        toast.success('Announcement published');
         router.refresh();
       } else {
-        const error = await res.json();
+        const error = await res.json().catch(() => ({}));
         toast.error(error.error || 'Failed to create announcement');
       }
     } catch (error) {
@@ -81,8 +95,8 @@ export default function CreateAnnouncementForm() {
       <Input className="w-full" type="text" placeholder="Announcement Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
       <Textarea className="w-full" placeholder="Announcement Content" value={content} onChange={(e) => setContent(e.target.value)} required rows={4} />
 
-      {/* Institution selector — only visible to Super Admin */}
-      {isSuperAdmin && !loadingInstitutions && (
+      {/* Target audience selector — Platform Owner picks global or any university; University Admin is locked */}
+      {!loadingInstitutions && isSuperAdmin && (
         <div>
           <label className="block text-sm font-medium text-foreground mb-1">
             Target Audience
@@ -102,10 +116,15 @@ export default function CreateAnnouncementForm() {
             ))}
           </select>
           <p className="text-xs text-muted-foreground mt-1">
-            Select "All Universities" for a global announcement, or pick a
-            specific university to target.
+            Select &quot;All Universities&quot; for a global announcement, or pick a specific university to target.
           </p>
         </div>
+      )}
+
+      {!loadingInstitutions && !isSuperAdmin && (
+        <p className="rounded-lg border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
+          Audience: <span className="font-semibold text-foreground">{lockedInstitutionName ?? 'Your university'}</span> — university admins can only post announcements inside their own university.
+        </p>
       )}
 
       <button
