@@ -87,13 +87,41 @@ export async function PUT(
     const body = await req.json();
     const { title, description, thumbnail } = body;
 
+    const trimmedTitle = typeof title === 'string' ? title.trim() : undefined;
+    if (trimmedTitle !== undefined && trimmedTitle.length === 0) {
+      return NextResponse.json(
+        { error: 'Title cannot be empty' },
+        { status: 400 }
+      );
+    }
+
+    const data: {
+      title?: string;
+      description?: string | null;
+      thumbnail?: string | null;
+    } = {};
+
+    if (trimmedTitle !== undefined) data.title = trimmedTitle;
+    if (description !== undefined) {
+      data.description =
+        typeof description === 'string' && description.trim()
+          ? description.trim()
+          : null;
+    }
+    if (thumbnail !== undefined) {
+      const thumb = typeof thumbnail === 'string' ? thumbnail.trim() : '';
+      if (thumb && !thumb.startsWith('/') && !/^https:\/\/[^\s]+$/i.test(thumb)) {
+        return NextResponse.json(
+          { error: 'Thumbnail URL must be an https URL or a site-relative path' },
+          { status: 400 }
+        );
+      }
+      data.thumbnail = thumb || null;
+    }
+
     const video = await prisma.video.update({
       where: { id },
-      data: {
-        title,
-        description,
-        thumbnail,
-      },
+      data,
       include: {
         uploader: {
           select: { name: true, email: true },

@@ -275,6 +275,7 @@ export default async function AdminCourseDetailPage({ params }: PageProps) {
         </div>
         <CourseVideosGrid
           videos={course.videos}
+          editable
           emptyMessage="No videos yet. Use + Add Content → Upload / Add Video to add the first one."
         />
       </div>
