@@ -69,38 +69,51 @@ export default function OnboardingForm({
 
   const isLocked = !!lockedInstitutionId;
 
-  // Fetch institution metadata (levels, periods, hasBranches) when institution changes
+  // Fetch university metadata (levels, periods, hasBranches) when university changes
   useEffect(() => {
     if (!institutionId) {
-      setLevels([]);
-      setPeriods([]);
-      setHasBranches(false);
       return;
     }
 
     // If locked, use preloaded details
     if (isLocked && lockedInstitutionDetails) {
-      setLevels(lockedInstitutionDetails.levels || []);
-      setPeriods(lockedInstitutionDetails.periods || []);
-      setHasBranches(lockedInstitutionDetails.hasBranches || false);
       return;
     }
 
-    setLoadingMeta(true);
+    let cancelled = false;
     Promise.all([
-      fetch(`/api/admin/levels?institutionId=${institutionId}`).then((r) => r.json()).catch(() => ({ data: [] as AcademicLevel[] })),
-      fetch(`/api/admin/periods?institutionId=${institutionId}`).then((r) => r.json()).catch(() => ({ data: [] as AcademicPeriod[] })),
-      fetch(`/api/institutions/picker`).then((r) => r.json()).catch(() => ({ data: [] as any[] })),
-    ]).then(([levelsRes, periodsRes, institutionsRes]) => {
-      setLevels(levelsRes.data || []);
-      setPeriods(periodsRes.data || []);
-      const instData = institutionsRes.data || [];
-      const inst = instData.find((i: any) => i.id === institutionId);
-      setHasBranches(inst?.hasBranches || false);
-    }).finally(() => {
-      setLoadingMeta(false);
-    });
+      fetch(`/api/admin/levels?institutionId=${encodeURIComponent(institutionId)}`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .catch(() => ({ data: [] as AcademicLevel[] })),
+      fetch(`/api/admin/periods?institutionId=${encodeURIComponent(institutionId)}`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .catch(() => ({ data: [] as AcademicPeriod[] })),
+      fetch('/api/institutions/picker', { cache: 'no-store' })
+        .then((r) => r.json())
+        .catch(() => ({ data: [] as Array<{ id: string; hasBranches?: boolean }> })),
+    ])
+      .then(([levelsRes, periodsRes, institutionsRes]) => {
+        if (cancelled) return;
+        setLevels(Array.isArray(levelsRes.data) ? levelsRes.data : []);
+        setPeriods(Array.isArray(periodsRes.data) ? periodsRes.data : []);
+        const instData: Array<{ id: string; hasBranches?: boolean }> = Array.isArray(institutionsRes.data)
+          ? institutionsRes.data
+          : [];
+        const inst = instData.find((i) => i.id === institutionId);
+        setHasBranches(Boolean(inst?.hasBranches));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingMeta(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [institutionId, isLocked, lockedInstitutionDetails]);
+
+  const displayedLevels = isLocked && lockedInstitutionDetails ? (lockedInstitutionDetails.levels || []) : levels;
+  const displayedPeriods = isLocked && lockedInstitutionDetails ? (lockedInstitutionDetails.periods || []) : periods;
+  const displayedHasBranches = isLocked && lockedInstitutionDetails ? Boolean(lockedInstitutionDetails.hasBranches) : hasBranches;
 
   // When programme changes, reset branch
   const handleProgrammeChange = (value: string) => {
@@ -108,13 +121,17 @@ export default function OnboardingForm({
     setBranchId('');
   };
 
-  // When institution changes, reset all children
+  // When university changes, reset all children and metadata loading state
   const handleInstitutionChange = (value: string) => {
     setInstitutionId(value);
     setProgrammeId('');
     setBranchId('');
     setYear('');
     setPeriod('');
+    setLevels([]);
+    setPeriods([]);
+    setHasBranches(false);
+    setLoadingMeta(Boolean(value));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -122,7 +139,7 @@ export default function OnboardingForm({
     setErrorMessage(null);
 
     if (!institutionId) {
-      setErrorMessage('Please select your institution before continuing.');
+      setErrorMessage('Please select your university before continuing.');
       return;
     }
 
@@ -155,16 +172,16 @@ export default function OnboardingForm({
           }
         }
 
-        // Redirect based on role (never back to /onboarding)
+        // Redirect based on role with ?welcome=1 so the post-auth splash shows immediately
         const role = user.role || 'STUDENT';
         const destination =
           role === 'ADMIN' || role === 'SUPER_ADMIN'
-            ? '/admin'
+            ? '/admin?welcome=1'
             : role === 'LECTURER'
-              ? '/lecturer'
+              ? '/lecturer?welcome=1'
               : role === 'TUTOR'
-                ? '/tutor'
-                : '/student';
+                ? '/tutor?welcome=1'
+                : '/student?welcome=1';
         router.refresh();
         window.location.href = destination;
       } catch (err: unknown) {
@@ -186,25 +203,25 @@ export default function OnboardingForm({
         </div>
       )}
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Institution */}
+        {/* University */}
         {isLocked ? (
           <div>
             <label className="block text-sm font-medium text-foreground mb-1.5">
-              Institution
+              University
             </label>
             <div className="w-full border border-blue-300 dark:border-blue-700 rounded-lg px-3 py-2.5 bg-primary-light text-foreground flex items-center gap-2">
               <Lock className="w-4 h-4 text-primary shrink-0" />
               <span className="font-medium">{lockedInstitutionName}</span>
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              This institution was pre-selected by your join link and cannot be changed.
+              This university was pre-selected by your join link and cannot be changed.
             </p>
           </div>
         ) : (
           <InstitutionSelect
             value={institutionId}
             onChange={handleInstitutionChange}
-            label="Institution"
+            label="University"
           />
         )}
 
@@ -214,10 +231,11 @@ export default function OnboardingForm({
           value={programmeId}
           onChange={handleProgrammeChange}
           label="Programme"
+          showEmptyAction={false}
         />
 
-        {/* Branch (only if institution has branches) */}
-        {hasBranches && (
+        {/* Branch (only if university has branches) */}
+        {displayedHasBranches && (
           <BranchSelect
             programmeId={programmeId || undefined}
             value={branchId}
@@ -237,14 +255,14 @@ export default function OnboardingForm({
                 <Loader2 className="w-4 h-4 animate-spin" />
                 Loading levels...
               </div>
-            ) : levels.length > 0 ? (
+            ) : displayedLevels.length > 0 ? (
               <select
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
                 className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-card text-foreground text-base"
               >
                 <option value="">Select your level</option>
-                {levels.map((level) => (
+                {displayedLevels.map((level) => (
                   <option key={level.id} value={level.order}>
                     {level.name}
                   </option>
@@ -253,7 +271,7 @@ export default function OnboardingForm({
             ) : (
               <div className="p-3 bg-primary-light border border-primary/30 dark:border-primary/30 rounded-lg text-sm">
                 <p className="text-primary dark:text-primary">
-                  No academic levels defined for this institution yet.
+                  No academic levels defined for this university yet.
                 </p>
               </div>
             )}
@@ -271,14 +289,14 @@ export default function OnboardingForm({
                 <Loader2 className="w-4 h-4 animate-spin" />
                 Loading periods...
               </div>
-            ) : periods.length > 0 ? (
+            ) : displayedPeriods.length > 0 ? (
               <select
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
                 className="w-full border border-control-border dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-card text-foreground text-base"
               >
                 <option value="">Select your period</option>
-                {periods.map((p) => (
+                {displayedPeriods.map((p) => (
                   <option key={p.id} value={String(p.order)}>
                     {p.name}
                   </option>
@@ -287,7 +305,7 @@ export default function OnboardingForm({
             ) : (
               <div className="p-3 bg-primary-light border border-primary/30 dark:border-primary/30 rounded-lg text-sm">
                 <p className="text-primary dark:text-primary">
-                  No periods defined for this institution yet.
+                  No periods defined for this university yet.
                 </p>
               </div>
             )}

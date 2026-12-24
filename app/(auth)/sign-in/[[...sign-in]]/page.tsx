@@ -1,4 +1,5 @@
 import { SignIn } from '@clerk/nextjs';
+import { AuthFormFallback } from '@/components/auth/auth-form-fallback';
 import { liquidGlassAuthAppearance } from '@/lib/clerk/appearance';
 
 export default function SignInPage() {
@@ -8,6 +9,7 @@ export default function SignInPage() {
       path="/sign-in"
       signUpUrl="/sign-up"
       fallbackRedirectUrl="/onboarding"
+      fallback={<AuthFormFallback />}
       appearance={liquidGlassAuthAppearance}
     />
   );

@@ -9,6 +9,7 @@ interface ProgrammeSelectProps {
   label?: string;
   disabled?: boolean;
   className?: string;
+  showEmptyAction?: boolean;
 }
 
 export function ProgrammeSelect({
@@ -18,6 +19,7 @@ export function ProgrammeSelect({
   label = 'Programme',
   disabled,
   className,
+  showEmptyAction = true,
 }: ProgrammeSelectProps) {
   return (
     <DataSelect
@@ -27,7 +29,7 @@ export function ProgrammeSelect({
       disabled={disabled}
       className={className}
       prerequisiteMet={!!institutionId}
-      prerequisiteMessage="Select institution first"
+      prerequisiteMessage="Select university first"
       fetchFn={async () => {
         if (!institutionId) return [];
         const res = await fetch(`/api/institutions/${institutionId}/programmes`);
@@ -48,11 +50,15 @@ export function ProgrammeSelect({
         return `${p.name} (${p.code})${faculty}`;
       }}
       placeholder="Select programme"
-      emptyMessage="No programmes for this institution."
-      emptyAction={{
-        label: 'Create programme',
-        href: `/admin/programmes/new?institutionId=${institutionId}`,
-      }}
+      emptyMessage="No programmes available for this university yet."
+      emptyAction={
+        showEmptyAction && institutionId
+          ? {
+              label: 'Create programme',
+              href: `/admin/programmes/new?institutionId=${institutionId}`,
+            }
+          : undefined
+      }
       errorMessage="Couldn't load programmes."
     />
   );

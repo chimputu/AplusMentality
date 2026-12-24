@@ -767,7 +767,11 @@ export async function completeOnboarding(rawInput: unknown) {
     return { error: 'You must be logged in to complete onboarding.' };
   }
 
-  const input = completeOnboardingSchema.parse(rawInput);
+  const parsed = completeOnboardingSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Please check your onboarding details and try again.' };
+  }
+  const input = parsed.data;
 
   // Find the institution and its Clerk org ID
   const institution = await prisma.university.findUnique({
