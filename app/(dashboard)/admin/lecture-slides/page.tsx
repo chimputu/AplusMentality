@@ -6,6 +6,7 @@ import {
   LectureSlidesBrowser,
   type LectureSlideItem,
   type SlideCourseOption,
+  type SlideVideoOption,
 } from '@/components/lecture-slides/LectureSlidesBrowser';
 
 export default async function AdminLectureSlidesPage() {
@@ -13,6 +14,7 @@ export default async function AdminLectureSlidesPage() {
 
   let slidesData: LectureSlideItem[] = [];
   let courseOptions: SlideCourseOption[] = [];
+  let videoOptions: SlideVideoOption[] = [];
 
   try {
     const scopeWhere =
@@ -24,7 +26,7 @@ export default async function AdminLectureSlidesPage() {
         ? { programme: { institutionId: user.institutionId } }
         : {};
 
-    const [rawSlides, rawCourses] = await Promise.all([
+    const [rawSlides, rawCourses, rawVideos] = await Promise.all([
       prisma.lectureSlide.findMany({
         where: scopeWhere,
         include: {
@@ -51,6 +53,20 @@ export default async function AdminLectureSlidesPage() {
         },
         orderBy: { code: 'asc' },
       }),
+      prisma.video.findMany({
+        where: scopeWhere,
+        select: {
+          id: true,
+          title: true,
+          url: true,
+          youtubeId: true,
+          thumbnail: true,
+          duration: true,
+          source: true,
+          courseId: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
     ]);
 
     courseOptions = rawCourses.map((c) => ({
@@ -60,6 +76,17 @@ export default async function AdminLectureSlidesPage() {
       department: c.programme?.name ?? null,
     }));
 
+    videoOptions = rawVideos.map((v) => ({
+      id: v.id,
+      title: v.title,
+      url: v.url,
+      youtubeId: v.youtubeId,
+      thumbnail: v.thumbnail,
+      duration: v.duration,
+      source: v.source,
+      courseId: v.courseId,
+    }));
+
     slidesData = rawSlides.map((s) => ({
       id: s.id,
       title: s.title,
@@ -67,6 +94,10 @@ export default async function AdminLectureSlidesPage() {
       embedUrl: s.embedUrl,
       fileUrl: s.fileUrl,
       contentType: s.contentType,
+      slideCount: s.slideCount,
+      thumbnailUrl: s.thumbnailUrl,
+      videoId: s.videoId,
+      videoUrl: s.videoUrl,
       order: s.order,
       category: s.category,
       courseId: s.courseId,
@@ -85,6 +116,7 @@ export default async function AdminLectureSlidesPage() {
       fetchFromApi={false}
       editable
       courseOptions={courseOptions}
+      videoOptions={videoOptions}
     />
   );
 }

@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Trash2,
   Upload,
+  Video as VideoIcon,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -24,12 +25,28 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { getInlineUrl } from '@/lib/cloudinary-url';
 import FileViewer from '@/components/FileViewer';
+import {
+  VideoPlayerModal,
+  type CourseVideo,
+} from '@/components/course-videos/video-player-modal';
+import { detectSlideCount } from '@/lib/lecture-slides/detect-slide-count';
 
 export interface SlideCourseOption {
   id: string;
   code: string;
   title: string;
   department?: string | null;
+}
+
+export interface SlideVideoOption {
+  id: string;
+  title: string;
+  url: string;
+  youtubeId: string | null;
+  thumbnail: string | null;
+  duration: number | null;
+  source: string | null;
+  courseId: string | null;
 }
 
 export interface LectureSlideItem {
@@ -39,7 +56,10 @@ export interface LectureSlideItem {
   embedUrl: string | null;
   fileUrl: string | null;
   contentType: string | null;
+  slideCount?: number | null;
   thumbnailUrl?: string | null;
+  videoId?: string | null;
+  videoUrl?: string | null;
   order: number;
   category: string | null;
   courseId: string | null;
@@ -73,6 +93,7 @@ interface LectureSlidesBrowserProps {
   fetchFromApi?: boolean;
   editable?: boolean;
   courseOptions?: SlideCourseOption[];
+  videoOptions?: SlideVideoOption[];
 }
 
 function getCourseGroupKey(slide: LectureSlideItem): string {
@@ -96,6 +117,52 @@ function getFormatBadge(slide: LectureSlideItem): string {
 function formatSequenceBadge(order: number, index: number): string {
   const num = order > 0 ? order : index + 1;
   return String(num).padStart(2, '0');
+}
+
+function buildMetadataLabel(slide: LectureSlideItem, seq: string): string {
+  const base = slide.category || `Lecture ${seq}`;
+  if (typeof slide.slideCount === 'number' && slide.slideCount > 0) {
+    return `${base} · ${slide.slideCount} ${slide.slideCount === 1 ? 'Slide' : 'Slides'}`;
+  }
+  return base;
+}
+
+function resolveCompanionVideo(
+  slide: LectureSlideItem,
+  videoOptions: SlideVideoOption[]
+): CourseVideo | null {
+  if (slide.videoId) {
+    const matched = videoOptions.find((v) => v.id === slide.videoId);
+    if (matched) {
+      return {
+        id: matched.id,
+        title: matched.title,
+        description: null,
+        url: matched.url,
+        youtubeId: matched.youtubeId,
+        thumbnail: matched.thumbnail,
+        duration: matched.duration,
+        source: matched.source,
+        order: null,
+      };
+    }
+  }
+  if (slide.videoUrl) {
+    const isYt =
+      slide.videoUrl.includes('youtube.com') || slide.videoUrl.includes('youtu.be');
+    return {
+      id: `slide-video-${slide.id}`,
+      title: `${slide.title} — Lecture Video`,
+      description: slide.description,
+      url: slide.videoUrl,
+      youtubeId: null,
+      thumbnail: slide.thumbnailUrl ?? null,
+      duration: null,
+      source: isYt ? 'youtube' : null,
+      order: null,
+    };
+  }
+  return null;
 }
 
 function SlideThumbnail({
@@ -141,6 +208,7 @@ function SlideFormModal({
   defaultCourseId,
   nextOrder,
   courseOptions,
+  videoOptions,
   onClose,
   onSaved,
 }: {
@@ -149,6 +217,7 @@ function SlideFormModal({
   defaultCourseId?: string | null;
   nextOrder: number;
   courseOptions: SlideCourseOption[];
+  videoOptions: SlideVideoOption[];
   onClose: () => void;
   onSaved: (savedSlide: LectureSlideItem) => void;
 }) {
@@ -164,17 +233,41 @@ function SlideFormModal({
   const [contentType, setContentType] = useState(slide?.contentType ?? 'pdf');
   const [fileName, setFileName] = useState('');
 
+  // Auto-detected slide count
+  const [slideCount, setSlideCount] = useState<string>(
+    slide?.slideCount ? String(slide.slideCount) : ''
+  );
+  const [detectionStatus, setDetectionStatus] = useState<
+    'idle' | 'detecting' | 'detected' | 'failed'
+  >(slide?.slideCount ? 'detected' : 'idle');
+
+  // Optional cover image
+  const [thumbnailUrl, setThumbnailUrl] = useState(slide?.thumbnailUrl ?? '');
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  // Optional companion video
+  const [videoId, setVideoId] = useState(slide?.videoId ?? '');
+  const [videoUrl, setVideoUrl] = useState(slide?.videoUrl ?? '');
+
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  const courseVideoOptions = useMemo(
+    () =>
+      courseId
+        ? videoOptions.filter((v) => !v.courseId || v.courseId === courseId)
+        : videoOptions,
+    [courseId, videoOptions]
+  );
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving && !uploading) onClose();
+      if (e.key === 'Escape' && !saving && !uploading && !uploadingCover) onClose();
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [saving, uploading, onClose]);
+  }, [saving, uploading, uploadingCover, onClose]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -183,23 +276,40 @@ function SlideFormModal({
     setUploading(true);
     setError('');
     setFileName(file.name);
+    setDetectionStatus('detecting');
 
     const lower = file.name.toLowerCase();
     if (lower.endsWith('.pptx')) setContentType('pptx');
     else if (lower.endsWith('.ppt')) setContentType('ppt');
     else if (lower.endsWith('.pdf') || file.type === 'application/pdf') setContentType('pdf');
 
+    // Run slide/page count detection immediately on the selected file
+    const countPromise = detectSlideCount(file);
+
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const [detectedCount, res] = await Promise.all([
+        countPromise,
+        fetch('/api/upload', { method: 'POST', body: fd }),
+      ]);
+
+      if (detectedCount !== null && detectedCount > 0) {
+        setSlideCount(String(detectedCount));
+        setDetectionStatus('detected');
+      } else {
+        setDetectionStatus('failed');
+      }
+
       if (!res.ok) {
         const data = await res.json().catch(() => ({ error: 'Upload failed' }));
         throw new Error(data.error || 'Upload failed');
       }
       const data = await res.json();
       setFileUrl(data.url);
-      toast.success('Slide deck uploaded');
+      toast.success(
+        detectedCount ? `Slide deck uploaded (${detectedCount} slides detected)` : 'Slide deck uploaded'
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Upload failed';
       setError(msg);
@@ -207,6 +317,32 @@ function SlideFormModal({
       toast.error(msg);
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      toast.error('Please upload a PNG, JPG, or WEBP image');
+      return;
+    }
+    setUploadingCover(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({ error: 'Cover upload failed' }));
+        throw new Error(data.error || 'Cover upload failed');
+      }
+      const data = await res.json();
+      setThumbnailUrl(data.url);
+      toast.success('Cover image uploaded');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Cover upload failed');
+    } finally {
+      setUploadingCover(false);
     }
   };
 
@@ -234,6 +370,9 @@ function SlideFormModal({
       const url = mode === 'create' ? '/api/lecture-slides' : `/api/lecture-slides/${slide!.id}`;
       const method = mode === 'create' ? 'POST' : 'PUT';
 
+      const parsedCount = slideCount.trim() ? parseInt(slideCount.trim(), 10) : null;
+      const linkedVideo = videoId ? videoOptions.find((v) => v.id === videoId) : null;
+
       const payload = {
         title: trimmedTitle,
         description: description.trim() || null,
@@ -243,6 +382,10 @@ function SlideFormModal({
         fileUrl: fileUrl || null,
         embedUrl: embedUrl.trim() || null,
         contentType: fileUrl ? contentType || 'pdf' : 'google_slides',
+        slideCount: parsedCount && Number.isFinite(parsedCount) && parsedCount > 0 ? parsedCount : null,
+        thumbnailUrl: thumbnailUrl.trim() || null,
+        videoId: videoId || null,
+        videoUrl: videoUrl.trim() || linkedVideo?.url || null,
       };
 
       const res = await fetch(url, {
@@ -264,6 +407,10 @@ function SlideFormModal({
         embedUrl: saved.embedUrl ?? null,
         fileUrl: saved.fileUrl ?? null,
         contentType: saved.contentType ?? null,
+        slideCount: saved.slideCount ?? payload.slideCount,
+        thumbnailUrl: saved.thumbnailUrl ?? payload.thumbnailUrl,
+        videoId: saved.videoId ?? payload.videoId,
+        videoUrl: saved.videoUrl ?? payload.videoUrl,
         order: typeof saved.order === 'number' ? saved.order : parseInt(order, 10) || 0,
         category: saved.category ?? null,
         courseId: saved.courseId ?? courseId,
@@ -298,7 +445,7 @@ function SlideFormModal({
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'create' ? 'Upload Slides' : `Edit ${slide?.title}`}
-      onClick={() => !saving && !uploading && onClose()}
+      onClick={() => !saving && !uploading && !uploadingCover && onClose()}
     >
       <div
         className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
@@ -310,13 +457,13 @@ function SlideFormModal({
               {mode === 'create' ? 'Upload Slides' : 'Edit Lecture Slides'}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Attach a PDF / PPTX deck or a Google Slides embed URL.
+              Slide count is auto-detected from PDF and PPTX files.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            disabled={saving || uploading}
+            disabled={saving || uploading || uploadingCover}
             aria-label="Close modal"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
           >
@@ -407,6 +554,7 @@ function SlideFormModal({
             />
           </div>
 
+          {/* Slide Deck File Upload + Auto Detection Readout */}
           <div>
             <span className="mb-1 block text-xs font-medium text-slate-700">
               {mode === 'create' ? 'Upload Slide Deck (PDF, PPTX)' : 'Replace Slide Deck (optional)'}
@@ -419,7 +567,7 @@ function SlideFormModal({
               )}
               <span>
                 {uploading
-                  ? 'Uploading…'
+                  ? 'Uploading & counting slides…'
                   : fileName
                     ? fileName
                     : fileUrl
@@ -433,6 +581,28 @@ function SlideFormModal({
                 className="hidden"
               />
             </label>
+
+            {detectionStatus === 'detected' && slideCount && (
+              <p className="mt-1.5 text-xs font-medium text-slate-600">
+                Detected: <span className="font-semibold text-slate-900">{slideCount} slides</span>
+              </p>
+            )}
+            {detectionStatus === 'failed' && (
+              <div className="mt-2 flex items-center gap-2">
+                <label htmlFor="ls-count-fallback" className="text-xs text-slate-500 whitespace-nowrap">
+                  Couldn&apos;t auto-detect. Slide count:
+                </label>
+                <Input
+                  id="ls-count-fallback"
+                  type="number"
+                  min={1}
+                  value={slideCount}
+                  onChange={(e) => setSlideCount(e.target.value)}
+                  placeholder="Optional"
+                  className="h-8 w-24 rounded-lg border-slate-200 bg-white text-xs text-slate-900"
+                />
+              </div>
+            )}
           </div>
 
           <div>
@@ -449,18 +619,118 @@ function SlideFormModal({
             />
           </div>
 
+          {/* Optional Cover Image */}
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-700">Cover Image (Optional)</span>
+              {thumbnailUrl && (
+                <button
+                  type="button"
+                  onClick={() => setThumbnailUrl('')}
+                  className="text-xs font-medium text-slate-500 transition hover:text-red-600"
+                >
+                  Remove image
+                </button>
+              )}
+            </div>
+            <div className="mt-2 flex items-center gap-3">
+              {thumbnailUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={thumbnailUrl}
+                  alt="Cover preview"
+                  className="h-14 w-24 shrink-0 rounded-lg border border-slate-200 object-cover"
+                />
+              ) : (
+                <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-400">
+                  <Presentation className="h-5 w-5" aria-hidden="true" />
+                </div>
+              )}
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
+                {uploadingCover ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" aria-hidden="true" />
+                ) : (
+                  <Upload className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                )}
+                {uploadingCover ? 'Uploading…' : thumbnailUrl ? 'Swap image' : 'Choose PNG/JPG/WEBP'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleCoverChange}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Optional Companion Lecture Video */}
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-700">
+                Companion Lecture Video (Optional)
+              </span>
+              {(videoId || videoUrl) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVideoId('');
+                    setVideoUrl('');
+                  }}
+                  className="text-xs font-medium text-slate-500 transition hover:text-red-600"
+                >
+                  Clear video
+                </button>
+              )}
+            </div>
+
+            {courseVideoOptions.length > 0 && (
+              <select
+                aria-label="Link existing course video"
+                value={videoId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setVideoId(nextId);
+                  if (nextId) {
+                    const matched = videoOptions.find((v) => v.id === nextId);
+                    if (matched) setVideoUrl(matched.url);
+                  }
+                }}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+              >
+                <option value="">Select an existing course video…</option>
+                {courseVideoOptions.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.title}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <Input
+              aria-label="Or paste companion video URL"
+              type="url"
+              value={videoUrl}
+              onChange={(e) => {
+                setVideoUrl(e.target.value);
+                if (!e.target.value) setVideoId('');
+              }}
+              placeholder="Or paste a YouTube / video URL..."
+              className="h-9 rounded-lg border-slate-200 bg-white text-xs text-slate-900"
+            />
+          </div>
+
           <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              disabled={saving || uploading}
+              disabled={saving || uploading || uploadingCover}
               className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={saving || uploading || (!fileUrl && !embedUrl.trim())}
+              disabled={saving || uploading || uploadingCover || (!fileUrl && !embedUrl.trim())}
               className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -550,6 +820,7 @@ export function LectureSlidesBrowser({
   fetchFromApi = !initialSlides,
   editable = false,
   courseOptions = [],
+  videoOptions = [],
 }: LectureSlidesBrowserProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -567,10 +838,11 @@ export function LectureSlidesBrowser({
   const [courseSearch, setCourseSearch] = useState('');
   const [slideSearch, setSlideSearch] = useState('');
 
-  // Viewer & CRUD modal states
+  // Viewer, video player & CRUD modal states
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState('');
   const [previewType, setPreviewType] = useState<string | null>(null);
+  const [activeVideo, setActiveVideo] = useState<CourseVideo | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingSlide, setEditingSlide] = useState<LectureSlideItem | null>(null);
   const [deletingSlide, setDeletingSlide] = useState<LectureSlideItem | null>(null);
@@ -661,11 +933,7 @@ export function LectureSlidesBrowser({
     for (const group of map.values()) {
       group.slides.sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
       group.modules = [
-        ...new Set(
-          group.slides
-            .map((s) => (s.category || '').trim())
-            .filter(Boolean)
-        ),
+        ...new Set(group.slides.map((s) => (s.category || '').trim()).filter(Boolean)),
       ];
     }
 
@@ -1068,6 +1336,8 @@ export function LectureSlidesBrowser({
               {filteredSlides.map((slide, idx) => {
                 const seq = formatSequenceBadge(slide.order, idx);
                 const formatBadge = getFormatBadge(slide);
+                const metadataLabel = buildMetadataLabel(slide, seq);
+                const companionVideo = resolveCompanionVideo(slide, videoOptions);
                 const downloadHref = slide.fileUrl || slide.embedUrl || '#';
 
                 return (
@@ -1083,9 +1353,15 @@ export function LectureSlidesBrowser({
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                              {slide.category || `Lecture ${seq}`}
+                            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
+                              {metadataLabel}
                             </span>
+                            {companionVideo && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                                <VideoIcon className="h-3 w-3" aria-hidden="true" />
+                                Video
+                              </span>
+                            )}
                             <span className="rounded-md border border-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-500 uppercase">
                               {formatBadge}
                             </span>
@@ -1125,12 +1401,22 @@ export function LectureSlidesBrowser({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {companionVideo && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveVideo(companionVideo)}
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+                          >
+                            <VideoIcon className="h-4 w-4" aria-hidden="true" />
+                            Watch Video
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleViewSlides(slide)}
                           disabled={!slide.fileUrl && !slide.embedUrl}
-                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-100 disabled:opacity-50"
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-100 disabled:opacity-50"
                         >
                           <Eye className="h-4 w-4" aria-hidden="true" />
                           View Slides
@@ -1139,7 +1425,7 @@ export function LectureSlidesBrowser({
                           <a
                             href={downloadHref}
                             download
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                           >
                             <Download className="h-4 w-4" aria-hidden="true" />
                             Download
@@ -1149,7 +1435,7 @@ export function LectureSlidesBrowser({
                             href={downloadHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                           >
                             <Download className="h-4 w-4" aria-hidden="true" />
                             Open Link
@@ -1177,6 +1463,9 @@ export function LectureSlidesBrowser({
         }
       />
 
+      {/* Companion Video Player Modal */}
+      <VideoPlayerModal video={activeVideo} onClose={() => setActiveVideo(null)} />
+
       {/* Admin Upload Modal */}
       {createOpen && (
         <SlideFormModal
@@ -1184,6 +1473,7 @@ export function LectureSlidesBrowser({
           defaultCourseId={activeCourse?.courseId ?? null}
           nextOrder={courseSlides.length + 1}
           courseOptions={courseOptions}
+          videoOptions={videoOptions}
           onClose={() => setCreateOpen(false)}
           onSaved={handleCreated}
         />
@@ -1196,6 +1486,7 @@ export function LectureSlidesBrowser({
           slide={editingSlide}
           nextOrder={editingSlide.order}
           courseOptions={courseOptions}
+          videoOptions={videoOptions}
           onClose={() => setEditingSlide(null)}
           onSaved={handleUpdated}
         />

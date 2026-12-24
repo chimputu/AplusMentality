@@ -80,6 +80,10 @@ export async function GET(req: NextRequest) {
                 embedUrl: true,
                 fileUrl: true,
                 contentType: true,
+                slideCount: true,
+                thumbnailUrl: true,
+                videoId: true,
+                videoUrl: true,
                 order: true,
                 category: true,
                 courseId: true,
@@ -139,6 +143,10 @@ export async function POST(req: NextRequest) {
             embedUrl,
             fileUrl,
             contentType,
+            slideCount,
+            thumbnailUrl,
+            videoId,
+            videoUrl,
             order,
             category,
             courseId,
@@ -169,6 +177,11 @@ export async function POST(req: NextRequest) {
             );
         }
 
+        const parsedSlideCount =
+            slideCount !== undefined && slideCount !== null && slideCount !== ''
+                ? parseInt(String(slideCount), 10)
+                : null;
+
         const slide = await prisma.lectureSlide.create({
             data: {
                 title,
@@ -176,7 +189,14 @@ export async function POST(req: NextRequest) {
                 embedUrl: embedUrl || null,
                 fileUrl: fileUrl || null,
                 contentType: contentType || null,
-                order: order ? parseInt(String(order)) : 0,
+                slideCount:
+                    parsedSlideCount !== null && Number.isFinite(parsedSlideCount) && parsedSlideCount > 0
+                        ? parsedSlideCount
+                        : null,
+                thumbnailUrl: typeof thumbnailUrl === 'string' && thumbnailUrl.trim() ? thumbnailUrl.trim() : null,
+                videoId: typeof videoId === 'string' && videoId.trim() ? videoId.trim() : null,
+                videoUrl: typeof videoUrl === 'string' && videoUrl.trim() ? videoUrl.trim() : null,
+                order: order ? parseInt(String(order), 10) : 0,
                 category: category || null,
                 courseId,
                 createdBy: auth.userId,

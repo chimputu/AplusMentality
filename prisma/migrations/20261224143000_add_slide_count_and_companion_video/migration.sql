@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "LectureSlide"
+  ADD COLUMN IF NOT EXISTS "slideCount" INTEGER,
+  ADD COLUMN IF NOT EXISTS "thumbnailUrl" TEXT,
+  ADD COLUMN IF NOT EXISTS "videoId" TEXT,
+  ADD COLUMN IF NOT EXISTS "videoUrl" TEXT;
