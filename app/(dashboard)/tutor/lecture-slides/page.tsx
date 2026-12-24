@@ -1,10 +1,12 @@
-import { PageHeader } from '@/components/ui/page-shell';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getScopeContext, buildCourseResourceScopeWhere } from '@/lib/auth/scope';
-import { Presentation, Calendar, Users, FileText } from 'lucide-react';
+import {
+  LectureSlidesBrowser,
+  type LectureSlideItem,
+} from '@/components/lecture-slides/LectureSlidesBrowser';
 
 export default async function TutorLectureSlidesPage() {
   await requireAuth(['TUTOR', 'LECTURER']);
@@ -12,88 +14,49 @@ export default async function TutorLectureSlidesPage() {
   const scope = await getScopeContext();
   const where = buildCourseResourceScopeWhere(scope);
 
-  let slidesData: any[] = [];
+  let slidesData: LectureSlideItem[] = [];
   try {
-    slidesData = await prisma.lectureSlide.findMany({
+    const raw = await prisma.lectureSlide.findMany({
       where,
       include: {
         course: {
-          select: { code: true, title: true },
+          select: {
+            id: true,
+            code: true,
+            title: true,
+            description: true,
+            programme: { select: { name: true } },
+          },
         },
-        creator: {
-          select: { name: true },
-        },
+        creator: { select: { name: true } },
       },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
+      orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
+      take: 100,
     });
+
+    slidesData = raw.map((s) => ({
+      id: s.id,
+      title: s.title,
+      description: s.description,
+      embedUrl: s.embedUrl,
+      fileUrl: s.fileUrl,
+      contentType: s.contentType,
+      order: s.order,
+      category: s.category,
+      courseId: s.courseId,
+      course: s.course,
+      creator: s.creator,
+      createdAt: s.createdAt.toISOString(),
+    }));
   } catch (err) {
     console.error('[TutorLectureSlides] Failed to fetch slides:', err);
   }
 
-  const slides = (Array.isArray(slidesData) ? slidesData : []).map((s: any) => ({
-    ...s,
-    createdAt: s.createdAt?.toISOString() ?? new Date().toISOString(),
-  }));
-
   return (
-    <div className="max-w-page mx-auto">
-      <PageHeader title={<>Lecture Slides</>} description={<>View published lecture slides you can reference for tutoring</>} className="mb-6" />
-
-      {slides.length === 0 ? (
-        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
-          <Presentation className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-foreground">
-            No lecture slides available
-          </h3>
-          <p className="text-muted-foreground text-sm mt-1">
-            Lecture slides will appear here when they are published
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {slides.map((slide: any) => (
-            <div
-              key={slide.id}
-              className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"
-            >
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Presentation className="w-6 h-6 text-purple-600 dark:text-purple-400" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
-                      {slide.course?.code}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {slide.course?.title}
-                    </span>
-                  </div>
-                  <h3 className="font-semibold text-foreground line-clamp-1">
-                    {slide.title}
-                  </h3>
-                  {slide.description && (
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                      {slide.description}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5" />
-                      {slide.creator?.name || 'Unknown'}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {new Date(slide.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    <LectureSlidesBrowser
+      title="Lecture Slides"
+      initialSlides={slidesData}
+      fetchFromApi={false}
+    />
   );
 }

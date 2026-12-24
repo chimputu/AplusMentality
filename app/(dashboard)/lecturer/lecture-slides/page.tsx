@@ -2,99 +2,54 @@ export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import Link from 'next/link';
-import { Presentation, Calendar, Users, Plus } from 'lucide-react';
+import {
+  LectureSlidesBrowser,
+  type LectureSlideItem,
+} from '@/components/lecture-slides/LectureSlidesBrowser';
 
 export default async function LecturerLectureSlidesPage() {
   const { userId } = await requireAuth(['LECTURER']);
 
-  let slidesData: any[] = [];
+  let slidesData: LectureSlideItem[] = [];
   try {
-    slidesData = await prisma.lectureSlide.findMany({
+    const raw = await prisma.lectureSlide.findMany({
       where: { createdBy: userId },
       include: {
         course: {
-          select: { code: true, title: true },
+          select: {
+            id: true,
+            code: true,
+            title: true,
+            description: true,
+            programme: { select: { name: true } },
+          },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     });
+
+    slidesData = raw.map((s) => ({
+      id: s.id,
+      title: s.title,
+      description: s.description,
+      embedUrl: s.embedUrl,
+      fileUrl: s.fileUrl,
+      contentType: s.contentType,
+      order: s.order,
+      category: s.category,
+      courseId: s.courseId,
+      course: s.course,
+      createdAt: s.createdAt.toISOString(),
+    }));
   } catch (err) {
     console.error('[LecturerLectureSlides] Failed to fetch slides:', err);
   }
 
-  const slides = (Array.isArray(slidesData) ? slidesData : []).map((s: any) => ({
-    ...s,
-    createdAt: s.createdAt?.toISOString() ?? new Date().toISOString(),
-  }));
-
   return (
-    <div className="max-w-page mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">My Lecture Slides</h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Lecture slides you have uploaded
-          </p>
-        </div>
-        <Link
-          href="/admin/lecture-slides/new"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-sm font-medium transition"
-        >
-          <Plus className="w-4 h-4" />
-          Upload Slides
-        </Link>
-      </div>
-
-      {slides.length === 0 ? (
-        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
-          <Presentation className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-foreground">
-            No lecture slides yet
-          </h3>
-          <p className="text-muted-foreground text-sm mt-1">
-            Upload your first lecture slide deck to get started
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {slides.map((slide: any) => (
-            <div
-              key={slide.id}
-              className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"
-            >
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-warning-bg dark:bg-warning-bg rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Presentation className="w-6 h-6 text-yellow-600 dark:text-warning" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    {slide.course && (
-                      <span className="text-xs font-mono bg-muted dark:bg-gray-700 text-muted-foreground px-2 py-1 rounded">
-                        {slide.course.code}
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="font-semibold text-foreground line-clamp-1">
-                    {slide.title}
-                  </h3>
-                  {slide.description && (
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                      {slide.description}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {new Date(slide.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    <LectureSlidesBrowser
+      title="Lecture Slides"
+      initialSlides={slidesData}
+      fetchFromApi={false}
+    />
   );
 }
