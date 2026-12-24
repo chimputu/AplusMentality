@@ -55,23 +55,23 @@ describe('split-screen auth shell', () => {
     expect(wrapper.className).toContain('min-h-screen');
     expect(wrapper.className).toContain('p-3');
     expect(wrapper.className).toContain('sm:p-4');
-    expect(card.className).toContain('max-w-[800px]');
+    expect(card.className).toContain('max-w-[880px]');
     expect(card.className).toContain('overflow-hidden');
     expect(card.className).not.toMatch(/min-h-/);
-    expect(showcase.className).toContain('p-5');
-    expect(showcase.className).toContain('lg:p-5');
-    expect((showcase.firstElementChild as HTMLElement).className).toContain('mb-3');
-    expect(authPanel.className).toContain('p-4');
-    expect(authPanel.className).toContain('sm:p-5');
-    expect(authPanel.className).toContain('lg:p-5');
+    expect(showcase.className).toContain('p-7');
+    expect(showcase.className).toContain('lg:p-8');
+    expect(showcase.className).toContain('justify-between');
+    expect(authPanel.className).toContain('p-5');
+    expect(authPanel.className).toContain('sm:p-6');
+    expect(authPanel.className).toContain('lg:p-8');
     expect(screen.getByRole('tablist').className).toContain('mb-3.5');
     expect(screen.getByRole('tab', { name: 'Sign In' }).className).toContain('min-h-[44px]');
     expect(screen.getByRole('tab', { name: 'Sign In' }).className).toContain('py-1.5');
     const featureRows = showcase.querySelectorAll('li');
     expect(featureRows).toHaveLength(3);
     featureRows.forEach((row) => {
-      expect(row.className).toContain('px-2.5');
-      expect(row.className).toContain('py-2');
+      expect(row.className).toContain('px-3');
+      expect(row.className).toContain('py-2.5');
     });
     expect(
       screen.getByRole('heading', { name: 'Master Your University Journey.' }).className,
@@ -89,9 +89,9 @@ describe('split-screen auth shell', () => {
       screen.getByRole('link', { name: 'Privacy Policy' }).parentElement?.className,
     ).toContain('whitespace-nowrap');
     expect(authCardAppearance.elements.card.padding).toBe('0');
-    expect(authCardAppearance.elements.header.marginBottom).toBe('0.5rem');
-    expect(authCardAppearance.elements.dividerRow.margin).toBe('0.625rem 0');
-    expect(authCardAppearance.elements.formFieldRow.marginBottom).toBe('0.5rem');
+    expect(authCardAppearance.elements.header.display).toBe('none');
+    expect(authCardAppearance.elements.dividerRow.margin).toBe('0.375rem 0');
+    expect(authCardAppearance.elements.formFieldRow.marginBottom).toBe('0.375rem');
     screen.getAllByText('University Platform').forEach((el) => {
       expect(el.className).not.toContain('ml-[42px]');
     });

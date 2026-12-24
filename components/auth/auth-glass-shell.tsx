@@ -124,32 +124,32 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
         backgroundSize: '22px 22px',
       }}
     >
-      <div className="grid w-full max-w-[800px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[46fr_54fr]">
+      <div className="grid w-full max-w-[880px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[48fr_52fr]">
       {/* Left: App Showcase */}
-      <aside className="relative hidden flex-col justify-center overflow-hidden border-b border-slate-200 bg-background p-5 lg:flex lg:border-b-0 lg:border-r lg:p-5">
-        <div className="relative mb-3">
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-b border-slate-200 bg-slate-50/80 p-7 lg:flex lg:border-b-0 lg:border-r lg:p-8">
+        <div className="relative">
           <BrandLockup />
         </div>
 
-        <div className="relative max-w-lg">
+        <div className="relative my-5 max-w-md">
           <h1 className="mb-1.5 text-xl font-bold leading-tight tracking-tight text-slate-900">
             Master Your University Journey.
           </h1>
-          <p className="mb-3 text-[13px] leading-snug text-slate-600">
+          <p className="mb-4 text-[13px] leading-relaxed text-slate-600">
             All-in-one academic platform for Zambian university students,
             lecturers, and tutors.
           </p>
 
-          <ul className="space-y-2">
+          <ul className="space-y-2.5">
             {FEATURES.map(({ icon: Icon, title, description }) => (
               <li
                 key={title}
-                className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 shadow-xs"
+                className="flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 shadow-xs"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <span>
+                <span className="min-w-0">
                   <span className="block text-[13px] font-semibold leading-tight text-slate-900">
                     {title}
                   </span>
@@ -162,8 +162,8 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
           </ul>
         </div>
 
-        <div className="relative mt-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
+        <div className="relative">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
             <GraduationCap className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             Trusted across Zambian Universities
           </span>
@@ -171,13 +171,13 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
       </aside>
 
       {/* Right: Interactive Auth Form */}
-      <main className="flex flex-col items-center justify-center bg-white p-4 sm:p-5 lg:p-5">
+      <main className="flex flex-col items-center justify-center bg-white p-5 sm:p-6 lg:p-8">
         <header className="mb-4 flex w-full items-center justify-between lg:hidden">
           <BrandLockup />
           <ThemeToggle isSignedIn={false} className="flex min-h-11 min-w-11 items-center justify-center" />
         </header>
 
-          <div className="mx-auto w-full max-w-sm">
+          <div className="mx-auto w-full max-w-[360px]">
             <AuthTabToggle mode={mode} />
 
             <AnimatePresence mode="wait" initial={false}>

@@ -104,14 +104,19 @@ export const authCardAppearance = {
       boxShadow: 'none',
       border: '0',
       padding: '0',
+      gap: '0.75rem',
+    },
+    main: {
+      gap: '0.75rem',
+    },
+    form: {
+      gap: '0.625rem',
     },
     logoBox: {
       display: 'none',
     },
     header: {
-      alignItems: 'flex-start',
-      textAlign: 'left',
-      marginBottom: '0.5rem',
+      display: 'none',
     },
     headerTitle: {
       fontSize: '1.0625rem',
@@ -127,7 +132,7 @@ export const authCardAppearance = {
       marginTop: '0.125rem',
     },
     socialButtonsBlockButton: {
-      minHeight: '44px',
+      minHeight: '42px',
       borderRadius: '0.5rem',
       border: '1px solid var(--control-border)',
       backgroundColor: 'var(--card)',
@@ -147,31 +152,31 @@ export const authCardAppearance = {
       backgroundColor: 'var(--border)',
     },
     dividerRow: {
-      margin: '0.625rem 0',
+      margin: '0.375rem 0',
     },
     dividerText: {
-      fontSize: '0.75rem',
+      fontSize: '0.7rem',
       fontWeight: 500,
       textTransform: 'uppercase',
-      letterSpacing: '0.05em',
+      letterSpacing: '0.06em',
       color: 'var(--muted-foreground)',
     },
     formFieldLabel: {
-      fontSize: '0.875rem',
+      fontSize: '0.8125rem',
       fontWeight: 500,
       color: 'var(--foreground)',
-      marginBottom: '0.25rem',
+      marginBottom: '0.2rem',
     },
     formFieldRow: {
-      marginBottom: '0.5rem',
+      marginBottom: '0.375rem',
     },
     formFieldInput: {
-      minHeight: '44px',
+      minHeight: '42px',
       borderRadius: '0.5rem',
       border: '1px solid var(--control-border)',
       backgroundColor: 'var(--input)',
       color: 'var(--foreground)',
-      padding: '0.625rem 0.875rem',
+      padding: '0.5rem 0.75rem',
       boxShadow: 'none',
       outline: 'none',
       '&:focus': {
@@ -180,8 +185,8 @@ export const authCardAppearance = {
       },
     },
     formFieldInputShowPasswordButton: {
-      minHeight: '44px',
-      minWidth: '44px',
+      minHeight: '40px',
+      minWidth: '40px',
       color: 'var(--muted-foreground)',
       '&:hover': {
         color: 'var(--foreground)',
@@ -198,7 +203,8 @@ export const authCardAppearance = {
       marginTop: '0.25rem',
     },
     formButtonPrimary: {
-      minHeight: '44px',
+      minHeight: '42px',
+      marginTop: '0.25rem',
       borderRadius: '0.5rem',
       backgroundColor: 'var(--primary)',
       color: '#ffffff',
