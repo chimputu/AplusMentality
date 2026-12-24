@@ -187,6 +187,14 @@ export default async function HomePage() {
             institution: { select: { slug: true } },
           },
         },
+        _count: {
+          select: {
+            videos: true,
+            lectureSlides: true,
+            quizzes: true,
+            pastPapers: true,
+          },
+        },
       },
     });
 
@@ -207,6 +215,12 @@ export default async function HomePage() {
         ? `/explore/${encodeURIComponent(course.programme.institution.slug)}/courses/${encodeURIComponent(course.code)}`
         : `/student/courses/${course.id}`,
       isFree: true,
+      counts: {
+        videos: course._count.videos,
+        slides: course._count.lectureSlides,
+        quizzes: course._count.quizzes,
+        pastPapers: course._count.pastPapers,
+      },
     }));
   } catch (err) {
     console.error('[HomePage] Failed to fetch course journey courses:', err);
