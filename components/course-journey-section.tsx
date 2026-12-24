@@ -505,7 +505,6 @@ export function CourseJourneySection({
     });
   };
 
-  const helperText = 'Use the Year and Semester menus above to view other modules.';
   const selectClasses =
     'min-h-11 w-full cursor-pointer appearance-none rounded-none border border-control-border bg-input py-2 pl-4 pr-10 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -651,8 +650,6 @@ export function CourseJourneySection({
               </Link>
             </div>
           )}
-
-          <p className="mt-5 text-center text-sm text-muted-foreground">{helperText}</p>
         </div>
       </section>
 
