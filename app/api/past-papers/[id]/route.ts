@@ -62,6 +62,7 @@ export async function PUT(
       fileUrl,
       fileType,
       fileSize,
+      thumbnailUrl,
     } = body;
 
     const paper = await prisma.pastPaper.update({
@@ -76,6 +77,14 @@ export async function PUT(
         fileUrl,
         fileType: fileType || null,
         fileSize: fileSize ? parseInt(String(fileSize)) : null,
+        ...(thumbnailUrl !== undefined
+          ? {
+              thumbnailUrl:
+                typeof thumbnailUrl === 'string' && thumbnailUrl.trim()
+                  ? thumbnailUrl.trim()
+                  : null,
+            }
+          : {}),
       },
     });
 

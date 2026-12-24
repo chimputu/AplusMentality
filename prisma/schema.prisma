@@ -745,6 +745,7 @@ model PastPaper {
   fileUrl     String
   fileType    String?
   fileSize    Int?
+  thumbnailUrl String?
   createdBy   String
   creator     User     @relation(fields: [createdBy], references: [clerkId])
 

@@ -23,6 +23,8 @@ import { toast } from 'sonner';
 import { SearchInput } from '@/components/ui/search-input';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { MaterialCoverDisplay } from '@/components/cover/material-cover-display';
+import { MaterialCoverPicker } from '@/components/cover/material-cover-picker';
 import { getInlineUrl } from '@/lib/cloudinary-url';
 import FileViewer from '@/components/FileViewer';
 import {
@@ -172,28 +174,14 @@ function SlideThumbnail({
   slide: LectureSlideItem;
   sequenceLabel: string;
 }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const showImage = Boolean(slide.thumbnailUrl) && !imgFailed;
-
   return (
     <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 sm:w-44">
-      {showImage ? (
-        // eslint-disable-next-line @next/next/no-img-element -- external uploaded cover image URL
-        <img
-          src={slide.thumbnailUrl as string}
-          alt={slide.title}
-          onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover"
-          loading="lazy"
-        />
-      ) : (
-        <div
-          className="flex h-full w-full items-center justify-center text-slate-400"
-          aria-hidden="true"
-        >
-          <Presentation className="h-8 w-8" />
-        </div>
-      )}
+      <MaterialCoverDisplay
+        value={slide.thumbnailUrl}
+        alt={slide.title}
+        fallbackKind="slides"
+        compact
+      />
 
       <span className="pointer-events-none absolute top-2 left-2 rounded-md bg-slate-700/90 px-2 py-0.5 text-xs font-semibold text-white tabular-nums backdrop-blur-xs">
         {sequenceLabel}
@@ -243,7 +231,6 @@ function SlideFormModal({
 
   // Optional cover image
   const [thumbnailUrl, setThumbnailUrl] = useState(slide?.thumbnailUrl ?? '');
-  const [uploadingCover, setUploadingCover] = useState(false);
 
   // Optional companion video
   const [videoId, setVideoId] = useState(slide?.videoId ?? '');
@@ -263,11 +250,11 @@ function SlideFormModal({
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !saving && !uploading && !uploadingCover) onClose();
+      if (e.key === 'Escape' && !saving && !uploading) onClose();
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [saving, uploading, uploadingCover, onClose]);
+  }, [saving, uploading, onClose]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -317,32 +304,6 @@ function SlideFormModal({
       toast.error(msg);
     } finally {
       setUploading(false);
-    }
-  };
-
-  const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      toast.error('Please upload a PNG, JPG, or WEBP image');
-      return;
-    }
-    setUploadingCover(true);
-    try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: fd });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: 'Cover upload failed' }));
-        throw new Error(data.error || 'Cover upload failed');
-      }
-      const data = await res.json();
-      setThumbnailUrl(data.url);
-      toast.success('Cover image uploaded');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Cover upload failed');
-    } finally {
-      setUploadingCover(false);
     }
   };
 
@@ -445,7 +406,7 @@ function SlideFormModal({
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'create' ? 'Upload Slides' : `Edit ${slide?.title}`}
-      onClick={() => !saving && !uploading && !uploadingCover && onClose()}
+      onClick={() => !saving && !uploading && onClose()}
     >
       <div
         className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
@@ -463,7 +424,7 @@ function SlideFormModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={saving || uploading || uploadingCover}
+            disabled={saving || uploading}
             aria-label="Close modal"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
           >
@@ -619,49 +580,14 @@ function SlideFormModal({
             />
           </div>
 
-          {/* Optional Cover Image */}
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-700">Cover Image (Optional)</span>
-              {thumbnailUrl && (
-                <button
-                  type="button"
-                  onClick={() => setThumbnailUrl('')}
-                  className="text-xs font-medium text-slate-500 transition hover:text-red-600"
-                >
-                  Remove image
-                </button>
-              )}
-            </div>
-            <div className="mt-2 flex items-center gap-3">
-              {thumbnailUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={thumbnailUrl}
-                  alt="Cover preview"
-                  className="h-14 w-24 shrink-0 rounded-lg border border-slate-200 object-cover"
-                />
-              ) : (
-                <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-400">
-                  <Presentation className="h-5 w-5" aria-hidden="true" />
-                </div>
-              )}
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
-                {uploadingCover ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" aria-hidden="true" />
-                ) : (
-                  <Upload className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                )}
-                {uploadingCover ? 'Uploading…' : thumbnailUrl ? 'Swap image' : 'Choose PNG/JPG/WEBP'}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleCoverChange}
-                  className="hidden"
-                />
-              </label>
-            </div>
-          </div>
+          {/* Optional Cover Visual (4 modes) */}
+          <MaterialCoverPicker
+            value={thumbnailUrl || null}
+            onChange={(nextValue) => setThumbnailUrl(nextValue ?? '')}
+            courseCode={courseOptions.find((c) => c.id === courseId)?.code ?? null}
+            title={title}
+            fallbackKind="slides"
+          />
 
           {/* Optional Companion Lecture Video */}
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2.5">
@@ -723,14 +649,14 @@ function SlideFormModal({
             <button
               type="button"
               onClick={onClose}
-              disabled={saving || uploading || uploadingCover}
+              disabled={saving || uploading}
               className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={saving || uploading || uploadingCover || (!fileUrl && !embedUrl.trim())}
+              disabled={saving || uploading || (!fileUrl && !embedUrl.trim())}
               className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

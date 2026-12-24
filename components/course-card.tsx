@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { MaterialCoverDisplay } from '@/components/cover/material-cover-display';
 
 export interface CourseCardProps {
   code: string;
@@ -52,9 +53,6 @@ export function CourseCard({
   onClick,
   className = '',
 }: CourseCardProps) {
-  const [imgBroken, setImgBroken] = useState(false);
-  const showImage = Boolean(image) && !imgBroken;
-
   return (
     <article
       onClick={onClick}
@@ -64,24 +62,13 @@ export function CourseCard({
     >
       {/* Compact cover banner */}
       <div className={`relative ${compact ? 'h-24' : 'h-28'} w-full shrink-0 overflow-hidden bg-[#F1F5F9]`}>
-        {showImage ? (
-          // Plain <img>: course thumbnails may come from hosts outside next/image remotePatterns.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={image as string}
-            alt={imageAlt ?? title}
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            loading="lazy"
-            onError={() => setImgBroken(true)}
-          />
-        ) : (
-          <div
-            className="flex h-full w-full items-center justify-center bg-[#F1F5F9] text-slate-400"
-            aria-hidden="true"
-          >
-            <BookOpen className="h-8 w-8" />
-          </div>
-        )}
+        <MaterialCoverDisplay
+          value={image}
+          alt={imageAlt ?? title}
+          fallbackKind="course"
+          compact={compact}
+          imgClassName="transition-transform duration-300 group-hover:scale-[1.03]"
+        />
 
         {statusBadge ? (
           <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">{statusBadge}</div>

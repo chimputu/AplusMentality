@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
-  BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -13,6 +12,7 @@ import {
   Presentation,
   Video,
 } from 'lucide-react';
+import { MaterialCoverDisplay } from '@/components/cover/material-cover-display';
 
 export interface CourseJourneyCourseCounts {
   videos: number;
@@ -310,13 +310,6 @@ function HomeCourseCard({
   course: CourseJourneyCourse;
   fallbackCategory: string;
 }) {
-  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
-  const showImage = Boolean(course.thumbnail) && brokenSrc !== course.thumbnail;
-  const handleImgRef = (el: HTMLImageElement | null) => {
-    if (el && el.complete && el.naturalWidth === 0 && course.thumbnail) {
-      setBrokenSrc(course.thumbnail);
-    }
-  };
   const department = course.category || fallbackCategory;
   const showPaidPill =
     (typeof course.price === 'number' && course.price > 0) || course.isPaid === true;
@@ -361,24 +354,12 @@ function HomeCourseCard({
         aria-label={course.title}
         className="relative h-[60%] w-full shrink-0 overflow-hidden bg-slate-100 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-inset"
       >
-        {showImage ? (
-          // eslint-disable-next-line @next/next/no-img-element -- external course thumbnails
-          <img
-            ref={handleImgRef}
-            src={course.thumbnail as string}
-            alt={course.title}
-            loading="lazy"
-            onError={() => setBrokenSrc(course.thumbnail)}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div
-            className="flex h-full w-full items-center justify-center bg-slate-100 text-slate-400"
-            aria-hidden="true"
-          >
-            <BookOpen className="h-10 w-10" />
-          </div>
-        )}
+        <MaterialCoverDisplay
+          value={course.thumbnail}
+          alt={course.title}
+          fallbackKind="course"
+          imgClassName="transition duration-300 group-hover:scale-[1.03]"
+        />
 
         {/* Floating frosted corner pills */}
         <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
