@@ -51,7 +51,7 @@ const TABS: Array<{ id: ProfileTab; label: string }> = [
 ];
 
 const inputClassName =
-  'w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-primary disabled:bg-slate-50 disabled:text-muted-foreground';
+  'w-full bg-input border border-control-border rounded-lg px-3.5 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-primary disabled:bg-muted disabled:text-muted-foreground';
 
 const labelClassName = 'block text-xs font-medium text-muted-foreground mb-1.5';
 
@@ -82,12 +82,12 @@ function ToggleSwitch({
       onClick={() => onChange(!checked)}
       className={cn(
         'relative h-6 w-11 shrink-0 rounded-full transition-colors',
-        checked ? 'bg-primary' : 'bg-slate-200',
+        checked ? 'bg-primary' : 'bg-border',
       )}
     >
       <span
         className={cn(
-          'absolute top-1 left-1 size-4 rounded-full bg-white shadow-sm transition-transform',
+          'absolute top-1 left-1 size-4 rounded-full bg-card shadow-sm transition-transform',
           checked && 'translate-x-5',
         )}
       />
@@ -191,30 +191,30 @@ export function ProfileView({
   const currentTheme = theme === 'system' ? systemTheme : theme;
 
   const twoFactorPill = twoFactorEnabled ? (
-    <span className="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full text-xs font-medium">
+    <span className="bg-success-bg text-emerald-800 dark:text-success px-2.5 py-1 rounded-full text-xs font-medium">
       Enabled
     </span>
   ) : (
-    <span className="bg-slate-100 text-muted-foreground px-2.5 py-1 rounded-full text-xs font-medium">
+    <span className="bg-muted text-muted-foreground px-2.5 py-1 rounded-full text-xs font-medium">
       Disabled
     </span>
   );
 
   const securityRows = (
-    <div className="divide-y divide-slate-100">
+    <div className="divide-y divide-border">
       <div className="flex items-center justify-between gap-4 py-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <Shield className="size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium text-slate-900">Two-Factor Authentication</p>
+          <p className="text-sm font-medium text-foreground">Two-Factor Authentication</p>
         </div>
         {twoFactorPill}
       </div>
       <div className="flex items-center justify-between gap-4 py-4">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground mb-1">Authentication Provider</p>
-          <p className="text-sm font-medium text-slate-900">Clerk Authentication</p>
+          <p className="text-sm font-medium text-foreground">Clerk Authentication</p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-emerald-800 dark:text-success">
           <CheckCircle2 className="size-3.5" aria-hidden="true" />
           Synced
         </span>
@@ -223,10 +223,10 @@ export function ProfileView({
   );
 
   return (
-    <div className="bg-slate-50 p-6 lg:p-8">
+    <div className="bg-background p-6 lg:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Profile Header Card */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="bg-card border border-border rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
             {imageUrl ? (
               <Image
@@ -246,8 +246,8 @@ export function ProfileView({
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="truncate text-xl font-semibold text-slate-900">{displayName}</h1>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-light text-primary border border-blue-100">
+                <h1 className="truncate text-xl font-semibold text-foreground">{displayName}</h1>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-light text-primary border border-border">
                   {roleLabel}
                 </span>
               </div>
@@ -259,7 +259,7 @@ export function ProfileView({
             type="button"
             onClick={handleToggleEditing}
             aria-pressed={editing}
-            className="bg-primary hover:bg-primary-hover text-white text-sm font-medium px-4 py-2.5 rounded-lg inline-flex shrink-0 items-center justify-center gap-2 transition-colors"
+            className="bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-medium px-4 py-2.5 rounded-lg inline-flex shrink-0 items-center justify-center gap-2 transition-colors"
           >
             <SquarePen className="size-4" aria-hidden="true" />
             Edit Profile
@@ -270,7 +270,7 @@ export function ProfileView({
         <div
           role="tablist"
           aria-label="Profile sections"
-          className="flex items-center gap-6 overflow-x-auto border-b border-slate-200"
+          className="flex items-center gap-6 overflow-x-auto border-b border-border"
         >
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -286,7 +286,7 @@ export function ProfileView({
                 className={
                   isActive
                     ? 'pb-3 text-sm font-medium text-primary border-b-2 border-primary whitespace-nowrap'
-                    : 'pb-3 text-sm font-medium text-muted-foreground hover:text-slate-900 transition-colors whitespace-nowrap'
+                    : 'pb-3 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap'
                 }
               >
                 {tab.label}
@@ -304,8 +304,8 @@ export function ProfileView({
             className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start"
           >
             {/* Left Card — Personal Information */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
-              <h2 className="text-base font-semibold text-slate-900 mb-5">Personal Information</h2>
+            <section className="bg-card border border-border rounded-2xl p-6 shadow-xs">
+              <h2 className="text-base font-semibold text-foreground mb-5">Personal Information</h2>
               <form onSubmit={handleSave} noValidate>
                 <div className="space-y-4">
                   <div>
@@ -360,7 +360,7 @@ export function ProfileView({
                   </p>
                 ) : null}
                 {saved && !saveError ? (
-                  <p className="mt-4 flex items-center gap-1.5 text-sm text-emerald-600">
+                  <p className="mt-4 flex items-center gap-1.5 text-sm text-emerald-700 dark:text-success">
                     <Check className="size-4" aria-hidden="true" />
                     Changes saved
                   </p>
@@ -369,7 +369,7 @@ export function ProfileView({
                 <button
                   type="submit"
                   disabled={!editing || saving}
-                  className="w-full bg-primary hover:bg-primary-hover text-white text-sm font-medium py-2.5 rounded-lg transition-colors mt-6 disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                  className="w-full bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-medium py-2.5 rounded-lg transition-colors mt-6 disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center justify-center gap-2"
                 >
                   {saving ? (
                     <>
@@ -384,9 +384,9 @@ export function ProfileView({
             </section>
 
             {/* Right Card — Account & Security */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+            <section className="bg-card border border-border rounded-2xl p-6 shadow-xs flex flex-col justify-between">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 mb-4">Account &amp; Security</h2>
+                <h2 className="text-base font-semibold text-foreground mb-4">Account &amp; Security</h2>
                 {securityRows}
 
                 <div className="py-4">
@@ -396,14 +396,14 @@ export function ProfileView({
                       {sessions.map((session) => (
                         <li key={session.id} className="flex items-start justify-between gap-4">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-slate-900">
+                            <p className="truncate text-sm font-medium text-foreground">
                               {session.deviceLabel}
                             </p>
                             <p className="truncate text-xs text-muted-foreground">{session.locationLabel}</p>
                           </div>
                           {session.isCurrent ? (
-                            <span className="text-xs font-medium text-emerald-600 inline-flex shrink-0 items-center gap-1.5 pt-0.5">
-                              <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                            <span className="text-xs font-medium text-emerald-700 dark:text-success inline-flex shrink-0 items-center gap-1.5 pt-0.5">
+                              <span className="size-2 rounded-full bg-success" aria-hidden="true" />
                               Current session
                             </span>
                           ) : (
@@ -427,7 +427,7 @@ export function ProfileView({
                 type="button"
                 onClick={handleSignOut}
                 disabled={signingOut}
-                className="w-full bg-white hover:bg-red-50 text-destructive border border-slate-200 hover:border-destructive/30 text-sm font-medium py-2.5 rounded-lg transition-colors mt-6 disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                className="w-full bg-card hover:bg-destructive/10 text-destructive border border-border hover:border-destructive/30 text-sm font-medium py-2.5 rounded-lg transition-colors mt-6 disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center justify-center gap-2"
               >
                 {signingOut ? (
                   <>
@@ -448,9 +448,9 @@ export function ProfileView({
             role="tabpanel"
             id="profile-panel-security"
             aria-labelledby="profile-tab-security"
-            className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs"
+            className="bg-card border border-border rounded-2xl p-6 shadow-xs"
           >
-            <h2 className="text-base font-semibold text-slate-900 mb-4">Security</h2>
+            <h2 className="text-base font-semibold text-foreground mb-4">Security</h2>
             {securityRows}
             <p className="pt-4 text-sm text-muted-foreground">
               Your password and sign-in security are managed securely by Clerk. Use the account
@@ -465,13 +465,13 @@ export function ProfileView({
             role="tabpanel"
             id="profile-panel-notifications"
             aria-labelledby="profile-tab-notifications"
-            className="max-w-xl bg-white border border-slate-200 rounded-2xl p-6 shadow-xs"
+            className="max-w-xl bg-card border border-border rounded-2xl p-6 shadow-xs"
           >
-            <h2 className="text-base font-semibold text-slate-900 mb-5">Notifications</h2>
+            <h2 className="text-base font-semibold text-foreground mb-5">Notifications</h2>
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900">Email Notifications</p>
+                  <p className="text-sm font-medium text-foreground">Email Notifications</p>
                   <p className="text-xs text-muted-foreground">Receive email updates about announcements</p>
                 </div>
                 <ToggleSwitch
@@ -482,7 +482,7 @@ export function ProfileView({
               </div>
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900">Push Notifications</p>
+                  <p className="text-sm font-medium text-foreground">Push Notifications</p>
                   <p className="text-xs text-muted-foreground">Receive push notifications in browser</p>
                 </div>
                 <ToggleSwitch
@@ -502,9 +502,9 @@ export function ProfileView({
             role="tabpanel"
             id="profile-panel-preferences"
             aria-labelledby="profile-tab-preferences"
-            className="max-w-xl bg-white border border-slate-200 rounded-2xl p-6 shadow-xs"
+            className="max-w-xl bg-card border border-border rounded-2xl p-6 shadow-xs"
           >
-            <h2 className="text-base font-semibold text-slate-900 mb-5">Preferences</h2>
+            <h2 className="text-base font-semibold text-foreground mb-5">Preferences</h2>
             <p className="text-xs font-medium text-muted-foreground mb-2">Appearance</p>
             <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Theme">
               {(
@@ -526,7 +526,7 @@ export function ProfileView({
                       'flex flex-col items-center gap-2 rounded-xl border px-3 py-4 text-sm font-medium transition-colors',
                       isSelected
                         ? 'border-primary bg-primary-light text-primary'
-                        : 'border-slate-200 bg-white text-muted-foreground hover:border-slate-300 hover:text-slate-900',
+                        : 'border-border bg-card text-muted-foreground hover:border-control-border hover:text-foreground',
                     )}
                   >
                     <Icon className="size-5" aria-hidden="true" />

@@ -43,7 +43,7 @@ describe('CourseJourneySection', () => {
     expect(activeTab.getAttribute('aria-pressed')).toBe('true');
     expect(activeTab.className).toContain('rounded-none');
     expect(activeTab.className).toContain('border-b-2');
-    expect(activeTab.className).toContain('border-blue-500');
+    expect(activeTab.className).toContain('border-primary');
     expect(screen.getByRole('link', { name: 'View more' }).getAttribute('href')).toBe('/courses');
 
     // Degree brackets removed from tab labels

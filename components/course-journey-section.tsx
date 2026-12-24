@@ -343,17 +343,17 @@ export function CourseJourneySection({
 
   const helperText = 'Use the Year and Semester menus above to view other modules.';
   const selectClasses =
-    'min-h-11 w-full cursor-pointer appearance-none rounded-none border border-[#E5E7EB] bg-white py-2 pl-4 pr-10 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]';
+    'min-h-11 w-full cursor-pointer appearance-none rounded-none border border-control-border bg-input py-2 pl-4 pr-10 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
     <>
-      <section aria-labelledby="course-journey-heading" className="bg-white py-12 sm:py-14">
+      <section aria-labelledby="course-journey-heading" className="bg-background py-12 sm:py-14">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <header className="mb-8 text-center">
-            <h2 id="course-journey-heading" className="text-2xl font-bold text-[#111827] sm:text-3xl">
+            <h2 id="course-journey-heading" className="text-2xl font-bold text-foreground sm:text-3xl">
               Your Course Journey
             </h2>
-            <p className="mx-auto mt-2 max-w-3xl text-sm text-[#6B7280] sm:text-base">
+            <p className="mx-auto mt-2 max-w-3xl text-sm text-muted-foreground sm:text-base">
               Select your programme and year of study to see the exact course modules you will be taking.
             </p>
           </header>
@@ -361,15 +361,15 @@ export function CourseJourneySection({
           <div>
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-xl font-bold text-[#111827]">Explore Programmes</h3>
-                <p className="mt-1 text-sm text-[#6B7280]">
+                <h3 className="text-xl font-bold text-foreground">Explore Programmes</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
                   Pick your field of study, select your term, and unlock every course.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   href="/courses"
-                  className="inline-flex min-h-11 items-center justify-center rounded-none border border-[#E5E7EB] bg-white px-4 text-sm font-medium text-[#111827] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="inline-flex min-h-11 items-center justify-center rounded-none border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   View more
                 </Link>
@@ -377,7 +377,7 @@ export function CourseJourneySection({
                   type="button"
                   aria-label="Scroll programmes left"
                   onClick={() => scrollProgrammes(-1)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-[#E5E7EB] bg-white text-[#374151] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ChevronLeft className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -385,14 +385,14 @@ export function CourseJourneySection({
                   type="button"
                   aria-label="Scroll programmes right"
                   onClick={() => scrollProgrammes(1)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-[#E5E7EB] bg-white text-[#374151] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <div className="border-b border-[#E5E7EB]">
+            <div className="border-b border-border">
               <div
                 ref={programmeScrollerRef}
                 className="flex gap-6 overflow-x-auto whitespace-nowrap scroll-smooth hide-scrollbar"
@@ -412,10 +412,10 @@ export function CourseJourneySection({
                           setSelectedSemester(1);
                         }
                       }}
-                      className={`-mb-px min-h-11 shrink-0 rounded-none border-b-2 px-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                      className={`-mb-px min-h-11 shrink-0 rounded-none border-b-2 px-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         active
-                          ? 'border-blue-500 font-semibold text-[#111827]'
-                          : 'border-transparent font-medium text-[#6B7280] hover:border-blue-500/40 hover:text-[#111827]'
+                          ? 'border-primary font-semibold text-foreground'
+                          : 'border-transparent font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground'
                       }`}
                     >
                       {item.label}
@@ -439,7 +439,7 @@ export function CourseJourneySection({
                 ))}
               </select>
               <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#374151]"
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
@@ -456,7 +456,7 @@ export function CourseJourneySection({
                 ))}
               </select>
               <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#374151]"
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
@@ -481,27 +481,27 @@ export function CourseJourneySection({
               ))}
             </div>
           ) : (
-            <div className="rounded-none border border-[#E5E7EB] bg-white px-6 py-10 text-center">
-              <h3 className="text-lg font-bold text-[#111827]">Coming soon</h3>
-              <p className="mx-auto mt-2 max-w-xl text-sm text-[#6B7280]">
+            <div className="rounded-none border border-border bg-card px-6 py-10 text-center">
+              <h3 className="text-lg font-bold text-foreground">Coming soon</h3>
+              <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
                 Modules for this study period are being prepared. Join the newsletter for updates when new course materials are available.
               </p>
               <Link
                 href="#newsletter-email"
-                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-none bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-none bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Notify me
               </Link>
             </div>
           )}
 
-          <p className="mt-5 text-center text-sm text-[#6B7280]">{helperText}</p>
+          <p className="mt-5 text-center text-sm text-muted-foreground">{helperText}</p>
         </div>
       </section>
 
-      <section aria-labelledby="how-it-works-heading" className="border-t border-[#E5E7EB] bg-white py-14">
+      <section aria-labelledby="how-it-works-heading" className="border-t border-border bg-background py-14">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 id="how-it-works-heading" className="text-center text-2xl font-bold text-[#111827] sm:text-3xl">
+          <h2 id="how-it-works-heading" className="text-center text-2xl font-bold text-foreground sm:text-3xl">
             How It Works
           </h2>
           <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-3">
@@ -511,10 +511,10 @@ export function CourseJourneySection({
               ['3', 'Study or book a tutor', 'Practise on your own, or get one-on-one help from a verified tutor.'],
             ].map(([number, title, description]) => (
               <div key={number} className="flex items-start gap-4">
-                <span className="text-4xl font-bold leading-none text-[#111827]">{number}</span>
+                <span className="text-4xl font-bold leading-none text-foreground">{number}</span>
                 <div>
-                  <h3 className="font-bold text-[#111827]">{title}</h3>
-                  <p className="mt-1 text-[#6B7280]">{description}</p>
+                  <h3 className="font-bold text-foreground">{title}</h3>
+                  <p className="mt-1 text-muted-foreground">{description}</p>
                 </div>
               </div>
             ))}
