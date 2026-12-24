@@ -8,29 +8,35 @@ import {
 } from '@/lib/past-papers/categories';
 
 describe('past paper categories', () => {
-  it('includes tutorial_sheet alongside the core assessment categories', () => {
-    const values = PAST_PAPER_CATEGORIES.map((c) => c.value);
-    expect(values).toEqual([
-      'final_exam',
-      'test',
-      'quiz',
-      'assignment',
-      'tutorial_sheet',
+  it('defines the exact 7 standardized categories with uniform neutral badges', () => {
+    expect(PAST_PAPER_CATEGORIES.map((c) => c.label)).toEqual([
+      'Exam Past Papers',
+      'Tests',
+      'Quizzes',
+      'Assignments',
+      'Labs',
+      'Tutorial Sheets',
+      'Revision Questions',
     ]);
-    expect(CATEGORY_LABELS.tutorial_sheet).toBe('Tutorial Sheet');
-    expect(CATEGORY_COLORS.tutorial_sheet).toBeTruthy();
+    for (const cat of PAST_PAPER_CATEGORIES) {
+      expect(CATEGORY_COLORS[cat.value]).toBe('bg-slate-100 text-slate-700');
+      expect(CATEGORY_LABELS[cat.value]).toBe(cat.label);
+    }
   });
 
   it('validates view categories correctly', () => {
     expect(isValidViewCategory('all')).toBe(true);
     expect(isValidViewCategory('final_exam')).toBe(true);
+    expect(isValidViewCategory('lab')).toBe(true);
     expect(isValidViewCategory('tutorial_sheet')).toBe(true);
+    expect(isValidViewCategory('revision_question')).toBe(true);
     expect(isValidViewCategory('unknown')).toBe(false);
     expect(isValidViewCategory(null)).toBe(false);
   });
 
   it('returns metadata for known categories', () => {
-    expect(getCategoryMeta('tutorial_sheet')?.pluralLabel).toBe('Tutorial Sheets');
+    expect(getCategoryMeta('lab')?.pluralLabel).toBe('Labs');
+    expect(getCategoryMeta('revision_question')?.pluralLabel).toBe('Revision Questions');
     expect(getCategoryMeta('nonexistent')).toBeUndefined();
   });
 });

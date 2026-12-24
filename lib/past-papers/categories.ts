@@ -3,7 +3,9 @@ export type PastPaperCategoryKey =
   | 'test'
   | 'quiz'
   | 'assignment'
-  | 'tutorial_sheet';
+  | 'lab'
+  | 'tutorial_sheet'
+  | 'revision_question';
 
 export type PastPaperViewCategory = PastPaperCategoryKey | 'all';
 
@@ -13,65 +15,59 @@ export interface PastPaperCategoryMeta {
   pluralLabel: string;
   description: string;
   badgeClass: string;
-  iconBgClass: string;
-  iconTextClass: string;
-  accentBorderHover: string;
 }
+
+const NEUTRAL_BADGE = 'bg-slate-100 text-slate-700';
 
 export const PAST_PAPER_CATEGORIES: PastPaperCategoryMeta[] = [
   {
     value: 'final_exam',
-    label: 'Final Exam',
-    pluralLabel: 'Final Exams',
-    description: 'End-of-semester and final examination papers for exam prep.',
-    badgeClass:
-      'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
-    iconBgClass: 'bg-orange-50 dark:bg-orange-900/25',
-    iconTextClass: 'text-orange-600 dark:text-orange-400',
-    accentBorderHover: 'hover:border-orange-300 dark:hover:border-orange-700',
+    label: 'Exam Past Papers',
+    pluralLabel: 'Exam Past Papers',
+    description: 'End-of-semester and final examination papers.',
+    badgeClass: NEUTRAL_BADGE,
   },
   {
     value: 'test',
-    label: 'Test',
+    label: 'Tests',
     pluralLabel: 'Tests',
-    description: 'Mid-semester tests, class tests, and revision papers.',
-    badgeClass: 'bg-info-bg text-primary dark:bg-info-bg dark:text-primary',
-    iconBgClass: 'bg-blue-50 dark:bg-blue-900/25',
-    iconTextClass: 'text-blue-600 dark:text-blue-400',
-    accentBorderHover: 'hover:border-blue-300 dark:hover:border-blue-700',
+    description: 'Mid-semester tests and class test papers.',
+    badgeClass: NEUTRAL_BADGE,
   },
   {
     value: 'quiz',
-    label: 'Quiz',
+    label: 'Quizzes',
     pluralLabel: 'Quizzes',
-    description: 'Short quizzes and quick knowledge checks from past terms.',
-    badgeClass:
-      'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
-    iconBgClass: 'bg-purple-50 dark:bg-purple-900/25',
-    iconTextClass: 'text-purple-600 dark:text-purple-400',
-    accentBorderHover: 'hover:border-purple-300 dark:hover:border-purple-700',
+    description: 'Short quizzes and quick knowledge checks.',
+    badgeClass: NEUTRAL_BADGE,
   },
   {
     value: 'assignment',
-    label: 'Assignment',
+    label: 'Assignments',
     pluralLabel: 'Assignments',
-    description: 'Coursework briefs, take-home tasks, and past assignments.',
-    badgeClass:
-      'bg-success-bg text-success dark:bg-success-bg dark:text-success',
-    iconBgClass: 'bg-emerald-50 dark:bg-emerald-900/25',
-    iconTextClass: 'text-emerald-600 dark:text-emerald-400',
-    accentBorderHover: 'hover:border-emerald-300 dark:hover:border-emerald-700',
+    description: 'Coursework briefs and past assignments.',
+    badgeClass: NEUTRAL_BADGE,
+  },
+  {
+    value: 'lab',
+    label: 'Labs',
+    pluralLabel: 'Labs',
+    description: 'Practical lab sheets, manuals, and exercises.',
+    badgeClass: NEUTRAL_BADGE,
   },
   {
     value: 'tutorial_sheet',
-    label: 'Tutorial Sheet',
+    label: 'Tutorial Sheets',
     pluralLabel: 'Tutorial Sheets',
-    description: 'Guided problem sets, practice sheets, and lab tutorials.',
-    badgeClass:
-      'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
-    iconBgClass: 'bg-cyan-50 dark:bg-cyan-900/25',
-    iconTextClass: 'text-cyan-600 dark:text-cyan-400',
-    accentBorderHover: 'hover:border-cyan-300 dark:hover:border-cyan-700',
+    description: 'Guided problem sets and tutorial sheets.',
+    badgeClass: NEUTRAL_BADGE,
+  },
+  {
+    value: 'revision_question',
+    label: 'Revision Questions',
+    pluralLabel: 'Revision Questions',
+    description: 'Practice banks and revision question sets.',
+    badgeClass: NEUTRAL_BADGE,
   },
 ];
 
@@ -80,7 +76,7 @@ export const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 export const CATEGORY_PLURAL_LABELS: Record<string, string> = {
-  all: 'All Past Papers',
+  all: 'All',
   ...Object.fromEntries(PAST_PAPER_CATEGORIES.map((c) => [c.value, c.pluralLabel])),
 };
 

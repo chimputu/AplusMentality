@@ -24,11 +24,13 @@ interface Props {
 }
 
 const CATEGORIES = [
-  { value: 'test', label: 'Test', icon: '📝' },
-  { value: 'quiz', label: 'Quiz', icon: '❓' },
-  { value: 'assignment', label: 'Assignment', icon: '📋' },
-  { value: 'final_exam', label: 'Final Exam', icon: '🎓' },
-  { value: 'tutorial_sheet', label: 'Tutorial Sheet', icon: '📄' },
+  { value: 'final_exam', label: 'Exam Past Papers', icon: '🎓' },
+  { value: 'test', label: 'Tests', icon: '📝' },
+  { value: 'quiz', label: 'Quizzes', icon: '❓' },
+  { value: 'assignment', label: 'Assignments', icon: '📋' },
+  { value: 'lab', label: 'Labs', icon: '🧪' },
+  { value: 'tutorial_sheet', label: 'Tutorial Sheets', icon: '📄' },
+  { value: 'revision_question', label: 'Revision Questions', icon: '🔁' },
 ];
 
 export default function EditPastPaperForm({ initialData }: Props) {

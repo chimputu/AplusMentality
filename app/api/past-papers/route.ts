@@ -81,6 +81,7 @@ export async function GET(req: NextRequest) {
                         id: true,
                         code: true,
                         title: true,
+                        description: true,
                         programme: {
                             select: {
                                 id: true,
@@ -119,6 +120,7 @@ export async function GET(req: NextRequest) {
                         id: true,
                         code: true,
                         title: true,
+                        description: true,
                         programme: {
                             select: {
                                 id: true,

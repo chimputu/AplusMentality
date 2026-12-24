@@ -2,35 +2,78 @@ export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { PastPapersBrowser, type PastPaperItem } from '@/components/past-papers/PastPapersBrowser';
+import {
+  PastPapersBrowser,
+  type CourseOption,
+  type PastPaperItem,
+} from '@/components/past-papers/PastPapersBrowser';
 
 export default async function AdminPastPapersPage() {
   const { role, user } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
 
   let papersData: PastPaperItem[] = [];
+  let courseOptions: CourseOption[] = [];
+
   try {
     const scopeWhere =
       role === 'ADMIN' && user.institutionId
         ? { course: { programme: { institutionId: user.institutionId } } }
         : {};
+    const courseWhere =
+      role === 'ADMIN' && user.institutionId
+        ? { programme: { institutionId: user.institutionId } }
+        : {};
 
-    const [rawPapers, rawTutorials] = await Promise.all([
+    const [rawPapers, rawTutorials, rawCourses] = await Promise.all([
       prisma.pastPaper.findMany({
         where: scopeWhere,
         include: {
           creator: { select: { name: true } },
-          course: { select: { id: true, code: true, title: true } },
+          course: {
+            select: {
+              id: true,
+              code: true,
+              title: true,
+              description: true,
+              programme: { select: { name: true } },
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
       }),
       prisma.tutorialSheet.findMany({
         where: scopeWhere,
         include: {
-          course: { select: { id: true, code: true, title: true } },
+          course: {
+            select: {
+              id: true,
+              code: true,
+              title: true,
+              description: true,
+              programme: { select: { name: true } },
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
       }),
+      prisma.course.findMany({
+        where: courseWhere,
+        select: {
+          id: true,
+          code: true,
+          title: true,
+          programme: { select: { name: true } },
+        },
+        orderBy: { code: 'asc' },
+      }),
     ]);
+
+    courseOptions = rawCourses.map((c) => ({
+      id: c.id,
+      code: c.code,
+      title: c.title,
+      department: c.programme?.name ?? null,
+    }));
 
     const normalizedPapers: PastPaperItem[] = rawPapers.map((p) => ({
       id: p.id,
@@ -83,12 +126,10 @@ export default async function AdminPastPapersPage() {
   return (
     <PastPapersBrowser
       title="Past Papers"
-      subtitle="Select a course card to manage exams, tests, quizzes, assignments, and tutorial sheets"
       initialPapers={papersData}
       fetchFromApi={false}
       editable
-      uploadHref="/admin/past-papers/create"
-      uploadLabel="Add Paper"
+      courseOptions={courseOptions}
     />
   );
 }
