@@ -1,159 +1,94 @@
 export const dynamic = 'force-dynamic';
 
-// app/(dashboard)/admin/past-papers/page.tsx
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import Link from 'next/link';
-import { Plus, FileText, Edit } from 'lucide-react';
-import DeleteButton from '@/components/DeleteButton';
-import PastPaperAdminActions from '@/components/PastPaperAdminActions';
-
-import { CATEGORY_COLORS, CATEGORY_LABELS } from '@/lib/past-papers/categories';
+import { PastPapersBrowser, type PastPaperItem } from '@/components/past-papers/PastPapersBrowser';
 
 export default async function AdminPastPapersPage() {
   const { role, user } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
 
-  let papers: any[] = [];
+  let papersData: PastPaperItem[] = [];
   try {
-    const where: any = {};
-    // Tenant isolation: ADMIN can only see papers in their own institution
-    if (role === 'ADMIN' && user.institutionId) {
-      where.course = { programme: { institutionId: user.institutionId } };
-    }
-    papers = await prisma.pastPaper.findMany({
-      where,
-      include: {
-        creator: { select: { name: true } },
-      },
-      orderBy: { createdAt: 'desc' },
+    const scopeWhere =
+      role === 'ADMIN' && user.institutionId
+        ? { course: { programme: { institutionId: user.institutionId } } }
+        : {};
+
+    const [rawPapers, rawTutorials] = await Promise.all([
+      prisma.pastPaper.findMany({
+        where: scopeWhere,
+        include: {
+          creator: { select: { name: true } },
+          course: { select: { id: true, code: true, title: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.tutorialSheet.findMany({
+        where: scopeWhere,
+        include: {
+          course: { select: { id: true, code: true, title: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    const normalizedPapers: PastPaperItem[] = rawPapers.map((p) => ({
+      id: p.id,
+      title: p.title,
+      description: p.description,
+      courseCode: p.courseCode,
+      courseId: p.courseId,
+      year: p.year,
+      semester: p.semester,
+      category: p.category,
+      fileUrl: p.fileUrl,
+      fileType: p.fileType,
+      source: 'past_paper',
+      course: p.course,
+      creator: p.creator,
+      createdAt: p.createdAt.toISOString(),
+    }));
+
+    const normalizedTutorials: PastPaperItem[] = rawTutorials.map((sheet) => {
+      const lowerUrl = sheet.url.toLowerCase();
+      let fileType: string | null = null;
+      if (lowerUrl.includes('.pdf')) fileType = 'pdf';
+      else if (lowerUrl.includes('.docx')) fileType = 'docx';
+      else if (lowerUrl.includes('.doc')) fileType = 'doc';
+      else if (/\.(png|jpe?g|webp|gif|svg)/.test(lowerUrl)) fileType = 'image';
+
+      return {
+        id: `tutorial-${sheet.id}`,
+        title: sheet.title,
+        description: `Tutorial Sheet ${sheet.number}`,
+        courseCode: sheet.course?.code ?? null,
+        courseId: sheet.courseId,
+        year: null,
+        semester: null,
+        category: 'tutorial_sheet',
+        fileUrl: sheet.url,
+        fileType,
+        source: 'tutorial_sheet',
+        course: sheet.course,
+        creator: null,
+        createdAt: sheet.createdAt.toISOString(),
+      };
     });
+
+    papersData = [...normalizedPapers, ...normalizedTutorials];
   } catch (err) {
     console.error('[AdminPastPapers] Failed to fetch papers:', err);
   }
 
   return (
-    <div className="max-w-page mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            Past Papers
-          </h1>
-          <p className="text-muted-foreground dark:text-muted-foreground text-sm">
-            Upload tests, quizzes, assignments, final exams, and tutorial sheets (PDF, image, DOCX)
-          </p>
-        </div>
-        <Link
-          href="/admin/past-papers/create"
-          className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover transition flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" /> Add Paper
-        </Link>
-      </div>
-
-      {papers.length === 0 ? (
-        <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-12 text-center">
-          <FileText className="w-16 h-16 text-gray-300 dark:text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-foreground">
-            No past papers yet
-          </h3>
-          <p className="text-muted-foreground text-sm mt-1">
-            Upload your first past paper.
-          </p>
-          <Link
-            href="/admin/past-papers/create"
-            className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
-          >
-            Add Paper
-          </Link>
-        </div>
-      ) : (
-        <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-muted dark:bg-muted/50 border-b border-border">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
-                    Title
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
-                    Category
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
-                    Course
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
-                    Year
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
-                    File
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border dark:divide-gray-700">
-                {papers.map((paper) => (
-                  <tr
-                    key={paper.id}
-                    className="hover:bg-muted transition"
-                  >
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-foreground">
-                        {paper.title}
-                      </p>
-                      {paper.description && (
-                        <p className="text-sm text-muted-foreground line-clamp-1">
-                          {paper.description}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          CATEGORY_COLORS[paper.category] || 'bg-muted text-gray-800'
-                        }`}
-                      >
-                        {CATEGORY_LABELS[paper.category] || paper.category}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {paper.courseCode || '—'}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {paper.year || '—'}
-                    </td>
-                    <td className="px-6 py-4">
-                      <PastPaperAdminActions
-                        paper={{
-                          id: paper.id,
-                          title: paper.title,
-                          fileUrl: paper.fileUrl,
-                          fileType: paper.fileType,
-                        }}
-                      />
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex gap-3 items-center">
-                        <Link
-                          href={`/admin/past-papers/${paper.id}/edit`}
-                          className="text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 text-sm inline-flex items-center gap-1"
-                        >
-                          <Edit className="w-4 h-4" /> Edit
-                        </Link>
-                        <DeleteButton
-                          apiUrl={`/api/past-papers/${paper.id}`}
-                          itemName={paper.title}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </div>
+    <PastPapersBrowser
+      title="Past Papers"
+      subtitle="Select a course card to manage exams, tests, quizzes, assignments, and tutorial sheets"
+      initialPapers={papersData}
+      fetchFromApi={false}
+      editable
+      uploadHref="/admin/past-papers/create"
+      uploadLabel="Add Paper"
+    />
   );
 }
