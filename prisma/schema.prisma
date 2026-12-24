@@ -491,22 +491,26 @@ model Lesson {
 // LECTURE SLIDES
 // ============================================
 model LectureSlide {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  embedUrl    String?
-  fileUrl     String?
-  contentType String?
-  order       Int      @default(0)
-  category    String?
-  courseId    String?
-  course      Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  createdBy   String
-  creator     User     @relation(fields: [createdBy], references: [clerkId])
-  lessons     Lesson[]
-  isPreview   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  embedUrl     String?
+  fileUrl      String?
+  contentType  String?
+  slideCount   Int?
+  thumbnailUrl String?
+  videoId      String?
+  videoUrl     String?
+  order        Int      @default(0)
+  category     String?
+  courseId     String?
+  course       Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  createdBy    String
+  creator      User     @relation(fields: [createdBy], references: [clerkId])
+  lessons      Lesson[]
+  isPreview    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@index([courseId])
   // Perf: composite index for ordered slide lookups within a course

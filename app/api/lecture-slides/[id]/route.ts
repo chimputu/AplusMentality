@@ -38,7 +38,25 @@ export async function PUT(
     await requireAuth(['ADMIN', 'SUPER_ADMIN']);
     const { id } = await params;
     const body = await req.json();
-    const { title, description, embedUrl, fileUrl, contentType, order, category, courseId } = body;
+    const {
+      title,
+      description,
+      embedUrl,
+      fileUrl,
+      contentType,
+      slideCount,
+      thumbnailUrl,
+      videoId,
+      videoUrl,
+      order,
+      category,
+      courseId,
+    } = body;
+
+    const parsedSlideCount =
+      slideCount !== undefined && slideCount !== null && slideCount !== ''
+        ? parseInt(String(slideCount), 10)
+        : undefined;
 
     const slide = await prisma.lectureSlide.update({
       where: { id },
@@ -48,6 +66,36 @@ export async function PUT(
         embedUrl: embedUrl || null,
         fileUrl: fileUrl || null,
         contentType: contentType || 'google_slides',
+        ...(slideCount !== undefined
+          ? {
+              slideCount:
+                parsedSlideCount !== undefined &&
+                Number.isFinite(parsedSlideCount) &&
+                parsedSlideCount > 0
+                  ? parsedSlideCount
+                  : null,
+            }
+          : {}),
+        ...(thumbnailUrl !== undefined
+          ? {
+              thumbnailUrl:
+                typeof thumbnailUrl === 'string' && thumbnailUrl.trim()
+                  ? thumbnailUrl.trim()
+                  : null,
+            }
+          : {}),
+        ...(videoId !== undefined
+          ? {
+              videoId:
+                typeof videoId === 'string' && videoId.trim() ? videoId.trim() : null,
+            }
+          : {}),
+        ...(videoUrl !== undefined
+          ? {
+              videoUrl:
+                typeof videoUrl === 'string' && videoUrl.trim() ? videoUrl.trim() : null,
+            }
+          : {}),
         order,
         category: category || null,
         courseId: courseId || null,
