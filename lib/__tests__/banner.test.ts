@@ -1,15 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { findManyMock, findFirstMock } = vi.hoisted(() => ({
+const { findManyMock, findFirstMock, createMock, userFindUniqueMock, authMock } = vi.hoisted(() => ({
   findManyMock: vi.fn(),
   findFirstMock: vi.fn(),
+  createMock: vi.fn(),
+  userFindUniqueMock: vi.fn(),
+  authMock: vi.fn(),
+}));
+
+vi.mock('@clerk/nextjs/server', () => ({
+  auth: authMock,
 }));
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
+    user: {
+      findUnique: userFindUniqueMock,
+    },
     banner: {
       findMany: findManyMock,
       findFirst: findFirstMock,
+      create: createMock,
     },
   },
 }));
@@ -19,7 +30,7 @@ vi.mock('next/cache', () => ({
   updateTag: vi.fn(),
 }));
 
-import { getActiveBanners, getActiveGlobalAnnouncement } from '../actions/banner';
+import { createBanner, getActiveBanners, getActiveGlobalAnnouncement } from '../actions/banner';
 
 describe('banner active date filtering (endsAt OR regression)', () => {
   beforeEach(() => {
@@ -115,5 +126,56 @@ describe('banner active date filtering (endsAt OR regression)', () => {
         },
       ])
     );
+  });
+});
+
+describe('createBanner validation', () => {
+  beforeEach(() => {
+    authMock.mockResolvedValue({ userId: 'clerk_super' });
+    userFindUniqueMock.mockResolvedValue({
+      id: 'user_super',
+      clerkId: 'clerk_super',
+      role: 'SUPER_ADMIN',
+      institutionId: null,
+      clerkOrgRole: null,
+      year: null,
+      period: null,
+    });
+    createMock.mockReset();
+  });
+
+  it('rejects endsAt earlier than startsAt', async () => {
+    const result = await createBanner({
+      title: 'Holiday Promo',
+      message: 'Valid message text',
+      variant: 'PROMO',
+      placement: 'HOMEPAGE',
+      scope: 'GLOBAL',
+      startsAt: '2026-12-25T10:00:00.000Z',
+      endsAt: '2026-12-24T10:00:00.000Z',
+      institutionIds: [],
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/end date/i);
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsafe imageUrl schemes', async () => {
+    const result = await createBanner({
+      title: 'Holiday Promo',
+      message: 'Valid message text',
+      imageUrl: 'javascript:alert(1)',
+      variant: 'PROMO',
+      placement: 'HOMEPAGE',
+      scope: 'GLOBAL',
+      startsAt: '2026-12-24T10:00:00.000Z',
+      endsAt: '2026-12-31T10:00:00.000Z',
+      institutionIds: [],
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/image url/i);
+    expect(createMock).not.toHaveBeenCalled();
   });
 });

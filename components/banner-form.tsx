@@ -27,6 +27,13 @@ interface BannerFormData {
   institutionIds: string[];
 }
 
+function toLocalDateTimeInput(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 const initialFormData: BannerFormData = {
   title: '',
   message: '',
@@ -35,7 +42,7 @@ const initialFormData: BannerFormData = {
   imageUrl: '',
   variant: 'INFO',
   placement: 'HOMEPAGE',
-  startsAt: new Date().toISOString().slice(0, 16),
+  startsAt: toLocalDateTimeInput(new Date()),
   endsAt: '',
   isActive: true,
   priority: 0,
@@ -87,12 +94,19 @@ export default function BannerForm({
   adminInstitutionName,
 }: BannerFormProps) {
   const router = useRouter();
-  const defaultData: BannerFormData = initialData || {
-    ...initialFormData,
-    placement: isSuperAdmin ? 'HOMEPAGE' : 'DASHBOARD',
-    scope: isSuperAdmin ? 'GLOBAL' : 'SPECIFIC',
-    institutionIds: !isSuperAdmin && adminInstitutionId ? [adminInstitutionId] : [],
-  };
+  const defaultData: BannerFormData = initialData
+    ? {
+        ...initialData,
+        startsAt: initialData.startsAt ? toLocalDateTimeInput(initialData.startsAt) : toLocalDateTimeInput(new Date()),
+        endsAt: initialData.endsAt ? toLocalDateTimeInput(initialData.endsAt) : '',
+      }
+    : {
+        ...initialFormData,
+        startsAt: toLocalDateTimeInput(new Date()),
+        placement: isSuperAdmin ? 'HOMEPAGE' : 'DASHBOARD',
+        scope: isSuperAdmin ? 'GLOBAL' : 'SPECIFIC',
+        institutionIds: !isSuperAdmin && adminInstitutionId ? [adminInstitutionId] : [],
+      };
   const [formData, setFormData] = useState<BannerFormData>(defaultData);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

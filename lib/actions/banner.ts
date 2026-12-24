@@ -89,7 +89,10 @@ const bannerBaseSchema = z.object({
     (v) => v === '' || v.startsWith('/') || /^https:\/\/[^\s]+$/i.test(v),
     { message: 'CTA URL must be an https URL or a site-relative path' }
   ).optional(),
-  imageUrl: z.string().optional(),
+  imageUrl: z.string().refine(
+    (v) => v === '' || v.startsWith('/') || /^https:\/\/[^\s]+$/i.test(v),
+    { message: 'Image URL must be an https URL or a site-relative path' }
+  ).optional(),
   variant: z.nativeEnum(BannerVariant),
   placement: z.nativeEnum(BannerPlacement),
   startsAt: z.string().datetime().or(z.date()),
@@ -102,10 +105,20 @@ const bannerBaseSchema = z.object({
   institutionIds: z.array(z.string()).default([]),
 });
 
-const createBannerSchema = bannerBaseSchema.refine(
-  (data) => data.scope !== 'SPECIFIC' || data.institutionIds.length > 0,
-  { message: 'Select at least one institution when scope is SPECIFIC', path: ['institutionIds'] }
-);
+const createBannerSchema = bannerBaseSchema
+  .refine(
+    (data) => data.scope !== 'SPECIFIC' || data.institutionIds.length > 0,
+    { message: 'Select at least one institution when scope is SPECIFIC', path: ['institutionIds'] }
+  )
+  .refine(
+    (data) => {
+      if (!data.endsAt) return true;
+      const start = new Date(data.startsAt).getTime();
+      const end = new Date(data.endsAt).getTime();
+      return end >= start;
+    },
+    { message: 'End date must be on or after the start date', path: ['endsAt'] }
+  );
 
 const updateBannerSchema = bannerBaseSchema.partial();
 
@@ -438,6 +451,12 @@ export async function updateBanner(id: string, rawInput: unknown) {
           ? new Date(input.endsAt)
           : input.endsAt
       : undefined;
+
+    const effectiveStartsAt = startsAt ?? existing.startsAt;
+    const effectiveEndsAt = endsAt !== undefined ? endsAt : existing.endsAt;
+    if (effectiveEndsAt && effectiveEndsAt.getTime() < effectiveStartsAt.getTime()) {
+      return { success: false, error: 'End date must be on or after the start date' };
+    }
 
     // Determine institutionId for backward compat
     const institutionId =
