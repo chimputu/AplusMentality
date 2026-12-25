@@ -215,7 +215,7 @@ export default async function StudentLessonPage({ params }: PageProps) {
       <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
         {/* ============ VIDEO ============ */}
         {lesson.video && (
-          <div className="mb-6">
+          <div id="lesson-video" className="mb-6 scroll-mt-20">
             <div className="flex items-center gap-2 mb-3">
               <Video className="w-5 h-5 text-destructive" />
               <h2 className="text-lg font-semibold text-foreground">
@@ -264,7 +264,7 @@ export default async function StudentLessonPage({ params }: PageProps) {
 
         {/* ============ SLIDES ============ */}
         {hasSlides && (
-          <div className="mb-6">
+          <div id="lesson-slides" className="mb-6 scroll-mt-20">
             <div className="flex items-center gap-2 mb-3">
               <Presentation className="w-5 h-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">
@@ -284,31 +284,53 @@ export default async function StudentLessonPage({ params }: PageProps) {
               </div>
             )}
 
-            {/* Action buttons */}
-            {lesson.slides!.fileUrl && (
-              <div className="flex flex-col sm:flex-row gap-3 mt-3">
+            {/* Action buttons: View, Download, Watch Video, Attempt Quiz */}
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              {lesson.slides!.fileUrl && (
                 <SlideViewerButton
                   fileUrl={lesson.slides!.fileUrl}
                   title={lesson.slides!.title}
                   fileType={lesson.slides!.contentType}
                 />
-                <a
-                  href={slidePreviewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 bg-white dark:bg-gray-700 border border-border dark:border-gray-600 hover:bg-muted dark:hover:bg-gray-600 text-foreground px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
-                >
-                  Open in new tab ↗
-                </a>
+              )}
+              {slideDownloadUrl && (
                 <a
                   href={slideDownloadUrl}
                   download
-                  className="inline-flex items-center justify-center gap-2 bg-muted dark:bg-gray-700 border border-border dark:border-gray-600 hover:bg-muted dark:hover:bg-gray-600 text-foreground px-5 py-3 sm:py-2 rounded-lg text-sm font-medium transition w-full sm:w-auto"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
                 >
-                  Download ⬇
+                  Download
                 </a>
-              </div>
-            )}
+              )}
+              {lesson.video ? (
+                <a
+                  href="#lesson-video"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+                >
+                  <Video className="h-4 w-4" aria-hidden="true" />
+                  Watch Video
+                </a>
+              ) : lesson.slides!.videoUrl ? (
+                <a
+                  href={lesson.slides!.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+                >
+                  <Video className="h-4 w-4" aria-hidden="true" />
+                  Watch Video
+                </a>
+              ) : null}
+              {lesson.quiz && (
+                <Link
+                  href={`/student/quizzes/${lesson.quiz.id}`}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition hover:bg-primary/15"
+                >
+                  <FileQuestion className="h-4 w-4" aria-hidden="true" />
+                  Attempt Quiz
+                </Link>
+              )}
+            </div>
 
             <p className="text-sm text-muted-foreground mt-2">
               {lesson.slides!.title}
@@ -318,15 +340,15 @@ export default async function StudentLessonPage({ params }: PageProps) {
 
         {/* ============ QUIZ ============ */}
         {lesson.quiz && (
-          <div className="mb-6">
+          <div id="lesson-quiz" className="mb-6 scroll-mt-20">
             <div className="flex items-center gap-2 mb-3">
-              <FileQuestion className="w-5 h-5 text-purple-500" />
+              <FileQuestion className="w-5 h-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">
                 Quiz
               </h2>
             </div>
-            <div className="bg-muted dark:bg-gray-700/50 rounded-lg p-6 text-center">
-              <p className="text-muted-foreground dark:text-gray-300 mb-4">
+            <div className="rounded-lg border border-border bg-muted/50 p-6 text-center">
+              <p className="font-medium text-foreground mb-2">
                 {lesson.quiz.title}
               </p>
               {lesson.quiz.description && (
@@ -336,9 +358,10 @@ export default async function StudentLessonPage({ params }: PageProps) {
               )}
               <Link
                 href={`/student/quizzes/${lesson.quiz.id}`}
-                className="inline-block bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
               >
-                Take Quiz
+                <FileQuestion className="h-4 w-4" aria-hidden="true" />
+                Attempt Quiz
               </Link>
             </div>
           </div>
