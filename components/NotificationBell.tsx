@@ -216,12 +216,12 @@ export default function NotificationBell({ role }: NotificationBellProps) {
       {/* Bell Button with Count Badge */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-muted"
+        className="relative flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-muted sm:h-11 sm:w-11"
         aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
-        <Bell className="w-5 h-5 text-muted-foreground" />
+        <Bell className="h-[18px] w-[18px] text-muted-foreground sm:h-5 sm:w-5" />
 
         {/* ⭐ Facebook-style count badge */}
         {count > 0 && (

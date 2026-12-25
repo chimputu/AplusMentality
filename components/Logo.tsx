@@ -12,9 +12,9 @@ export function Logo({ className = "", showText = true, variant = "default" }: L
     <Link
       href="/"
       aria-label="A+Mentality"
-      className={`flex min-h-11 items-center ${className}`}
+      className={`flex min-h-10 min-w-0 items-center sm:min-h-11 ${className}`}
     >
-      <span className={`whitespace-nowrap text-xl font-bold tracking-tight ${textColor}`}>
+      <span className={`truncate whitespace-nowrap text-[15px] font-bold tracking-tight min-[380px]:text-base sm:text-xl ${textColor}`}>
         {showText ? "A+Mentality" : "A+"}
       </span>
     </Link>

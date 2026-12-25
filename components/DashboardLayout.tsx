@@ -1088,24 +1088,24 @@ export default function DashboardLayout({
       <div className="flex min-w-0 flex-1 flex-col">
 
       {/* In-flow sticky header stays within the content column on desktop. */}
-      <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
-          <div className="flex h-full min-w-0 w-full items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between border-b border-border bg-card px-2.5 sm:px-6">
+          <div className="flex h-full min-w-0 w-full items-center justify-between gap-2 sm:gap-3">
         {/* Left Section - Logo & Hamburger (mobile only) */}
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
           <button
             ref={menuButtonRef}
             onClick={() => {
               setIsSearchFocused(false);
               setIsMobileMenuOpen((open) => !open);
             }}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted lg:hidden"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-muted sm:h-11 sm:w-11 lg:hidden"
             aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-dashboard-navigation"
           >
             {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-          <Logo className="shrink-0 lg:hidden" />
+          <Logo className="min-w-0 lg:hidden" />
           <div className="hidden h-6 w-px bg-border lg:block" />
           <h1 className="hidden max-w-[200px] truncate text-base font-semibold text-foreground lg:block">
             {navItems.find(item => item.href === pathname || (item.href.includes('#') && pathname === item.href.split('#')[0]))?.label || 'Dashboard'}
@@ -1435,21 +1435,21 @@ export default function DashboardLayout({
         </div>
 
         {/* Right Section — Profile icon visible on mobile, full controls on desktop */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setIsSearchFocused(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground md:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground sm:h-11 sm:w-11 md:hidden"
             aria-label="Open search"
           >
-            <Search className="h-5 w-5" />
+            <Search className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
           </button>
-          <ThemeToggle className="flex h-11 w-11 items-center justify-center" />
+          <ThemeToggle className="flex h-9 w-9 items-center justify-center sm:h-11 sm:w-11" />
           <NotificationBell role={role} />
           <span className="hidden rounded-full bg-muted px-2.5 py-1 text-xs font-medium leading-none text-muted-foreground md:inline-flex">
             {roleLabel(role)}
           </span>
-          <div className="flex h-9 w-9 items-center justify-center">
+          <div className="flex h-8 w-8 items-center justify-center sm:h-9 sm:w-9">
             {clerkMounted ? (
               <UserButton
                 appearance={{
