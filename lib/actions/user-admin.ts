@@ -13,7 +13,7 @@ import {
 } from '@/lib/auth/role-guards';
 import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
 import { z } from 'zod';
-import { Role } from '../../generated/prisma/client';
+import { Role, type Prisma } from '../../generated/prisma/client';
 import { clerkClient } from '@clerk/nextjs/server';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK, addUserToClerkOrg } from '@/lib/clerk-org';
 import { checkRoleHierarchy } from '@/lib/auth';
@@ -114,7 +114,7 @@ export async function listUsers(filters?: {
   const pageSize = filters?.pageSize || 20;
   const skip = (page - 1) * pageSize;
 
-  const where: any = {};
+  const where: Prisma.UserWhereInput = {};
 
   // Strict tenant isolation: ADMIN can only see users in their own institution
   // SUPER_ADMIN bypasses this and sees all users globally
@@ -355,7 +355,7 @@ export async function reassignUserAcademic(id: string, rawInput: unknown) {
     throw new Error('Unauthorized: Only SUPER_ADMIN can move a user to a different institution.');
   }
 
-  const data: any = {};
+  const data: Prisma.UserUncheckedUpdateInput = {};
   if (input.institutionId !== undefined) {
     data.institutionId = input.institutionId || null;
     if (input.institutionId && input.institutionId !== targetUser.institutionId) {
@@ -697,7 +697,7 @@ export async function joinUniversity(rawInput: unknown) {
   }
 
   // Build the Prisma update data — never downgrade privileged roles, and heal placeholder email
-  const updateData: any = {
+  const updateData: Prisma.UserUncheckedUpdateInput = {
     role: user.role === 'STUDENT' ? 'STUDENT' : user.role,
     onboarded: true,
     ...(resolvedVerifiedEmail && isPlaceholderEmail(user.email)
@@ -838,7 +838,7 @@ export async function completeOnboarding(rawInput: unknown) {
   }
 
   // Build the Prisma update data — never downgrade privileged roles, and heal placeholder email
-  const updateData: any = {
+  const updateData: Prisma.UserUncheckedUpdateInput = {
     role: user.role === 'STUDENT' ? 'STUDENT' : user.role,
     onboarded: true,
     institutionId: institution.id,

@@ -5,7 +5,9 @@ import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { gradeAttempt } from '@/lib/assessment/grader';
+import { gradeAttempt, type AnswerInput } from '@/lib/assessment/grader';
+
+type StoredAnswer = Partial<AnswerInput> & { answeredAt?: string };
 import { canRevealAnswers, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
 
 // ============================================
@@ -120,7 +122,7 @@ export async function getAssessmentForStudent(assessmentId: string) {
   // Sanitize questions — remove correct answers
   const sanitizedQuestions = assessment.questions.map((q) => ({
     ...q,
-    options: null as any, // Don't send correct answers to client
+    options: null, // Don't send correct answers to client
   }));
 
   return {
@@ -188,7 +190,7 @@ export async function saveAnswer(rawInput: unknown) {
   if (attempt.submittedAt) throw new Error('Attempt already submitted');
 
   // Store answer in the attempt's JSON answers field
-  const currentAnswers = (attempt.answers as Record<string, any>) || {};
+  const currentAnswers = (attempt.answers as Record<string, StoredAnswer> | null) || {};
   currentAnswers[input.questionId] = {
     selectedOptionId: input.selectedOptionId,
     textAnswer: input.textAnswer,
@@ -230,16 +232,16 @@ export async function submitAttempt(attemptId: string) {
   if (!attempt) throw new Error('Attempt not found');
   if (attempt.submittedAt) throw new Error('Attempt already submitted');
 
-  const answers = (attempt.answers as Record<string, any>) || {};
+  const answers = (attempt.answers as Record<string, StoredAnswer> | null) || {};
   const timeSpent = Math.floor((Date.now() - attempt.startedAt.getTime()) / 1000);
 
   // Grade the attempt using the grading engine
-  const items = attempt.assessment.questions.map((q: any) => ({
+  const items = attempt.assessment.questions.map((q) => ({
     question: {
       type: q.type,
       points: q.points,
-      explanation: q.explanation,
-      correctOptionId: q.correctId,
+      explanation: q.explanation ?? undefined,
+      correctOptionId: q.correctId ?? undefined,
       acceptedAnswers: q.correctText ? [q.correctText] : undefined,
       options: q.questionOptions,
     },
@@ -319,7 +321,7 @@ export async function getAttemptResult(attemptId: string) {
       ...attempt.assessment,
       questions,
     },
-    answers: attempt.answers as Record<string, any> || {},
+    answers: (attempt.answers as Record<string, StoredAnswer> | null) || {},
     showAnswers,
   };
 }

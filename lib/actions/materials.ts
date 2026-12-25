@@ -36,7 +36,13 @@ export async function getCoursesWithMaterials(
     throw new Error('Unauthorized');
   }
 
-  let user: any;
+  let user: {
+    id: string;
+    role: string;
+    institutionId: string | null;
+    year: number | null;
+    period: string | null;
+  } | null;
   try {
     user = await prisma.user.findUnique({
       where: { clerkId },
@@ -120,7 +126,7 @@ export async function getCoursesWithMaterials(
 
   const countField = countFieldMap[category];
 
-  let courses: any[] = [];
+  let courses: Record<string, unknown>[] = [];
   try {
     courses = await prisma.course.findMany({
       where: courseWhere,
@@ -159,7 +165,11 @@ export async function getMaterialsForCourse(category: string, courseId: string) 
     throw new Error('Unauthorized');
   }
 
-  let user: any;
+  let user: {
+    id: string;
+    role: string;
+    institutionId: string | null;
+  } | null;
   try {
     user = await prisma.user.findUnique({
       where: { clerkId },
@@ -183,7 +193,13 @@ export async function getMaterialsForCourse(category: string, courseId: string) 
   }
 
   // Fetch the course and verify it exists and is published
-  let course: any;
+  let course: {
+    id: string;
+    code: string;
+    title: string;
+    isPublished: boolean;
+    programme: { institutionId: string | null } | null;
+  } | null;
   try {
     course = await prisma.course.findUnique({
       where: { id: courseId },
@@ -219,7 +235,7 @@ export async function getMaterialsForCourse(category: string, courseId: string) 
   }
 
   // Fetch materials based on category type
-  let materials: any[] = [];
+  let materials: Array<Record<string, unknown> & { createdAt?: Date; updatedAt?: Date }> = [];
 
   try {
     if (category === 'slides') {

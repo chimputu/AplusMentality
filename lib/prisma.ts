@@ -22,9 +22,9 @@ if (connectionString) {
  * Detect whether a Prisma error is transient and safe to retry.
  */
 function isTransientError(error: unknown): boolean {
-  const err = error as any;
-  const message = err?.message?.toLowerCase() ?? '';
-  const code = err?.code ?? '';
+  const err = error as { message?: unknown; code?: unknown } | null | undefined;
+  const message = typeof err?.message === 'string' ? err.message.toLowerCase() : '';
+  const code = typeof err?.code === 'string' ? err.code : '';
 
   // Prisma / Postgres transient error codes
   const transientCodes = ['P1001', 'P1002', 'P1008', 'P1017', 'P2024', 'P2025', 'P2028', 'P2030', 'P2034'];
@@ -76,7 +76,7 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 3, delayMs = 100): 
       if (i === attempts - 1) throw err;
 
       if (process.env.NODE_ENV === 'development') {
-        console.log(`[Prisma retry] Attempt ${i + 1} failed, retrying in ${delay}ms...`, (err as any)?.message);
+        console.log(`[Prisma retry] Attempt ${i + 1} failed, retrying in ${delay}ms...`, err instanceof Error ? err.message : String(err));
       }
 
       await new Promise((r) => setTimeout(r, delay));
@@ -153,14 +153,14 @@ if (connectionString) {
 // in the app from transient failures (connection pool, timeout, network errors).
 export const prisma = basePrisma.$extends({
   query: {
-    $allOperations: async ({ model, operation, args, query }: {
+    $allOperations: async ({ args, query }: {
       model?: string;
       operation: string;
-      args: any;
-      query: (args: any) => Promise<any>;
+      args: unknown;
+      query: (args: unknown) => Promise<unknown>;
     }) => {
       // Skip retry for transaction queries — they have their own retry logic
-      if (args?._transactionId) {
+      if ((args as { _transactionId?: unknown } | null | undefined)?._transactionId) {
         return query(args);
       }
 

@@ -23,6 +23,7 @@ import {
   createRejectedEmail,
 } from '@/lib/email';
 import { updateUserClerkOrgRole } from '@/lib/clerk-org';
+import type { Prisma } from '../../generated/prisma/client';
 import { mirrorUserRoleMetadataToClerk } from '@/lib/clerk/safety';
 import type { OrgScope } from '@/lib/auth/org-scope';
 import {
@@ -195,7 +196,7 @@ export async function submitTutorApplication(rawInput: unknown) {
             fullName: input.fullName,
             email: input.email,
             phone: input.phone,
-            qualifications: (input.qualifications ?? null) as any,
+            qualifications: (input.qualifications ?? undefined) as Prisma.InputJsonValue | undefined,
             experienceYears: input.experienceYears,
             cvUrl: null,
             cvPublicId: input.cvPublicId || null,
@@ -226,12 +227,12 @@ export async function submitTutorApplication(rawInput: unknown) {
             academicSummary: input.academicSummary,
             teachingModes: input.teachingModes,
             physicalLocation: input.physicalLocation,
-            teachingSchedule: (input.teachingSchedule ?? null) as any,
+            teachingSchedule: (input.teachingSchedule ?? undefined) as Prisma.InputJsonValue | undefined,
             hourlyRateZMW: input.hourlyRateZMW,
             minimumBookingHours: input.minimumBookingHours,
             isReadyToTeach: input.isReadyToTeach,
             references: {
-              create: input.references.map((ref: any) => ({
+              create: input.references.map((ref) => ({
                 fullName: ref.fullName,
                 relationship: ref.relationship,
                 email: ref.email,
@@ -240,16 +241,16 @@ export async function submitTutorApplication(rawInput: unknown) {
               })),
             },
             offerings: {
-              create: input.offerings.map((off: any) => ({
+              create: input.offerings.map((off) => ({
                 courseId: off.courseId || null,
                 title: off.title,
-                description: off.description,
+                description: off.description ?? '',
                 level: off.level,
                 priceZMW: off.priceZMW,
                 durationMinutes: off.durationMinutes,
                 maxStudentsPerSession: off.maxStudentsPerSession,
                 modes: off.modes,
-                schedule: (off.schedule ?? null) as any,
+                schedule: (off.schedule ?? undefined) as Prisma.InputJsonValue | undefined,
                 prerequisites: off.prerequisites,
                 learningOutcomes: off.learningOutcomes,
               })),
@@ -266,7 +267,7 @@ export async function submitTutorApplication(rawInput: unknown) {
             fullName: input.fullName,
             email: input.email,
             phone: input.phone,
-            qualifications: (input.qualifications ?? null) as any,
+            qualifications: (input.qualifications ?? undefined) as Prisma.InputJsonValue | undefined,
             experienceYears: input.experienceYears,
             cvUrl: null,
             cvPublicId: input.cvPublicId || null,
@@ -293,12 +294,12 @@ export async function submitTutorApplication(rawInput: unknown) {
             academicSummary: input.academicSummary,
             teachingModes: input.teachingModes,
             physicalLocation: input.physicalLocation,
-            teachingSchedule: (input.teachingSchedule ?? null) as any,
+            teachingSchedule: (input.teachingSchedule ?? undefined) as Prisma.InputJsonValue | undefined,
             hourlyRateZMW: input.hourlyRateZMW,
             minimumBookingHours: input.minimumBookingHours,
             isReadyToTeach: input.isReadyToTeach,
             references: {
-              create: input.references.map((ref: any) => ({
+              create: input.references.map((ref) => ({
                 fullName: ref.fullName,
                 relationship: ref.relationship,
                 email: ref.email,
@@ -307,16 +308,16 @@ export async function submitTutorApplication(rawInput: unknown) {
               })),
             },
             offerings: {
-              create: input.offerings.map((off: any) => ({
+              create: input.offerings.map((off) => ({
                 courseId: off.courseId || null,
                 title: off.title,
-                description: off.description,
+                description: off.description ?? '',
                 level: off.level,
                 priceZMW: off.priceZMW,
                 durationMinutes: off.durationMinutes,
                 maxStudentsPerSession: off.maxStudentsPerSession,
                 modes: off.modes,
-                schedule: (off.schedule ?? null) as any,
+                schedule: (off.schedule ?? undefined) as Prisma.InputJsonValue | undefined,
                 prerequisites: off.prerequisites,
                 learningOutcomes: off.learningOutcomes,
               })),
@@ -465,7 +466,7 @@ export async function listTutorApplications(rawInput?: unknown) {
   const input = listApplicationsSchema.parse(rawInput || {});
   const skip = (input.page - 1) * input.limit;
 
-  const where: any = scope.isSuperAdmin ? {} : { institutionId: scope.institutionId };
+  const where: Prisma.TutorApplicationWhereInput = scope.isSuperAdmin ? {} : { institutionId: scope.institutionId };
   if (scope.isSuperAdmin && input.institutionId) where.institutionId = input.institutionId;
   if (input.status) where.status = input.status;
 
