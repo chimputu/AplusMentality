@@ -70,11 +70,19 @@ export async function GET(req: NextRequest) {
             };
         }
 
+        const rawPage = parseInt(searchParams.get('page') || '1', 10);
+        const rawLimit = parseInt(searchParams.get('limit') || '200', 10);
+        const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+        const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 200;
+        const skip = (page - 1) * limit;
+
         const papers = await prisma.pastPaper.findMany({
             where,
+            skip,
+            take: limit,
             include: {
                 creator: {
-                    select: { name: true, email: true },
+                    select: { name: true },
                 },
                 course: {
                     select: {
@@ -114,6 +122,8 @@ export async function GET(req: NextRequest) {
 
         const tutorialSheets = await prisma.tutorialSheet.findMany({
             where: tutorialWhere,
+            skip,
+            take: limit,
             include: {
                 course: {
                     select: {
