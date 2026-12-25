@@ -43,7 +43,7 @@ export function CourseCard({
   image,
   imageAlt,
   category,
-  priceLabel = 'Free',
+  priceLabel,
   href,
   linkLabel = 'Explore',
   statusBadge,
@@ -53,6 +53,9 @@ export function CourseCard({
   onClick,
   className = '',
 }: CourseCardProps) {
+  const visiblePriceLabel =
+    priceLabel && priceLabel.trim().toLowerCase() !== 'free' ? priceLabel.trim() : null;
+
   return (
     <article
       onClick={onClick}
@@ -106,10 +109,16 @@ export function CourseCard({
 
         {/* Pinned footer */}
         <div className="mt-auto pt-3">
-          <div className="flex items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2.5">
-            <span className="min-w-0 truncate text-xs font-medium text-[#475569]">
-              {priceLabel}
-            </span>
+          <div
+            className={`flex items-center gap-2 border-t border-[#E2E8F0] pt-2.5 ${
+              visiblePriceLabel ? 'justify-between' : 'justify-end'
+            }`}
+          >
+            {visiblePriceLabel ? (
+              <span className="min-w-0 truncate text-xs font-medium text-[#475569]">
+                {visiblePriceLabel}
+              </span>
+            ) : null}
             <Link
               href={href}
               onClick={(event) => {
