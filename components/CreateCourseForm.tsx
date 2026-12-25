@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
+import { MaterialCoverPicker } from '@/components/cover/material-cover-picker';
 
 interface University {
   id: string;
@@ -29,6 +30,7 @@ interface CreateCourseFormProps {
     description: string;
     category: string;
     level: string;
+    thumbnail?: string | null;
   };
   isEditing?: boolean;
   courseId?: string;
@@ -54,6 +56,7 @@ export default function CreateCourseForm({
     description: initialData?.description || '',
     category: initialData?.category || '',
     level: initialData?.level || 'Beginner',
+    thumbnail: initialData?.thumbnail || null as string | null,
     universityId: '',
     programmeId: '',
     year: 1,
@@ -375,6 +378,15 @@ export default function CreateCourseForm({
           <option value="Expert">Expert</option>
         </select>
       </div>
+
+      {/* Cover Visual (Optional) */}
+      <MaterialCoverPicker
+        value={formData.thumbnail}
+        onChange={(nextValue) => setFormData((prev) => ({ ...prev, thumbnail: nextValue }))}
+        courseCode={formData.code}
+        title={formData.title}
+        fallbackKind="course"
+      />
 
       {/* Submit */}
       <Button variant="default" size="lg" className="w-full" type="submit" disabled={loading}>

@@ -11,10 +11,24 @@ interface Props {
 export default function Step4Documents({ formData, updateField }: Props) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [selectedMeta, setSelectedMeta] = useState<{ name: string; size: number } | null>(null);
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+
+    // Validate empty file
+    if (file.size === 0) {
+      setUploadError('File is empty. Please choose a valid file.');
+      return;
+    }
 
     // Validate file type
     const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -42,16 +56,16 @@ export default function Step4Documents({ formData, updateField }: Props) {
         body: formData_upload,
       });
 
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Upload failed');
+        throw new Error(typeof data?.error === 'string' && data.error ? data.error : 'Upload failed');
       }
 
-      const data = await res.json();
       updateField('cvUrl', data.url ?? '');
       updateField('cvPublicId', data.publicId);
-    } catch (err: any) {
-      setUploadError(err.message || 'Failed to upload file');
+      setSelectedMeta({ name: file.name, size: file.size });
+    } catch (err: unknown) {
+      setUploadError(err instanceof Error ? err.message : 'Failed to upload file');
     } finally {
       setUploading(false);
     }
@@ -68,20 +82,30 @@ export default function Step4Documents({ formData, updateField }: Props) {
         </p>
 
         {uploadError && (
-          <div className="mb-2 text-sm text-destructive">{uploadError}</div>
+          <div role="alert" className="mb-2 text-sm text-destructive">{uploadError}</div>
         )}
 
         {formData.cvPublicId || formData.cvUrl ? (
           <div className="flex items-center justify-between p-3 rounded-control border border-control-border">
-            <div className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-primary" />
-              <span className="text-sm text-foreground truncate max-w-xs">
-                CV uploaded
-              </span>
+            <div className="flex items-center gap-2 min-w-0">
+              <FileText className="w-5 h-5 shrink-0 text-primary" />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground truncate max-w-xs">
+                  {selectedMeta?.name || 'CV uploaded'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {selectedMeta ? `${formatFileSize(selectedMeta.size)} · ` : ''}
+                  Stored securely for admin review
+                </p>
+              </div>
             </div>
             <button
               type="button"
+              aria-label="Remove CV"
+              title="Remove CV"
               onClick={() => {
+                setSelectedMeta(null);
+                setUploadError(null);
                 updateField('cvUrl', '');
                 updateField('cvPublicId', '');
               }}

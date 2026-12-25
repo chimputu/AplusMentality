@@ -11,6 +11,12 @@ import { getRedisClient } from '@/lib/cache';
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation', // .pptx
+  'application/vnd.ms-powerpoint', // .ppt
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
+  'application/msword', // .doc
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+  'application/vnd.ms-excel', // .xls
   'image/jpeg',
   'image/png',
   'image/webp',
@@ -18,7 +24,22 @@ const ALLOWED_MIME_TYPES = [
   'video/mp4',
   'video/webm',
 ];
-const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.webm'];
+const ALLOWED_EXTENSIONS = [
+  '.pdf',
+  '.pptx',
+  '.ppt',
+  '.docx',
+  '.doc',
+  '.xlsx',
+  '.xls',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.gif',
+  '.mp4',
+  '.webm',
+];
 
 // Server-selected folders — client cannot choose arbitrary folders.
 // Role matrix: shared teaching material folders are staff-only; students may
@@ -30,6 +51,7 @@ const FOLDER_ROLES: Record<string, string[]> = {
   'lecture-slides': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
   'past-papers': ['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
   'blog-covers': ['ADMIN', 'SUPER_ADMIN'],
+  banners: ['ADMIN', 'SUPER_ADMIN'],
   'chat-attachments': ['STUDENT', 'TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN'],
 };
 const ALLOWED_FOLDERS = Object.keys(FOLDER_ROLES);
@@ -98,8 +120,20 @@ export async function POST(req: NextRequest) {
     if (!FOLDER_ROLES[folder].includes(user.role)) {
       return NextResponse.json({ error: 'Your role cannot upload to this folder' }, { status: 403 });
     }
-    if (folder === 'blog-covers' && !file.type.startsWith('image/')) {
-      return NextResponse.json({ error: 'Cover images must be images' }, { status: 400 });
+    if ((folder === 'blog-covers' || folder === 'banners') && !file.type.startsWith('image/')) {
+      return NextResponse.json({ error: 'Cover and banner images must be images' }, { status: 400 });
+    }
+
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+
+    // SECURITY (M6): Verify actual file magic bytes match declared MIME type
+    // BEFORE charging the user's daily upload byte quota.
+    if (!matchesFileMagicBytes(buffer, file.type)) {
+      return NextResponse.json(
+        { error: 'File contents do not match the declared file type' },
+        { status: 400 }
+      );
     }
 
     // Daily byte quota (count limiter alone permits 10 x 50MB/min indefinitely)
@@ -120,17 +154,6 @@ export async function POST(req: NextRequest) {
     const isPdf = file.type === 'application/pdf';
     const isImage = file.type.startsWith('image/');
     const resourceType = isPdf || isImage ? 'image' : 'raw';
-
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    // SECURITY (M6): Verify actual file magic bytes match declared MIME type
-    if (!matchesFileMagicBytes(buffer, file.type)) {
-      return NextResponse.json(
-        { error: 'File contents do not match the declared file type' },
-        { status: 400 }
-      );
-    }
 
     const result = await new Promise<any>((resolve, reject) => {
       cloudinary.uploader

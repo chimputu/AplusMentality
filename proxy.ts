@@ -190,9 +190,15 @@ const clerkProxy = clerkMiddleware(async (auth, request) => {
   const authObj = await auth();
   const { userId } = authObj;
 
-  // 2. If not logged in, redirect to sign-in
+  // 2. If not logged in, redirect to the app's custom /sign-in page (never
+  //    Clerk's hosted Account Portal when NEXT_PUBLIC_CLERK_SIGN_IN_URL is unset).
   if (!userId) {
-    return authObj.redirectToSignIn();
+    const signInUrl = new URL('/sign-in', request.url);
+    const returnTo = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+    if (returnTo && returnTo !== '/sign-in') {
+      signInUrl.searchParams.set('redirect_url', returnTo);
+    }
+    return NextResponse.redirect(signInUrl);
   }
 
   // 3. Always allow authenticated users to render /onboarding.

@@ -60,6 +60,31 @@ export function matchesFileMagicBytes(buffer: Buffer, mimeType: string): boolean
         buffer[2] === 0xdf &&
         buffer[3] === 0xa3
       );
+    case 'application/vnd.openxmlformats-officedocument.presentationml.presentation':
+    case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+    case 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+      // OOXML files (.pptx, .docx, .xlsx) are ZIP archives: PK\x03\x04
+      return (
+        buffer[0] === 0x50 &&
+        buffer[1] === 0x4b &&
+        (buffer[2] === 0x03 || buffer[2] === 0x05 || buffer[2] === 0x07) &&
+        (buffer[3] === 0x04 || buffer[3] === 0x06 || buffer[3] === 0x08)
+      );
+    case 'application/vnd.ms-powerpoint':
+    case 'application/msword':
+    case 'application/vnd.ms-excel':
+      // Legacy OLE2 Compound Binary Format (.ppt, .doc, .xls): D0 CF 11 E0 A1 B1 1A E1
+      return (
+        buffer.length >= 8 &&
+        buffer[0] === 0xd0 &&
+        buffer[1] === 0xcf &&
+        buffer[2] === 0x11 &&
+        buffer[3] === 0xe0 &&
+        buffer[4] === 0xa1 &&
+        buffer[5] === 0xb1 &&
+        buffer[6] === 0x1a &&
+        buffer[7] === 0xe1
+      );
     default:
       return false;
   }

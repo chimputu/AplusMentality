@@ -161,6 +161,7 @@ export async function GET(req: NextRequest) {
                 fileUrl: sheet.url,
                 fileType,
                 fileSize: null,
+                thumbnailUrl: null,
                 courseId: sheet.courseId,
                 course: sheet.course,
                 creator: null,
@@ -196,6 +197,7 @@ export async function POST(req: NextRequest) {
             fileUrl,
             fileType,
             fileSize,
+            thumbnailUrl,
         } = body;
 
         if (!title || !fileUrl) {
@@ -252,6 +254,10 @@ export async function POST(req: NextRequest) {
                 fileUrl,
                 fileType: fileType || null,
                 fileSize: fileSize ? parseInt(String(fileSize)) : null,
+                thumbnailUrl:
+                    typeof thumbnailUrl === 'string' && thumbnailUrl.trim()
+                        ? thumbnailUrl.trim()
+                        : null,
                 createdBy: auth.userId,
             },
             include: {

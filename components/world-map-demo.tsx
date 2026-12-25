@@ -4,8 +4,8 @@ import { motion } from "motion/react";
 
 export default function WorldMapDemo() {
   return (
-    <div className="py-8 sm:py-10 bg-background w-full">
-      <div className="max-w-wide mx-auto text-center px-4">
+    <section className="py-4 md:py-6 bg-background w-full overflow-x-hidden">
+      <div className="max-w-wide mx-auto text-center px-4 mb-2 sm:mb-4">
         <p className="font-bold text-lg md:text-2xl text-foreground">
           Connecting Educators{" "}
           <span className="text-primary">
@@ -27,40 +27,40 @@ export default function WorldMapDemo() {
           opportunity. Empowering educators to reach out to the world.
         </p>
       </div>
-      <div className="mx-auto w-full max-w-4xl px-3 sm:px-4">
-      <WorldMap
-        dots={[
-          {
-            start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
-            end: { lat: 51.5074, lng: -0.1278 }, // London (Europe)
-          },
-          {
-            start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
-            end: { lat: 40.7128, lng: -74.0060 }, // New York (North America)
-          },
-          {
-            start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
-            end: { lat: 39.9042, lng: 116.4074 }, // Beijing (Asia)
-          },
-          {
-            start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
-            end: { lat: -23.5505, lng: -46.6333 }, // São Paulo (South America)
-          },
-          {
-            start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
-            end: { lat: -33.8688, lng: 151.2093 }, // Sydney (Oceania)
-          },
-          {
-            start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
-            end: { lat: -77.8419, lng: 166.6863 }, // Antarctica
-          },
-          {
-            start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
-            end: { lat: 30.0444, lng: 31.2357 }, // Cairo (Africa)
-          },
-        ]}
-      />
+      <div className="w-full px-0 overflow-hidden">
+        <WorldMap
+          dots={[
+            {
+              start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
+              end: { lat: 51.5074, lng: -0.1278 }, // London (Europe)
+            },
+            {
+              start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
+              end: { lat: 40.7128, lng: -74.0060 }, // New York (North America)
+            },
+            {
+              start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
+              end: { lat: 39.9042, lng: 116.4074 }, // Beijing (Asia)
+            },
+            {
+              start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
+              end: { lat: -23.5505, lng: -46.6333 }, // São Paulo (South America)
+            },
+            {
+              start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
+              end: { lat: -33.8688, lng: 151.2093 }, // Sydney (Oceania)
+            },
+            {
+              start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
+              end: { lat: -77.8419, lng: 166.6863 }, // Antarctica
+            },
+            {
+              start: { lat: -15.3875, lng: 28.3228 }, // Lusaka, Zambia
+              end: { lat: 30.0444, lng: 31.2357 }, // Cairo (Africa)
+            },
+          ]}
+        />
       </div>
-    </div>
+    </section>
   );
 }

@@ -39,6 +39,22 @@ describe('proxy authorization bypass protection', () => {
     expect(response.headers.get('location')).toContain('/sign-in');
   });
 
+  it('redirects unauthenticated course card clicks to the app /sign-in page instead of Clerk Account Portal', async () => {
+    const request = new NextRequest('http://localhost/explore/mu/courses/BIO111?tab=videos');
+    const auth = vi.fn().mockResolvedValue({
+      userId: null,
+      orgId: null,
+      redirectToSignIn: () => NextResponse.redirect('https://touched-hedgehog-43.accounts.dev/sign-in'),
+    });
+
+    const response = await runProxy(auth, request);
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe(
+      'http://localhost/sign-in?redirect_url=%2Fexplore%2Fmu%2Fcourses%2FBIO111%3Ftab%3Dvideos',
+    );
+  });
+
   it('allows the public subscription route through the proxy to its rate-limited handler', async () => {
     const request = new NextRequest('http://localhost/api/subscribe');
     const auth = vi.fn();

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
-  BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -13,6 +12,7 @@ import {
   Presentation,
   Video,
 } from 'lucide-react';
+import { MaterialCoverDisplay } from '@/components/cover/material-cover-display';
 
 export interface CourseJourneyCourseCounts {
   videos: number;
@@ -310,8 +310,6 @@ function HomeCourseCard({
   course: CourseJourneyCourse;
   fallbackCategory: string;
 }) {
-  const [imgBroken, setImgBroken] = useState(false);
-  const showImage = Boolean(course.thumbnail) && !imgBroken;
   const department = course.category || fallbackCategory;
   const showPaidPill =
     (typeof course.price === 'number' && course.price > 0) || course.isPaid === true;
@@ -356,23 +354,12 @@ function HomeCourseCard({
         aria-label={course.title}
         className="relative h-[60%] w-full shrink-0 overflow-hidden bg-slate-100 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-inset"
       >
-        {showImage ? (
-          // eslint-disable-next-line @next/next/no-img-element -- external course thumbnails
-          <img
-            src={course.thumbnail as string}
-            alt={course.title}
-            loading="lazy"
-            onError={() => setImgBroken(true)}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div
-            className="flex h-full w-full items-center justify-center text-slate-400"
-            aria-hidden="true"
-          >
-            <BookOpen className="h-10 w-10" />
-          </div>
-        )}
+        <MaterialCoverDisplay
+          value={course.thumbnail}
+          alt={course.title}
+          fallbackKind="course"
+          imgClassName="transition duration-300 group-hover:scale-[1.03]"
+        />
 
         {/* Floating frosted corner pills */}
         <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
@@ -456,6 +443,7 @@ export function CourseJourneySection({
   const [selectedProgrammeKey, setSelectedProgrammeKey] = useState('natural-sciences');
   const [selectedYear, setSelectedYear] = useState(1);
   const [selectedSemester, setSelectedSemester] = useState(1);
+  const [showAll, setShowAll] = useState(false);
   const programmeScrollerRef = useRef<HTMLDivElement>(null);
   const programme = PROGRAMMES.find(({ key }) => key === selectedProgrammeKey) ?? PROGRAMMES[0];
   const years = Array.from({ length: programme.years }, (_, index) => index + 1);
@@ -505,7 +493,6 @@ export function CourseJourneySection({
     });
   };
 
-  const helperText = 'Use the Year and Semester menus above to view other modules.';
   const selectClasses =
     'min-h-11 w-full cursor-pointer appearance-none rounded-none border border-control-border bg-input py-2 pl-4 pr-10 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -513,35 +500,34 @@ export function CourseJourneySection({
     <>
       <section aria-labelledby="course-journey-heading" className="bg-background py-12 sm:py-14">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <header className="mb-8 text-center">
-            <h2 id="course-journey-heading" className="text-2xl font-bold text-foreground sm:text-3xl">
-              Your Course Journey
-            </h2>
-            <p className="mx-auto mt-2 max-w-3xl text-sm text-muted-foreground sm:text-base">
-              Select your programme and year of study to see the exact course modules you will be taking.
-            </p>
-          </header>
-
           <div>
-            <div className="mb-4 flex items-start justify-between gap-3">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h3 className="text-xl font-bold text-foreground">Explore Programmes</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Pick your field of study, select your term, and unlock every course.
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+                  COURSE JOURNEY
+                </p>
+                <h2
+                  id="course-journey-heading"
+                  className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-foreground"
+                >
+                  Explore Programmes
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-muted-foreground">
+                  Choose your programme and year of study to browse your courses and study materials.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <Link
                   href="/courses"
-                  className="inline-flex min-h-11 items-center justify-center rounded-none border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  View more
+                  View all
                 </Link>
                 <button
                   type="button"
                   aria-label="Scroll programmes left"
                   onClick={() => scrollProgrammes(-1)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-border dark:bg-card dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ChevronLeft className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -549,7 +535,7 @@ export function CourseJourneySection({
                   type="button"
                   aria-label="Scroll programmes right"
                   onClick={() => scrollProgrammes(1)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-none border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-border dark:bg-card dark:text-muted-foreground dark:hover:bg-muted dark:hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -574,6 +560,7 @@ export function CourseJourneySection({
                           setSelectedProgrammeKey(item.key);
                           setSelectedYear(1);
                           setSelectedSemester(1);
+                          setShowAll(false);
                         }
                       }}
                       className={`-mb-px min-h-11 shrink-0 rounded-none border-b-2 px-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
@@ -595,7 +582,10 @@ export function CourseJourneySection({
               <select
                 aria-label="Year"
                 value={selectedYear}
-                onChange={(event) => setSelectedYear(Number(event.target.value))}
+                onChange={(event) => {
+                  setSelectedYear(Number(event.target.value));
+                  setShowAll(false);
+                }}
                 className={selectClasses}
               >
                 {years.map((year) => (
@@ -612,7 +602,10 @@ export function CourseJourneySection({
               <select
                 aria-label="Semester"
                 value={selectedSemester}
-                onChange={(event) => setSelectedSemester(Number(event.target.value))}
+                onChange={(event) => {
+                  setSelectedSemester(Number(event.target.value));
+                  setShowAll(false);
+                }}
                 className={selectClasses}
               >
                 {semesters.map((semester) => (
@@ -628,15 +621,35 @@ export function CourseJourneySection({
           </div>
 
           {visibleCourses.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="course-grid">
-              {visibleCourses.map((course) => (
-                <HomeCourseCard
-                  key={`${course.id}-${course.code}`}
-                  course={course}
-                  fallbackCategory={programme.category}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid="course-grid">
+                {(showAll ? visibleCourses : visibleCourses.slice(0, 4)).map((course) => (
+                  <HomeCourseCard
+                    key={`${course.id}-${course.code}`}
+                    course={course}
+                    fallbackCategory={programme.category}
+                  />
+                ))}
+              </div>
+              {visibleCourses.length > 4 ? (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAll((prev) => !prev)}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-blue-300 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-border dark:bg-card dark:text-foreground dark:hover:border-primary dark:hover:text-primary"
+                  >
+                    {showAll ? (
+                      'Show fewer courses'
+                    ) : (
+                      <>
+                        {`View all ${visibleCourses.length} courses`}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : null}
+            </>
           ) : (
             <div className="rounded-none border border-border bg-card px-6 py-10 text-center">
               <h3 className="text-lg font-bold text-foreground">Coming soon</h3>
@@ -651,8 +664,6 @@ export function CourseJourneySection({
               </Link>
             </div>
           )}
-
-          <p className="mt-5 text-center text-sm text-muted-foreground">{helperText}</p>
         </div>
       </section>
 
