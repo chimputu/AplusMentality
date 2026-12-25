@@ -80,8 +80,13 @@ export function MaterialCoverPicker({
   const effectiveMonogram = (customMonogram.trim() || defaultMonogram).toUpperCase().slice(0, 4);
 
   const handleFile = async (file: File) => {
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      toast.error('Please upload a PNG, JPG, or WEBP image.');
+    const ext = file.name.toLowerCase().match(/\.[^.\\/]+$/)?.[0] ?? '';
+    const rawType = file.type.toLowerCase();
+    const normalizedType = rawType === 'image/jpg' ? 'image/jpeg' : rawType;
+    const isAllowedType = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(normalizedType);
+    const isAllowedExt = ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext);
+    if (!isAllowedType && !(rawType === '' && isAllowedExt)) {
+      toast.error('Please upload a PNG, JPG, WEBP, or GIF image.');
       return;
     }
     setUploading(true);
@@ -177,7 +182,7 @@ export function MaterialCoverPicker({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp"
+                accept="image/png,image/jpeg,image/webp,image/gif"
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -195,7 +200,7 @@ export function MaterialCoverPicker({
                   <p className="text-xs font-medium text-slate-700">
                     Click to upload or drag &amp; drop
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">PNG, JPG, or WEBP</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">PNG, JPG, WEBP, or GIF</p>
                 </>
               )}
             </div>
