@@ -101,15 +101,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // SECURITY: Validate MIME type (do not trust client-only)
-    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-      return NextResponse.json({ error: 'Unsupported file type' }, { status: 400 });
-    }
-
     // SECURITY: Validate file extension
-    const ext = file.name.toLowerCase().slice(file.name.lastIndexOf('.'));
+    const dotIndex = file.name.lastIndexOf('.');
+    const ext = dotIndex >= 0 ? file.name.toLowerCase().slice(dotIndex) : '';
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
       return NextResponse.json({ error: 'Unsupported file extension' }, { status: 400 });
+    }
+
+    // Normalize common browser MIME quirks (e.g. image/jpg or empty type on mobile)
+    const rawType = (file.type || '').toLowerCase();
+    const EXT_MIME_FALLBACK: Record<string, string> = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+    };
+    const effectiveMimeType =
+      rawType === 'image/jpg'
+        ? 'image/jpeg'
+        : rawType || EXT_MIME_FALLBACK[ext] || '';
+
+    // SECURITY: Validate MIME type (do not trust client-only)
+    if (!ALLOWED_MIME_TYPES.includes(effectiveMimeType)) {
+      return NextResponse.json({ error: 'Unsupported file type' }, { status: 400 });
     }
 
     // SECURITY: Server-selected folder + role matrix (unknown folders rejected, not remapped)
@@ -120,7 +135,7 @@ export async function POST(req: NextRequest) {
     if (!FOLDER_ROLES[folder].includes(user.role)) {
       return NextResponse.json({ error: 'Your role cannot upload to this folder' }, { status: 403 });
     }
-    if ((folder === 'blog-covers' || folder === 'banners') && !file.type.startsWith('image/')) {
+    if ((folder === 'blog-covers' || folder === 'banners') && !effectiveMimeType.startsWith('image/')) {
       return NextResponse.json({ error: 'Cover and banner images must be images' }, { status: 400 });
     }
 
@@ -129,7 +144,7 @@ export async function POST(req: NextRequest) {
 
     // SECURITY (M6): Verify actual file magic bytes match declared MIME type
     // BEFORE charging the user's daily upload byte quota.
-    if (!matchesFileMagicBytes(buffer, file.type)) {
+    if (!matchesFileMagicBytes(buffer, effectiveMimeType)) {
       return NextResponse.json(
         { error: 'File contents do not match the declared file type' },
         { status: 400 }
@@ -151,8 +166,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Detect resource type for Cloudinary
-    const isPdf = file.type === 'application/pdf';
-    const isImage = file.type.startsWith('image/');
+    const isPdf = effectiveMimeType === 'application/pdf';
+    const isImage = effectiveMimeType.startsWith('image/');
     const resourceType = isPdf || isImage ? 'image' : 'raw';
 
     const result = await new Promise<{ secure_url: string; public_id: string; duration?: number; bytes?: number; format?: string; resource_type?: string } | undefined>((resolve, reject) => {
