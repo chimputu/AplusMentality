@@ -517,12 +517,6 @@ export function CourseJourneySection({
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <Link
-                  href="/courses"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  View all
-                </Link>
                 <button
                   type="button"
                   aria-label="Scroll programmes left"
@@ -577,79 +571,78 @@ export function CourseJourneySection({
             </div>
           </div>
 
-          <div className="mx-auto mb-6 mt-5 flex max-w-sm items-center justify-center gap-3">
-            <div className="relative flex-1">
-              <select
-                aria-label="Year"
-                value={selectedYear}
-                onChange={(event) => {
-                  setSelectedYear(Number(event.target.value));
-                  setShowAll(false);
-                }}
-                className={selectClasses}
-              >
-                {years.map((year) => (
-                  <option key={year} value={year}>{`Year ${year}`}</option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
+          <div className="mb-6 mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex w-full max-w-sm items-center gap-3">
+              <div className="relative flex-1">
+                <select
+                  aria-label="Year"
+                  value={selectedYear}
+                  onChange={(event) => {
+                    setSelectedYear(Number(event.target.value));
+                    setShowAll(false);
+                  }}
+                  className={selectClasses}
+                >
+                  {years.map((year) => (
+                    <option key={year} value={year}>{`Year ${year}`}</option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="relative flex-1">
+                <select
+                  aria-label="Semester"
+                  value={selectedSemester}
+                  onChange={(event) => {
+                    setSelectedSemester(Number(event.target.value));
+                    setShowAll(false);
+                  }}
+                  className={selectClasses}
+                >
+                  {semesters.map((semester) => (
+                    <option key={semester} value={semester}>{`Semester ${semester}`}</option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              </div>
             </div>
-            <div className="relative flex-1">
-              <select
-                aria-label="Semester"
-                value={selectedSemester}
-                onChange={(event) => {
-                  setSelectedSemester(Number(event.target.value));
-                  setShowAll(false);
-                }}
-                className={selectClasses}
+
+            {visibleCourses.length > 4 ? (
+              <button
+                type="button"
+                onClick={() => setShowAll((prev) => !prev)}
+                className="ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-blue-300 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-border dark:bg-card dark:text-foreground dark:hover:border-primary dark:hover:text-primary"
               >
-                {semesters.map((semester) => (
-                  <option key={semester} value={semester}>{`Semester ${semester}`}</option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-            </div>
+                {showAll ? (
+                  'Show fewer courses'
+                ) : (
+                  <>
+                    {`View all ${visibleCourses.length} courses`}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            ) : null}
           </div>
 
           {visibleCourses.length > 0 ? (
-            <>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid="course-grid">
-                {(showAll ? visibleCourses : visibleCourses.slice(0, 4)).map((course) => (
-                  <HomeCourseCard
-                    key={`${course.id}-${course.code}`}
-                    course={course}
-                    fallbackCategory={programme.category}
-                  />
-                ))}
-              </div>
-              {visibleCourses.length > 4 ? (
-                <div className="mt-6 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => setShowAll((prev) => !prev)}
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-blue-300 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-border dark:bg-card dark:text-foreground dark:hover:border-primary dark:hover:text-primary"
-                  >
-                    {showAll ? (
-                      'Show fewer courses'
-                    ) : (
-                      <>
-                        {`View all ${visibleCourses.length} courses`}
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      </>
-                    )}
-                  </button>
-                </div>
-              ) : null}
-            </>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid="course-grid">
+              {(showAll ? visibleCourses : visibleCourses.slice(0, 4)).map((course) => (
+                <HomeCourseCard
+                  key={`${course.id}-${course.code}`}
+                  course={course}
+                  fallbackCategory={programme.category}
+                />
+              ))}
+            </div>
           ) : (
             <div className="rounded-none border border-border bg-card px-6 py-10 text-center">
               <h3 className="text-lg font-bold text-foreground">Coming soon</h3>
