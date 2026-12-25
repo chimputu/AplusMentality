@@ -74,6 +74,8 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Module | null>(null);
+  const [deletingLesson, setDeletingLesson] = useState<string | null>(null);
+  const [pendingDeleteLesson, setPendingDeleteLesson] = useState<Lesson | null>(null);
   const [activeVideo, setActiveVideo] = useState<CourseVideo | null>(null);
   const [activeSlide, setActiveSlide] = useState<{ title: string; previewUrl: string; downloadUrl: string | null } | null>(null);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(
@@ -108,6 +110,29 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
       toast.error('An error occurred');
     } finally {
       setDeleting(null);
+    }
+  };
+
+  const handleDeleteLesson = async (lessonId: string) => {
+    setDeletingLesson(lessonId);
+    try {
+      const res = await fetch(`/api/lessons?id=${encodeURIComponent(lessonId)}`, {
+        method: 'DELETE',
+      });
+
+      if (res.ok) {
+        toast.success('Lesson deleted');
+        setPendingDeleteLesson(null);
+        router.refresh();
+      } else {
+        const error = await res.json();
+        toast.error(error.error || 'Failed to delete lesson');
+      }
+    } catch (error) {
+      console.error('Delete lesson error:', error);
+      toast.error('An error occurred');
+    } finally {
+      setDeletingLesson(null);
     }
   };
 
@@ -280,12 +305,26 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                               </span>
                             )}
                             {isAdmin && (
-                              <Link
-                                href={`/admin/lessons/${lesson.id}/edit`}
-                                className="rounded-lg px-2 py-1 text-xs font-medium text-primary transition hover:bg-primary/10"
-                              >
-                                Manage
-                              </Link>
+                              <div className="flex items-center gap-0.5 pl-1 border-l border-border">
+                                <Link
+                                  href={`/admin/lessons/${lesson.id}/edit`}
+                                  className="rounded-lg p-1.5 text-primary transition hover:bg-primary/10"
+                                  title="Edit Lesson"
+                                  aria-label={`Edit ${lesson.title}`}
+                                >
+                                  <Edit className="h-3.5 w-3.5" aria-hidden="true" />
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() => setPendingDeleteLesson(lesson)}
+                                  disabled={deletingLesson === lesson.id}
+                                  className="cursor-pointer rounded-lg p-1.5 text-destructive transition hover:bg-destructive/10 disabled:opacity-50"
+                                  title="Delete Lesson"
+                                  aria-label={`Delete ${lesson.title}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
                             )}
                           </div>
                         </div>
@@ -342,6 +381,24 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
         if (pendingDelete) handleDelete(pendingDelete.id);
       }}
       confirmButtonDisabled={deleting !== null}
+    />
+    <ConfirmModal
+      open={pendingDeleteLesson !== null}
+      onOpenChange={(open) => {
+        if (!open) setPendingDeleteLesson(null);
+      }}
+      title="Delete lesson?"
+      description={
+        pendingDeleteLesson
+          ? `Are you sure you want to delete "${pendingDeleteLesson.title}"? This cannot be undone.`
+          : ''
+      }
+      confirmLabel="Delete"
+      variant="destructive"
+      onConfirm={() => {
+        if (pendingDeleteLesson) void handleDeleteLesson(pendingDeleteLesson.id);
+      }}
+      confirmButtonDisabled={deletingLesson !== null}
     />
     <VideoPlayerModal video={activeVideo} onClose={() => setActiveVideo(null)} />
 

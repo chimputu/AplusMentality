@@ -12,9 +12,11 @@ import {
   FileText,
   Plus,
   RefreshCw,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
+import ConfirmModal from '@/components/ui/confirm-modal';
 import {
   LessonMaterialModal,
   type LessonMaterialModalKind,
@@ -63,6 +65,8 @@ export default function CreateLessonForm({
 }: CreateLessonFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [modalKind, setModalKind] = useState<LessonMaterialModalKind | null>(null);
   const [formData, setFormData] = useState({
     title: initialData?.title || '',
@@ -163,6 +167,35 @@ export default function CreateLessonForm({
       toast.error('An error occurred');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!lessonId) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/lessons?id=${encodeURIComponent(lessonId)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        toast.success('Lesson deleted');
+        setShowDeleteConfirm(false);
+        const targetCourseId = courseId || (() => {
+          const parts = window.location.pathname.split('/');
+          const courseIdx = parts.indexOf('courses');
+          return courseIdx >= 0 ? parts[courseIdx + 1] : '';
+        })();
+        router.push(targetCourseId ? `/admin/courses/${targetCourseId}` : '/admin/courses');
+        router.refresh();
+      } else {
+        const error = await res.json();
+        toast.error(error.error || 'Failed to delete lesson');
+      }
+    } catch (error) {
+      console.error('Delete lesson error:', error);
+      toast.error('An error occurred');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -361,20 +394,48 @@ export default function CreateLessonForm({
         </div>
       </div>
 
-      <Button variant="default" size="lg" className="w-full" type="submit" disabled={loading}>
-        {loading ? (
-          <>
-            <Loader2 className="w-5 h-5 animate-spin" />
-            {isEditing ? 'Updating Lesson...' : 'Creating Lesson...'}
-          </>
-        ) : (
-          <>
-            <BookOpen className="w-5 h-5" />
-            {isEditing ? 'Update Lesson' : 'Create Lesson'}
-          </>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Button variant="default" size="lg" className="w-full sm:flex-1" type="submit" disabled={loading || deleting}>
+          {loading ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin" />
+              {isEditing ? 'Updating Lesson...' : 'Creating Lesson...'}
+            </>
+          ) : (
+            <>
+              <BookOpen className="w-5 h-5" />
+              {isEditing ? 'Update Lesson' : 'Create Lesson'}
+            </>
+          )}
+        </Button>
+        {isEditing && lessonId && (
+          <Button
+            variant="destructive"
+            size="lg"
+            type="button"
+            disabled={loading || deleting}
+            onClick={() => setShowDeleteConfirm(true)}
+            className="w-full sm:w-auto"
+          >
+            <Trash2 className="w-4 h-4" />
+            Delete Lesson
+          </Button>
         )}
-      </Button>
+      </div>
     </form>
+
+    {isEditing && lessonId && (
+      <ConfirmModal
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Delete lesson?"
+        description={`Are you sure you want to delete "${formData.title || 'this lesson'}"? This cannot be undone.`}
+        confirmLabel="Delete"
+        variant="destructive"
+        onConfirm={() => void handleDelete()}
+        confirmButtonDisabled={deleting}
+      />
+    )}
 
     {modalKind && (
       <LessonMaterialModal
