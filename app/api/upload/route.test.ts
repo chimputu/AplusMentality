@@ -69,4 +69,61 @@ describe('POST /api/upload folder policy', () => {
     expect(response.status).toBe(400);
     expect(mocks.uploadStream).not.toHaveBeenCalled();
   });
+
+  it('allows ADMIN to upload images to the banners folder', async () => {
+    mocks.userFindUnique.mockResolvedValue({
+      id: 'admin-1',
+      clerkId: 'clerk-user-a',
+      role: 'ADMIN',
+    });
+    mocks.uploadStream.mockImplementation((_opts, cb) => ({
+      end: vi.fn(() => cb(null, { secure_url: 'https://res.cloudinary.com/example/banner.png', public_id: 'aplus/banners/banner', bytes: 16, format: 'png' })),
+    }));
+
+    const response = await POST(makeUpload('banners', 'image/png', 'banner.png'));
+
+    expect(response.status).toBe(200);
+    expect(mocks.uploadStream).toHaveBeenCalledOnce();
+  });
+
+  it('rejects non-admin and non-image uploads to the banners folder', async () => {
+    mocks.userFindUnique.mockResolvedValue({ id: 'student-1', clerkId: 'clerk-user-a', role: 'STUDENT' });
+    const studentRes = await POST(makeUpload('banners', 'image/png', 'banner.png'));
+    expect(studentRes.status).toBe(403);
+
+    mocks.userFindUnique.mockResolvedValue({ id: 'admin-1', clerkId: 'clerk-user-a', role: 'ADMIN' });
+    const pdfRes = await POST(makeUpload('banners', 'application/pdf', 'banner.pdf'));
+    expect(pdfRes.status).toBe(400);
+    expect(mocks.uploadStream).not.toHaveBeenCalled();
+  });
+
+  it('accepts .pptx and .docx Office uploads as raw Cloudinary assets', async () => {
+    let capturedOpts: Record<string, unknown> = {};
+    mocks.uploadStream.mockImplementation((opts, cb) => {
+      capturedOpts = opts;
+      return {
+        end: vi.fn(() => cb(null, { secure_url: 'https://res.cloudinary.com/example/raw/deck.pptx', public_id: 'aplus/lecture-slides/deck', bytes: 16, format: 'pptx' })),
+      };
+    });
+
+    const pptxRes = await POST(
+      makeUpload(
+        'lecture-slides',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'week-1.pptx',
+      ),
+    );
+    expect(pptxRes.status).toBe(200);
+    expect(capturedOpts.resource_type).toBe('raw');
+
+    const docxRes = await POST(
+      makeUpload(
+        'past-papers',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'midterm.docx',
+      ),
+    );
+    expect(docxRes.status).toBe(200);
+    expect(capturedOpts.resource_type).toBe('raw');
+  });
 });
