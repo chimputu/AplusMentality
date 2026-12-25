@@ -106,7 +106,7 @@ export default function Step3Qualifications({ formData, updateField }: Props) {
             <label className="block text-sm font-medium text-foreground mb-1">
               School Name <span className="text-destructive">*</span>
             </label>
-            <Input className="w-full" type="text" value={formData.grade12School || ''} onChange={(e) => updateField('grade12School', e.target.value)} placeholder="Lusaca High School" />
+            <Input className="w-full" type="text" value={formData.grade12School || ''} onChange={(e) => updateField('grade12School', e.target.value)} placeholder="Lusaka High School" />
           </div>
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">

@@ -81,7 +81,10 @@ export const grade12Schema = z.object({
 export const currentAcademicSchema = z.object({
   currentInstitution: z.string().min(3).max(200).optional().or(z.string().length(0)),
   currentProgramme: z.string().min(3).max(200).optional().or(z.string().length(0)),
-  currentYear: z.number().int().min(1).max(10).optional(),
+  currentYear: z.preprocess(
+    (val) => (val === 0 || val === '' || val === null ? undefined : val),
+    z.coerce.number().int().min(1).max(10).optional(),
+  ),
   academicRecordsUrl: z.string().url().optional().or(z.string().length(0)),
   academicRecordsPublicId: z.string().optional().or(z.literal('')),
   academicSummary: z.string().min(3).max(500).optional().or(z.string().length(0)),
@@ -89,11 +92,11 @@ export const currentAcademicSchema = z.object({
 
 // ─── References ───
 export const referenceSchema = z.object({
-  fullName: z.string().min(3).max(200),
-  relationship: z.string().min(2).max(100),
-  email: z.string().email(),
-  phone: z.string().min(10).max(20).optional(),
-  institution: z.string().max(200).optional(),
+  fullName: z.string().min(3, 'Reference full name must be at least 3 characters').max(200),
+  relationship: z.string().min(2, 'Reference relationship is required').max(100),
+  email: z.string().email('Reference email must be valid'),
+  phone: z.string().min(10, 'Reference phone must be at least 10 characters').max(20).optional().or(z.literal('')),
+  institution: z.string().max(200).optional().or(z.literal('')),
 });
 
 export const referencesSchema = z.object({
@@ -105,8 +108,8 @@ export const referencesSchema = z.object({
 // ─── Course Offerings ───
 export const offeringSchema = z.object({
   courseId: z.string().optional(),
-  title: z.string().min(3).max(200),
-  description: z.string().min(20).max(2000).optional().or(z.string().length(0)),
+  title: z.string().min(3, 'Course title must be at least 3 characters').max(200),
+  description: z.string().min(20, 'Course description must be at least 20 characters').max(2000).optional().or(z.string().length(0)),
   level: z.enum(['Beginner', 'Intermediate', 'Advanced']),
   priceZMW: z.number().int().min(0).max(100000),
   durationMinutes: z.number().int().min(15).max(300),
@@ -139,7 +142,7 @@ export const pricingSchema = z.object({
 
 // ─── Schedule ───
 export const scheduleSchema = z.object({
-  teachingSchedule: z.record(
+  teachingSchedule: z.partialRecord(
     z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']),
     z.array(z.string())
   ).optional(),
