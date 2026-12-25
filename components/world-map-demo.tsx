@@ -4,8 +4,8 @@ import { motion } from "motion/react";
 
 export default function WorldMapDemo() {
   return (
-    <section className="py-8 sm:py-10 bg-background w-full overflow-x-hidden">
-      <div className="max-w-wide mx-auto text-center px-4 mb-4 sm:mb-6">
+    <section className="py-4 md:py-6 bg-background w-full overflow-x-hidden">
+      <div className="max-w-wide mx-auto text-center px-4 mb-2 sm:mb-4">
         <p className="font-bold text-lg md:text-2xl text-foreground">
           Connecting Educators{" "}
           <span className="text-primary">
