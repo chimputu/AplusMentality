@@ -71,8 +71,8 @@ export default function StudentVideoList({ videos }: StudentVideoListProps) {
             key={video.id}
             className="flex h-[320px] flex-col bg-card rounded-2xl shadow-xs border border-border overflow-hidden hover:shadow-md transition group"
           >
-            {/* Video Player — 60% height */}
-            <div className="relative h-[60%] w-full shrink-0 bg-black">
+            {/* Video Player — 64% height */}
+            <div className="relative h-[64%] w-full shrink-0 bg-black">
               {isYoutube && youtubeId ? (
                 <iframe
                   src={youtubeSrcWithOrigin(`https://www.youtube.com/embed/${youtubeId}?rel=0&playsinline=1`, origin)}
@@ -124,8 +124,8 @@ export default function StudentVideoList({ videos }: StudentVideoListProps) {
               </div>
             </div>
 
-            {/* Video Info — 40% height */}
-            <div className="flex h-[40%] flex-col justify-between p-3.5">
+            {/* Video Info — 36% height */}
+            <div className="flex h-[36%] flex-col justify-between p-3">
               <div className="min-h-0">
                 <h3 className="text-sm font-semibold text-foreground line-clamp-2 leading-snug">
                   {video.title}
