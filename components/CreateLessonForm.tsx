@@ -1,14 +1,31 @@
 'use client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, BookOpen, Video, Presentation, FileQuestion } from 'lucide-react';
+import Link from 'next/link';
+import {
+  Loader2,
+  BookOpen,
+  Video,
+  Presentation,
+  FileQuestion,
+  FileText,
+  Plus,
+  RefreshCw,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
 
+interface ContentOption {
+  id: string;
+  title: string;
+  description?: string | null;
+}
+
 interface CreateLessonFormProps {
   moduleId: string;
+  courseId?: string;
   lessonId?: string;
   initialData?: {
     title: string;
@@ -21,8 +38,12 @@ interface CreateLessonFormProps {
   isEditing?: boolean;
 }
 
+const addActionClassName =
+  'inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:border-primary/40 hover:bg-primary/5 hover:text-primary';
+
 export default function CreateLessonForm({
   moduleId,
+  courseId,
   lessonId,
   initialData,
   isEditing = false,
@@ -38,34 +59,60 @@ export default function CreateLessonForm({
     quizId: initialData?.quizId || '',
   });
 
-  // ✅ Fetch available content
-  const [videos, setVideos] = useState<Array<{ id: string; title: string; [key: string]: unknown }>>([]);
-  const [quizzes, setQuizzes] = useState<Array<{ id: string; title: string; [key: string]: unknown }>>([]);
-  const [slides, setSlides] = useState<Array<{ id: string; title: string; [key: string]: unknown }>>([]);
+  // Fetch available content (scoped to course when courseId is provided)
+  const [videos, setVideos] = useState<ContentOption[]>([]);
+  const [quizzes, setQuizzes] = useState<ContentOption[]>([]);
+  const [slides, setSlides] = useState<ContentOption[]>([]);
   const [loadingContent, setLoadingContent] = useState(true);
 
+  const fetchContent = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setLoadingContent(true);
+    try {
+      const qs = courseId ? `?courseId=${encodeURIComponent(courseId)}` : '';
+      const [videosRes, quizzesRes, slidesRes] = await Promise.all([
+        fetch(`/api/videos${qs}`),
+        fetch(`/api/quizzes${qs}`),
+        fetch(`/api/lecture-slides${qs}`),
+      ]);
+      const [videosData, quizzesData, slidesData] = await Promise.all([
+        videosRes.ok ? videosRes.json() : [],
+        quizzesRes.ok ? quizzesRes.json() : [],
+        slidesRes.ok ? slidesRes.json() : [],
+      ]);
+      setVideos(Array.isArray(videosData) ? videosData : []);
+      setQuizzes(Array.isArray(quizzesData) ? quizzesData : []);
+      setSlides(Array.isArray(slidesData) ? slidesData : []);
+    } catch (error) {
+      console.error('Failed to fetch content:', error);
+    } finally {
+      setLoadingContent(false);
+    }
+  }, [courseId]);
+
   useEffect(() => {
-    const fetchContent = async () => {
-      try {
-        const [videosRes, quizzesRes, slidesRes] = await Promise.all([
-          fetch('/api/videos'),
-          fetch('/api/quizzes'),
-          fetch('/api/lecture-slides'),
-        ]);
-        const videosData = await videosRes.json();
-        const quizzesData = await quizzesRes.json();
-        const slidesData = await slidesRes.json();
-        setVideos(videosData);
-        setQuizzes(quizzesData);
-        setSlides(slidesData);
-      } catch (error) {
+    let active = true;
+    const qs = courseId ? `?courseId=${encodeURIComponent(courseId)}` : '';
+    Promise.all([
+      fetch(`/api/videos${qs}`).then((r) => (r.ok ? r.json() : [])),
+      fetch(`/api/quizzes${qs}`).then((r) => (r.ok ? r.json() : [])),
+      fetch(`/api/lecture-slides${qs}`).then((r) => (r.ok ? r.json() : [])),
+    ])
+      .then(([videosData, quizzesData, slidesData]) => {
+        if (!active) return;
+        setVideos(Array.isArray(videosData) ? videosData : []);
+        setQuizzes(Array.isArray(quizzesData) ? quizzesData : []);
+        setSlides(Array.isArray(slidesData) ? slidesData : []);
+      })
+      .catch((error) => {
         console.error('Failed to fetch content:', error);
-      } finally {
-        setLoadingContent(false);
-      }
+      })
+      .finally(() => {
+        if (active) setLoadingContent(false);
+      });
+    return () => {
+      active = false;
     };
-    fetchContent();
-  }, []);
+  }, [courseId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,11 +133,12 @@ export default function CreateLessonForm({
       });
 
       if (res.ok) {
-        const path = window.location.pathname;
-        const parts = path.split('/');
-        const courseIdx = parts.indexOf('courses');
-        const courseId = parts[courseIdx + 1];
-        router.push(`/admin/courses/${courseId}`);
+        const targetCourseId = courseId || (() => {
+          const parts = window.location.pathname.split('/');
+          const courseIdx = parts.indexOf('courses');
+          return courseIdx >= 0 ? parts[courseIdx + 1] : '';
+        })();
+        router.push(targetCourseId ? `/admin/courses/${targetCourseId}` : '/admin/courses');
         router.refresh();
       } else {
         const error = await res.json();
@@ -104,14 +152,23 @@ export default function CreateLessonForm({
     }
   };
 
+  const courseQuery = courseId ? `?courseId=${encodeURIComponent(courseId)}` : '';
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-prose">
+    <form onSubmit={handleSubmit} className="space-y-5 max-w-prose">
       {/* Title */}
       <div>
         <label className="block text-sm font-medium text-foreground mb-1">
           Lesson Title *
         </label>
-        <Input className="w-full" type="text" placeholder="e.g., What is a Mole?" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required />
+        <Input
+          className="w-full"
+          type="text"
+          placeholder="e.g., What is a Mole?"
+          value={formData.title}
+          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          required
+        />
       </div>
 
       {/* Description */}
@@ -119,7 +176,13 @@ export default function CreateLessonForm({
         <label className="block text-sm font-medium text-foreground mb-1">
           Description
         </label>
-        <Textarea className="w-full resize-none" placeholder="Lesson description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} />
+        <Textarea
+          className="w-full resize-none"
+          placeholder="Lesson description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          rows={3}
+        />
       </div>
 
       {/* Order */}
@@ -127,48 +190,72 @@ export default function CreateLessonForm({
         <label className="block text-sm font-medium text-foreground mb-1">
           Lesson Order
         </label>
-        <Input className="w-full" type="number" min="0" placeholder="0" value={formData.order} onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value) || 0 })} />
+        <Input
+          className="w-full"
+          type="number"
+          min="0"
+          placeholder="0"
+          value={formData.order}
+          onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value) || 0 })}
+        />
         <p className="text-xs text-muted-foreground mt-1">
           Lessons are displayed in ascending order (0, 1, 2, ...)
         </p>
       </div>
 
-      {/* Content Dropdowns */}
-      <div className="border-t border-border pt-4">
-        <h3 className="text-sm font-medium text-foreground mb-3">Content</h3>
-
-        {/* Video Dropdown */}
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">
-            <Video className="w-4 h-4 inline mr-1" />
-            Video
-          </label>
-          <select
-            value={formData.videoId}
-            onChange={(e) => setFormData({ ...formData, videoId: e.target.value })}
-            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
+      {/* Lesson Materials — Lecture Slides, Documents, Videos, Quiz */}
+      <div className="border-t border-border pt-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Lesson Materials</h3>
+            <p className="text-xs text-muted-foreground">
+              Attach lecture slides, documents, videos, or a quiz to this lesson.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchContent(true)}
             disabled={loadingContent}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
           >
-            <option value="">None</option>
-            {videos.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.title} {v.description ? `– ${v.description}` : ''}
-              </option>
-            ))}
-          </select>
-          {loadingContent && <p className="text-xs text-muted-foreground mt-1">Loading videos…</p>}
+            <RefreshCw className={`h-3.5 w-3.5 ${loadingContent ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
         </div>
 
-        {/* Slides Dropdown */}
-        <div className="mt-3">
-          <label className="block text-sm font-medium text-foreground mb-1">
-            <Presentation className="w-4 h-4 inline mr-1" />
-            Lecture Slides
-          </label>
+        {/* Lecture Slides & Documents */}
+        <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="lesson-slides" className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <Presentation className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              Lecture Slides
+            </label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Link
+                href={`/admin/lecture-slides/create${courseQuery}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={addActionClassName}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add Slides
+              </Link>
+              <Link
+                href={`/admin/past-papers/create${courseQuery}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={addActionClassName}
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                Add Document
+              </Link>
+            </div>
+          </div>
           <select
+            id="lesson-slides"
             value={formData.slidesId}
             onChange={(e) => setFormData({ ...formData, slidesId: e.target.value })}
-            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
+            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition disabled:opacity-50"
             disabled={loadingContent}
           >
             <option value="">None</option>
@@ -180,16 +267,62 @@ export default function CreateLessonForm({
           </select>
         </div>
 
-        {/* Quiz Dropdown */}
-        <div className="mt-3">
-          <label className="block text-sm font-medium text-foreground mb-1">
-            <FileQuestion className="w-4 h-4 inline mr-1" />
-            Quiz
-          </label>
+        {/* Video */}
+        <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="lesson-video" className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <Video className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              Video
+            </label>
+            <Link
+              href="/admin/videos#upload"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={addActionClassName}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Add Video
+            </Link>
+          </div>
           <select
+            id="lesson-video"
+            value={formData.videoId}
+            onChange={(e) => setFormData({ ...formData, videoId: e.target.value })}
+            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition disabled:opacity-50"
+            disabled={loadingContent}
+          >
+            <option value="">None</option>
+            {videos.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.title} {v.description ? `– ${v.description}` : ''}
+              </option>
+            ))}
+          </select>
+          {loadingContent && <p className="text-xs text-muted-foreground">Loading videos…</p>}
+        </div>
+
+        {/* Quiz */}
+        <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="lesson-quiz" className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <FileQuestion className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              Quiz
+            </label>
+            <Link
+              href={`/admin/quizzes/create${courseQuery}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={addActionClassName}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Add Quiz
+            </Link>
+          </div>
+          <select
+            id="lesson-quiz"
             value={formData.quizId}
             onChange={(e) => setFormData({ ...formData, quizId: e.target.value })}
-            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
+            className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition disabled:opacity-50"
             disabled={loadingContent}
           >
             <option value="">None</option>

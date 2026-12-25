@@ -54,9 +54,10 @@ export default async function AdminLessonEditPage({ params }: PageProps) {
       <PageHeader title={<>Edit Lesson</>} description={<>Editing <span className="font-semibold">{lesson.title}</span> in{' '}
           {lesson.module.title}</>} className="mb-6" />
 
-      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+      <div className="bg-card rounded-xl shadow-sm border border-border p-6">
         <CreateLessonForm
           moduleId={lesson.moduleId}
+          courseId={course.id}
           lessonId={lesson.id}
           isEditing={true}
           initialData={{

@@ -48,8 +48,8 @@ export default async function CreateLessonPage({ params }: PageProps) {
 
       <PageHeader title={<>Create Lesson</>} description={<>Add a new lesson to <span className="font-semibold">{m.title}</span></>} className="mb-6" />
 
-      <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
-        <CreateLessonForm moduleId={modulesId} />
+      <div className="bg-card rounded-xl shadow-sm border border-border p-6">
+        <CreateLessonForm moduleId={modulesId} courseId={courseId} />
       </div>
     </div>
   );
