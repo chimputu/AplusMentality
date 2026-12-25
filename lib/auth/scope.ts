@@ -127,7 +127,8 @@ export async function getScopeContext(): Promise<ScopeContext> {
  * academic context.
  *
  * Super admins get an empty where clause; institution admins are filtered by institution.
- * Students get filtered by institution (via programme), year, and period.
+ * Students are scoped strictly to their institution (all years/periods accessible so
+ * promoted students can always revise previous and other years' materials).
  */
 export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereInput {
   if (scope.role === 'SUPER_ADMIN') {
@@ -150,12 +151,14 @@ export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereIn
     },
   };
 
-  if (scope.year !== null && scope.year !== undefined) {
-    where.year = scope.year;
-  }
+  if (scope.role !== 'STUDENT') {
+    if (scope.year !== null && scope.year !== undefined) {
+      where.year = scope.year;
+    }
 
-  if (scope.period !== null && scope.period !== undefined) {
-    where.period = scope.period;
+    if (scope.period !== null && scope.period !== undefined) {
+      where.period = scope.period;
+    }
   }
 
   return where;
@@ -165,9 +168,9 @@ export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereIn
  * Build a Prisma `where` clause for any resource that belongs to a Course
  * (LectureSlide, Quiz, Test, Assignment, PastPaper, Video).
  *
- * Filters by the course's programme → institution, year, and period so students
- * only see resources from their own institution's courses for their current
- * academic period.
+ * Filters by the course's programme → institution. Students can access
+ * resources across all years and periods within their own institution so
+ * promoted students retain access to previous materials.
  */
 export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResourceWhere {
   if (scope.role === 'SUPER_ADMIN') {
@@ -191,18 +194,20 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResour
     },
   };
 
-  if (scope.year !== null && scope.year !== undefined) {
-    where.course = {
-      ...where.course,
-      year: scope.year,
-    };
-  }
+  if (scope.role !== 'STUDENT') {
+    if (scope.year !== null && scope.year !== undefined) {
+      where.course = {
+        ...where.course,
+        year: scope.year,
+      };
+    }
 
-  if (scope.period !== null && scope.period !== undefined) {
-    where.course = {
-      ...where.course,
-      period: scope.period,
-    };
+    if (scope.period !== null && scope.period !== undefined) {
+      where.course = {
+        ...where.course,
+        period: scope.period,
+      };
+    }
   }
 
   return where;
@@ -214,6 +219,7 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResour
  * the user object already contains institutionId, year, and period.
  *
  * Super admins get no filter; all other roles fail closed when institutionId is null.
+ * Students can access all years and periods within their own institution.
  */
 export function buildCourseResourceScopeWhereFromUser(
   user: { role?: string; institutionId?: string | null; year?: number | null; period?: string | null } | null
@@ -242,18 +248,20 @@ export function buildCourseResourceScopeWhereFromUser(
     },
   };
 
-  if (user.year !== null && user.year !== undefined) {
-    where.course = {
-      ...where.course,
-      year: user.year,
-    };
-  }
+  if (user.role !== 'STUDENT') {
+    if (user.year !== null && user.year !== undefined) {
+      where.course = {
+        ...where.course,
+        year: user.year,
+      };
+    }
 
-  if (user.period !== null && user.period !== undefined) {
-    where.course = {
-      ...where.course,
-      period: user.period,
-    };
+    if (user.period !== null && user.period !== undefined) {
+      where.course = {
+        ...where.course,
+        period: user.period,
+      };
+    }
   }
 
   return where;
@@ -300,7 +308,7 @@ export function isResourceInFullScope(
   if (scope.role === 'SUPER_ADMIN') return true;
   if (!course || !scope.institutionId) return false;
   if (course.programme?.institutionId !== scope.institutionId) return false;
-  if (scope.role === 'ADMIN') return true;
+  if (scope.role === 'ADMIN' || scope.role === 'STUDENT') return true;
   if (scope.year !== null && scope.year !== undefined && course.year !== scope.year) return false;
   if (scope.period !== null && scope.period !== undefined && course.period !== scope.period) return false;
   return true;
@@ -308,8 +316,9 @@ export function isResourceInFullScope(
 
 /**
  * Full-scope IDOR check using a raw user object (from `getAuthUser()`).
- * Verifies that a course matches the user's institution (via programme),
- * year, AND period. Fails closed when institutionId is null for non-SUPER_ADMIN.
+ * Verifies that a course matches the user's institution (via programme).
+ * Students can access all years and periods within their own institution.
+ * Fails closed when institutionId is null for non-SUPER_ADMIN.
  */
 export function isResourceInFullScopeFromUser(
   user: { role?: string; institutionId?: string | null; year?: number | null; period?: string | null } | null,
@@ -319,7 +328,7 @@ export function isResourceInFullScopeFromUser(
   if (user.role === 'SUPER_ADMIN') return true;
   if (!course || !user.institutionId) return false;
   if (course.programme?.institutionId !== user.institutionId) return false;
-  if (user.role === 'ADMIN') return true;
+  if (user.role === 'ADMIN' || user.role === 'STUDENT') return true;
   if (user.year !== null && user.year !== undefined && course.year !== user.year) return false;
   if (user.period !== null && user.period !== undefined && course.period !== user.period) return false;
   return true;

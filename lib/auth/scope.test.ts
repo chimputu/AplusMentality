@@ -74,3 +74,48 @@ describe('institution admin resource scope', () => {
     expect(await isUserAuthorizedForCourse({ role: 'SUPER_ADMIN' }, institutionACourse)).toBe(true);
   });
 });
+
+describe('student all-years resource scope', () => {
+  const studentScope: ScopeContext = {
+    userId: 'student-a',
+    role: 'STUDENT',
+    institutionId: 'institution-a',
+    year: 2,
+    period: 'semester-2',
+    mode: 'OWN',
+    readOnly: false,
+  };
+
+  it('scopes student queries to their institution without locking out other years or periods', () => {
+    expect(buildCourseScopeWhere(studentScope)).toEqual({
+      isPublished: true,
+      programme: { institutionId: 'institution-a' },
+    });
+    expect(buildCourseResourceScopeWhere(studentScope)).toEqual({
+      course: { programme: { institutionId: 'institution-a' } },
+    });
+    expect(buildCourseResourceScopeWhereFromUser({
+      role: 'STUDENT',
+      institutionId: 'institution-a',
+      year: 2,
+      period: 'semester-2',
+    })).toEqual({
+      course: { programme: { institutionId: 'institution-a' } },
+    });
+  });
+
+  it('allows promoted students to access previous and other years in their own institution, but blocks other institutions', () => {
+    const year1Course = { programme: { institutionId: 'institution-a' }, year: 1, period: 'semester-1' };
+    const year3Course = { programme: { institutionId: 'institution-a' }, year: 3, period: 'semester-1' };
+    const otherInstitutionCourse = { programme: { institutionId: 'institution-b' }, year: 2, period: 'semester-2' };
+
+    expect(isResourceInFullScope(studentScope, year1Course)).toBe(true);
+    expect(isResourceInFullScope(studentScope, year3Course)).toBe(true);
+    expect(isResourceInFullScope(studentScope, otherInstitutionCourse)).toBe(false);
+
+    const studentUser = { role: 'STUDENT', institutionId: 'institution-a', year: 2, period: 'semester-2' };
+    expect(isResourceInFullScopeFromUser(studentUser, year1Course)).toBe(true);
+    expect(isResourceInFullScopeFromUser(studentUser, year3Course)).toBe(true);
+    expect(isResourceInFullScopeFromUser(studentUser, otherInstitutionCourse)).toBe(false);
+  });
+});
