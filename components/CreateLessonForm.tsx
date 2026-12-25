@@ -3,7 +3,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import {
   Loader2,
   BookOpen,
@@ -16,6 +15,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  LessonMaterialModal,
+  type LessonMaterialModalKind,
+} from '@/components/lesson/lesson-material-modal';
 
 interface ContentOption {
   id: string;
@@ -26,6 +29,11 @@ interface ContentOption {
 interface CreateLessonFormProps {
   moduleId: string;
   courseId?: string;
+  courseCode?: string | null;
+  programmeId?: string | null;
+  institutionId?: string | null;
+  year?: number | null;
+  period?: string | null;
   lessonId?: string;
   initialData?: {
     title: string;
@@ -39,17 +47,23 @@ interface CreateLessonFormProps {
 }
 
 const addActionClassName =
-  'inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:border-primary/40 hover:bg-primary/5 hover:text-primary';
+  'inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:border-primary/40 hover:bg-primary/5 hover:text-primary cursor-pointer';
 
 export default function CreateLessonForm({
   moduleId,
   courseId,
+  courseCode,
+  programmeId,
+  institutionId,
+  year,
+  period,
   lessonId,
   initialData,
   isEditing = false,
 }: CreateLessonFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [modalKind, setModalKind] = useState<LessonMaterialModalKind | null>(null);
   const [formData, setFormData] = useState({
     title: initialData?.title || '',
     description: initialData?.description || '',
@@ -152,9 +166,25 @@ export default function CreateLessonForm({
     }
   };
 
-  const courseQuery = courseId ? `?courseId=${encodeURIComponent(courseId)}` : '';
+  const handleMaterialCreated = (
+    kind: LessonMaterialModalKind,
+    created: ContentOption,
+  ) => {
+    setModalKind(null);
+    if (kind === 'slides') {
+      setSlides((prev) => [created, ...prev.filter((s) => s.id !== created.id)]);
+      setFormData((prev) => ({ ...prev, slidesId: created.id }));
+    } else if (kind === 'video') {
+      setVideos((prev) => [created, ...prev.filter((v) => v.id !== created.id)]);
+      setFormData((prev) => ({ ...prev, videoId: created.id }));
+    } else if (kind === 'quiz') {
+      setQuizzes((prev) => [created, ...prev.filter((q) => q.id !== created.id)]);
+      setFormData((prev) => ({ ...prev, quizId: created.id }));
+    }
+  };
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="space-y-5 max-w-prose">
       {/* Title */}
       <div>
@@ -231,24 +261,22 @@ export default function CreateLessonForm({
               Lecture Slides
             </label>
             <div className="flex flex-wrap items-center gap-1.5">
-              <Link
-                href={`/admin/lecture-slides/create${courseQuery}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => setModalKind('slides')}
                 className={addActionClassName}
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add Slides
-              </Link>
-              <Link
-                href={`/admin/past-papers/create${courseQuery}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalKind('document')}
                 className={addActionClassName}
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 Add Document
-              </Link>
+              </button>
             </div>
           </div>
           <select
@@ -274,15 +302,14 @@ export default function CreateLessonForm({
               <Video className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Video
             </label>
-            <Link
-              href="/admin/videos#upload"
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => setModalKind('video')}
               className={addActionClassName}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add Video
-            </Link>
+            </button>
           </div>
           <select
             id="lesson-video"
@@ -308,15 +335,14 @@ export default function CreateLessonForm({
               <FileQuestion className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Quiz
             </label>
-            <Link
-              href={`/admin/quizzes/create${courseQuery}`}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => setModalKind('quiz')}
               className={addActionClassName}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add Quiz
-            </Link>
+            </button>
           </div>
           <select
             id="lesson-quiz"
@@ -349,5 +375,20 @@ export default function CreateLessonForm({
         )}
       </Button>
     </form>
+
+    {modalKind && (
+      <LessonMaterialModal
+        kind={modalKind}
+        courseId={courseId}
+        courseCode={courseCode}
+        programmeId={programmeId}
+        institutionId={institutionId}
+        year={year}
+        period={period}
+        onClose={() => setModalKind(null)}
+        onCreated={handleMaterialCreated}
+      />
+    )}
+    </>
   );
 }

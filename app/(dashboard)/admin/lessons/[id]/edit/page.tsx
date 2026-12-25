@@ -28,7 +28,15 @@ export default async function AdminLessonEditPage({ params }: PageProps) {
       module: {
         include: {
           course: {
-            select: { id: true, title: true, code: true },
+            select: {
+              id: true,
+              title: true,
+              code: true,
+              programmeId: true,
+              year: true,
+              period: true,
+              programme: { select: { institutionId: true } },
+            },
           },
         },
       },
@@ -58,6 +66,11 @@ export default async function AdminLessonEditPage({ params }: PageProps) {
         <CreateLessonForm
           moduleId={lesson.moduleId}
           courseId={course.id}
+          courseCode={course.code}
+          programmeId={course.programmeId}
+          institutionId={course.programme?.institutionId ?? null}
+          year={course.year}
+          period={course.period}
           lessonId={lesson.id}
           isEditing={true}
           initialData={{

@@ -22,7 +22,15 @@ export default async function CreateLessonPage({ params }: PageProps) {
   const [course, module] = await Promise.all([
     prisma.course.findUnique({
       where: { id: courseId },
-      select: { id: true, title: true },
+      select: {
+        id: true,
+        code: true,
+        title: true,
+        programmeId: true,
+        year: true,
+        period: true,
+        programme: { select: { institutionId: true } },
+      },
     }),
     prisma.module.findUnique({
       where: { id: modulesId },
@@ -49,7 +57,15 @@ export default async function CreateLessonPage({ params }: PageProps) {
       <PageHeader title={<>Create Lesson</>} description={<>Add a new lesson to <span className="font-semibold">{m.title}</span></>} className="mb-6" />
 
       <div className="bg-card rounded-xl shadow-sm border border-border p-6">
-        <CreateLessonForm moduleId={modulesId} courseId={courseId} />
+        <CreateLessonForm
+          moduleId={modulesId}
+          courseId={courseId}
+          courseCode={c.code}
+          programmeId={c.programmeId}
+          institutionId={c.programme?.institutionId ?? null}
+          year={c.year}
+          period={c.period}
+        />
       </div>
     </div>
   );
