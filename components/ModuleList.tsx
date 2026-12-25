@@ -4,18 +4,21 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import ConfirmModal from '@/components/ui/confirm-modal';
-import { 
-  BookOpen, 
-  Edit, 
-  Trash2, 
-  Plus, 
-  GripVertical,
+import {
+  BookOpen,
+  Edit,
+  Trash2,
+  Plus,
   Video,
   Presentation,
   FileQuestion,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Eye,
+  Download,
+  X,
 } from 'lucide-react';
+import { VideoPlayerModal, type CourseVideo } from '@/components/course-videos/video-player-modal';
 
 interface Lesson {
   id: string;
@@ -41,10 +44,38 @@ interface ModuleListProps {
   isAdmin?: boolean;
 }
 
+function asString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function toCourseVideo(raw: Record<string, unknown>, fallbackTitle: string): CourseVideo {
+  return {
+    id: asString(raw.id) ?? fallbackTitle,
+    title: asString(raw.title) ?? fallbackTitle,
+    description: asString(raw.description),
+    url: asString(raw.url) ?? '',
+    youtubeId: asString(raw.youtubeId),
+    thumbnail: asString(raw.thumbnail),
+    duration: typeof raw.duration === 'number' ? raw.duration : null,
+    source: asString(raw.source),
+    order: typeof raw.order === 'number' ? raw.order : null,
+  };
+}
+
+function getSlidePreviewUrl(slides: Record<string, unknown>): string | null {
+  const embedUrl = asString(slides.embedUrl);
+  if (embedUrl) return embedUrl;
+  const fileUrl = asString(slides.fileUrl);
+  if (fileUrl) return `https://docs.google.com/viewer?url=${encodeURIComponent(fileUrl)}&embedded=true`;
+  return null;
+}
+
 export default function ModuleList({ modules, courseId, isAdmin = true }: ModuleListProps) {
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Module | null>(null);
+  const [activeVideo, setActiveVideo] = useState<CourseVideo | null>(null);
+  const [activeSlide, setActiveSlide] = useState<{ title: string; previewUrl: string; downloadUrl: string | null } | null>(null);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(
     new Set(modules.map(m => m.id))
   );
@@ -181,50 +212,85 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                     )}
                   </div>
                 ) : (
-                  <div className="divide-y divide-gray-100 dark:divide-gray-700">
-                    {module.lessons.map((lesson) => (
-                      <div
-                        key={lesson.id}
-                        className="flex items-center justify-between p-3 hover:bg-muted /50 transition group"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="text-sm text-muted-foreground flex-shrink-0">
-                            {lesson.order + 1}.
-                          </span>
-                          <span className="text-sm font-medium text-foreground truncate">
-                            {lesson.title}
-                          </span>
-                          <div className="flex items-center gap-1 flex-shrink-0">
+                  <div className="divide-y divide-border">
+                    {module.lessons.map((lesson) => {
+                      const slideDownloadUrl = lesson.slides ? asString(lesson.slides.fileUrl) : null;
+                      const slidePreviewUrl = lesson.slides ? getSlidePreviewUrl(lesson.slides) : null;
+                      const slideTitle = (lesson.slides ? asString(lesson.slides.title) : null) ?? lesson.title;
+                      const quizId = lesson.quiz ? asString(lesson.quiz.id) : null;
+
+                      return (
+                        <div
+                          key={lesson.id}
+                          className="flex flex-col gap-2.5 p-3 hover:bg-muted/40 transition sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="text-sm text-muted-foreground shrink-0 tabular-nums">
+                              {lesson.order + 1}.
+                            </span>
+                            <span className="text-sm font-medium text-foreground truncate">
+                              {lesson.title}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                            {lesson.slides && slidePreviewUrl && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveSlide({ title: slideTitle, previewUrl: slidePreviewUrl, downloadUrl: slideDownloadUrl })}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition hover:bg-primary/15"
+                              >
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                View
+                              </button>
+                            )}
+                            {slideDownloadUrl && (
+                              <a
+                                href={slideDownloadUrl}
+                                download
+                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-muted"
+                              >
+                                <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                                Download
+                              </a>
+                            )}
                             {lesson.video && (
-                              <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
-                                <Video className="w-3 h-3 text-muted-foreground" />
-                                Video
+                              <button
+                                type="button"
+                                onClick={() => setActiveVideo(toCourseVideo(lesson.video!, lesson.title))}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition hover:bg-primary/90"
+                              >
+                                <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                                Watch Video
+                              </button>
+                            )}
+                            {lesson.quiz && quizId && (
+                              <Link
+                                href={isAdmin ? `/admin/quizzes/${quizId}/submissions` : `/student/quizzes/${quizId}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:border-primary/40 hover:text-primary"
+                              >
+                                <FileQuestion className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                                {isAdmin ? 'Quiz' : 'Attempt Quiz'}
+                              </Link>
+                            )}
+                            {!lesson.video && !lesson.slides && !lesson.quiz && (
+                              <span className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                                <Presentation className="h-3 w-3" aria-hidden="true" />
+                                Empty
                               </span>
                             )}
-                            {lesson.slides && (
-                              <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
-                                <Presentation className="w-3 h-3 text-muted-foreground" />
-                                Slides
-                              </span>
-                            )}
-                            {lesson.quiz && (
-                              <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
-                                <FileQuestion className="w-3 h-3 text-muted-foreground" />
-                                Quiz
-                              </span>
+                            {isAdmin && (
+                              <Link
+                                href={`/admin/lessons/${lesson.id}/edit`}
+                                className="rounded-lg px-2 py-1 text-xs font-medium text-primary transition hover:bg-primary/10"
+                              >
+                                Manage
+                              </Link>
                             )}
                           </div>
                         </div>
-                        {isAdmin && (
-                          <Link
-                            href={`/admin/lessons/${lesson.id}/edit`}
-                            className="flex-shrink-0 rounded-md px-2 py-1 text-xs font-medium text-primary transition hover:bg-primary/10 sm:text-sm"
-                          >
-                            Manage
-                          </Link>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
@@ -277,6 +343,54 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
       }}
       confirmButtonDisabled={deleting !== null}
     />
+    <VideoPlayerModal video={activeVideo} onClose={() => setActiveVideo(null)} />
+
+    {activeSlide && (
+      <div
+        className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label={activeSlide.title}
+        onClick={() => setActiveSlide(null)}
+      >
+        <div
+          className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-border p-4">
+            <h3 className="truncate text-base font-semibold text-foreground">{activeSlide.title}</h3>
+            <div className="flex shrink-0 items-center gap-2">
+              {activeSlide.downloadUrl && (
+                <a
+                  href={activeSlide.downloadUrl}
+                  download
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Download
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setActiveSlide(null)}
+                aria-label="Close slide preview"
+                className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <div className="aspect-[4/3] w-full bg-muted">
+            <iframe
+              src={activeSlide.previewUrl}
+              title={activeSlide.title}
+              className="h-full w-full"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      </div>
+    )}
     </>
   );
 }
