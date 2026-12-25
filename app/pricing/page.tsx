@@ -1,11 +1,21 @@
 import type { Metadata } from 'next';
+import { auth } from '@clerk/nextjs/server';
 import PricingClient from './components/PricingClient';
 
 export const metadata: Metadata = {
   title: 'Pricing — A+ Mentality',
-  description: 'All study materials are free. Pay only for 1-on-1 tutoring that fits your schedule and budget.',
+  description:
+    'All study materials, past papers, lecture slides, videos, and quizzes are 100% free. Pay only when you book live tutoring.',
 };
 
-export default function PricingPage() {
-  return <PricingClient />;
+export default async function PricingPage() {
+  let isSignedIn = false;
+  try {
+    const { userId } = await auth();
+    isSignedIn = Boolean(userId);
+  } catch {
+    isSignedIn = false;
+  }
+
+  return <PricingClient isSignedIn={isSignedIn} />;
 }
