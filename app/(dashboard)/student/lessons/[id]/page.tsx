@@ -33,30 +33,26 @@ export default async function StudentLessonPage({ params }: PageProps) {
   // SECURITY: Resolve user's academic scope to prevent IDOR
   const scope = await getScopeContext();
 
-  const lesson = await (prisma.lesson.findUnique({
-      where: { id },
-      include: {
-        video: true,
-        slides: true,
-        quiz: true,
-        module: {
-          include: {
-            course: {
-              select: { id: true },
-              include: {
-                enrollments: {
-                  where: { userId },
-                  select: { id: true, progress: true },
-                },
-                programme: { select: { institutionId: true } },
+  const lesson = await prisma.lesson.findUnique({
+    where: { id },
+    include: {
+      video: true,
+      slides: true,
+      quiz: true,
+      module: {
+        include: {
+          course: {
+            include: {
+              enrollments: {
+                where: { userId },
+                select: { id: true, progress: true },
               },
+              programme: { select: { institutionId: true } },
             },
           },
         },
       },
-    })).catch((err: unknown) => {
-    console.error('[StudentLesson] Failed to fetch lesson:', err);
-    return null;
+    },
   });
 
   if (!lesson) {
