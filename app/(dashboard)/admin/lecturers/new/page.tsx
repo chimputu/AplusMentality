@@ -191,7 +191,7 @@ export default function AddLecturerPage() {
       {!loading && !error && searchTerm.length >= 2 && users.length === 0 && (
         <div className="text-center py-12">
           <XCircle className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-          <p className="text-muted-foreground">No users found matching "{searchTerm}"</p>
+          <p className="text-muted-foreground">No users found matching &quot;{searchTerm}&quot;</p>
         </div>
       )}
 

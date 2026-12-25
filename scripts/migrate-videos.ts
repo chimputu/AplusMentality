@@ -28,7 +28,7 @@ async function migrateVideos() {
   }
 
   let matched = 0;
-  let unmatched: string[] = [];
+  const unmatched: string[] = [];
 
   for (const video of unlinkedVideos) {
     // Extract course code from title: e.g. "CS 101", "MSM111", "BUS-201"

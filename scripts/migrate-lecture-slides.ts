@@ -28,7 +28,7 @@ async function migrateLectureSlides() {
   }
 
   let matched = 0;
-  let unmatched: string[] = [];
+  const unmatched: string[] = [];
 
   for (const slide of unlinkedSlides) {
     // Extract course code from title

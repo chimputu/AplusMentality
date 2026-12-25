@@ -108,7 +108,7 @@ function SearchContent({
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-foreground">Search Results</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Found {displayAnnouncements.length + displayVideos.length} results for "{searchQuery}"
+            Found {displayAnnouncements.length + displayVideos.length} results for &quot;{searchQuery}&quot;
           </p>
         </div>
       )}
@@ -155,7 +155,7 @@ function SearchContent({
       {noResults && (
         <div className="mt-2 p-3 bg-muted rounded-lg border border-border">
           <p className="text-sm text-muted-foreground">
-            No results found for "<span className="font-medium">{searchQuery}</span>". Try a different search term.
+            No results found for &quot;<span className="font-medium">{searchQuery}</span>&quot;. Try a different search term.
           </p>
         </div>
       )}

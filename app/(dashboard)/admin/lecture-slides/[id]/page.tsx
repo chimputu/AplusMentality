@@ -157,7 +157,7 @@ export default async function AdminLectureSlidePage({ params }: PageProps) {
             />
           ) : (
             <div className="flex items-center justify-center h-full text-muted-foreground">
-              No content available for preview. Please use the "Open" or "Download" buttons above.
+              No content available for preview. Please use the &quot;Open&quot; or &quot;Download&quot; buttons above.
             </div>
           )}
         </div>

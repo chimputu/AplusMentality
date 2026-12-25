@@ -165,10 +165,13 @@ vi.mock('next/navigation', () => ({
 
 // Mock Next.js Link
 vi.mock('next/link', async () => {
-  const React = await vi.importActual('react');
+  const React = await vi.importActual<typeof import('react')>('react');
   return {
-    default: ({ children, href, ...props }: any) => {
-      // @ts-ignore
+    default: ({
+      children,
+      href,
+      ...props
+    }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => {
       return React.createElement('a', { href, ...props }, children);
     },
   };

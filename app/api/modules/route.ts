@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
       orderBy: { order: 'desc' },
     });
 
-    const module = await prisma.module.create({
+    const mod = await prisma.module.create({
       data: {
         title,
         description,
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(module, { status: 201 });
+    return NextResponse.json(mod, { status: 201 });
   } catch (error: any) {
     console.error('Error creating module:', error);
     return NextResponse.json(
@@ -115,7 +115,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const module = await prisma.module.update({
+    const mod = await prisma.module.update({
       where: { id },
       data: {
         title,
@@ -140,7 +140,7 @@ export async function PUT(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(module);
+    return NextResponse.json(mod);
   } catch (error: any) {
     console.error('Error updating module:', error);
 
