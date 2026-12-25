@@ -331,7 +331,7 @@ export default function StudentContent({
                   key={video.id}
                   className="flex h-[320px] flex-col rounded-2xl overflow-hidden border border-slate-200/80 bg-white shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
                 >
-                  <div className="relative h-[60%] w-full shrink-0 bg-black">
+                  <div className="relative h-[64%] w-full shrink-0 bg-black">
                     {yt && ytId ? (
                       <iframe
                         src={youtubeSrcWithOrigin(`https://www.youtube.com/embed/${ytId}?rel=0&playsinline=1`, origin)}
@@ -351,7 +351,7 @@ export default function StudentContent({
                       />
                     )}
                   </div>
-                  <div className="flex h-[40%] flex-col justify-between p-3.5">
+                  <div className="flex h-[36%] flex-col justify-between p-3">
                     <div className="min-h-0">
                       <h3 className="text-sm font-semibold text-foreground line-clamp-2 leading-snug">
                         {video.title}

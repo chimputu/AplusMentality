@@ -240,8 +240,8 @@ function CourseVideoCard({
 
   return (
     <article className="group flex h-[320px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-      {/* Top video / thumbnail area — 60% height */}
-      <div className="relative h-[60%] w-full shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-900">
+      {/* Top video / thumbnail area — 64% height */}
+      <div className="relative h-[64%] w-full shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-900">
         {isPlaying ? (
           youtubeId ? (
             <iframe
@@ -351,8 +351,8 @@ function CourseVideoCard({
         )}
       </div>
 
-      {/* Bottom text / metadata area — 40% height */}
-      <div className="flex h-[40%] flex-col justify-between p-3.5">
+      {/* Bottom text / metadata area — 36% height */}
+      <div className="flex h-[36%] flex-col justify-between p-3">
         <div className="min-h-0">
           <div className="flex items-start justify-between gap-1.5">
             <button
