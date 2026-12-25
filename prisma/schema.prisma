@@ -293,6 +293,7 @@ model User {
   // Tutor relations
   tutorProfile       Tutor?
   tutorRequests      TutorRequest[]
+  tutorSessions      TutorSession[]
   tutorApplication   TutorApplication?
 
   // Institution change requests
@@ -420,6 +421,7 @@ model Course {
   tutorialSheets   TutorialSheet[]
   assessments      Assessment[]
   tutorSpecialties TutorSpecialty[]
+  tutorSessions    TutorSession[]
 
   // Primary tutor assigned to this course
   tutorId      String?
@@ -1351,6 +1353,7 @@ model Tutor {
   updatedAt       DateTime   @updatedAt
   specialties     TutorSpecialty[]
   requests        TutorRequest[]
+  sessions        TutorSession[]
   primaryCourses  Course[]      @relation("PrimaryTutor")
 
   @@index([institutionId, isActive])
@@ -1377,29 +1380,63 @@ model TutorSpecialty {
 }
 
 model TutorRequest {
-  id            String    @id @default(cuid())
+  id            String        @id @default(cuid())
   tutorId       String
-  tutor         Tutor     @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  tutor         Tutor         @relation(fields: [tutorId], references: [id], onDelete: Cascade)
   studentId     String?
-  student       User?     @relation(fields: [studentId], references: [id])
+  student       User?         @relation(fields: [studentId], references: [id])
   studentName   String
   studentEmail  String
   studentPhone  String?
   courseId      String?
   courseNeeded  String?
-  sessionType   String    @default("PERSONAL")
-  quotedRate    Decimal?  @db.Decimal(10, 2)
-  currency      String    @default("ZMW")
+  sessionType   String        @default("PERSONAL")
+  quotedRate    Decimal?      @db.Decimal(10, 2)
+  currency      String        @default("ZMW")
   preferredAt   String?
   message       String
-  status        String    @default("PENDING")
+  status        String        @default("PENDING")
   adminNotes    String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  session       TutorSession?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   @@index([tutorId, status])
   @@index([createdAt])
   @@index([sessionType])
+}
+
+enum TutorSessionStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model TutorSession {
+  id              String             @id @default(cuid())
+  tutorId         String
+  tutor           Tutor              @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  studentId       String?
+  student         User?              @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  requestId       String?            @unique
+  request         TutorRequest?      @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  courseId        String?
+  course          Course?            @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  title           String
+  mode            String             @default("ONLINE") // ONLINE | PHYSICAL | HYBRID
+  scheduledAt     DateTime
+  durationMinutes Int                @default(60)
+  meetingUrl      String?
+  location        String?
+  notes           String?            @db.Text
+  status          TutorSessionStatus @default(SCHEDULED)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([tutorId, scheduledAt])
+  @@index([studentId, scheduledAt])
+  @@index([status])
 }
 
 // ============================================

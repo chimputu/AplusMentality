@@ -46,6 +46,7 @@ import {
   UserCheck,
   ChevronDown,
   Newspaper,
+  Calendar,
 } from 'lucide-react';
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import NotificationBell from './NotificationBell';
@@ -198,6 +199,8 @@ function buildNavSections(items: NavItem[]): NavSectionDef[] {
   const learningEntries: NavEntry[] = [];
   const findTutors = leaf(byHref('/student/find-tutor'));
   if (findTutors) learningEntries.push({ kind: 'link', item: findTutors });
+  const studentSessions = leaf(byHref('/student/sessions'));
+  if (studentSessions) learningEntries.push({ kind: 'link', item: studentSessions });
   const applyTutor = leaf(byHref('/apply-as-tutor'));
   if (applyTutor) learningEntries.push({ kind: 'link', item: applyTutor });
   if (coursesItem) {
@@ -300,6 +303,7 @@ function buildNavSections(items: NavItem[]): NavSectionDef[] {
     byHref('/admin/tutor-applications'),
     byHref('/admin/tutor-requests'),
     byHref('/tutor/requests'),
+    byHref('/tutor/sessions'),
     byHref('/tutor/specialties'),
     byHref('/tutor/offerings'),
     byHref('/tutor/reviews'),
@@ -724,6 +728,12 @@ export default function DashboardLayout({
       section: 'Learning'
     },
     { 
+      href: '/student/sessions', 
+      label: 'My Sessions', 
+      icon: Calendar,
+      section: 'Learning'
+    },
+    { 
       href: '/apply-as-tutor', 
       label: 'Apply as Tutor', 
       icon: GraduationCap,
@@ -897,6 +907,12 @@ export default function DashboardLayout({
       href: '/tutor/requests', 
       label: 'Tutor Requests', 
       icon: MessageSquare,
+      section: 'Tutoring'
+    },
+    { 
+      href: '/tutor/sessions', 
+      label: 'Sessions', 
+      icon: Calendar,
       section: 'Tutoring'
     },
     { 
