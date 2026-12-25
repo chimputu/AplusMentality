@@ -5,28 +5,23 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
-import { MessageSquare, CheckCircle, XCircle, Clock, Users } from 'lucide-react';
+import { MessageSquare, CheckCircle, XCircle, Clock, Users, Mail, Phone, Calendar } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
+import { TutorRequestActions } from '@/components/tutor/TutorRequestActions';
 
 export default async function TutorRequestsPage({
   searchParams,
 }: {
   searchParams: Promise<{ status?: string; search?: string }>;
 }) {
-  const { userId } = await requireAuth(['TUTOR', 'LECTURER']);
+  const { user } = await requireAuth(['TUTOR', 'LECTURER']);
 
   // Fetch tutor profile
   let tutorProfile: { id: string; [key: string]: unknown } | null = null;
   try {
-    const dbUser = await prisma.user.findUnique({
-      where: { clerkId: userId },
-      select: { id: true },
+    tutorProfile = await prisma.tutor.findFirst({
+      where: { userId: user.id },
     });
-    if (dbUser) {
-      tutorProfile = await prisma.tutor.findFirst({
-        where: { userId: dbUser.id },
-      });
-    }
   } catch (err) {
     console.error('[TutorRequests] Failed to fetch tutor profile:', err);
   }
@@ -158,29 +153,76 @@ export default async function TutorRequestsPage({
             {requests.map((request) => (
               <div
                 key={request.id}
-                className="p-6 hover:bg-muted dark:hover:bg-gray-900/50 transition"
+                className="p-6 hover:bg-muted/40 transition"
               >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 bg-info-bg dark:bg-info-bg rounded-full flex items-center justify-center flex-shrink-0">
-                      <Users className="w-5 h-5 text-primary dark:text-primary" />
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex items-start gap-4 min-w-0">
+                    <div className="w-10 h-10 bg-info-bg rounded-full flex items-center justify-center flex-shrink-0">
+                      <Users className="w-5 h-5 text-primary" />
                     </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground">
-                        {request.studentName || 'Unknown Student'}
-                      </h3>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-foreground">
+                          {request.studentName || 'Unknown Student'}
+                        </h3>
+                        <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          {request.sessionType === 'GROUP' ? 'Group Session' : '1-on-1 Session'}
+                        </span>
+                        {request.quotedRate != null && (
+                          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                            {request.currency} {Number(request.quotedRate).toFixed(0)}
+                          </span>
+                        )}
+                      </div>
+
                       {request.courseNeeded && (
                         <p className="text-sm text-muted-foreground mt-0.5">
                           Course: {request.courseNeeded}
                         </p>
                       )}
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground mt-2">
+                        {request.studentEmail && (
+                          <a
+                            href={`mailto:${request.studentEmail}`}
+                            className="inline-flex items-center gap-1 hover:text-primary transition"
+                          >
+                            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                            {request.studentEmail}
+                          </a>
+                        )}
+                        {request.studentPhone && (
+                          <a
+                            href={`tel:${request.studentPhone}`}
+                            className="inline-flex items-center gap-1 hover:text-primary transition"
+                          >
+                            <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                            {request.studentPhone}
+                          </a>
+                        )}
+                        {request.preferredAt && (
+                          <span className="inline-flex items-center gap-1 text-foreground font-medium">
+                            <Calendar className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                            {request.preferredAt}
+                          </span>
+                        )}
+                      </div>
+
                       {request.message && (
-                        <p className="text-sm text-muted-foreground dark:text-gray-300 mt-2 line-clamp-2">
+                        <p className="text-sm text-foreground/80 mt-2">
                           {request.message}
                         </p>
                       )}
+
+                      {request.adminNotes && (
+                        <div className="mt-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-foreground">
+                          <span className="font-medium text-muted-foreground">Session notes / link: </span>
+                          {request.adminNotes}
+                        </div>
+                      )}
+
                       <p className="text-xs text-muted-foreground mt-2">
-                        {new Date(request.createdAt).toLocaleDateString('en-US', {
+                        Requested {new Date(request.createdAt).toLocaleDateString('en-US', {
                           year: 'numeric',
                           month: 'short',
                           day: 'numeric',
@@ -190,10 +232,18 @@ export default async function TutorRequestsPage({
                       </p>
                     </div>
                   </div>
-                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusStyle(request.status)}`}>
+                  <span className={`self-start shrink-0 px-3 py-1 rounded-full text-xs font-medium ${getStatusStyle(request.status)}`}>
                     {request.status}
                   </span>
                 </div>
+
+                <TutorRequestActions
+                  requestId={request.id}
+                  studentName={request.studentName || 'Student'}
+                  status={request.status}
+                  preferredAt={request.preferredAt ?? null}
+                  adminNotes={request.adminNotes ?? null}
+                />
               </div>
             ))}
           </div>
