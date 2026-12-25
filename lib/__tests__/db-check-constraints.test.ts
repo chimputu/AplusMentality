@@ -7,6 +7,7 @@ loadDotenv({ path: '.env.local', quiet: true });
 loadDotenv({ quiet: true });
 
 function getLocalDatabaseUrl(): string | null {
+  if (process.env.CI === 'true') return null;
   const raw = process.env.DATABASE_URL?.trim();
   if (!raw) return null;
   try {
