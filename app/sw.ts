@@ -53,18 +53,32 @@ const serwist = new Serwist({
     ],
 });
 
-// Map tiles bypass the service worker entirely. This listener MUST be
-// registered before Serwist's fetch handler (Serwist documents adding
-// your own listeners before calling addEventListeners()): responding
-// via the defaultCache cross-origin NetworkFirst rule makes
-// fetchAndCachePut() clone/cache opaque no-CORS tile responses, which
-// rejects in Firefox as "Error: no-response" and leaves tiles broken.
-// stopImmediatePropagation() keeps Serwist from handling tile requests
-// at all, so the browser fetches them directly. See
-// lib/pwa/service-worker-policy.ts.
+const shouldBypassServiceWorker = (url: URL): boolean => {
+    const p = url.pathname;
+    return (
+        p.startsWith('/api/') ||
+        p.startsWith('/__clerk') ||
+        shouldNetworkOnlyMaterialRequest(url) ||
+        p.startsWith('/admin') ||
+        p.startsWith('/student') ||
+        p.startsWith('/tutor') ||
+        p.startsWith('/lecturer') ||
+        p.startsWith('/onboarding') ||
+        p.startsWith('/dashboard') ||
+        p.startsWith('/apply-as-tutor') ||
+        p === '/materials/contribute' ||
+        p === '/materials/my-uploads'
+    );
+};
+
+// Map tiles and authenticated app routes bypass the service worker entirely.
+// Registered before serwist.addEventListeners() so aborted Next.js prefetches
+// or redirects on dashboard routes never surface as Serwist "no-response" errors,
+// and authenticated data is never cached (M7).
 self.addEventListener('fetch', (event) => {
     try {
-        if (isMapTileUrl(new URL(event.request.url))) {
+        const url = new URL(event.request.url);
+        if (isMapTileUrl(url) || (url.origin === self.location?.origin && shouldBypassServiceWorker(url))) {
             event.stopImmediatePropagation();
         }
     } catch {

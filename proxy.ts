@@ -141,7 +141,7 @@ function createPageResponse(request: NextRequest): NextResponse {
   // time, and HTML served from the service-worker/CDN cache. The sha256 hash
   // covers next-themes' inline bootstrap script (app/providers.tsx props);
   // recompute it after next-themes upgrades or ThemeProvider prop changes.
-  const cspHeader = [
+  const baseCspDirectives = [
     "default-src 'self'",
     "manifest-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'sha256-n46vPwSWuMC0W703pBofImv82Z26xo4LXymv0E9caPk='${isDev ? " 'unsafe-eval'" : ''} ${clerkHosts}https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://va.vercel-scripts.com`,
@@ -156,15 +156,20 @@ function createPageResponse(request: NextRequest): NextResponse {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'self'",
-    ...(isDev ? [] : ['upgrade-insecure-requests']),
-  ].join('; ');
+  ];
+
+  // upgrade-insecure-requests is ignored in Report-Only CSP headers; only emit it in enforced CSP.
+  const reportOnlyCspHeader = baseCspDirectives.join('; ');
+  const enforcedCspHeader = (
+    isDev ? baseCspDirectives : [...baseCspDirectives, 'upgrade-insecure-requests']
+  ).join('; ');
 
   requestHeaders.set('x-nonce', nonce);
-  requestHeaders.set('Content-Security-Policy', cspHeader);
+  requestHeaders.set('Content-Security-Policy', enforcedCspHeader);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('x-request-id', requestId);
-  response.headers.set('Content-Security-Policy-Report-Only', cspHeader);
+  response.headers.set('Content-Security-Policy-Report-Only', reportOnlyCspHeader);
   return response;
 }
 
