@@ -134,7 +134,7 @@ export async function listBanners(filters?: {
 }) {
   const { admin, scope } = await requireAdminWithOrgFallback();
 
-  const where: any = {};
+  const where: Prisma.BannerWhereInput = {};
 
   // ADMIN is scoped to their institution; SUPER_ADMIN sees all
   if (!scope.isSuperAdmin) {
@@ -142,13 +142,17 @@ export async function listBanners(filters?: {
       // Banners with no institution filter (GLOBAL/ALL scope)
       { scope: 'GLOBAL' },
       { scope: 'ALL' },
-      // Banners targeting this admin's institution
-      {
-        scope: 'SPECIFIC',
-        targets: { some: { institutionId: scope.institutionId } },
-      },
-      // Legacy banners linked directly to this institution
-      { institutionId: scope.institutionId },
+      ...(scope.institutionId
+        ? [
+            // Banners targeting this admin's institution
+            {
+              scope: 'SPECIFIC' as const,
+              targets: { some: { institutionId: scope.institutionId } },
+            },
+            // Legacy banners linked directly to this institution
+            { institutionId: scope.institutionId },
+          ]
+        : []),
     ];
   }
 
@@ -318,13 +322,13 @@ export async function createBanner(rawInput: unknown) {
     }
 
     // ADMIN can only target their own institution; SUPER_ADMIN (whose institutionId is null) can target any explicit institutionIds.
+    let targetInstitutionIds = input.institutionIds;
     if (!scope.isSuperAdmin && input.scope === 'SPECIFIC') {
       const allowedIds = input.institutionIds.filter((id) => id === scope.institutionId);
       if (allowedIds.length === 0) {
         return { success: false, error: 'Can only create banners for your institution' };
       }
-      // Restrict to only the admin's institution
-      (input as any).institutionIds = allowedIds;
+      targetInstitutionIds = allowedIds;
     }
 
     const startsAt = typeof input.startsAt === 'string' ? new Date(input.startsAt) : input.startsAt;
@@ -336,8 +340,8 @@ export async function createBanner(rawInput: unknown) {
 
     // Determine institutionId for backward compat
     const institutionId =
-      input.scope === 'SPECIFIC' && input.institutionIds.length === 1
-        ? input.institutionIds[0]
+      input.scope === 'SPECIFIC' && targetInstitutionIds.length === 1
+        ? targetInstitutionIds[0]
         : null;
 
     const banner = await prisma.banner.create({
@@ -355,10 +359,10 @@ export async function createBanner(rawInput: unknown) {
         isActive: input.isActive,
         priority: input.priority,
         institutionId,
-        ...(input.scope === 'SPECIFIC' && input.institutionIds.length > 0
+        ...(input.scope === 'SPECIFIC' && targetInstitutionIds.length > 0
           ? {
               targets: {
-                create: input.institutionIds.map((instId) => ({
+                create: targetInstitutionIds.map((instId) => ({
                   institutionId: instId,
                 })),
               },
@@ -423,20 +427,18 @@ export async function updateBanner(id: string, rawInput: unknown) {
 
       // Also check if any target matches the admin's institution
       const hasTargetMatch = existing.targets?.some(
-        (t: any) => t.institutionId === scope.institutionId
+        (t) => t.institutionId === scope.institutionId
       );
 
       if (!bannerTargetsOwnOrg && !hasTargetMatch) {
         return { success: false, error: 'Can only update banners for your institution' };
       }
-
-      // Restrict institutionIds to admin's institution
-      if (input.scope === 'SPECIFIC' && input.institutionIds) {
-        (input as any).institutionIds = input.institutionIds.filter(
-          (id) => id === scope.institutionId
-        );
-      }
     }
+
+    const updatedInstitutionIds =
+      !scope.isSuperAdmin && input.scope === 'SPECIFIC' && input.institutionIds
+        ? input.institutionIds.filter((instId) => instId === scope.institutionId)
+        : input.institutionIds;
 
     const startsAt = input.startsAt
       ? typeof input.startsAt === 'string'
@@ -460,8 +462,8 @@ export async function updateBanner(id: string, rawInput: unknown) {
 
     // Determine institutionId for backward compat
     const institutionId =
-      input.scope !== undefined && input.scope === 'SPECIFIC' && input.institutionIds && input.institutionIds.length === 1
-        ? input.institutionIds[0]
+      input.scope !== undefined && input.scope === 'SPECIFIC' && updatedInstitutionIds && updatedInstitutionIds.length === 1
+        ? updatedInstitutionIds[0]
         : undefined;
 
     const banner = await prisma.banner.update({
@@ -484,13 +486,13 @@ export async function updateBanner(id: string, rawInput: unknown) {
     });
 
     // Handle targets update
-    if (input.scope === 'SPECIFIC' && input.institutionIds) {
+    if (input.scope === 'SPECIFIC' && updatedInstitutionIds) {
       // Delete existing targets
       await prisma.bannerTarget.deleteMany({ where: { bannerId: id } });
       // Create new targets
-      if (input.institutionIds.length > 0) {
+      if (updatedInstitutionIds.length > 0) {
         await prisma.bannerTarget.createMany({
-          data: input.institutionIds.map((instId) => ({
+          data: updatedInstitutionIds.map((instId) => ({
             bannerId: id,
             institutionId: instId,
           })),
@@ -536,7 +538,7 @@ export async function deleteBanner(id: string) {
     }
     const bannerTargetsOwnOrg =
       existing.institutionId === scope.institutionId ||
-      existing.targets?.some((t: any) => t.institutionId === scope.institutionId);
+      existing.targets?.some((t) => t.institutionId === scope.institutionId);
 
     if (!bannerTargetsOwnOrg) {
       return { success: false, error: 'Can only delete banners for your institution' };
@@ -568,7 +570,7 @@ export async function toggleBannerActive(id: string) {
     }
     const bannerTargetsOwnOrg =
       existing.institutionId === scope.institutionId ||
-      existing.targets?.some((t: any) => t.institutionId === scope.institutionId);
+      existing.targets?.some((t) => t.institutionId === scope.institutionId);
 
     if (!bannerTargetsOwnOrg) {
       return { success: false, error: 'Can only toggle banners for your institution' };

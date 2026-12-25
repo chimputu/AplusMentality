@@ -4,7 +4,7 @@ import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { InstitutionType, LevelType, PeriodType } from '../../generated/prisma/client';
+import { InstitutionType, LevelType, PeriodType, type Prisma } from '../../generated/prisma/client';
 import { createClerkOrg } from '@/lib/clerk-org';
 import { assertPermission } from '@/lib/auth/permissions';
 import { createInvitationByLink } from '@/lib/invitations/service';
@@ -311,13 +311,13 @@ export async function listInstitutions(filters?: {
   isActive?: boolean;
 }) {
   const adminUser = await requireAdmin();
-  const where: any = {};
+  const where: Prisma.UniversityWhereInput = {};
 
   if (adminUser.role !== 'SUPER_ADMIN') {
     where.id = adminUser.institutionId!;
   }
   if (filters?.type) {
-    where.type = filters.type;
+    where.type = filters.type as InstitutionType;
   }
   if (filters?.isActive !== undefined) {
     where.isActive = filters.isActive;
@@ -527,8 +527,8 @@ export async function syncOrganizationToClerk(institutionId: string) {
           'Content-Type': 'application/json',
         },
       });
-      const existingData = await existingOrg.json();
-      const org = existingData.data?.find((o: any) => o.slug === institution.slug);
+      const existingData = (await existingOrg.json()) as { data?: Array<{ id: string; slug: string }> };
+      const org = existingData.data?.find((o) => o.slug === institution.slug);
       if (org) {
         await prisma.university.update({
           where: { id: institutionId },
@@ -586,8 +586,8 @@ export async function syncAllOrgsToClerk() {
               'Content-Type': 'application/json',
             },
           });
-          const existingData = await existingOrg.json();
-          const org = existingData.data?.find((o: any) => o.slug === institution.slug);
+          const existingData = (await existingOrg.json()) as { data?: Array<{ id: string; slug: string }> };
+          const org = existingData.data?.find((o) => o.slug === institution.slug);
           if (org) {
             await prisma.university.update({
               where: { id: institution.id },

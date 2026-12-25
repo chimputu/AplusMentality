@@ -6,7 +6,7 @@ import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { QuestionType } from '../../generated/prisma/client';
+import { QuestionType, type Prisma } from '../../generated/prisma/client';
 
 // ============================================
 // Internal Helpers
@@ -146,15 +146,22 @@ export async function listQuestions(filters?: {
   let admin: AdminUser;
   try {
     admin = await requireAdmin();
-  } catch (err: any) {
-    console.error('[listQuestions] Auth check failed:', err.message);
+  } catch (err: unknown) {
+    console.error('[listQuestions] Auth check failed:', err instanceof Error ? err.message : String(err));
     return {
-      questions: [] as any[],
+      questions: [] as Prisma.QuestionGetPayload<{
+        include: {
+          questionOptions: true;
+          assessmentItems: {
+            select: { assessmentId: true; assessment: { select: { title: true } } };
+          };
+        };
+      }>[],
       pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
     };
   }
 
-  const where: any = await buildQuestionScopeWhere(admin);
+  const where: Prisma.QuestionWhereInput = await buildQuestionScopeWhere(admin);
   if (filters?.search) {
     where.prompt = { contains: filters.search, mode: 'insensitive' };
   }
@@ -172,7 +179,14 @@ export async function listQuestions(filters?: {
   const pageSize = filters?.pageSize ?? 20;
   const skip = (page - 1) * pageSize;
 
-  let questions: any[] = [];
+  let questions: Prisma.QuestionGetPayload<{
+    include: {
+      questionOptions: true;
+      assessmentItems: {
+        select: { assessmentId: true; assessment: { select: { title: true } } };
+      };
+    };
+  }>[] = [];
   let total = 0;
 
   try {
@@ -196,8 +210,8 @@ export async function listQuestions(filters?: {
     ]);
     questions = result[0] ?? [];
     total = result[1] ?? 0;
-  } catch (err: any) {
-    console.error('[listQuestions] DB query failed:', err.message);
+  } catch (err: unknown) {
+    console.error('[listQuestions] DB query failed:', err instanceof Error ? err.message : String(err));
     questions = [];
     total = 0;
   }
@@ -294,7 +308,7 @@ export async function createQuestion(rawInput: unknown) {
         correctNumber: input.correctNumber,
         tolerance: input.tolerance,
         matchingPairs: input.matchingPairs,
-      } as any,
+      } as Prisma.InputJsonValue,
       // Create normalized options
       ...(input.options?.length
         ? {
@@ -368,7 +382,7 @@ export async function updateQuestion(id: string, rawInput: unknown) {
         correctNumber: input.correctNumber,
         tolerance: input.tolerance,
         matchingPairs: input.matchingPairs,
-      } as any,
+      } as Prisma.InputJsonValue,
       ...(input.type === 'MULTIPLE_CHOICE' || input.type === 'TRUE_FALSE'
         ? {
             correctId: input.options?.find((o) => o.isCorrect)?.id || undefined,
@@ -444,7 +458,7 @@ export async function duplicateQuestion(id: string) {
       points: question.points,
       correctId: null,
       correctText: question.correctText,
-      options: question.options as any,
+      options: (question.options ?? undefined) as Prisma.InputJsonValue | undefined,
       questionOptions: {
         create: question.questionOptions.map((opt) => ({
           text: opt.text,

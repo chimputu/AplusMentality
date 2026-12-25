@@ -109,7 +109,7 @@ export async function getProgrammeForExploration(
   institutionSlug: string,
   programmeCode: string
 ) {
-  let institution: any;
+  let institution: { id: string } | null;
   try {
     institution = await withRetry(
       () => prisma.university.findUnique({
@@ -118,14 +118,14 @@ export async function getProgrammeForExploration(
       }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[exploration] Failed to find institution:', err.message);
+  } catch (err: unknown) {
+    console.error('[exploration] Failed to find institution:', err instanceof Error ? err.message : String(err));
     return null;
   }
 
   if (!institution) return null;
 
-  let result: any;
+  let result: unknown;
   try {
     result = await withRetry(
       () => prisma.programme.findFirst({
@@ -174,8 +174,8 @@ export async function getProgrammeForExploration(
       }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[exploration] Failed to find programme:', err.message);
+  } catch (err: unknown) {
+    console.error('[exploration] Failed to find programme:', err instanceof Error ? err.message : String(err));
     return null;
   }
 
@@ -311,7 +311,7 @@ export async function getCourseForExploration(
   const access = await getAccessContext();
 
   // Find the institution first
-  let institution: any;
+  let institution: { id: string } | null;
   try {
     institution = await withRetry(
       () => prisma.university.findUnique({
@@ -320,15 +320,15 @@ export async function getCourseForExploration(
       }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[exploration] Failed to find institution:', err.message);
+  } catch (err: unknown) {
+    console.error('[exploration] Failed to find institution:', err instanceof Error ? err.message : String(err));
     return null;
   }
 
   if (!institution) return null;
 
   // Find the course within this institution's programmes
-  let programmes: any[];
+  let programmes: Array<{ id: string }>;
   try {
     programmes = await withRetry(
       () => prisma.programme.findMany({
@@ -337,15 +337,15 @@ export async function getCourseForExploration(
       }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[exploration] Failed to find programmes:', err.message);
+  } catch (err: unknown) {
+    console.error('[exploration] Failed to find programmes:', err instanceof Error ? err.message : String(err));
     return null;
   }
 
   const programmeIds = programmes.map((p) => p.id);
   if (programmeIds.length === 0) return null;
 
-  let courseBase: any;
+  let courseBase: { id: string } | null;
   try {
     courseBase = await withRetry(
       () => prisma.course.findFirst({
@@ -357,8 +357,8 @@ export async function getCourseForExploration(
       }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[exploration] Failed to find course:', err.message);
+  } catch (err: unknown) {
+    console.error('[exploration] Failed to find course:', err instanceof Error ? err.message : String(err));
     return null;
   }
 
@@ -367,7 +367,7 @@ export async function getCourseForExploration(
   const isMember = access.canAccessFullContent(institution.id);
 
   // Fetch the course with either full content or preview content
-  let course: any;
+  let course: unknown;
   try {
     course = await withRetry(
       () => prisma.course.findUnique({
@@ -442,13 +442,21 @@ export async function getCourseForExploration(
       }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[exploration] Failed to fetch course details:', err.message);
+  } catch (err: unknown) {
+    console.error('[exploration] Failed to fetch course details:', err instanceof Error ? err.message : String(err));
     return null;
   }
 
-  // Cast to avoid TypeScript union type issues from conditional selects
-  const c = course as any;
+  // Narrow conditional select payload to the exported exploration result shape
+  const c = course as (Omit<CourseExplorationResult, 'institution' | 'programme' | 'faculty' | 'viewerCanAccessFullContent' | 'viewerIsExploring'> & {
+    programme: {
+      id: string;
+      name: string;
+      code: string | null;
+      institution: CourseExplorationResult['institution'];
+      faculty: CourseExplorationResult['faculty'];
+    } | null;
+  }) | null;
   if (!c || !c.programme?.institution) return null;
 
   const prog = c.programme;
@@ -480,7 +488,7 @@ export async function getCourseForExploration(
  * Used for generating programme links in exploration pages.
  */
 export async function getProgrammeCodesForInstitution(institutionSlug: string) {
-  let institution: any;
+  let institution: { programmes: Array<{ code: string | null; name: string }> } | null;
   try {
     institution = await withRetry(
       () => prisma.university.findUnique({
@@ -495,8 +503,8 @@ export async function getProgrammeCodesForInstitution(institutionSlug: string) {
       }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[exploration] Failed to find institution:', err.message);
+  } catch (err: unknown) {
+    console.error('[exploration] Failed to find institution:', err instanceof Error ? err.message : String(err));
     return [];
   }
 

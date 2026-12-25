@@ -6,6 +6,7 @@ import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
+import type { Prisma } from '../../generated/prisma/client';
 
 // ============================================
 // Internal Helpers
@@ -163,7 +164,7 @@ export async function createTutor(rawInput: unknown) {
               })),
             }
           : undefined,
-      } as any,
+      } as Prisma.TutorCreateInput,
       include: {
         specialties: { include: { course: true } },
       },
@@ -331,7 +332,7 @@ export async function listInstitutions() {
 export async function listProgrammes(institutionId?: string) {
   const admin = await requireAdmin();
   const scopedInstitutionId = admin.role === 'SUPER_ADMIN' ? institutionId : admin.institutionId!;
-  const where: any = {};
+  const where: Prisma.ProgrammeWhereInput = {};
   if (scopedInstitutionId) {
     where.institutionId = scopedInstitutionId;
   }
@@ -357,7 +358,7 @@ export async function listBranches(programmeId: string) {
 export async function listCourses(institutionId?: string) {
   const admin = await requireAdmin();
   const scopedInstitutionId = admin.role === 'SUPER_ADMIN' ? institutionId : admin.institutionId!;
-  const where: any = { isPublished: true };
+  const where: Prisma.CourseWhereInput = { isPublished: true };
   if (scopedInstitutionId) {
     where.programme = { institutionId: scopedInstitutionId };
   }
