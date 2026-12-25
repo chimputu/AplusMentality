@@ -63,15 +63,15 @@ export function HomeAIAssistant({
     if (isLoggedIn) {
       const saved = localStorage.getItem(LAST_CONVO_KEY);
       if (saved && isValidConvoId(saved)) {
-        setConversationId(saved);
+        queueMicrotask(() => setConversationId(saved));
         // Load history
         (async () => {
           try {
             const convo = await getConversation(saved);
             if (convo && convo.messages && convo.messages.length) {
-              const msgs: Message[] = convo.messages.map((m: any) => ({
+              const msgs: Message[] = convo.messages.map((m) => ({
                 id: m.id,
-                role: m.role,
+                role: m.role === 'user' ? 'user' : 'assistant',
                 content: m.content,
               }));
               setMessages(msgs);
@@ -87,8 +87,14 @@ export function HomeAIAssistant({
     const greeting = isLoggedIn
       ? "Hi! 👋 I'm the A+ Mentality assistant. How can I help you today?"
       : "Hi there! 👋 I'm the A+ Mentality assistant. Ask me anything about our platform.";
-    setMessages([{ id: 'greeting', role: 'assistant', content: greeting }]);
+    queueMicrotask(() => setMessages([{ id: 'greeting', role: 'assistant', content: greeting }]));
   }, [isLoggedIn]);
+
+  const msgIdRef = useRef(0);
+  const nextMessageId = (prefix: string) => {
+    msgIdRef.current += 1;
+    return `${prefix}-${msgIdRef.current}`;
+  };
 
   const handleSend = async (suggestion?: string) => {
     const text = suggestion ?? input.trim();
@@ -97,7 +103,7 @@ export function HomeAIAssistant({
     abortControllerRef.current?.abort();
     abortControllerRef.current = new AbortController();
 
-    const userMsg: Message = { id: Date.now().toString(), role: 'user', content: text };
+    const userMsg: Message = { id: nextMessageId('u'), role: 'user', content: text };
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setLoading(true);
@@ -138,7 +144,7 @@ export function HomeAIAssistant({
       let assistantContent = '';
 
       const assistantMsg: Message = {
-        id: (Date.now() + 1).toString(),
+        id: nextMessageId('a'),
         role: 'assistant',
         content: '',
       };
@@ -149,8 +155,9 @@ export function HomeAIAssistant({
         if (done) break;
         const chunk = decoder.decode(value, { stream: true });
         assistantContent += chunk;
+        const snapshot = assistantContent;
         setMessages((prev) =>
-          prev.map((m) => (m.id === assistantMsg.id ? { ...m, content: assistantContent } : m))
+          prev.map((m) => (m.id === assistantMsg.id ? { ...m, content: snapshot } : m))
         );
       }
 
@@ -166,9 +173,9 @@ export function HomeAIAssistant({
           }),
         }).catch(() => {});
       }
-    } catch (err: any) {
-      if (err.name === 'AbortError') return;
-      const errMsg = err.message ?? 'Something went wrong';
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      const errMsg = err instanceof Error ? err.message : 'Something went wrong';
       setError(errMsg);
       toast.error('Failed to get response');
     } finally {

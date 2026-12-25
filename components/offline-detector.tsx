@@ -8,7 +8,7 @@ export function OfflineDetector() {
 
   useEffect(() => {
     // Initialize online status
-    setIsOnline(typeof window !== 'undefined' ? window.navigator.onLine : true);
+    queueMicrotask(() => setIsOnline(typeof window !== 'undefined' ? window.navigator.onLine : true));
 
     const handleOnline = () => {
       setIsOnline(true);

@@ -13,9 +13,7 @@ import { cn } from '@/lib/utils';
 
 export default async function AdminQuizzesPage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
-  let quizzesData: any[] = [];
-  try {
-    quizzesData = await prisma.quiz.findMany({
+  const quizzesData = await (prisma.quiz.findMany({
       include: {
         creator: {
           select: { name: true, email: true },
@@ -29,10 +27,10 @@ export default async function AdminQuizzesPage() {
         },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[AdminQuizzes] Failed to fetch quizzes:', err);
-  }
+    return [];
+  });
 
   const quizzes = (Array.isArray(quizzesData) ? quizzesData : []).map((q) => ({
     ...q,
@@ -96,7 +94,7 @@ export default async function AdminQuizzesPage() {
                 {quizzes.map((quiz) => {
                   const totalSubs = quiz.submissions.length;
                   const gradedSubs = quiz.submissions.filter(
-                    (s: any) => s.status === 'GRADED'
+                    (s: { status: string }) => s.status === 'GRADED'
                   ).length;
                   const pendingSubs = totalSubs - gradedSubs;
 

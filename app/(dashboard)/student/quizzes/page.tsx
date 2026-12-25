@@ -74,7 +74,7 @@ export default function StudentQuizzesPage() {
         result = result.filter((quiz) => quiz.submissions.length > 0);
       }
     }
-    setFiltered(result);
+    queueMicrotask(() => { void setFiltered(result); });
   }, [search, statusFilter, quizzes]);
 
   if (loading) return <div className="text-center py-8 text-muted-foreground">Loading...</div>;

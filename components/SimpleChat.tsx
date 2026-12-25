@@ -142,9 +142,10 @@ export default function SimpleChat() {
           const { done, value } = await reader.read();
           if (done) break;
           result += decoder.decode(value, { stream: true });
+          const snapshot = result;
           setMessages((prev) => {
             const updated = [...prev];
-            updated[assistantIndex] = { role: 'assistant', content: result };
+            updated[assistantIndex] = { role: 'assistant', content: snapshot };
             return updated;
           });
         }

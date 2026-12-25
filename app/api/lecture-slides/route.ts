@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
         const scope = await getScopeContext();
         const resourceScope = buildCourseResourceScopeWhere(scope);
 
-        const where: any = {};
+        const where: Record<string, unknown> = {};
 
         if (courseId) where.courseId = courseId;
         if (category) where.category = category;
@@ -110,18 +110,18 @@ export async function GET(req: NextRequest) {
         });
 
         return NextResponse.json(slides);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('[lecture-slides GET] Error:', error);
         console.error('[lecture-slides GET] Error details:', {
-            message: error?.message,
-            code: error?.code,
-            meta: error?.meta,
-            stack: error?.stack?.split('\n').slice(0, 3).join('\n'),
+            message: (error instanceof Error ? error.message : String(error)),
+            code: (error as { code?: string })?.code,
+            meta: (error as { meta?: unknown })?.meta,
+            stack: (error as { stack?: string })?.stack?.split('\n').slice(0, 3).join('\n'),
         });
         return NextResponse.json(
             {
                 error: 'Failed to fetch lecture slides',
-                details: process.env.NODE_ENV === 'development' ? error?.message : undefined,
+                details: process.env.NODE_ENV === 'development' ? (error instanceof Error ? error.message : String(error)) : undefined,
             },
             { status: 500 }
         );
@@ -226,10 +226,10 @@ export async function POST(req: NextRequest) {
         });
 
         return NextResponse.json(slide, { status: 201 });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('[lecture-slides POST] Error:', error);
         return NextResponse.json(
-            { error: error.message || 'Failed to create lecture slide' },
+            { error: (error instanceof Error ? error.message : String(error)) || 'Failed to create lecture slide' },
             { status: 500 }
         );
     }

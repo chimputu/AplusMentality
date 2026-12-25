@@ -19,7 +19,7 @@ interface DataSelectProps<T> {
 
   // Fetching
   fetchFn: () => Promise<T[]>;
-  dependencies?: any[];
+  dependencies?: unknown[];
 
   // Rendering
   getValue: (item: T) => string;
@@ -92,8 +92,8 @@ export function DataSelect<T>({
       if (autoSelectFirst && data.length > 0 && !value) {
         onChange(getValue(data[0]));
       }
-    } catch (e: any) {
-      const errorMsg = e.message ?? 'Failed to load';
+    } catch (e: unknown) {
+      const errorMsg = (e instanceof Error ? e.message : String(e)) ?? 'Failed to load';
       console.error('[DataSelect] Fetch error:', errorMsg, e);
       setError(errorMsg);
       setItems([]);
@@ -103,7 +103,7 @@ export function DataSelect<T>({
   }, [fetchFn, prerequisiteMet, autoSelectFirst, value, onChange, getValue]);
 
   useEffect(() => {
-    load();
+    queueMicrotask(() => { void load(); });
   }, [load, ...dependencies]);
 
   const isLoading = loading || externalLoading;

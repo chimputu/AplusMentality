@@ -115,7 +115,7 @@ export default function CreatePastPaperPage() {
   // Load programmes when institution changes
   useEffect(() => {
     if (!institutionId) {
-      setProgrammes([]);
+      queueMicrotask(() => { void setProgrammes([]); });
       return;
     }
     async function loadProgrammes() {
@@ -191,8 +191,8 @@ export default function CreatePastPaperPage() {
 
       const data = await res.json();
       setFileUrl(data.url);
-    } catch (err: any) {
-      setError(err.message || 'Upload failed');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Upload failed');
       setFileName('');
       setFileSize(0);
     } finally {
@@ -268,8 +268,8 @@ export default function CreatePastPaperPage() {
       }
 
       router.push('/admin/past-papers');
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)));
     } finally {
       setLoading(false);
     }

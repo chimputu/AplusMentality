@@ -32,10 +32,10 @@ export async function PUT(
     });
 
     return NextResponse.json(submission);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[test-grade] Error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to grade' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to grade' },
       { status: 500 }
     );
   }

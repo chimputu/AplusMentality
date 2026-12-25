@@ -9,9 +9,7 @@ export default async function LecturerSettingsPage() {
   const { userId, user } = await requireAuth(['LECTURER']);
 
   // Fetch lecturer profile
-  let dbUser: any = null;
-  try {
-    dbUser = await prisma.user.findUnique({
+  const dbUser = await (prisma.user.findUnique({
       where: { clerkId: userId },
       select: {
         id: true,
@@ -26,10 +24,10 @@ export default async function LecturerSettingsPage() {
           },
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[LecturerSettings] Failed to fetch data:', err);
-  }
+    return null;
+  });
 
   // Fetch lecturer stats
   let stats: { courses: number; enrollments: number; assessments: number } = {

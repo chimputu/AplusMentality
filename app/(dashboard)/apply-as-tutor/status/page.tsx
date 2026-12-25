@@ -14,7 +14,7 @@ import {
   FileText,
 } from 'lucide-react';
 
-const statusConfig: Record<string, { icon: any; color: string; label: string; description: string }> = {
+const statusConfig: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; label: string; description: string }> = {
   PENDING: {
     icon: Clock,
     color: 'text-yellow-500',
@@ -57,8 +57,8 @@ export default async function ApplicationStatusPage() {
       () => prisma.user.findUnique({ where: { clerkId: userId! } }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[AppStatus] Failed to find user:', err.message);
+  } catch (err: unknown) {
+    console.error('[AppStatus] Failed to find user:', (err instanceof Error ? err.message : String(err)));
     redirect('/sign-in');
   }
   if (!user) redirect('/sign-in');
@@ -75,8 +75,8 @@ export default async function ApplicationStatusPage() {
       }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[AppStatus] Failed to fetch application:', err.message);
+  } catch (err: unknown) {
+    console.error('[AppStatus] Failed to fetch application:', (err instanceof Error ? err.message : String(err)));
     application = null;
   }
 

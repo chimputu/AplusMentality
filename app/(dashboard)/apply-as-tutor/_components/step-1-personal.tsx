@@ -1,9 +1,10 @@
 'use client';
+import type { TutorApplicationFormData } from './tutor-application-wizard';
 import { Input } from '@/components/ui/input';
 
 interface Props {
-  formData: any;
-  updateField: (field: string, value: any) => void;
+  formData: TutorApplicationFormData;
+  updateField: (field: string, value: unknown) => void;
 }
 
 export default function Step1Personal({ formData, updateField }: Props) {

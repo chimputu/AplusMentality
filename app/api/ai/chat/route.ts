@@ -113,7 +113,7 @@ export async function POST(req: Request) {
     }
 
     // Limit history to prevent abuse — keep last 20 messages, 4000 chars each
-    const trimmedMessages = messages.slice(-20).map((m: any) => ({
+    const trimmedMessages = (messages as Array<{ role: string; content: string }>).slice(-20).map((m) => ({
       role: m.role === 'user' ? 'user' : 'assistant',
       content: String(m.content ?? '').slice(0, 4000),
     }));
@@ -174,7 +174,7 @@ export async function POST(req: Request) {
           if (conversation) {
             // Save both the last user message + the assistant reply
             const lastUserMessage = trimmedMessages
-              .filter((m: any) => m.role === 'user')
+              .filter((m: { role: string; content: string }) => m.role === 'user')
               .pop();
 
             await prisma.$transaction([
@@ -218,10 +218,10 @@ export async function POST(req: Request) {
       content: validatedContent,
       mode: context.mode,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('AI chat error:', err);
 
-    if (err?.status === 429) {
+    if ((err as { status?: number })?.status === 429) {
       return NextResponse.json(
         { error: 'Too many requests. Please try again in a moment.' },
         { status: 429 }

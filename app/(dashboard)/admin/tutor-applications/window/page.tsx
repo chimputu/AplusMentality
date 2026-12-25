@@ -148,7 +148,7 @@ export default async function WindowManagementPage() {
 // Window Row Component
 // ============================================
 
-function WindowRow({ window: win }: { window: any }) {
+function WindowRow({ window: win }: { window: { id: string; title?: string; isOpen?: boolean; opensAt?: string | null; closesAt?: string | null; createdAt?: string; notifiedAt?: string | null; publicMessage?: string | null; institutionId?: string | null } }) {
   return (
     <div className="p-6">
       <div className="flex items-start justify-between gap-4">
@@ -187,7 +187,7 @@ function WindowRow({ window: win }: { window: any }) {
 
           {/* Metadata */}
           <p className="text-xs text-muted-foreground dark:text-muted-foreground">
-            Created {new Date(win.createdAt).toISOString().replace('T', ' ').substring(0, 16).replace('T', ' ')}
+            Created {new Date(win.createdAt || '').toISOString().replace('T', ' ').substring(0, 16).replace('T', ' ')}
             {win.notifiedAt && ` · Notified ${new Date(win.notifiedAt).toISOString().replace('T', ' ').substring(0, 16).replace('T', ' ')}`}
           </p>
         </div>

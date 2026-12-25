@@ -10,7 +10,7 @@ interface Course {
   description: string | null;
   thumbnail?: string | null;
   category?: string | null;
-  modules: any[];
+  modules: Array<{ id: string; title: string; lessons?: unknown[]; assignments?: unknown[] }>;
   creator: { name: string | null };
 }
 

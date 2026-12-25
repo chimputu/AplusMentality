@@ -13,80 +13,77 @@ export default async function AdminUsersPage() {
   const { role: userRole, user: adminUser } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
   const isSuperAdmin = userRole === 'SUPER_ADMIN';
 
-  let usersData: any[] = [];
-  let institutionsData: any[] = [];
-  let invitationsData: any[] = [];
-  try {
-    const where: any = {};
-
-    // Strict tenant isolation: ADMIN can only see users in their own institution
-    // SUPER_ADMIN bypasses this and sees all users globally
-    if (userRole === 'ADMIN' && adminUser.institutionId) {
-      where.institutionId = adminUser.institutionId;
-      // Role hierarchy: ADMIN cannot see peers (ADMIN) or higher (SUPER_ADMIN)
-      // Only show users with roles strictly below ADMIN
-      where.role = { in: ['STUDENT', 'TUTOR', 'LECTURER'] };
-    }
-
-    usersData = await prisma.user.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        institution: {
-          select: {
-            id: true,
-            name: true,
-            shortName: true,
-          },
+  const usersData = await prisma.user.findMany({
+    where:
+      userRole === 'ADMIN' && adminUser.institutionId
+        ? {
+            institutionId: adminUser.institutionId,
+            role: { in: ['STUDENT', 'TUTOR', 'LECTURER'] },
+          }
+        : {},
+    orderBy: { createdAt: 'desc' },
+    include: {
+      institution: {
+        select: {
+          id: true,
+          name: true,
+          shortName: true,
         },
-        programme: {
-          select: {
-            id: true,
-            name: true,
-            code: true,
-          },
+      },
+      programme: {
+        select: {
+          id: true,
+          name: true,
+          code: true,
         },
-        enrollments: {
-          include: {
-            course: {
-              select: {
-                title: true,
-              },
+      },
+      enrollments: {
+        include: {
+          course: {
+            select: {
+              title: true,
             },
           },
         },
-        courses: {
-          select: {
-            title: true,
-          },
-        },
-        _count: {
-          select: {
-            enrollments: true,
-            courses: true,
-            announcements: true,
-            videos: true,
-            quizzes: true,
-            tests: true,
-            assignments: true,
-          },
+      },
+      courses: {
+        select: {
+          title: true,
         },
       },
-    });
-    institutionsData = await prisma.university.findMany({
-      where: { isActive: true, archivedAt: null },
-      select: { id: true, name: true, shortName: true },
-      orderBy: { name: 'asc' },
-    });
-    invitationsData = await listInvitations({
-      id: adminUser.id,
-      clerkId: adminUser.clerkId,
-      role: userRole,
-      institutionId: adminUser.institutionId,
-    });
-  } catch (err) {
+      _count: {
+        select: {
+          enrollments: true,
+          courses: true,
+          announcements: true,
+          videos: true,
+          quizzes: true,
+          tests: true,
+          assignments: true,
+        },
+      },
+    },
+  }).catch((err: unknown) => {
     console.error('[AdminUsers] Failed to fetch users:', err);
-  }
+    return [];
+  });
+  const institutionsData = await prisma.university.findMany({
+    where: { isActive: true, archivedAt: null },
+    select: { id: true, name: true, shortName: true },
+    orderBy: { name: 'asc' },
+  }).catch((err: unknown) => {
+    console.error('[AdminUsers] Failed to fetch institutions:', err);
+    return [];
+  });
+  const invitationsData = await listInvitations({
+    id: adminUser.id,
+    clerkId: adminUser.clerkId,
+    role: userRole,
+    institutionId: adminUser.institutionId,
+  }).catch((err: unknown) => {
+    console.error('[AdminUsers] Failed to fetch invitations:', err);
+    return [];
+  });
 
   // ✅ Convert Date to string for user (NOT enrolledAt - it's nested)
   const users = (Array.isArray(usersData) ? usersData : []).map((user) => ({
@@ -94,7 +91,7 @@ export default async function AdminUsersPage() {
     createdAt: user.createdAt?.toISOString() ?? new Date().toISOString(),
     // ✅ Only convert top-level dates
     // enrolledAt is inside enrollments, not on user directly
-    enrollments: (Array.isArray(user.enrollments) ? user.enrollments : []).map((enrollment: any) => ({
+    enrollments: (Array.isArray(user.enrollments) ? user.enrollments : []).map((enrollment) => ({
       ...enrollment,
       enrolledAt: enrollment.enrolledAt?.toISOString() ?? new Date().toISOString(),
     })),

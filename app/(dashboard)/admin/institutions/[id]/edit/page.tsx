@@ -36,7 +36,30 @@ const PERIOD_TYPES = [
 ];
 
 interface EditInstitutionPageProps {
-  institution: any;
+  institution: {
+    id: string;
+    name: string;
+    shortName?: string | null;
+    type: string;
+    description?: string | null;
+    country?: string | null;
+    province?: string | null;
+    city?: string | null;
+    website?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    levelType: string;
+    numLevels: number;
+    periodType: string;
+    numPeriods: number;
+    hasFaculties: boolean;
+    hasBranches: boolean;
+    imageUrl?: string | null;
+    address?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    universityKind?: string | null;
+  };
 }
 
 function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
@@ -100,8 +123,8 @@ function EditInstitutionPage({ institution }: EditInstitutionPageProps) {
 
         toast.success('Institution updated successfully');
         router.push(`/admin/institutions/${institution.id}`);
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to update institution');
+      } catch (err: unknown) {
+        toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to update institution');
       }
     });
   };

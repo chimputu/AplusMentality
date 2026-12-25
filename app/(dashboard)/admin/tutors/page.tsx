@@ -24,9 +24,7 @@ export default async function AdminTutorsPage({
     where.institutionId = universityId;
   }
 
-  let tutors: any[] = [];
-  try {
-    tutors = await prisma.tutor.findMany({
+  const tutors = await (prisma.tutor.findMany({
       where,
       include: {
         institution: true,
@@ -37,10 +35,10 @@ export default async function AdminTutorsPage({
         _count: { select: { requests: true } },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[AdminTutors] Failed to fetch tutors:', err);
-  }
+    return [];
+  });
 
   return (
     <div className="space-y-6">
@@ -72,7 +70,7 @@ export default async function AdminTutorsPage({
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {tutors.map((tutor: any) => (
+          {tutors.map((tutor) => (
             <div
               key={tutor.id}
               className="bg-card rounded-xl border border-border p-5 shadow-sm"
@@ -106,7 +104,7 @@ export default async function AdminTutorsPage({
               </div>
 
               <div className="mt-3 flex flex-wrap gap-1">
-                {(tutor.specialties ?? []).slice(0, 3).map((s: any) => (
+                {(tutor.specialties ?? []).slice(0, 3).map((s) => (
                   <span
                     key={s.id}
                     className="inline-block px-2 py-0.5 text-xs bg-muted text-muted-foreground dark:text-foreground rounded"

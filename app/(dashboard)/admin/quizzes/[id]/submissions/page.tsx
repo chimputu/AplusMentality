@@ -78,7 +78,7 @@ export default function AdminQuizSubmissionsPage() {
   };
 
   useEffect(() => {
-    if (quizId) load();
+    if (quizId) queueMicrotask(() => { void load(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quizId]);
 
@@ -108,8 +108,8 @@ export default function AdminQuizSubmissionsPage() {
       }
       setGrading(null);
       await load();
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e: unknown) {
+      toast.error((e instanceof Error ? e.message : String(e)));
     } finally {
       setSaving(false);
     }

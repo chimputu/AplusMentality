@@ -37,8 +37,8 @@ export default function DeleteButton({
       }
 
       router.refresh();
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to delete');
+    } catch (e: unknown) {
+      toast.error((e instanceof Error ? e.message : String(e)) || 'Failed to delete');
     } finally {
       setDeleting(false);
     }

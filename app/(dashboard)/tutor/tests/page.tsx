@@ -12,9 +12,7 @@ export default async function TutorTestsPage() {
   const scope = await getScopeContext();
   const where = buildCourseResourceScopeWhere(scope);
 
-  let testsData: any[] = [];
-  try {
-    testsData = await prisma.test.findMany({
+  const testsData = await (prisma.test.findMany({
       where: { isPublished: true, ...where },
       include: {
         course: {
@@ -29,12 +27,12 @@ export default async function TutorTestsPage() {
       },
       orderBy: { createdAt: 'desc' },
       take: 50,
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[TutorTests] Failed to fetch tests:', err);
-  }
+    return [];
+  });
 
-  const tests = (Array.isArray(testsData) ? testsData : []).map((t: any) => ({
+  const tests = (Array.isArray(testsData) ? testsData : []).map((t) => ({
     ...t,
     createdAt: t.createdAt?.toISOString() ?? new Date().toISOString(),
     dueDate: t.dueDate?.toISOString() ?? new Date().toISOString(),
@@ -56,7 +54,7 @@ export default async function TutorTestsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {tests.map((test: any) => (
+          {tests.map((test) => (
             <div
               key={test.id}
               className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"
@@ -82,7 +80,7 @@ export default async function TutorTestsPage() {
                   <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" />
-                      {test.timeLimit || 'No'} time limit
+                      Self-paced
                     </span>
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5" />

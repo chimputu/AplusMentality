@@ -78,7 +78,7 @@ export async function PUT(req: NextRequest) {
       progress,
       completed: true,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error updating progress:', error);
     return NextResponse.json(
       { error: 'Failed to update progress' },

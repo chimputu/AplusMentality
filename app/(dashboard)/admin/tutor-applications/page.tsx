@@ -42,43 +42,42 @@ export default async function AdminTutorApplicationsPage({
 
   const skip = (page - 1) * 20;
 
-  const where: any = user.role === 'ADMIN' ? { institutionId: user.institutionId } : {};
+  const where: Record<string, unknown> = user.role === 'ADMIN' ? { institutionId: user.institutionId } : {};
   if (status) where.status = status;
 
-  let total = 0;
-  let applications: any[] = [];
-  let counts: any[] = [];
-  try {
-    [total, applications] = await Promise.all([
-      prisma.tutorApplication.count({ where }),
-      prisma.tutorApplication.findMany({
-        where,
-        skip,
-        take: 20,
-        orderBy: { submittedAt: 'desc' },
-        include: {
-          user: {
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              imageUrl: true,
-              role: true,
-            },
+  const [total, applications] = await Promise.all([
+    prisma.tutorApplication.count({ where }),
+    prisma.tutorApplication.findMany({
+      where,
+      skip,
+      take: 20,
+      orderBy: { submittedAt: 'desc' },
+      include: {
+        user: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            imageUrl: true,
+            role: true,
           },
-          institution: { select: { id: true, name: true, shortName: true } },
         },
-      }),
-    ]);
-    counts = await prisma.tutorApplication.groupBy({
-      by: ['status'],
-      where: user.role === 'ADMIN' ? { institutionId: user.institutionId } : {},
-      _count: { status: true },
-    });
-  } catch (err) {
-    console.error('[AdminTutorApplications] Failed to fetch data:', err);
-  }
+        institution: { select: { id: true, name: true, shortName: true } },
+      },
+    }),
+  ]).catch((err: unknown) => {
+    console.error('[AdminTutorApplications] Failed to fetch applications:', err);
+    return [0, []] as const;
+  });
+  const counts = await prisma.tutorApplication.groupBy({
+    by: ['status'],
+    where: user.role === 'ADMIN' ? { institutionId: user.institutionId } : {},
+    _count: { status: true },
+  }).catch((err: unknown) => {
+    console.error('[AdminTutorApplications] Failed to fetch counts:', err);
+    return [];
+  });
 
   const stats = {
     PENDING: 0,
@@ -92,7 +91,7 @@ export default async function AdminTutorApplicationsPage({
     stats.total += c._count.status;
   }
 
-  const serializedApps: any[] = applications.map((a) => ({
+  const serializedApps = applications.map((a) => ({
     id: a.id,
     fullName: a.fullName,
     email: a.email,
@@ -101,8 +100,8 @@ export default async function AdminTutorApplicationsPage({
     status: a.status,
     adminNotes: a.adminNotes,
     rejectionReason: a.rejectionReason,
-    submittedAt: a.submittedAt.toISOString(),
-    reviewedAt: a.reviewedAt?.toISOString() || null,
+    submittedAt: a.submittedAt,
+    reviewedAt: a.reviewedAt ?? null,
     user: a.user,
     institution: a.institution,
   }));
@@ -213,7 +212,7 @@ export default async function AdminTutorApplicationsPage({
                 : 'bg-muted text-muted-foreground dark:text-muted-foreground hover:bg-muted dark:hover:bg-muted'
             }`}
           >
-            {s.replace('_', ' ')} ({(stats as any)[s] || 0})
+            {s.replace('_', ' ')} ({(stats as never)[s] || 0})
           </Link>
         ))}
       </div>

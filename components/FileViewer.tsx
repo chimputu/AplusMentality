@@ -38,7 +38,7 @@ export default function FileViewer({
     const ios =
       typeof navigator !== 'undefined' &&
       /iPhone|iPad|iPod/i.test(navigator.userAgent);
-    setIsIOS(ios);
+    queueMicrotask(() => setIsIOS(ios));
   }, []);
 
   // Escape key + lock body scroll while open

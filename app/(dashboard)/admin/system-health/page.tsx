@@ -97,15 +97,15 @@ export default function SystemHealthPage() {
       const json = await res.json();
       setData(json);
       setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch health data');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to fetch health data');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchHealth();
+    queueMicrotask(() => { void fetchHealth(); });
     const interval = setInterval(fetchHealth, 30_000);
     return () => clearInterval(interval);
   }, [fetchHealth]);

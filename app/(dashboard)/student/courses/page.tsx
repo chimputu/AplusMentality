@@ -20,9 +20,7 @@ export default async function StudentCoursesPage({
   const universityId = params.university || null;
 
   // Get enrolled courses with error handling
-  let enrollmentsData: any[] = [];
-  try {
-    enrollmentsData = await prisma.enrollment.findMany({
+  const enrollmentsData = await (prisma.enrollment.findMany({
       where: { userId },
       include: {
         course: {
@@ -52,22 +50,22 @@ export default async function StudentCoursesPage({
         },
       },
       orderBy: { enrolledAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentCourses] Failed to fetch enrollments:', err);
-  }
+    return [];
+  });
 
   // ✅ Convert dates with null safety
-  const enrollments = (Array.isArray(enrollmentsData) ? enrollmentsData : []).map((e: any) => ({
+  const enrollments = (Array.isArray(enrollmentsData) ? enrollmentsData : []).map((e) => ({
     ...e,
     enrolledAt: e.enrolledAt?.toISOString() ?? new Date().toISOString(),
     course: {
       ...e.course,
       createdAt: e.course?.createdAt?.toISOString() ?? new Date().toISOString(),
-      modules: (Array.isArray(e.course?.modules) ? e.course.modules : []).map((m: any) => ({
+      modules: (Array.isArray(e.course?.modules) ? e.course.modules : []).map((m) => ({
         ...m,
         createdAt: m.createdAt?.toISOString() ?? new Date().toISOString(),
-        lessons: (Array.isArray(m.lessons) ? m.lessons : []).map((l: any) => ({
+        lessons: (Array.isArray(m.lessons) ? m.lessons : []).map((l) => ({
           ...l,
           createdAt: l.createdAt?.toISOString() ?? new Date().toISOString(),
         })),
@@ -82,47 +80,45 @@ export default async function StudentCoursesPage({
 
   // Get available courses with error handling
   // SECURITY: Scope the query to the user's university, year, and semester
-  let availableCoursesData: any[] = [];
-  try {
-    const scopeWhere = buildCourseScopeWhere(scope);
-    availableCoursesData = await prisma.course.findMany({
-      where: {
-        ...scopeWhere,
-        ...(universityId ? { programme: { institutionId: universityId } } : {}),
-        NOT: {
-          enrollments: {
-            some: { userId },
-          },
+  const scopeWhere = buildCourseScopeWhere(scope);
+  const availableCoursesData = await prisma.course.findMany({
+    where: {
+      ...scopeWhere,
+      ...(universityId ? { programme: { institutionId: universityId } } : {}),
+      NOT: {
+        enrollments: {
+          some: { userId },
         },
       },
-      include: {
-        modules: {
-          include: {
-            lessons: true,
-          },
-        },
-        creator: {
-          select: { name: true },
-        },
-        programme: {
-          select: { institution: { select: { id: true, name: true, slug: true } } },
+    },
+    include: {
+      modules: {
+        include: {
+          lessons: true,
         },
       },
-      orderBy: { createdAt: 'desc' },
-      take: 12,
-    });
-  } catch (err) {
+      creator: {
+        select: { name: true },
+      },
+      programme: {
+        select: { institution: { select: { id: true, name: true, slug: true } } },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 12,
+  }).catch((err: unknown) => {
     console.error('[StudentCourses] Failed to fetch available courses:', err);
-  }
+    return [];
+  });
 
   // ✅ Convert dates with null safety
-  const availableCourses = (Array.isArray(availableCoursesData) ? availableCoursesData : []).map((c: any) => ({
+  const availableCourses = (Array.isArray(availableCoursesData) ? availableCoursesData : []).map((c) => ({
     ...c,
     createdAt: c.createdAt?.toISOString() ?? new Date().toISOString(),
-    modules: (Array.isArray(c.modules) ? c.modules : []).map((m: any) => ({
+    modules: (Array.isArray(c.modules) ? c.modules : []).map((m) => ({
       ...m,
       createdAt: m.createdAt?.toISOString() ?? new Date().toISOString(),
-      lessons: (Array.isArray(m.lessons) ? m.lessons : []).map((l: any) => ({
+      lessons: (Array.isArray(m.lessons) ? m.lessons : []).map((l) => ({
         ...l,
         createdAt: l.createdAt?.toISOString() ?? new Date().toISOString(),
       })),
@@ -130,17 +126,15 @@ export default async function StudentCoursesPage({
   }));
 
   // Fetch university name for the filter indicator
-  let selectedUniversity: any = null;
-  if (universityId) {
-    try {
-      selectedUniversity = await prisma.legacyUniversity.findUnique({
+  const selectedUniversity = universityId
+    ? await prisma.legacyUniversity.findUnique({
         where: { id: universityId },
         select: { name: true, code: true },
-      });
-    } catch (err) {
-      console.error('[StudentCourses] Failed to fetch university:', err);
-    }
-  }
+      }).catch((err: unknown) => {
+        console.error('[StudentCourses] Failed to fetch university:', err);
+        return null;
+      })
+    : null;
 
   return (
     <div className="max-w-page mx-auto">
@@ -184,20 +178,20 @@ export default async function StudentCoursesPage({
             {filteredEnrollments.map((enrollment) => {
               const { course } = enrollment;
               const totalLessons = course.modules.reduce(
-                (acc: number, m: any) => acc + m.lessons.length,
+                (acc: number, m: { lessons: unknown[] }) => acc + m.lessons.length,
                 0
               );
-              const videoLessons = course.modules.flatMap((m: any) =>
+              const videoLessons = course.modules.flatMap((m) =>
                 [...m.lessons]
-                  .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0))
-                  .filter((l: any) => l.videoId),
+                  .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+                  .filter((l) => l.videoId),
               );
               const totalVideos = course._count?.videos ?? videoLessons.length;
               const watchedVideos = videoLessons.filter(
-                (l: any) => (l.completions?.length ?? 0) > 0,
+                (l: { completions?: unknown[] }) => (l.completions?.length ?? 0) > 0,
               ).length;
               const nextUnwatchedLesson = videoLessons.find(
-                (l: any) => (l.completions?.length ?? 0) === 0,
+                (l: { completions?: unknown[] }) => (l.completions?.length ?? 0) === 0,
               );
               const progress = enrollment.progress || 0;
               const institutionName = course.programme?.institution?.name || null;
@@ -288,10 +282,10 @@ export default async function StudentCoursesPage({
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {availableCourses.map((course) => {
               const totalLessons = course.modules.reduce(
-                (acc: number, m: any) => acc + m.lessons.length,
+                (acc: number, m: { lessons: unknown[] }) => acc + m.lessons.length,
                 0
               );
-              const institutionName = course.university?.name || course.programme?.institution?.name || null;
+              const institutionName = course.programme?.institution?.name || course.programme?.institution?.name || null;
               const institutionSlug = course.programme?.institution?.slug || null;
               const exploreHref = institutionSlug
                 ? `/explore/${institutionSlug}/courses/${encodeURIComponent(course.code)}`

@@ -42,11 +42,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog } from '@/components/ui/dialog';
 import ConfirmModal from '@/components/ui/confirm-modal';
 
-// Assessment state type — matches the shape returned by getAssessment() server action.
-// Uses 'any' because this is a client component and Prisma types (Date objects)
-// cannot be imported directly. The server action returns raw Prisma data with
-// Date objects for DateTime fields, so we use any to avoid type mismatches.
-type Assessment = any;
+type Assessment = Awaited<ReturnType<typeof getAssessment>>;
+
+interface AssessmentEditData {
+  title: string;
+  description: string;
+  timeLimit: string | number;
+  openAt: string;
+  closeAt: string;
+  attemptsMax: number;
+  shuffleQs: boolean;
+  showAnswersAfter: Assessment['showAnswersAfter'];
+}
 
 interface BankQuestion {
   id: string;
@@ -67,7 +74,16 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [bankQuestions, setBankQuestions] = useState<BankQuestion[]>([]);
   const [questionSearch, setQuestionSearch] = useState('');
-  const [editData, setEditData] = useState<any>({});
+  const [editData, setEditData] = useState<AssessmentEditData>({
+    title: '',
+    description: '',
+    timeLimit: '',
+    openAt: '',
+    closeAt: '',
+    attemptsMax: 1,
+    shuffleQs: false,
+    showAnswersAfter: 'IMMEDIATELY',
+  });
   const [error, setError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [pendingRemoveQuestionId, setPendingRemoveQuestionId] = useState<string | null>(null);
@@ -117,7 +133,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
       await updateAssessment(id, {
         title: editData.title,
         description: editData.description,
-        timeLimit: editData.timeLimit ? parseInt(editData.timeLimit) : undefined,
+        timeLimit: editData.timeLimit ? parseInt(String(editData.timeLimit)) : undefined,
         openAt: editData.openAt ? new Date(editData.openAt) : undefined,
         closeAt: editData.closeAt ? new Date(editData.closeAt) : undefined,
         attemptsMax: editData.attemptsMax,
@@ -127,8 +143,8 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
       setEditing(false);
       fetchAssessment();
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || 'Failed to save');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to save');
     } finally {
       setSaving(false);
     }
@@ -143,8 +159,8 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
       }
       fetchAssessment();
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || 'Failed to update publish status');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to update publish status');
     }
   }
 
@@ -152,8 +168,8 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
     try {
       await deleteAssessment(id);
       router.push('/admin/assessments');
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to delete');
     }
   }
 
@@ -163,8 +179,8 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
       setShowAddDialog(false);
       fetchAssessment();
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || 'Failed to add question');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to add question');
     }
   }
 
@@ -173,8 +189,8 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
       await removeQuestionFromAssessment(id, questionId);
       fetchAssessment();
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || 'Failed to remove question');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to remove question');
     }
   }
 
@@ -194,8 +210,8 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
       await reorderAssessmentQuestions(id, orderedIds);
       fetchAssessment();
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || 'Failed to reorder');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to reorder');
     }
   }
 
@@ -354,7 +370,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
           ].map((t) => (
             <button
               key={t.key}
-              onClick={() => setTab(t.key as any)}
+              onClick={() => setTab(t.key as never)}
               className={`flex items-center gap-2 pb-3 text-sm font-medium border-b-2 transition ${
                 tab === t.key
                   ? 'border-primary text-primary dark:text-primary'
@@ -419,7 +435,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                   </label>
                   <select
                     value={editData.showAnswersAfter}
-                    onChange={(e) => setEditData({ ...editData, showAnswersAfter: e.target.value })}
+                    onChange={(e) => setEditData({ ...editData, showAnswersAfter: e.target.value as Assessment['showAnswersAfter'] })}
                     className="w-full px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="IMMEDIATELY">Immediately</option>
@@ -558,7 +574,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
             </div>
           ) : (
             <div className="space-y-2">
-              {assessment.questions.map((q: any, idx: number) => (
+              {assessment.questions.map((q, idx) => (
                 <div
                   key={q.id}
                   className="flex items-center gap-3 p-3 rounded-lg border border-border"
@@ -637,7 +653,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                  {assessment.attempts.map((attempt: any) => (
+                  {assessment.attempts.map((attempt) => (
                     <tr key={attempt.id} className="hover:bg-muted">
                       <td className="px-4 py-3 text-sm text-foreground">
                         {attempt.user?.firstName || 'Unknown'} ({attempt.user?.email || '—'})

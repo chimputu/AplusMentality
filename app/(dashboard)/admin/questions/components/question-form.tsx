@@ -15,8 +15,8 @@ interface QuestionOption {
 }
 
 interface QuestionFormProps {
-  question?: any;
-  onSubmit: (data: any) => Promise<void>;
+  question?: Record<string, unknown> & { id?: string; type?: string; prompt?: string; explanation?: string | null; imageUrl?: string | null; points?: number; difficulty?: number; courseId?: string | null; tags?: unknown; acceptedAnswers?: unknown; correctNumber?: number | null; tolerance?: number | null; matchingPairs?: unknown; questionOptions?: Array<{ id?: string; text: string; isCorrect: boolean; order?: number | null }>; options?: unknown };
+  onSubmit: (data: Record<string, unknown>) => Promise<void>;
 }
 
 const QUESTION_TYPES: QuestionType[] = [
@@ -30,26 +30,28 @@ const QUESTION_TYPES: QuestionType[] = [
 ];
 
 export function QuestionForm({ question, onSubmit }: QuestionFormProps) {
-  const [type, setType] = useState<QuestionType>(question?.type || 'MULTIPLE_CHOICE');
+  const [type, setType] = useState<QuestionType>((question?.type as QuestionType) || 'MULTIPLE_CHOICE');
   const [prompt, setPrompt] = useState(question?.prompt || '');
   const [explanation, setExplanation] = useState(question?.explanation || '');
   const [points, setPoints] = useState(question?.points || 1);
   const [difficulty, setDifficulty] = useState(question?.difficulty || 1);
   const [options, setOptions] = useState<QuestionOption[]>(
-    question?.questionOptions?.map((o: any) => ({
+    question?.questionOptions?.map((o) => ({
       id: o.id,
       text: o.text,
       isCorrect: o.isCorrect,
-      order: o.order,
+      order: o.order ?? 0,
     })) || [{ text: '', isCorrect: false, order: 0 }, { text: '', isCorrect: false, order: 1 }]
   );
-  const [acceptedAnswers, setAcceptedAnswers] = useState(
-    question?.correctText ? [question.correctText] : ['']
+  const [acceptedAnswers, setAcceptedAnswers] = useState<string[]>(
+    typeof question?.correctText === 'string' ? [question.correctText] : ['']
   );
   const [correctNumber, setCorrectNumber] = useState(question?.correctNumber ?? '');
   const [tolerance, setTolerance] = useState(question?.tolerance ?? '');
-  const [matchingPairs, setMatchingPairs] = useState(
-    question?.matchingPairs || [{ left: '', right: '' }, { left: '', right: '' }]
+  const [matchingPairs, setMatchingPairs] = useState<Array<{ left: string; right: string }>>(
+    Array.isArray(question?.matchingPairs)
+      ? (question.matchingPairs as Array<{ left: string; right: string }>)
+      : [{ left: '', right: '' }, { left: '', right: '' }]
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function QuestionForm({ question, onSubmit }: QuestionFormProps) {
     setError(null);
 
     try {
-      const data: any = {
+      const data: Record<string, unknown> = {
         type,
         prompt,
         explanation,
@@ -80,12 +82,12 @@ export function QuestionForm({ question, onSubmit }: QuestionFormProps) {
         data.tolerance = parseFloat(tolerance as string) || 0;
       }
       if (type === 'MATCHING') {
-        data.matchingPairs = matchingPairs.filter((p: any) => p.left.trim() && p.right.trim());
+        data.matchingPairs = matchingPairs.filter((p: { left: string; right: string }) => p.left.trim() && p.right.trim());
       }
 
       await onSubmit(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to save question');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to save question');
     } finally {
       setLoading(false);
     }
@@ -132,7 +134,7 @@ export function QuestionForm({ question, onSubmit }: QuestionFormProps) {
 
   const removeMatchingPair = (index: number) => {
     if (matchingPairs.length <= 2) return;
-    setMatchingPairs(matchingPairs.filter((_p: any, i: number) => i !== index));
+    setMatchingPairs(matchingPairs.filter((_p: { left: string; right: string }, i: number) => i !== index));
   };
 
   const updateMatchingPair = (index: number, field: 'left' | 'right', value: string) => {
@@ -144,10 +146,12 @@ export function QuestionForm({ question, onSubmit }: QuestionFormProps) {
   // When type changes to TRUE_FALSE, set default options
   useEffect(() => {
     if (type === 'TRUE_FALSE' && options.length === 0) {
-      setOptions([
-        { text: 'True', isCorrect: false, order: 0 },
-        { text: 'False', isCorrect: false, order: 1 },
-      ]);
+      queueMicrotask(() => {
+        setOptions([
+          { text: 'True', isCorrect: false, order: 0 },
+          { text: 'False', isCorrect: false, order: 1 },
+        ]);
+      });
     }
   }, [type]);
 
@@ -274,7 +278,7 @@ export function QuestionForm({ question, onSubmit }: QuestionFormProps) {
             Matching Pairs
           </label>
           <div className="space-y-2">
-            {matchingPairs.map((pair: any, i: number) => (
+            {matchingPairs.map((pair: { left: string; right: string }, i: number) => (
               <div key={i} className="flex items-center gap-2">
                 <Input className="flex-1" type="text" value={pair.left} onChange={(e) => updateMatchingPair(i, 'left', e.target.value)} placeholder="Left" required />
                 <span className="text-muted-foreground">→</span>

@@ -24,8 +24,22 @@ interface LecturerContentProps {
     submissions: number;
     uploadedVideos: number;
   };
-  submissions: any[];
-  enrollments: any[];
+  submissions: Array<{
+    id: string;
+    percentage?: number | null;
+    createdAt?: string | Date;
+    submittedAt: string | Date;
+    user?: { name?: string | null } | null;
+    assessment?: { title?: string | null } | null;
+    course?: { code?: string | null; title?: string | null } | null;
+  }>;
+  enrollments: Array<{
+    id: string;
+    createdAt?: string | Date;
+    enrolledAt: string | Date;
+    user?: { name?: string | null } | null;
+    course?: { code?: string | null; title?: string | null } | null;
+  }>;
   institutionName: string | null;
 }
 
@@ -167,7 +181,7 @@ export default function LecturerContent({
             </div>
           ) : (
             <div className="space-y-3">
-              {submissions.map((submission: any) => (
+              {submissions.map((submission) => (
                 <div
                   key={submission.id}
                   className="flex items-center justify-between p-4 bg-muted dark:bg-background rounded-lg"
@@ -221,7 +235,7 @@ export default function LecturerContent({
             </div>
           ) : (
             <div className="space-y-3">
-              {enrollments.map((enrollment: any) => (
+              {enrollments.map((enrollment) => (
                 <div
                   key={enrollment.id}
                   className="flex items-center justify-between p-4 bg-muted dark:bg-background rounded-lg"

@@ -33,18 +33,16 @@ export default async function StudentLectureSlideDetailPage({
   // SECURITY: Resolve user's academic scope to prevent IDOR
   const scope = await getScopeContext();
 
-  let slide: any = null;
-  try {
-    slide = await prisma.lectureSlide.findUnique({
+  const slide = await (prisma.lectureSlide.findUnique({
       where: { id },
       include: {
         course: { select: { id: true, title: true, code: true, programme: { select: { institutionId: true } } } },
         creator: true,
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentLectureSlideDetail] Failed to fetch slide:', err);
-  }
+    return null;
+  });
 
   if (!slide) {
     notFound();
@@ -52,7 +50,7 @@ export default async function StudentLectureSlideDetailPage({
 
   // SECURITY: Block access if the slide's course is not in the user's scope
   // Admins can access any slide; students can only access slides from their university
-  if (!isResourceInScope(scope, slide.course?.universityId ?? null)) {
+  if (!isResourceInScope(scope, slide.course?.programme?.institutionId ?? null)) {
     notFound();
   }
 

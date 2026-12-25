@@ -37,8 +37,8 @@ export function PeriodSelect({
         return Array.isArray(data) ? data : [];
       }}
       dependencies={[institutionId]}
-      getValue={(p: any) => p.id}
-      getLabel={(p: any) => `${p.name} (${p.type})`}
+      getValue={(p: { id: string; name: string; type?: string | null }) => p.id}
+      getLabel={(p: { id: string; name: string; type?: string | null }) => `${p.name} (${p.type})`}
       placeholder="Select semester / period"
       emptyMessage="No periods defined for this institution."
       emptyAction={{

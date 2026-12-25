@@ -39,9 +39,9 @@ export default function CreateLessonForm({
   });
 
   // ✅ Fetch available content
-  const [videos, setVideos] = useState<any[]>([]);
-  const [quizzes, setQuizzes] = useState<any[]>([]);
-  const [slides, setSlides] = useState<any[]>([]);
+  const [videos, setVideos] = useState<Array<{ id: string; title: string; [key: string]: unknown }>>([]);
+  const [quizzes, setQuizzes] = useState<Array<{ id: string; title: string; [key: string]: unknown }>>([]);
+  const [slides, setSlides] = useState<Array<{ id: string; title: string; [key: string]: unknown }>>([]);
   const [loadingContent, setLoadingContent] = useState(true);
 
   useEffect(() => {

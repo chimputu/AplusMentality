@@ -8,9 +8,7 @@ import { FileText, Calendar, Clock, Plus } from 'lucide-react';
 export default async function LecturerTestsPage() {
   const { userId } = await requireAuth(['LECTURER']);
 
-  let testsData: any[] = [];
-  try {
-    testsData = await prisma.test.findMany({
+  const testsData = await (prisma.test.findMany({
       where: { createdBy: userId },
       include: {
         course: {
@@ -18,12 +16,12 @@ export default async function LecturerTestsPage() {
         },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[LecturerTests] Failed to fetch tests:', err);
-  }
+    return [];
+  });
 
-  const tests = (Array.isArray(testsData) ? testsData : []).map((t: any) => ({
+  const tests = (Array.isArray(testsData) ? testsData : []).map((t) => ({
     ...t,
     createdAt: t.createdAt?.toISOString() ?? new Date().toISOString(),
     dueDate: t.dueDate?.toISOString() ?? null,
@@ -59,7 +57,7 @@ export default async function LecturerTestsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {tests.map((test: any) => (
+          {tests.map((test) => (
             <div
               key={test.id}
               className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"
@@ -89,12 +87,7 @@ export default async function LecturerTestsPage() {
                       <Calendar className="w-3.5 h-3.5" />
                       {new Date(test.createdAt).toLocaleDateString()}
                     </span>
-                    {test.timeLimit && (
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        {test.timeLimit} min
-                      </span>
-                    )}
+                    
                   </div>
                 </div>
               </div>

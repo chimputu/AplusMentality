@@ -1,11 +1,12 @@
 'use client';
+import type { TutorApplicationFormData } from './tutor-application-wizard';
 import { Input } from '@/components/ui/input';
 
 import { ImageUploader } from '@/components/tutor-application/image-uploader';
 
 interface Props {
-  formData: any;
-  updateField: (field: string, value: any) => void;
+  formData: TutorApplicationFormData;
+  updateField: (field: string, value: unknown) => void;
 }
 
 export default function Step3Identity({ formData, updateField }: Props) {

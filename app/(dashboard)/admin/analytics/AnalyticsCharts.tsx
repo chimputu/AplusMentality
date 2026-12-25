@@ -66,7 +66,14 @@ const CHART_COLORS = {
 
 export default function AnalyticsCharts() {
   const [stats, setStats] = useState<Stats | null>(null);
-  const [recentUsers, setRecentUsers] = useState<any[]>([]);
+  const [recentUsers, setRecentUsers] = useState<Array<{
+    id: string;
+    name?: string | null;
+    email: string;
+    role: string;
+    institution?: { shortName?: string | null } | null;
+    createdAt: string | Date;
+  }>>([]);
   const [userGrowth, setUserGrowth] = useState<ChartDataPoint[]>([]);
   const [enrollmentActivity, setEnrollmentActivity] = useState<ChartDataPoint[]>([]);
   const [topCourses, setTopCourses] = useState<TopCourseData[]>([]);

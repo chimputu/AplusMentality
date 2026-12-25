@@ -66,7 +66,7 @@ export default function AdminUploadsPage() {
   }, [filter]);
 
   useEffect(() => {
-    fetchUploads();
+    queueMicrotask(() => { void fetchUploads(); });
   }, [fetchUploads]);
 
   const formatFileSize = (bytes: number) => {

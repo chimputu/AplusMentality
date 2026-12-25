@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
     let userId: string;
     let role: string;
-    let adminUser: any = null;
+    let adminUser: { id: string; role: string; institutionId: string | null } | null = null;
 
     if (hasFilters) {
       const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
       role = authResult.role;
     }
 
-    const where: any = role === 'ADMIN' || role === 'SUPER_ADMIN' ? {} : { isPublished: true };
+    const where: Record<string, unknown> = role === 'ADMIN' || role === 'SUPER_ADMIN' ? {} : { isPublished: true };
 
     // Tenant isolation: ADMIN can only query their own institution
     if (hasFilters && role === 'ADMIN' && adminUser) {
@@ -271,10 +271,10 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(course, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error creating course:', error);
 
-    if (error.code === 'P2002') {
+    if ((error as { code?: string })?.code === 'P2002') {
       return NextResponse.json(
           {
             error:
@@ -389,10 +389,10 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json(course);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error updating course:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json(
           { error: 'Course not found' },
           { status: 404 }
@@ -458,10 +458,10 @@ export async function DELETE(req: NextRequest) {
     });
 
     return NextResponse.json({ message: 'Course deleted successfully' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error deleting course:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json(
           { error: 'Course not found' },
           { status: 404 }

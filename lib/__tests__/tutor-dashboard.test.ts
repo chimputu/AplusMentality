@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import { prisma } from '@/lib/prisma';
 
 // Mock redirect since we can't test redirects directly in unit tests
@@ -48,7 +48,7 @@ interface MockClerkUser {
 describe('Tutor dashboard — auth guards', () => {
   it('requires TUTOR role for tutor pages', async () => {
     // Override to return a STUDENT — should be rejected
-    (prisma.user.findUnique as any).mockResolvedValueOnce({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValueOnce({
       id: '1',
       clerkId: 'test-user-id',
       role: 'STUDENT',
@@ -61,7 +61,7 @@ describe('Tutor dashboard — auth guards', () => {
 
   it('allows TUTOR role for tutor pages', async () => {
     // Override to return a TUTOR
-    (prisma.user.findUnique as any).mockResolvedValueOnce({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValueOnce({
       id: '1',
       clerkId: 'test-user-id',
       role: 'TUTOR',
@@ -76,7 +76,7 @@ describe('Tutor dashboard — auth guards', () => {
   });
 
   it('rejects ADMIN on tutor-only pages', async () => {
-    (prisma.user.findUnique as any).mockResolvedValueOnce({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValueOnce({
       id: '1',
       clerkId: 'test-user-id',
       role: 'ADMIN',
@@ -281,13 +281,13 @@ describe('Tutor dashboard — request filtering', () => {
 
 describe('Tutor dashboard — tutor profile checks', () => {
   it('identifies missing tutor profile', async () => {
-    (prisma.user.findUnique as any).mockResolvedValueOnce({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValueOnce({
       id: '1',
       clerkId: 'test-user-id',
       role: 'TUTOR',
       email: 'tutor@test.com',
     });
-    (prisma.tutor.findFirst as any).mockResolvedValueOnce(null);
+    (prisma.tutor.findFirst as unknown as Mock).mockResolvedValueOnce(null);
 
     const { requireAuth } = await import('@/lib/auth');
     const { userId } = await requireAuth(['TUTOR']);
@@ -308,13 +308,13 @@ describe('Tutor dashboard — tutor profile checks', () => {
   });
 
   it('fetches tutor profile with specialties', async () => {
-    (prisma.user.findUnique as any).mockResolvedValueOnce({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValueOnce({
       id: '1',
       clerkId: 'test-user-id',
       role: 'TUTOR',
       email: 'tutor@test.com',
     });
-    (prisma.tutor.findFirst as any).mockResolvedValueOnce({
+    (prisma.tutor.findFirst as unknown as Mock).mockResolvedValueOnce({
       id: 'tutor-1',
       userId: '1',
       isVerified: true,
@@ -523,7 +523,7 @@ describe('Tutor dashboard — tutor request data model', () => {
 
 describe('Tutor dashboard — tutor offerings', () => {
   it('fetches offerings with courses', async () => {
-    (prisma.tutorApplication.findUnique as any).mockResolvedValue({
+    (prisma.tutorApplication.findUnique as unknown as Mock).mockResolvedValue({
       id: 'app-1',
       userId: '1',
       offerings: [
@@ -557,7 +557,7 @@ describe('Tutor dashboard — tutor offerings', () => {
   });
 
   it('handles empty offerings', async () => {
-    (prisma.tutorApplication.findUnique as any).mockResolvedValue({
+    (prisma.tutorApplication.findUnique as unknown as Mock).mockResolvedValue({
       id: 'app-1',
       userId: '1',
       offerings: [],
@@ -580,7 +580,7 @@ describe('Tutor dashboard — available courses for specialty', () => {
   it('excludes already-specialty courses from available list', async () => {
     const specialtyCourseIds = ['c1', 'c2'];
 
-    (prisma.course.findMany as any).mockResolvedValue([
+    (prisma.course.findMany as unknown as Mock).mockResolvedValue([
       { id: 'c3', code: 'PHYS101', title: 'Physics I' },
       { id: 'c4', code: 'CHEM101', title: 'Chemistry I' },
     ]);
@@ -606,7 +606,7 @@ describe('Tutor dashboard — available courses for specialty', () => {
   });
 
   it('returns empty when all courses are specialties', async () => {
-    (prisma.course.findMany as any).mockResolvedValue([]);
+    (prisma.course.findMany as unknown as Mock).mockResolvedValue([]);
 
     const availableCourses = await prisma.course.findMany({
       where: {

@@ -12,9 +12,7 @@ export default async function TutorAssignmentsPage() {
   const scope = await getScopeContext();
   const where = buildCourseResourceScopeWhere(scope);
 
-  let assignmentsData: any[] = [];
-  try {
-    assignmentsData = await prisma.assignment.findMany({
+  const assignmentsData = await (prisma.assignment.findMany({
       where: { isPublished: true, ...where },
       include: {
         course: {
@@ -29,12 +27,12 @@ export default async function TutorAssignmentsPage() {
       },
       orderBy: { dueDate: 'asc' },
       take: 50,
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[TutorAssignments] Failed to fetch assignments:', err);
-  }
+    return [];
+  });
 
-  const assignments = (Array.isArray(assignmentsData) ? assignmentsData : []).map((a: any) => ({
+  const assignments = (Array.isArray(assignmentsData) ? assignmentsData : []).map((a) => ({
     ...a,
     createdAt: a.createdAt?.toISOString() ?? new Date().toISOString(),
     dueDate: a.dueDate?.toISOString() ?? new Date().toISOString(),
@@ -56,7 +54,7 @@ export default async function TutorAssignmentsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {assignments.map((assignment: any) => (
+          {assignments.map((assignment) => (
             <div
               key={assignment.id}
               className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"

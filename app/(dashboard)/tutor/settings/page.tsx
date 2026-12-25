@@ -9,28 +9,28 @@ export default async function TutorSettingsPage() {
   const { userId, user } = await requireAuth(['TUTOR', 'LECTURER']);
 
   // Fetch tutor profile and application
-  let tutorProfile: any = null;
-  let application: any = null;
-  try {
-    const dbUser = await prisma.user.findUnique({
-      where: { clerkId: userId },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-        name: true,
-        institution: {
-          select: {
-            shortName: true,
-            name: true,
-          },
+  const dbUser = await prisma.user.findUnique({
+    where: { clerkId: userId },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      name: true,
+      institution: {
+        select: {
+          shortName: true,
+          name: true,
         },
       },
-    });
+    },
+  }).catch((err: unknown) => {
+    console.error('[TutorSettings] Failed to fetch user:', err);
+    return null;
+  });
 
-    if (dbUser) {
-      [tutorProfile, application] = await Promise.all([
+  const [tutorProfile, application] = dbUser
+    ? await Promise.all([
         prisma.tutor.findFirst({
           where: { userId: dbUser.id },
           include: {
@@ -48,11 +48,11 @@ export default async function TutorSettingsPage() {
             references: true,
           },
         }),
-      ]);
-    }
-  } catch (err) {
-    console.error('[TutorSettings] Failed to fetch data:', err);
-  }
+      ]).catch((err: unknown) => {
+        console.error('[TutorSettings] Failed to fetch data:', err);
+        return [null, null] as const;
+      })
+    : [null, null];
 
   const displayName = user?.firstName || user?.name || 'Tutor';
   const email = user?.email || '';
@@ -166,7 +166,7 @@ export default async function TutorSettingsPage() {
             Specialties ({tutorProfile.specialties.length})
           </h2>
           <div className="flex flex-wrap gap-2">
-            {tutorProfile.specialties.map((specialty: any) => (
+            {tutorProfile.specialties.map((specialty) => (
               <span
                 key={specialty.id}
                 className="inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 rounded-full text-sm"

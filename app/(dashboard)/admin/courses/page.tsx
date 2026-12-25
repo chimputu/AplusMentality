@@ -10,15 +10,8 @@ import CourseList from '@/components/CourseList';
 export default async function AdminCoursesPage() {
   const { role, user } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
 
-  let coursesData: any[] = [];
-  try {
-    const where: any = {};
-    // Tenant isolation: ADMIN can only see courses in their own institution
-    if (role === 'ADMIN' && user.institutionId) {
-      where.programme = { institutionId: user.institutionId };
-    }
-    coursesData = await prisma.course.findMany({
-      where,
+  const coursesData = await prisma.course.findMany({
+      where: role === 'ADMIN' && user.institutionId ? { programme: { institutionId: user.institutionId } } : {},
       include: {
         creator: {
           select: { name: true, firstName: true, imageUrl: true },
@@ -44,10 +37,10 @@ export default async function AdminCoursesPage() {
         },
       },
       orderBy: { createdAt: 'desc' },
+    }).catch((err: unknown) => {
+      console.error('[AdminCourses] Failed to fetch courses:', err);
+      return [];
     });
-  } catch (err) {
-    console.error('[AdminCourses] Failed to fetch courses:', err);
-  }
 
   const courses = (Array.isArray(coursesData) ? coursesData : []).map((c) => ({
     ...c,

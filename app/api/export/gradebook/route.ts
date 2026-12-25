@@ -47,7 +47,7 @@ export async function GET(request: Request) {
     assertTenantScope(user, assignment.course?.programme?.institutionId ?? null);
   } catch (err) {
     if (err instanceof TenantScopeError) {
-      return new Response(err.message, { status: 403 });
+      return new Response((err instanceof Error ? err.message : String(err)), { status: 403 });
     }
     throw err;
   }
@@ -141,7 +141,7 @@ export async function GET(request: Request) {
   });
 
   // Footer with class average
-  const finalY = (doc as any).lastAutoTable.finalY + 10;
+  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
   doc.setFontSize(10);
   doc.setTextColor(49, 51, 63);
   doc.text(`Class Average: ${classAverage}%`, 14, finalY);

@@ -37,8 +37,8 @@ export function QuestionSelect({
         return Array.isArray(data) ? data : [];
       }}
       dependencies={[courseId]}
-      getValue={(q: any) => q.id}
-      getLabel={(q: any) => `${q.type}: ${q.text?.substring(0, 60) || 'Untitled'}...`}
+      getValue={(q: { id: string; type?: string; text?: string | null }) => q.id}
+      getLabel={(q: { id: string; type?: string; text?: string | null }) => `${q.type}: ${q.text?.substring(0, 60) || 'Untitled'}...`}
       placeholder="Select question"
       emptyMessage="No questions in the bank for this course."
       emptyAction={{

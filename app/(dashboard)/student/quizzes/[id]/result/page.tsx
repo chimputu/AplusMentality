@@ -19,9 +19,7 @@ export default async function StudentQuizResultsPage({ params }: PageProps) {
   const scope = await getScopeContext();
 
   // Fetch quiz and submission with error handling
-  let quizData: any = null;
-  try {
-    quizData = await prisma.quiz.findUnique({
+  const quizData = await (prisma.quiz.findUnique({
       where: { id },
       include: {
         course: { select: { programme: { select: { institutionId: true } } } },
@@ -37,10 +35,10 @@ export default async function StudentQuizResultsPage({ params }: PageProps) {
           },
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentQuizResults] Failed to fetch quiz:', err);
-  }
+    return null;
+  });
 
   if (!quizData || !quizData.isPublished) {
     notFound();
@@ -56,7 +54,7 @@ export default async function StudentQuizResultsPage({ params }: PageProps) {
     ...quizData,
     createdAt: quizData.createdAt?.toISOString() ?? new Date().toISOString(),
     dueDate: quizData.dueDate ? quizData.dueDate.toISOString() : null,
-    submissions: (Array.isArray(quizData.submissions) ? quizData.submissions : []).map((s: any) => ({
+    submissions: (Array.isArray(quizData.submissions) ? quizData.submissions : []).map((s) => ({
       ...s,
       submittedAt: s.submittedAt?.toISOString() ?? new Date().toISOString(),
       gradedAt: s.gradedAt ? s.gradedAt.toISOString() : null,

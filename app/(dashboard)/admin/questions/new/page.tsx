@@ -12,11 +12,11 @@ export default async function NewQuestionPage() {
       <PageHeader title={<>New Question</>} description={<>Create a new question for the question bank</>} className="mb-6" />
 
       <QuestionForm
-        onSubmit={async (data: any) => {
+        onSubmit={async (data: Record<string, unknown>) => {
           try {
             await createQuestion(data);
             redirect('/admin/questions');
-          } catch (err: any) {
+          } catch (err: unknown) {
             throw err;
           }
         }}

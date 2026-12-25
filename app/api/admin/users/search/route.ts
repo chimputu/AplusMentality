@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ users: [] });
     }
 
-    const where: any = {
+    const where: Record<string, unknown> = {
       OR: [
         { name: { contains: query, mode: 'insensitive' } },
         { email: { contains: query, mode: 'insensitive' } },
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({ users });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[UserSearch] Error:', error);
     return NextResponse.json(
       { error: 'Failed to search users' },

@@ -1,4 +1,5 @@
 'use client';
+import type { TutorApplicationFormData } from './tutor-application-wizard';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
@@ -6,8 +7,8 @@ import { Plus, X } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 
 interface Props {
-  formData: any;
-  updateField: (field: string, value: any) => void;
+  formData: TutorApplicationFormData;
+  updateField: (field: string, value: unknown) => void;
 }
 
 const TEACHING_MODES = ['ONLINE', 'HYBRID', 'PHYSICAL'] as const;
@@ -34,11 +35,11 @@ export default function Step7Offerings({ formData, updateField }: Props) {
   };
 
   const removeOffering = (index: number) => {
-    const newOfferings = offerings.filter((_: any, i: number) => i !== index);
+    const newOfferings = offerings.filter((_: unknown, i: number) => i !== index);
     updateField('offerings', newOfferings);
   };
 
-  const updateOffering = (index: number, field: string, value: any) => {
+  const updateOffering = (index: number, field: string, value: unknown) => {
     const newOfferings = [...offerings];
     newOfferings[index] = { ...newOfferings[index], [field]: value };
     updateField('offerings', newOfferings);
@@ -96,7 +97,7 @@ export default function Step7Offerings({ formData, updateField }: Props) {
         </div>
       </div>
 
-      {offerings.map((off: any, index: number) => (
+      {offerings.map((off, index) => (
         <div
           key={index}
           className="p-4 rounded-control border border-control-border space-y-4"

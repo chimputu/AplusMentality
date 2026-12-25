@@ -10,9 +10,7 @@ import { formatDate } from '@/lib/date-format';
 
 export default async function AdminTestsPage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
-  let testsData: any[] = [];
-  try {
-    testsData = await prisma.test.findMany({
+  const testsData = await (prisma.test.findMany({
       include: {
         creator: {
           select: { name: true, email: true },
@@ -26,10 +24,10 @@ export default async function AdminTestsPage() {
         },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[AdminTests] Failed to fetch tests:', err);
-  }
+    return [];
+  });
 
   const tests = (Array.isArray(testsData) ? testsData : []).map((t) => ({
     ...t,
@@ -98,7 +96,7 @@ export default async function AdminTestsPage() {
                 {tests.map((test) => {
                   const totalSubs = test.submissions.length;
                   const gradedSubs = test.submissions.filter(
-                    (s: any) => s.status === 'GRADED'
+                    (s: { status: string }) => s.status === 'GRADED'
                   ).length;
                   const pendingSubs = totalSubs - gradedSubs;
 

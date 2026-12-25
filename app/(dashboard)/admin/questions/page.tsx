@@ -32,19 +32,12 @@ export default async function AdminQuestionsPage({
   const type = params.type as QuestionType | undefined;
   const page = params.page ? parseInt(params.page) : 1;
 
-  let questions: any[] = [];
-  let pagination: any = { page: 1, totalPages: 1, total: 0 };
-  try {
-    const result = await listQuestions({ search, type, page, pageSize: 20 });
-    // SAFETY GUARD: Ensure questions is always a safe array, even if the query returns malformed data
-    questions = Array.isArray(result?.questions) ? result.questions : [];
-    pagination = result?.pagination ?? { page: 1, totalPages: 1, total: 0 };
-  } catch (err) {
+  const result = await listQuestions({ search, type, page, pageSize: 20 }).catch((err: unknown) => {
     console.error('[AdminQuestions] Failed to fetch questions:', err);
-    questions = [];
-  }
-  // Ensure questions is always an array before rendering
-  const safeQuestions = Array.isArray(questions) ? questions : [];
+    return { questions: [], pagination: { page: 1, totalPages: 1, total: 0, pageSize: 20 } };
+  });
+  const safeQuestions = Array.isArray(result?.questions) ? result.questions : [];
+  const pagination = result?.pagination ?? { page: 1, totalPages: 1, total: 0, pageSize: 20 };
 
   return (
     <div className="max-w-wide mx-auto">
@@ -147,7 +140,7 @@ export default async function AdminQuestionsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {safeQuestions.map((q: any) => {
+                {safeQuestions.map((q) => {
                   // SAFETY GUARDS: Protect against missing/undefined fields on individual question records
                   const safeType = q.type ?? 'ESSAY';
                   const safeAssessmentItems = Array.isArray(q.assessmentItems) ? q.assessmentItems : [];

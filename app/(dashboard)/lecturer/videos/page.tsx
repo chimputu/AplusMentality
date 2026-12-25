@@ -8,9 +8,7 @@ import { Video, Calendar, Users, Plus } from 'lucide-react';
 export default async function LecturerVideosPage() {
   const { userId } = await requireAuth(['LECTURER']);
 
-  let videosData: any[] = [];
-  try {
-    videosData = await prisma.video.findMany({
+  const videosData = await (prisma.video.findMany({
       where: { uploadedBy: userId },
       include: {
         course: {
@@ -18,12 +16,12 @@ export default async function LecturerVideosPage() {
         },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[LecturerVideos] Failed to fetch videos:', err);
-  }
+    return [];
+  });
 
-  const videos = (Array.isArray(videosData) ? videosData : []).map((v: any) => ({
+  const videos = (Array.isArray(videosData) ? videosData : []).map((v) => ({
     ...v,
     createdAt: v.createdAt?.toISOString() ?? new Date().toISOString(),
   }));
@@ -58,7 +56,7 @@ export default async function LecturerVideosPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {videos.map((video: any) => (
+          {videos.map((video) => (
             <div
               key={video.id}
               className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"

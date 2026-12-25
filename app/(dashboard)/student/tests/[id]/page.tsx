@@ -29,9 +29,7 @@ export default async function StudentTakeTestPage({ params }: PageProps) {
   // SECURITY: Resolve user's academic scope to prevent IDOR
   const scope = await getScopeContext();
 
-  let test: any = null;
-  try {
-    test = await prisma.test.findUnique({
+  const test = await (prisma.test.findUnique({
       where: { id },
       include: {
         course: { select: { programme: { select: { institutionId: true } } } },
@@ -41,10 +39,10 @@ export default async function StudentTakeTestPage({ params }: PageProps) {
           select: { id: true, score: true, status: true, submittedAt: true },
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentTakeTest] Failed to fetch test:', err);
-  }
+    return null;
+  });
 
   if (!test || !test.isPublished) {
     notFound();

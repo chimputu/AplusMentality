@@ -17,9 +17,32 @@ import {
 
 interface TutorContentProps {
   displayName: string;
-  tutorProfile: any;
-  requests: any[];
-  application: any;
+  tutorProfile: {
+    id: string;
+    userId?: string;
+    isVerified?: boolean;
+    isActive?: boolean;
+    specialties: Array<{
+      id: string;
+      course?: { code?: string | null; title?: string | null } | null;
+    }>;
+  } | null;
+  requests: Array<{
+    id: string;
+    status: string;
+    studentName?: string;
+    courseNeeded?: string | null;
+    message?: string | null;
+    createdAt: string | Date;
+    student?: { name?: string | null; email?: string | null } | null;
+    course?: { code?: string | null; title?: string | null } | null;
+    sessionType?: string | null;
+  }>;
+  application: {
+    id: string;
+    status?: string;
+    rejectionReason?: string | null;
+  } | null;
   stats: {
     pendingRequests: number;
     acceptedRequests: number;
@@ -216,7 +239,7 @@ export default function TutorContent({
           </div>
         ) : (
           <div className="space-y-3">
-            {requests.slice(0, 5).map((request: any) => (
+            {requests.slice(0, 5).map((request) => (
               <div
                 key={request.id}
                 className="flex items-center justify-between p-4 bg-muted dark:bg-background rounded-lg"
@@ -249,13 +272,13 @@ export default function TutorContent({
       </div>
 
       {/* Specialties */}
-      {tutorProfile?.specialties?.length > 0 && (
+      {tutorProfile && tutorProfile.specialties.length > 0 && (
         <div className="bg-card rounded-xl border border-border p-6">
           <h2 className="text-lg font-semibold text-foreground mb-4">
             Your Specialties
           </h2>
           <div className="flex flex-wrap gap-2">
-            {tutorProfile.specialties.map((specialty: any) => (
+            {tutorProfile.specialties.map((specialty) => (
               <span
                 key={specialty.id}
                 className="inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 rounded-full text-sm"

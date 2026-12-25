@@ -19,7 +19,7 @@ export async function GET() {
       scopedInstitutionId = assertTenantScope(user);
     } catch (err) {
       if (err instanceof TenantScopeError) {
-        return new Response(err.message, { status: 403 });
+        return new Response((err instanceof Error ? err.message : String(err)), { status: 403 });
       }
       throw err;
     }
@@ -42,7 +42,7 @@ export async function GET() {
     }
 
     // Build query
-    const where: any = { role: 'STUDENT' };
+    const where: Record<string, unknown> = { role: 'STUDENT' };
     if (!scope.isSuperAdmin) {
       where.institutionId = scope.institutionId;
     }
@@ -114,7 +114,7 @@ export async function GET() {
     });
 
     // Footer
-    const finalY = (doc as any).lastAutoTable.finalY + 10;
+    const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
     doc.setFontSize(8);
     doc.setTextColor(100, 100, 100);
     doc.text(`A+ Mentality © ${new Date().getFullYear()} — ${scope.institutionName} Student Roster`, 14, finalY);

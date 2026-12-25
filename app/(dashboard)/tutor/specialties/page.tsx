@@ -11,25 +11,26 @@ export default async function TutorSpecialtiesPage() {
   const { userId } = await requireAuth(['TUTOR', 'LECTURER']);
 
   // Fetch tutor profile with specialties
-  let tutorProfile: any = null;
-  try {
-    const dbUser = await prisma.user.findUnique({
-      where: { clerkId: userId },
-      select: { id: true },
-    });
-    if (dbUser) {
-      tutorProfile = await prisma.tutor.findFirst({
+  const dbUser = await prisma.user.findUnique({
+    where: { clerkId: userId },
+    select: { id: true },
+  }).catch((err: unknown) => {
+    console.error('[TutorSpecialties] Failed to fetch user:', err);
+    return null;
+  });
+  const tutorProfile = dbUser
+    ? await prisma.tutor.findFirst({
         where: { userId: dbUser.id },
         include: {
           specialties: {
             include: { course: true },
           },
         },
-      });
-    }
-  } catch (err) {
-    console.error('[TutorSpecialties] Failed to fetch tutor profile:', err);
-  }
+      }).catch((err: unknown) => {
+        console.error('[TutorSpecialties] Failed to fetch tutor profile:', err);
+        return null;
+      })
+    : null;
 
   if (!tutorProfile) {
     return (
@@ -50,28 +51,26 @@ export default async function TutorSpecialtiesPage() {
   const specialties = tutorProfile.specialties || [];
 
   // Fetch available courses that are not yet specialties
-  let availableCourses: any[] = [];
-  try {
-    const specialtyCourseIds = specialties.map((s: any) => s.courseId);
-    availableCourses = await prisma.course.findMany({
-      where: {
-        isPublished: true,
-        NOT: {
-          id: { in: specialtyCourseIds },
-        },
+  const specialtyCourseIds = specialties.map((s) => s.courseId);
+  const availableCourses = await prisma.course.findMany({
+    where: {
+      isPublished: true,
+      NOT: {
+        id: { in: specialtyCourseIds },
       },
-      select: {
-        id: true,
-        code: true,
+    },
+    select: {
+      id: true,
+      code: true,
         title: true,
         description: true,
       },
-      orderBy: { title: 'asc' },
-      take: 50,
-    });
-  } catch (err) {
+    orderBy: { title: 'asc' },
+    take: 50,
+  }).catch((err: unknown) => {
     console.error('[TutorSpecialties] Failed to fetch available courses:', err);
-  }
+    return [];
+  });
 
   return (
     <div className="max-w-page mx-auto">
@@ -93,7 +92,7 @@ export default async function TutorSpecialtiesPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {specialties.map((specialty: any) => (
+            {specialties.map((specialty) => (
               <div
                 key={specialty.id}
                 className="flex items-center justify-between p-4 bg-muted dark:bg-card rounded-lg"

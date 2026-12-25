@@ -40,7 +40,7 @@ export default function AssessmentRunner({
   const router = useRouter();
   const [attemptId, setAttemptId] = useState<string | null>(initialAttemptId);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [answers, setAnswers] = useState<Record<string, Record<string, unknown>>>({});
   const [secondsLeft, setSecondsLeft] = useState(timeLimit ? timeLimit * 60 : null);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
@@ -76,15 +76,6 @@ export default function AssessmentRunner({
     return () => clearInterval(interval);
   }, [secondsLeft]);
 
-  // ── Auto-submit when time runs out ──
-  // Submits directly (no confirmation prompt): at expiry there is no
-  // "are you sure?" decision left to make.
-  useEffect(() => {
-    if (secondsLeft === 0 && attemptId) {
-      performSubmit();
-    }
-  }, [secondsLeft]);
-
   // ── Leave protection ──
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
@@ -99,7 +90,7 @@ export default function AssessmentRunner({
 
   // ── Auto-save with debounce ──
   const debouncedSave = useCallback(
-    (questionId: string, answer: any) => {
+    (questionId: string, answer: Record<string, unknown>) => {
       if (!attemptId) return;
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
 
@@ -118,7 +109,7 @@ export default function AssessmentRunner({
   );
 
   // ── Handle answer change ──
-  const handleAnswer = (field: string, value: any) => {
+  const handleAnswer = (field: string, value: unknown) => {
     if (!currentQuestion) return;
     const newAnswer = { ...answers[currentQuestion.id], [field]: value };
     setAnswers((prev) => ({ ...prev, [currentQuestion.id]: newAnswer }));
@@ -138,11 +129,20 @@ export default function AssessmentRunner({
         `Assessment submitted! Score: ${result.score}/${result.totalPoints} (${result.percentage.toFixed(1)}%)`
       );
       router.push(`/assessments/${assessment.id}/result?attemptId=${result.attemptId}`);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to submit');
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to submit');
       setSubmitting(false);
     }
   };
+
+  // ── Auto-submit when time runs out ──
+  // Submits directly (no confirmation prompt): at expiry there is no
+  // "are you sure?" decision left to make.
+  useEffect(() => {
+    if (secondsLeft === 0 && attemptId) {
+      queueMicrotask(() => { void performSubmit(); });
+    }
+  }, [secondsLeft]);
 
   // ── Format time ──
   const formatTime = (seconds: number) => {
@@ -273,11 +273,11 @@ export default function AssessmentRunner({
           {(currentQuestion.type === 'FILL_IN_BLANK' ||
             currentQuestion.type === 'SHORT_ANSWER' ||
             currentQuestion.type === 'ESSAY') && (
-            <Textarea className="w-full scroll-mb-32 sm:text-sm" value={answers[currentQuestion.id]?.textAnswer || ''} onChange={(e) => handleAnswer('textAnswer', e.target.value)} rows={currentQuestion.type === 'ESSAY' ? 6 : 3} placeholder="Type your answer..." />
+            <Textarea className="w-full scroll-mb-32 sm:text-sm" value={String(answers[currentQuestion.id]?.textAnswer ?? '')} onChange={(e) => handleAnswer('textAnswer', e.target.value)} rows={currentQuestion.type === 'ESSAY' ? 6 : 3} placeholder="Type your answer..." />
           )}
 
           {currentQuestion.type === 'NUMERIC' && (
-            <Input className="min-h-12 w-full scroll-mb-32 text-base sm:text-sm" type="number" inputMode="decimal" step="any" value={answers[currentQuestion.id]?.numericAnswer ?? ''} onChange={(e) => handleAnswer('numericAnswer', parseFloat(e.target.value))} placeholder="Enter a number..." />
+            <Input className="min-h-12 w-full scroll-mb-32 text-base sm:text-sm" type="number" inputMode="decimal" step="any" value={answers[currentQuestion.id]?.numericAnswer != null ? String(answers[currentQuestion.id]?.numericAnswer) : ''} onChange={(e) => handleAnswer('numericAnswer', parseFloat(e.target.value))} placeholder="Enter a number..." />
           )}
 
           {saving === currentQuestion.id && (

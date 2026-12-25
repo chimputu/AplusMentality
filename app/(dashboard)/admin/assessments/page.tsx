@@ -43,7 +43,7 @@ interface Assessment {
   createdAt: string;
 }
 
-const typeIcons: Record<AssessmentType, any> = {
+const typeIcons: Record<AssessmentType, React.ComponentType<{ className?: string }>> = {
   QUIZ: FileQuestion,
   TEST: FileCheck,
   EXAM: GraduationCap,
@@ -64,10 +64,6 @@ export default function AdminAssessmentsPage() {
   const [filterMode, setFilterMode] = useState<string>('');
   const [pendingDelete, setPendingDelete] = useState<Assessment | null>(null);
 
-  useEffect(() => {
-    fetchAssessments();
-  }, [filterType, filterMode]);
-
   async function fetchAssessments() {
     const qs = new URLSearchParams();
     if (filterType) qs.set('type', filterType);
@@ -80,6 +76,10 @@ export default function AdminAssessmentsPage() {
     }
     setLoading(false);
   }
+
+  useEffect(() => {
+    queueMicrotask(() => { void fetchAssessments(); });
+  }, [filterType, filterMode]);
 
   async function handleDelete(id: string) {
     const res = await fetch(`/api/admin/assessments/${id}`, { method: 'DELETE' });

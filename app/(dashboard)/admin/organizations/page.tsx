@@ -9,33 +9,34 @@ export default async function OrganizationsPage() {
   // Only SUPER_ADMIN can access this page - prevent org:admin privilege escalation
   await requireAuth(['SUPER_ADMIN']);
 
-  let institutions: any[] = [];
-  let usersWithoutMemberships = 0;
-  try {
-    // Fetch all institutions with clerkOrg fields
-    institutions = await prisma.university.findMany({
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        type: true,
-        clerkOrgId: true,
-        clerkOrgSlug: true,
-      },
-      orderBy: { name: 'asc' },
-    });
+  const institutions = await prisma.university.findMany({
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      type: true,
+      clerkOrgId: true,
+      clerkOrgSlug: true,
+    },
+    orderBy: { name: 'asc' },
+  }).catch((err: unknown) => {
+    console.error('[Organizations] Failed to fetch institutions:', err);
+    return [];
+  });
 
-    // Count users without org memberships
-    const totalUsers = await prisma.user.count();
-    const memberships = await prisma.organizationMembership.findMany({
+  // Count users without org memberships
+  const [totalUsers, memberships] = await Promise.all([
+    prisma.user.count(),
+    prisma.organizationMembership.findMany({
       where: { status: 'active' },
       select: { userId: true },
-    });
-    const distinctUserIds = new Set(memberships.map((m) => m.userId));
-    usersWithoutMemberships = totalUsers - distinctUserIds.size;
-  } catch (err) {
-    console.error('[Organizations] Failed to fetch data:', err);
-  }
+    }),
+  ]).catch((err: unknown) => {
+    console.error('[Organizations] Failed to fetch memberships:', err);
+    return [0, []] as const;
+  });
+  const distinctUserIds = new Set(memberships.map((m) => m.userId));
+  const usersWithoutMemberships = totalUsers - distinctUserIds.size;
 
   const totalInstitutions = institutions.length;
   const linkedInstitutions = institutions.filter((i) => i.clerkOrgId !== null).length;

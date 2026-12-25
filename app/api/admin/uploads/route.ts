@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '50', 10) || 50, 1), 100);
     const skip = Math.max(parseInt(searchParams.get('skip') || '0', 10) || 0, 0);
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (status) where.status = status;
 
     const uploads = await prisma.pendingUpload.findMany({
@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
     const codeMatch = file.name.match(/([A-Z]{2,4}\s*\d{3})/i);
     const suggestedCode = codeMatch ? codeMatch[1].trim() : null;
 
-    const result = await new Promise<any>((resolve, reject) => {
+    const result = await new Promise<{ secure_url: string; public_id: string; duration?: number; bytes?: number; format?: string; resource_type?: string } | undefined>((resolve, reject) => {
       cloudinary.uploader
         .upload_stream(
           {
@@ -138,10 +138,10 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(upload, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[admin/uploads POST] Error:', error);
     return NextResponse.json(
-      { error: error?.message || 'Upload failed' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Upload failed' },
       { status: 500 }
     );
   }

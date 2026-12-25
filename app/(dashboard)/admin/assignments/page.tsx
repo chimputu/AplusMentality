@@ -13,9 +13,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminAssignmentsPage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
-  let assignmentsData: any[] = [];
-  try {
-    assignmentsData = await prisma.assignment.findMany({
+  const assignmentsData = await (prisma.assignment.findMany({
       include: {
         creator: {
           select: { name: true, email: true },
@@ -29,10 +27,10 @@ export default async function AdminAssignmentsPage() {
         },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[AdminAssignments] Failed to fetch assignments:', err);
-  }
+    return [];
+  });
 
   const assignments = (Array.isArray(assignmentsData) ? assignmentsData : []).map((a) => ({
     ...a,
@@ -89,7 +87,7 @@ export default async function AdminAssignmentsPage() {
                 {assignments.map((assignment) => {
                   const totalSubs = assignment.submissions.length;
                   const gradedSubs = assignment.submissions.filter(
-                    (s: any) => s.status === 'GRADED'
+                    (s: { status: string }) => s.status === 'GRADED'
                   ).length;
                   const pendingSubs = totalSubs - gradedSubs;
 

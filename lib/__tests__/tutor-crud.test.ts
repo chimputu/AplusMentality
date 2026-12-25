@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, type Mock } from 'vitest';
 
 const mockTransaction = vi.fn();
 const mockPrisma = {
@@ -49,7 +49,7 @@ describe('createTutor', () => {
   });
 
   it('checks email uniqueness', async () => {
-    (prisma.tutor.findUnique as any).mockResolvedValue({ id: 'existing' });
+    (prisma.tutor.findUnique as unknown as Mock).mockResolvedValue({ id: 'existing' });
 
     const { createTutor } = await import('@/lib/actions/tutor-crud');
     await expect(createTutor({
@@ -59,8 +59,8 @@ describe('createTutor', () => {
   });
 
   it('creates tutor with valid data', async () => {
-    (prisma.tutor.findUnique as any).mockResolvedValue(null);
-    (prisma.tutor.create as any).mockResolvedValue({
+    (prisma.tutor.findUnique as unknown as Mock).mockResolvedValue(null);
+    (prisma.tutor.create as unknown as Mock).mockResolvedValue({
       id: 'tutor-1',
       fullName: 'John Doe',
       email: 'tutor@test.com',
@@ -102,7 +102,7 @@ describe('updateTutor', () => {
   });
 
   it('does not update a tutor outside the admin institution', async () => {
-    (prisma.tutor.findFirst as any).mockResolvedValueOnce(null);
+    (prisma.tutor.findFirst as unknown as Mock).mockResolvedValueOnce(null);
     const { updateTutor } = await import('@/lib/actions/tutor-crud');
     await expect(updateTutor('tutor-from-another-institution', { isActive: false })).rejects.toThrow('Tutor not found');
     expect(prisma.tutor.update).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ describe('updateTutor', () => {
 
 describe('toggleTutorStatus', () => {
   it('updates tutor active status', async () => {
-    (prisma.tutor.update as any).mockResolvedValue({ id: 'tutor-1', isActive: false });
+    (prisma.tutor.update as unknown as Mock).mockResolvedValue({ id: 'tutor-1', isActive: false });
 
     const { toggleTutorStatus } = await import('@/lib/actions/tutor-crud');
     await toggleTutorStatus('tutor-1', false);
@@ -125,7 +125,7 @@ describe('toggleTutorStatus', () => {
 
 describe('deleteTutor', () => {
   it('deletes the tutor', async () => {
-    (prisma.tutor.delete as any).mockResolvedValue({ id: 'tutor-1' });
+    (prisma.tutor.delete as unknown as Mock).mockResolvedValue({ id: 'tutor-1' });
 
     const { deleteTutor } = await import('@/lib/actions/tutor-crud');
     await deleteTutor('tutor-1');
@@ -138,7 +138,7 @@ describe('deleteTutor', () => {
 
 describe('listInstitutions', () => {
   it('returns institutions ordered by name', async () => {
-    (prisma.university.findMany as any).mockResolvedValue([
+    (prisma.university.findMany as unknown as Mock).mockResolvedValue([
       { id: '1', name: 'University A', slug: 'ua' },
     ]);
 
@@ -154,7 +154,7 @@ describe('listInstitutions', () => {
 
 describe('listCourses', () => {
   it('returns only published courses scoped to admin institution', async () => {
-    (prisma.course.findMany as any).mockResolvedValue([]);
+    (prisma.course.findMany as unknown as Mock).mockResolvedValue([]);
 
     const { listCourses } = await import('@/lib/actions/tutor-crud');
     await listCourses();

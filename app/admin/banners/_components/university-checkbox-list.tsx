@@ -42,15 +42,32 @@ export default function UniversityCheckboxList({ value, onChange }: UniversityCh
       if (!res.ok) throw new Error('Failed to fetch');
       const data = await res.json();
       setInstitutions(data.institutions || []);
-    } catch (e: any) {
-      setError(e.message || 'Failed to load institutions');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to load institutions');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadInstitutions();
+    let active = true;
+    fetch('/api/institutions/picker')
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to fetch');
+        return res.json() as Promise<{ institutions?: Institution[] }>;
+      })
+      .then((data) => {
+        if (active) setInstitutions(data.institutions || []);
+      })
+      .catch((e: unknown) => {
+        if (active) setError(e instanceof Error ? e.message : 'Failed to load institutions');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const filtered = institutions.filter((inst) =>

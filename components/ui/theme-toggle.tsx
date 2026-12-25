@@ -34,7 +34,7 @@ function ThemeToggleBase({ className, isSignedIn }: ThemeToggleBaseProps) {
   const [mounted, setMounted] = React.useState(false)
 
   React.useEffect(() => {
-    setMounted(true)
+    queueMicrotask(() => setMounted(true));
   }, [])
 
   const handleThemeChange = React.useCallback(

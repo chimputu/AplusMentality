@@ -75,7 +75,7 @@ export default function StudentTestsPage() {
         result = result.filter((test) => test.submissions.length > 0);
       }
     }
-    setFiltered(result);
+    queueMicrotask(() => { void setFiltered(result); });
   }, [search, statusFilter, tests]);
 
   if (loading) return <div className="text-center py-8 text-muted-foreground">Loading...</div>;

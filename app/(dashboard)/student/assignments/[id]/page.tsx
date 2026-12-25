@@ -20,9 +20,7 @@ export default async function StudentSubmitAssignmentPage({ params }: PageProps)
   // SECURITY: Resolve user's academic scope to prevent IDOR
   const scope = await getScopeContext();
 
-  let assignment: any = null;
-  try {
-    assignment = await prisma.assignment.findUnique({
+  const assignment = await (prisma.assignment.findUnique({
       where: { id },
       include: {
         course: { select: { programme: { select: { institutionId: true } } } },
@@ -32,10 +30,10 @@ export default async function StudentSubmitAssignmentPage({ params }: PageProps)
           select: { id: true, score: true, status: true, submittedAt: true },
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentSubmitAssignment] Failed to fetch assignment:', err);
-  }
+    return null;
+  });
 
   if (!assignment || !assignment.isPublished) {
     notFound();

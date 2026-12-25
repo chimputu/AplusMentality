@@ -98,15 +98,15 @@ export async function PUT(
     });
 
     return NextResponse.json(quiz);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[quiz-update] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Quiz not found' }, { status: 404 });
     }
 
     return NextResponse.json(
-      { error: error.message || 'Failed to update quiz' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to update quiz' },
       { status: 500 }
     );
   }
@@ -130,15 +130,15 @@ export async function DELETE(
     });
 
     return NextResponse.json({ ok: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[quiz-delete] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Quiz not found' }, { status: 404 });
     }
 
     return NextResponse.json(
-      { error: error.message || 'Failed to delete quiz' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to delete quiz' },
       { status: 500 }
     );
   }

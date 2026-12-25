@@ -16,7 +16,7 @@ export default async function TutorRequestsPage({
   const { userId } = await requireAuth(['TUTOR', 'LECTURER']);
 
   // Fetch tutor profile
-  let tutorProfile: any = null;
+  let tutorProfile: { id: string; [key: string]: unknown } | null = null;
   try {
     const dbUser = await prisma.user.findUnique({
       where: { clerkId: userId },
@@ -58,25 +58,23 @@ export default async function TutorRequestsPage({
   const searchQuery = params.search || '';
 
   // Build where clause
-  const where: any = { tutorId: tutorProfile.id };
+  const where: Record<string, unknown> = { tutorId: tutorProfile.id };
   if (statusFilter) {
     where.status = statusFilter;
   }
 
   // Fetch requests
-  let requestsData: any[] = [];
-  try {
-    requestsData = await prisma.tutorRequest.findMany({
+  const requestsData = await (prisma.tutorRequest.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       take: 50,
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[TutorRequests] Failed to fetch requests:', err);
-  }
+    return [];
+  });
 
   // Filter by search query
-  let requests = (Array.isArray(requestsData) ? requestsData : []).map((r: any) => ({
+  let requests = (Array.isArray(requestsData) ? requestsData : []).map((r) => ({
     ...r,
     createdAt: r.createdAt?.toISOString() ?? new Date().toISOString(),
   }));
@@ -84,19 +82,19 @@ export default async function TutorRequestsPage({
   if (searchQuery) {
     const q = searchQuery.toLowerCase();
     requests = requests.filter(
-      (r: any) =>
-        (r.studentName?.toLowerCase().includes(q)) ||
-        (r.courseNeeded?.toLowerCase().includes(q)) ||
-        (r.message?.toLowerCase().includes(q))
+      (r: Record<string, unknown>) =>
+        String(r.studentName ?? '').toLowerCase().includes(q) ||
+        String(r.courseNeeded ?? '').toLowerCase().includes(q) ||
+        String(r.message ?? '').toLowerCase().includes(q)
     );
   }
 
   // Calculate stats
   const allRequests = (Array.isArray(requestsData) ? requestsData : []);
-  const pendingCount = allRequests.filter((r: any) => r.status === 'PENDING').length;
-  const acceptedCount = allRequests.filter((r: any) => r.status === 'ACCEPTED').length;
-  const rejectedCount = allRequests.filter((r: any) => r.status === 'REJECTED').length;
-  const completedCount = allRequests.filter((r: any) => r.status === 'COMPLETED').length;
+  const pendingCount = allRequests.filter((r: Record<string, unknown>) => r.status === 'PENDING').length;
+  const acceptedCount = allRequests.filter((r: Record<string, unknown>) => r.status === 'ACCEPTED').length;
+  const rejectedCount = allRequests.filter((r: Record<string, unknown>) => r.status === 'REJECTED').length;
+  const completedCount = allRequests.filter((r: Record<string, unknown>) => r.status === 'COMPLETED').length;
 
   return (
     <div className="max-w-page mx-auto">
@@ -157,7 +155,7 @@ export default async function TutorRequestsPage({
           </div>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-700">
-            {requests.map((request: any) => (
+            {requests.map((request) => (
               <div
                 key={request.id}
                 className="p-6 hover:bg-muted dark:hover:bg-gray-900/50 transition"

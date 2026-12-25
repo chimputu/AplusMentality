@@ -11,8 +11,8 @@ import { MaterialCoverPicker } from '@/components/cover/material-cover-picker';
 interface University {
   id: string;
   name: string;
-  code: string;
-  academicSystem: 'YEARLY' | 'SEMESTERLY' | 'TRIMESTERLY';
+  code?: string | null;
+  academicSystem?: 'YEARLY' | 'SEMESTERLY' | 'TRIMESTERLY';
   programmes: Programme[];
 }
 
@@ -118,7 +118,7 @@ export default function CreateCourseForm({
   // Load programmes when university changes, or auto-load for locked admins
   useEffect(() => {
     if (!formData.universityId) {
-      setProgrammes([]);
+      queueMicrotask(() => setProgrammes([]));
       return;
     }
     async function loadProgrammes() {

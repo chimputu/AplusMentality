@@ -1,11 +1,12 @@
 'use client';
+import type { TutorApplicationFormData } from './tutor-application-wizard';
 
 import { useState } from 'react';
 import { Upload, FileText, X, Loader2 } from 'lucide-react';
 
 interface Props {
-  formData: any;
-  updateField: (field: string, value: any) => void;
+  formData: TutorApplicationFormData;
+  updateField: (field: string, value: unknown) => void;
 }
 
 export default function Step4Documents({ formData, updateField }: Props) {

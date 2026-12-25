@@ -37,8 +37,8 @@ export function StudentSelect({
         return Array.isArray(data) ? data : [];
       }}
       dependencies={[institutionId]}
-      getValue={(s: any) => s.id}
-      getLabel={(s: any) => `${s.firstName} ${s.lastName} (${s.email})`}
+      getValue={(s: { id: string; firstName?: string | null; lastName?: string | null; email?: string | null }) => s.id}
+      getLabel={(s: { id: string; firstName?: string | null; lastName?: string | null; email?: string | null }) => `${s.firstName} ${s.lastName} (${s.email})`}
       placeholder="Select student"
       emptyMessage="No students for this institution."
       errorMessage="Couldn't load students."

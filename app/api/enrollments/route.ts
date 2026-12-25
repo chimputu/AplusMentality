@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const courseId = searchParams.get('courseId');
 
-    const where: any = { userId };
+    const where: Record<string, unknown> = { userId };
     if (courseId) where.courseId = courseId;
 
     const enrollments = await prisma.enrollment.findMany({
@@ -108,10 +108,10 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.redirect(new URL('/student/courses', req.url));
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error enrolling in course:', error);
 
-    if (error.code === 'P2002') {
+    if ((error as { code?: string })?.code === 'P2002') {
       return NextResponse.json(
         { error: 'Already enrolled in this course' },
         { status: 400 }
@@ -149,10 +149,10 @@ export async function DELETE(req: NextRequest) {
     });
 
     return NextResponse.json({ message: 'Unenrolled successfully' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error unenrolling:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json(
         { error: 'Enrollment not found' },
         { status: 404 }

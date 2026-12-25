@@ -13,75 +13,70 @@ export default async function AdminLecturersPage() {
   const { role: userRole, user: adminUser } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
   const isSuperAdmin = userRole === 'SUPER_ADMIN';
 
-  let usersData: any[] = [];
-  let institutionsData: any[] = [];
-  try {
-    const where: any = { role: 'LECTURER' };
-
-    // Strict tenant isolation (fail closed): ADMIN can only see lecturers in their
-    // own institution; an ADMIN with no institution sees none (never all).
-    if (userRole === 'ADMIN') {
-      where.institutionId = adminUser.institutionId ?? '__none__';
-    }
-
-    usersData = await prisma.user.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        institution: {
-          select: {
-            id: true,
-            name: true,
-            shortName: true,
-          },
+  const usersData = await prisma.user.findMany({
+    where: {
+      role: 'LECTURER',
+      ...(userRole === 'ADMIN' ? { institutionId: adminUser.institutionId ?? '__none__' } : {}),
+    },
+    orderBy: { createdAt: 'desc' },
+    include: {
+      institution: {
+        select: {
+          id: true,
+          name: true,
+          shortName: true,
         },
-        programme: {
-          select: {
-            id: true,
-            name: true,
-            code: true,
-          },
+      },
+      programme: {
+        select: {
+          id: true,
+          name: true,
+          code: true,
         },
-        enrollments: {
-          include: {
-            course: {
-              select: {
-                title: true,
-              },
+      },
+      enrollments: {
+        include: {
+          course: {
+            select: {
+              title: true,
             },
           },
         },
-        courses: {
-          select: {
-            title: true,
-          },
-        },
-        _count: {
-          select: {
-            enrollments: true,
-            courses: true,
-            announcements: true,
-            videos: true,
-            quizzes: true,
-            tests: true,
-            assignments: true,
-          },
+      },
+      courses: {
+        select: {
+          title: true,
         },
       },
-    });
-    institutionsData = await prisma.university.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true, shortName: true },
-      orderBy: { name: 'asc' },
-    });
-  } catch (err) {
+      _count: {
+        select: {
+          enrollments: true,
+          courses: true,
+          announcements: true,
+          videos: true,
+          quizzes: true,
+          tests: true,
+          assignments: true,
+        },
+      },
+    },
+  }).catch((err: unknown) => {
     console.error('[AdminLecturers] Failed to fetch lecturers:', err);
-  }
+    return [];
+  });
+  const institutionsData = await prisma.university.findMany({
+    where: { isActive: true },
+    select: { id: true, name: true, shortName: true },
+    orderBy: { name: 'asc' },
+  }).catch((err: unknown) => {
+    console.error('[AdminLecturers] Failed to fetch institutions:', err);
+    return [];
+  });
 
   const users = (Array.isArray(usersData) ? usersData : []).map((user) => ({
     ...user,
     createdAt: user.createdAt?.toISOString() ?? new Date().toISOString(),
-    enrollments: (Array.isArray(user.enrollments) ? user.enrollments : []).map((enrollment: any) => ({
+    enrollments: (Array.isArray(user.enrollments) ? user.enrollments : []).map((enrollment) => ({
       ...enrollment,
       enrolledAt: enrollment.enrolledAt?.toISOString() ?? new Date().toISOString(),
     })),

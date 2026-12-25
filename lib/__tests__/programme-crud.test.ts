@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, type Mock } from 'vitest';
 
 const mockPrisma = {
   user: {
@@ -28,10 +28,10 @@ const prisma = mockPrisma;
 describe('listProgrammes', () => {
   it('returns paginated results with defaults', async () => {
     const mockProgrammes = [
-      { id: '1', name: 'CS', code: 'CS', institution: null as any, faculty: null as any, _count: { branches: 0, courses: 0, tutors: 0, users: 0 } },
+      { id: '1', name: 'CS', code: 'CS', institution: null, faculty: null, _count: { branches: 0, courses: 0, tutors: 0, users: 0 } },
     ];
-    (prisma.programme.findMany as any).mockResolvedValue(mockProgrammes);
-    (prisma.programme.count as any).mockResolvedValue(1);
+    (prisma.programme.findMany as unknown as Mock).mockResolvedValue(mockProgrammes);
+    (prisma.programme.count as unknown as Mock).mockResolvedValue(1);
 
     const { listProgrammes } = await import('@/lib/actions/programme-crud');
     const result = await listProgrammes();
@@ -44,8 +44,8 @@ describe('listProgrammes', () => {
   });
 
   it('filters by search query', async () => {
-    (prisma.programme.findMany as any).mockResolvedValue([]);
-    (prisma.programme.count as any).mockResolvedValue(0);
+    (prisma.programme.findMany as unknown as Mock).mockResolvedValue([]);
+    (prisma.programme.count as unknown as Mock).mockResolvedValue(0);
 
     const { listProgrammes } = await import('@/lib/actions/programme-crud');
     await listProgrammes({ search: 'computer' });
@@ -66,8 +66,8 @@ describe('listProgrammes', () => {
   });
 
   it('filters by institution', async () => {
-    (prisma.programme.findMany as any).mockResolvedValue([]);
-    (prisma.programme.count as any).mockResolvedValue(0);
+    (prisma.programme.findMany as unknown as Mock).mockResolvedValue([]);
+    (prisma.programme.count as unknown as Mock).mockResolvedValue(0);
 
     const { listProgrammes } = await import('@/lib/actions/programme-crud');
     await listProgrammes({ institutionId: 'inst-1' });
@@ -80,8 +80,8 @@ describe('listProgrammes', () => {
   });
 
   it('respects pagination parameters', async () => {
-    (prisma.programme.findMany as any).mockResolvedValue([]);
-    (prisma.programme.count as any).mockResolvedValue(25);
+    (prisma.programme.findMany as unknown as Mock).mockResolvedValue([]);
+    (prisma.programme.count as unknown as Mock).mockResolvedValue(25);
 
     const { listProgrammes } = await import('@/lib/actions/programme-crud');
     const result = await listProgrammes({ page: 2, pageSize: 10 });
@@ -110,7 +110,7 @@ describe('createProgramme', () => {
   });
 
   it('checks code uniqueness within institution', async () => {
-    (prisma.programme.findUnique as any).mockResolvedValue({ id: 'existing' });
+    (prisma.programme.findUnique as unknown as Mock).mockResolvedValue({ id: 'existing' });
 
     const { createProgramme } = await import('@/lib/actions/programme-crud');
     await expect(createProgramme({
@@ -130,7 +130,7 @@ describe('updateProgramme', () => {
 
 describe('deleteProgramme', () => {
   it('requires valid programme ID', async () => {
-    (prisma.programme.findUnique as any).mockResolvedValue(null);
+    (prisma.programme.findUnique as unknown as Mock).mockResolvedValue(null);
 
     const { deleteProgramme } = await import('@/lib/actions/programme-crud');
     await expect(deleteProgramme('nonexistent')).rejects.toThrow();

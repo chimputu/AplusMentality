@@ -35,7 +35,7 @@ interface NotificationBellProps {
 
 const TYPE_CONFIG: Record<
   string,
-  { icon: any; color: string; label: string }
+  { icon: React.ComponentType<{ className?: string }>; color: string; label: string }
 > = {
   announcement: {
     icon: Megaphone,
@@ -110,7 +110,7 @@ export default function NotificationBell({ role }: NotificationBellProps) {
   };
 
   useEffect(() => {
-    fetchNotifications();
+    queueMicrotask(() => { void fetchNotifications(); });
     const interval = setInterval(fetchNotifications, 30_000);
     return () => clearInterval(interval);
   }, []);

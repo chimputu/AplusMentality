@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const universityId = searchParams.get('universityId');
     const institutionId = searchParams.get('institutionId');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (universityId) where.institutionId = universityId;
     if (institutionId) where.institutionId = institutionId;
 
@@ -67,10 +67,10 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(programme, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[admin/programmes POST] Error:', error);
     return NextResponse.json(
-      { error: error?.message || 'Failed to create programme' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to create programme' },
       { status: 500 }
     );
   }

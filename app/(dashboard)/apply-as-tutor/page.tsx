@@ -16,8 +16,8 @@ export default async function ApplyAsTutorPage() {
       () => prisma.user.findUnique({ where: { clerkId: userId! } }),
       { attempts: 3, delayMs: 500 }
     );
-  } catch (err: any) {
-    console.error('[ApplyAsTutor] Failed to find user:', err.message);
+  } catch (err: unknown) {
+    console.error('[ApplyAsTutor] Failed to find user:', (err instanceof Error ? err.message : String(err)));
     redirect('/sign-in');
   }
   if (!user) redirect('/sign-in');

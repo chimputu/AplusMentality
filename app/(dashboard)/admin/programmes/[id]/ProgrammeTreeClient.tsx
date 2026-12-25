@@ -78,8 +78,8 @@ export default function ProgrammeTreeClient({
       setNewCode(''); setNewName(''); setNewDescription(''); setNewPeriodId('');
       setShowAddDialog(false);
       setTimeout(() => setSuccess(''), 3000);
-    } catch (err: any) {
-      setError(err.message || 'Failed to add course');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to add course');
     } finally {
       setLoading(false);
     }
@@ -107,8 +107,8 @@ export default function ProgrammeTreeClient({
       setBulkText('');
       setShowBulkDialog(false);
       setTimeout(() => { setSuccess(''); setError(''); }, 5000);
-    } catch (err: any) {
-      setError(err.message || 'Failed to bulk add courses');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to bulk add courses');
     } finally {
       setLoading(false);
     }
@@ -119,8 +119,8 @@ export default function ProgrammeTreeClient({
       await deleteCourse(courseId);
       setSuccess('Course deleted!');
       setTimeout(() => setSuccess(''), 3000);
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete course');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to delete course');
     }
   };
 

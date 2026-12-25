@@ -29,7 +29,7 @@ export function UniversitySwitcher() {
   }, []);
 
   useEffect(() => {
-    setSelectedId(searchParams.get('university') || '');
+    queueMicrotask(() => setSelectedId(searchParams.get('university') || ''));
   }, [searchParams]);
 
   const handleChange = (id: string) => {

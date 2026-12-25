@@ -43,8 +43,8 @@ interface Course {
     pastPapers?: number;
     tutorialSheets?: number;
   };
-  modules?: any[];
-  enrollments?: any[];
+  modules?: unknown[];
+  enrollments?: unknown[];
 }
 
 interface CourseListProps {

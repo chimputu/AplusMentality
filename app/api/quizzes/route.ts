@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
 
     const courseId = searchParams.get('courseId');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
 
     // SECURITY: Scope quiz results by user role
     const role = auth.role;
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
       where.isPreview = false;
       const scopeWhere = buildCourseResourceScopeWhereFromUser(user);
       if (scopeWhere.course) {
-        where.course = { ...where.course, ...scopeWhere.course };
+        where.course = { ...((where.course as Record<string, unknown>) || {}), ...scopeWhere.course };
       }
     }
 
@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
     });
 
     // Transform response: replace _count with submissionCount for cleaner API
-    const safeQuizzes = quizzes.map((q: any) => ({
+    const safeQuizzes = quizzes.map((q) => ({
       ...q,
       submissionCount: q._count?.submissions ?? 0,
       _count: undefined,
@@ -249,10 +249,10 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json(updated);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[quizzes PUT] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Quiz not found' }, { status: 404 });
     }
 
@@ -292,10 +292,10 @@ export async function DELETE(req: NextRequest) {
     await prisma.quiz.delete({ where: { id } });
 
     return NextResponse.json({ message: 'Quiz deleted successfully' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[quizzes DELETE] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Quiz not found' }, { status: 404 });
     }
 

@@ -26,7 +26,7 @@ import {
 import { formatDateTime } from '@/lib/date-format';
 
 const statusBadge = (status: string) => {
-  const config: Record<string, { icon: any; color: string; label: string }> = {
+  const config: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; label: string }> = {
     PENDING: { icon: Clock, color: 'text-yellow-500', label: 'Pending' },
     UNDER_REVIEW: { icon: AlertCircle, color: 'text-primary', label: 'Under Review' },
     APPROVED: { icon: CheckCircle, color: 'text-green-500', label: 'Approved' },
@@ -332,7 +332,7 @@ export default async function ApplicationDetailPage({
               Qualifications
             </h2>
             <div className="space-y-3">
-              {qualifications.map((q: any, i: number) => (
+              {qualifications.map((q, i) => (
                 <div key={i} className="border-l-2 border-primary pl-3">
                   <p className="text-sm font-medium text-foreground">
                     {q.degree}
@@ -456,7 +456,7 @@ export default async function ApplicationDetailPage({
               References ({application.references.length})
             </h2>
             <div className="space-y-4">
-              {application.references.map((ref: any) => (
+              {application.references.map((ref) => (
                 <div key={ref.id} className="border-l-2 border-green-500 pl-3">
                   <p className="text-sm font-medium text-foreground">
                     {ref.fullName}
@@ -483,7 +483,7 @@ export default async function ApplicationDetailPage({
               Course Offerings ({application.offerings.length})
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {application.offerings.map((off: any) => (
+              {application.offerings.map((off) => (
                 <div key={off.id} className="p-4 rounded-control border border-control-border">
                   <div className="flex items-start justify-between mb-2">
                     <h3 className="text-sm font-semibold text-foreground">

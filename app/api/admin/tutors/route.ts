@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
           isActive: isActive !== undefined ? isActive : true,
           specialties: specialties
             ? {
-                create: specialties.map((s: any) => ({
+                create: specialties.map((s: { courseId: string; personalEnabled?: boolean; personalRate?: string | null; groupEnabled?: boolean; groupRate?: string | null; groupMinSize?: number | null; groupMaxSize?: number | null; currency?: string | null; notes?: string | null }) => ({
                   courseId: s.courseId,
                   personalEnabled: s.personalEnabled ?? true,
                   personalRate: s.personalRate ? parseFloat(s.personalRate) : null,

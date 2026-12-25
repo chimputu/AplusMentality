@@ -119,8 +119,8 @@ export default function InstitutionTable({ institutions, role }: { institutions:
         await toggleInstitutionVerified(id);
         router.refresh();
         toast.success('Institution status updated');
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to update institution');
+      } catch (err: unknown) {
+        toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to update institution');
       }
     });
   };
@@ -131,8 +131,8 @@ export default function InstitutionTable({ institutions, role }: { institutions:
         await toggleInstitutionActive(id);
         router.refresh();
         toast.success('Institution status updated');
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to update institution');
+      } catch (err: unknown) {
+        toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to update institution');
       }
     });
   };
@@ -149,8 +149,8 @@ export default function InstitutionTable({ institutions, role }: { institutions:
         setDeleteId(null);
         router.refresh();
         toast.success('Institution deleted successfully');
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to delete institution');
+      } catch (err: unknown) {
+        toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to delete institution');
       }
     });
   };
@@ -184,8 +184,8 @@ export default function InstitutionTable({ institutions, role }: { institutions:
       if (result.emailSent) {
         toast.success('Invitation email sent!');
       }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to send invitation');
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to send invitation');
     } finally {
       setInvitePending(false);
     }

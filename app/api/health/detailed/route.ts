@@ -36,9 +36,9 @@ export async function GET() {
   try {
     await prisma.$queryRaw`SELECT 1`;
     database = 'ok';
-  } catch (err: any) {
+  } catch (err: unknown) {
     database = 'error';
-    databaseDetails = err?.message?.slice(0, 200) || 'Connection failed';
+    databaseDetails = (err instanceof Error ? err.message : String(err))?.slice(0, 200) || 'Connection failed';
   }
 
   // Check required tables exist

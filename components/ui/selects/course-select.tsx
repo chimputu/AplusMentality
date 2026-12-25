@@ -52,8 +52,8 @@ export function CourseSelect({
         return Array.isArray(data) ? data : [];
       }}
       dependencies={[programmeId, universityId, year, period]}
-      getValue={(c: any) => c.id}
-      getLabel={(c: any) => `${c.code} — ${c.title}`}
+      getValue={(c: { id: string; code: string; title: string }) => c.id}
+      getLabel={(c: { id: string; code: string; title: string }) => `${c.code} — ${c.title}`}
       placeholder="Select course"
       emptyMessage="No courses found."
       emptyAction={{

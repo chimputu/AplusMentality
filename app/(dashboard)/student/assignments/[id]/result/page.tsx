@@ -19,9 +19,7 @@ export default async function StudentAssignmentResultsPage({ params }: PageProps
   const scope = await getScopeContext();
 
   // Fetch assignment and submission with error handling
-  let assignmentData: any = null;
-  try {
-    assignmentData = await prisma.assignment.findUnique({
+  const assignmentData = await (prisma.assignment.findUnique({
       where: { id },
       include: {
         course: { select: { programme: { select: { institutionId: true } } } },
@@ -37,10 +35,10 @@ export default async function StudentAssignmentResultsPage({ params }: PageProps
           },
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentAssignmentResults] Failed to fetch assignment:', err);
-  }
+    return null;
+  });
 
   if (!assignmentData || !assignmentData.isPublished) {
     notFound();
@@ -56,7 +54,7 @@ export default async function StudentAssignmentResultsPage({ params }: PageProps
     ...assignmentData,
     createdAt: assignmentData.createdAt?.toISOString() ?? new Date().toISOString(),
     dueDate: assignmentData.dueDate ? assignmentData.dueDate.toISOString() : null,
-    submissions: (Array.isArray(assignmentData.submissions) ? assignmentData.submissions : []).map((s: any) => ({
+    submissions: (Array.isArray(assignmentData.submissions) ? assignmentData.submissions : []).map((s) => ({
       ...s,
       submittedAt: s.submittedAt?.toISOString() ?? new Date().toISOString(),
       gradedAt: s.gradedAt ? s.gradedAt.toISOString() : null,
