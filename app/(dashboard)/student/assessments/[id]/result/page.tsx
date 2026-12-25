@@ -24,7 +24,7 @@ export default async function AssessmentResultPage({
   if (!data) notFound();
 
   const { attempt, assessment, answers, showAnswers } = data;
-  const questions = assessment.questions.sort((a: any, b: any) => a.order - b.order);
+  const questions = assessment.questions.sort((a, b) => a.order - b.order);
 
   const formatTime = (seconds: number | null) => {
     if (!seconds) return '—';
@@ -98,7 +98,7 @@ export default async function AssessmentResultPage({
       {/* Per-question breakdown */}
       <div className="space-y-4">
         <h2 className="font-semibold text-foreground">Question Breakdown</h2>
-        {questions.map((q: any, i: number) => {
+        {questions.map((q, i) => {
           const answer = answers[q.id];
           return (
             <div

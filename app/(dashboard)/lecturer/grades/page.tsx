@@ -8,9 +8,7 @@ import { FileCheck, Calendar, Users, ArrowLeft, CheckCircle, XCircle } from 'luc
 export default async function LecturerGradesPage() {
   const { userId } = await requireAuth(['LECTURER']);
 
-  let attemptsData: any[] = [];
-  try {
-    attemptsData = await prisma.assessmentAttempt.findMany({
+  const attemptsData = await (prisma.assessmentAttempt.findMany({
       where: { assessment: { createdBy: userId } },
       include: {
         user: { select: { name: true, email: true } },
@@ -18,12 +16,12 @@ export default async function LecturerGradesPage() {
       },
       orderBy: { submittedAt: 'desc' },
       take: 50,
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[LecturerGrades] Failed to fetch attempts:', err);
-  }
+    return [];
+  });
 
-  const attempts = (Array.isArray(attemptsData) ? attemptsData : []).map((a: any) => ({
+  const attempts = (Array.isArray(attemptsData) ? attemptsData : []).map((a) => ({
     ...a,
     submittedAt: a.submittedAt?.toISOString() ?? new Date().toISOString(),
     user: a.user,
@@ -31,7 +29,7 @@ export default async function LecturerGradesPage() {
   }));
 
   // Group by assessment
-  const groupedByAssessment: Record<string, any[]> = {};
+  const groupedByAssessment: Record<string, typeof attempts> = {};
   for (const attempt of attempts) {
     const key = attempt.assessment?.title || 'Unknown';
     if (!groupedByAssessment[key]) groupedByAssessment[key] = [];
@@ -97,7 +95,7 @@ export default async function LecturerGradesPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                      {assessmentAttempts.map((attempt: any) => {
+                      {assessmentAttempts.map((attempt) => {
                         const passingScore = attempt.assessment?.passingScore ?? 50;
                         const passed = attempt.percentage !== null ? attempt.percentage >= passingScore : null;
 

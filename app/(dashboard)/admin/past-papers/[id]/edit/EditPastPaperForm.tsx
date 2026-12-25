@@ -82,8 +82,8 @@ export default function EditPastPaperForm({ initialData }: Props) {
 
       const data = await res.json();
       setFileUrl(data.url);
-    } catch (err: any) {
-      setError(err.message || 'Upload failed');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Upload failed');
       setFileName('');
     } finally {
       setUploading(false);
@@ -119,8 +119,8 @@ export default function EditPastPaperForm({ initialData }: Props) {
 
       router.push('/admin/past-papers');
       router.refresh();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)));
     } finally {
       setLoading(false);
     }

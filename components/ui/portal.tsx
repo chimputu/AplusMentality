@@ -1,7 +1,11 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 interface ClientPortalProps {
   children: ReactNode;
@@ -14,11 +18,7 @@ interface ClientPortalProps {
  * containing blocks never clip or trap `position: fixed` overlays.
  */
 export function ClientPortal({ children, container }: ClientPortalProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    queueMicrotask(() => setMounted(true));
-  }, []);
+  const mounted = useSyncExternalStore(emptySubscribe, getClientSnapshot, getServerSnapshot);
 
   if (!mounted || typeof document === 'undefined') {
     return null;

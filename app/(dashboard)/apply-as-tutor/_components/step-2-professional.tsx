@@ -1,16 +1,17 @@
 'use client';
+import type { TutorApplicationFormData } from './tutor-application-wizard';
 import { Input } from '@/components/ui/input';
 
 import { useEffect, useState } from 'react';
 import { fetchInstitutionsForDropdown } from '@/lib/data/dropdowns';
 
 interface Props {
-  formData: any;
-  updateField: (field: string, value: any) => void;
+  formData: TutorApplicationFormData;
+  updateField: (field: string, value: unknown) => void;
 }
 
 export default function Step2Professional({ formData, updateField }: Props) {
-  const [institutions, setInstitutions] = useState<any[]>([]);
+  const [institutions, setInstitutions] = useState<Array<{ id: string; name: string; shortName?: string | null }>>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

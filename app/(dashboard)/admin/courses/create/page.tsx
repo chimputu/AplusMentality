@@ -7,27 +7,24 @@ import CreateCourseForm from '@/components/CreateCourseForm';
 
 export default async function CreateCoursePage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
-  let universities: any[] = [];
-  try {
-    // Load universities server-side to avoid client-side auth issues
-    universities = await prisma.university.findMany({
-      orderBy: { name: 'asc' },
-      include: {
-        programmes: {
-          orderBy: { name: 'asc' },
-        },
+  const universities = await prisma.university.findMany({
+    orderBy: { name: 'asc' },
+    include: {
+      programmes: {
+        orderBy: { name: 'asc' },
       },
-    });
-  } catch (err) {
+    },
+  }).catch((err: unknown) => {
     console.error('[CreateCourse] Failed to fetch universities:', err);
-  }
+    return [];
+  });
 
   return (
     <div className="max-w-narrow mx-auto">
       <PageHeader title={<>Create Course</>} description={<>Add a new course to your learning platform</>} className="mb-6" />
 
       <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
-        <CreateCourseForm universities={universities} />
+        <CreateCourseForm universities={universities as never} />
       </div>
     </div>
   );

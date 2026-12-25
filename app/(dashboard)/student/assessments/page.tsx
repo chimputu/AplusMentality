@@ -50,7 +50,7 @@ interface Assessment {
   }>;
 }
 
-const typeIcons: Record<AssessmentType, any> = {
+const typeIcons: Record<AssessmentType, React.ComponentType<{ className?: string }>> = {
   QUIZ: FileQuestion,
   TEST: FileCheck,
   EXAM: GraduationCap,
@@ -69,10 +69,6 @@ export default function StudentAssessmentsPage() {
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchAssessments();
-  }, []);
-
   async function fetchAssessments() {
     const res = await fetch('/api/student/assessments');
     if (res.ok) {
@@ -81,6 +77,10 @@ export default function StudentAssessmentsPage() {
     }
     setLoading(false);
   }
+
+  useEffect(() => {
+    queueMicrotask(() => { void fetchAssessments(); });
+  }, []);
 
   function handleStart(assessmentId: string) {
     router.push(`/assessments/${assessmentId}`);

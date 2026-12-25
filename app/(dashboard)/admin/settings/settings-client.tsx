@@ -54,7 +54,7 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
 
   // Keep the slug field in sync when a SUPER_ADMIN switches university.
   useEffect(() => {
-    setEditSlug(institutionSlug || universityJoinSlug || '');
+    queueMicrotask(() => { void setEditSlug(institutionSlug || universityJoinSlug || ''); });
   }, [institutionSlug, universityJoinSlug]);
 
   const [settings, setSettings] = useState({
@@ -107,8 +107,8 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
       setSlugSuccess('Join slug updated successfully!');
       router.refresh();
       setTimeout(() => setSlugSuccess(''), 3000);
-    } catch (err: any) {
-      setSlugError(err.message || 'Failed to update slug');
+    } catch (err: unknown) {
+      setSlugError((err instanceof Error ? err.message : String(err)) || 'Failed to update slug');
       setTimeout(() => setSlugError(''), 5000);
     } finally {
       setSlugLoading(false);

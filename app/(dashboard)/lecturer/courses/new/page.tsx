@@ -26,7 +26,7 @@ export default function NewCoursePage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const body: any = {
+      const body: Record<string, unknown> = {
         code: form.code,
         title: form.title,
         description: form.description || undefined,

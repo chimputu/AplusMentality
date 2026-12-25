@@ -24,8 +24,22 @@ interface LecturerContentProps {
     submissions: number;
     uploadedVideos: number;
   };
-  submissions: Array<{ id: string; [key: string]: unknown }>;
-  enrollments: Array<{ id: string; [key: string]: unknown }>;
+  submissions: Array<{
+    id: string;
+    percentage?: number | null;
+    createdAt?: string | Date;
+    submittedAt: string | Date;
+    user?: { name?: string | null } | null;
+    assessment?: { title?: string | null } | null;
+    course?: { code?: string | null; title?: string | null } | null;
+  }>;
+  enrollments: Array<{
+    id: string;
+    createdAt?: string | Date;
+    enrolledAt: string | Date;
+    user?: { name?: string | null } | null;
+    course?: { code?: string | null; title?: string | null } | null;
+  }>;
   institutionName: string | null;
 }
 

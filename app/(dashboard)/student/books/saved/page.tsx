@@ -57,24 +57,26 @@ export default function SavedBooksPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    queueMicrotask(() => { void load(); });
   }, [load]);
 
   // Filter by search
   useEffect(() => {
     if (!search) {
-      setFiltered(books);
+      queueMicrotask(() => { void setFiltered(books); });
       return;
     }
     const q = search.toLowerCase();
-    setFiltered(
-      books.filter(
-        (b) =>
-          b.title.toLowerCase().includes(q) ||
-          b.authors.toLowerCase().includes(q) ||
-          (b.subjects || '').toLowerCase().includes(q)
-      )
-    );
+    queueMicrotask(() => {
+      setFiltered(
+        books.filter(
+          (b) =>
+            b.title.toLowerCase().includes(q) ||
+            b.authors.toLowerCase().includes(q) ||
+            (b.subjects || '').toLowerCase().includes(q)
+        )
+      );
+    });
   }, [search, books]);
 
   const handleRemove = async (book: SavedBook) => {
@@ -91,8 +93,8 @@ export default function SavedBooksPage() {
 
       setBooks((prev) => prev.filter((b) => b.id !== book.id));
       setFiltered((prev) => prev.filter((b) => b.id !== book.id));
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to remove book');
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to remove book');
     } finally {
       setRemoving(null);
     }

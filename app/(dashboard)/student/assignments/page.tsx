@@ -76,7 +76,7 @@ export default function StudentAssignmentsPage() {
         result = result.filter((assignment) => assignment.submissions.length > 0);
       }
     }
-    setFiltered(result);
+    queueMicrotask(() => { void setFiltered(result); });
   }, [search, statusFilter, assignments]);
 
   if (loading) return <div className="text-center py-8 text-muted-foreground">Loading...</div>;

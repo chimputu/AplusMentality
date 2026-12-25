@@ -8,9 +8,7 @@ import { Megaphone, Calendar, User, Plus } from 'lucide-react';
 export default async function LecturerAnnouncementsPage() {
   const { userId } = await requireAuth(['LECTURER']);
 
-  let announcementsData: any[] = [];
-  try {
-    announcementsData = await prisma.announcement.findMany({
+  const announcementsData = await (prisma.announcement.findMany({
       where: { authorId: userId },
       include: {
         author: {
@@ -18,12 +16,12 @@ export default async function LecturerAnnouncementsPage() {
         },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[LecturerAnnouncements] Failed to fetch announcements:', err);
-  }
+    return [];
+  });
 
-  const announcements = (Array.isArray(announcementsData) ? announcementsData : []).map((a: any) => ({
+  const announcements = (Array.isArray(announcementsData) ? announcementsData : []).map((a) => ({
     ...a,
     createdAt: a.createdAt?.toISOString() ?? new Date().toISOString(),
   }));
@@ -58,7 +56,7 @@ export default async function LecturerAnnouncementsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {announcements.map((announcement: any) => (
+          {announcements.map((announcement) => (
             <div
               key={announcement.id}
               className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"

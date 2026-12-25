@@ -8,9 +8,7 @@ import { ClipboardList, Calendar, Users, Plus } from 'lucide-react';
 export default async function LecturerAssignmentsPage() {
   const { userId } = await requireAuth(['LECTURER']);
 
-  let assignmentsData: any[] = [];
-  try {
-    assignmentsData = await prisma.assignment.findMany({
+  const assignmentsData = await (prisma.assignment.findMany({
       where: { createdBy: userId },
       include: {
         course: {
@@ -18,12 +16,12 @@ export default async function LecturerAssignmentsPage() {
         },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[LecturerAssignments] Failed to fetch assignments:', err);
-  }
+    return [];
+  });
 
-  const assignments = (Array.isArray(assignmentsData) ? assignmentsData : []).map((a: any) => ({
+  const assignments = (Array.isArray(assignmentsData) ? assignmentsData : []).map((a) => ({
     ...a,
     createdAt: a.createdAt?.toISOString() ?? new Date().toISOString(),
     dueDate: a.dueDate?.toISOString() ?? null,
@@ -59,7 +57,7 @@ export default async function LecturerAssignmentsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {assignments.map((assignment: any) => (
+          {assignments.map((assignment) => (
             <div
               key={assignment.id}
               className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6 hover:shadow-md transition"

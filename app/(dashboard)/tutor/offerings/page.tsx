@@ -9,15 +9,15 @@ export default async function TutorOfferingsPage() {
   const { userId } = await requireAuth(['TUTOR', 'LECTURER']);
 
   // Fetch tutor profile and application with offerings
-  let tutorProfile: any = null;
-  let application: any = null;
-  try {
-    const dbUser = await prisma.user.findUnique({
-      where: { clerkId: userId },
-      select: { id: true },
-    });
-    if (dbUser) {
-      [tutorProfile, application] = await Promise.all([
+  const dbUser = await prisma.user.findUnique({
+    where: { clerkId: userId },
+    select: { id: true },
+  }).catch((err: unknown) => {
+    console.error('[TutorOfferings] Failed to fetch user:', err);
+    return null;
+  });
+  const [tutorProfile, application] = dbUser
+    ? await Promise.all([
         prisma.tutor.findFirst({
           where: { userId: dbUser.id },
           include: {
@@ -34,11 +34,11 @@ export default async function TutorOfferingsPage() {
             },
           },
         }),
-      ]);
-    }
-  } catch (err) {
-    console.error('[TutorOfferings] Failed to fetch data:', err);
-  }
+      ]).catch((err: unknown) => {
+        console.error('[TutorOfferings] Failed to fetch data:', err);
+        return [null, null] as const;
+      })
+    : [null, null];
 
   if (!tutorProfile && !application) {
     return (
@@ -118,7 +118,7 @@ export default async function TutorOfferingsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {offerings.map((offering: any) => (
+            {offerings.map((offering) => (
               <div
                 key={offering.id}
                 className="p-4 bg-muted dark:bg-card rounded-lg"
@@ -139,16 +139,16 @@ export default async function TutorOfferingsPage() {
                   </div>
                 </div>
                 <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground">
-                  {offering.hourlyRate && (
+                  {offering.priceZMW > 0 && (
                     <span className="flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" />
-                      ${offering.hourlyRate}/hr
+                      K{offering.priceZMW}
                     </span>
                   )}
-                  {offering.availability && (
+                  {offering.durationMinutes > 0 && (
                     <span className="flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" />
-                      {offering.availability}
+                      {offering.durationMinutes} min
                     </span>
                   )}
                 </div>
@@ -165,7 +165,7 @@ export default async function TutorOfferingsPage() {
             Your Specialties
           </h2>
           <div className="flex flex-wrap gap-2">
-            {specialties.map((specialty: any) => (
+            {specialties.map((specialty) => (
               <span
                 key={specialty.id}
                 className="inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 rounded-full text-sm"

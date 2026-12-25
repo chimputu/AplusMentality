@@ -42,14 +42,14 @@ interface User {
   imageUrl: string | null;
   role: Role;
   institutionId: string | null;
-  facultyId: string | null;
+  facultyId?: string | null;
   programmeId: string | null;
   branchId: string | null;
   year: number | null;
   period: string | null;
   onboarded: boolean;
-  institution?: { id: string; name: string; shortName: string } | null;
-  programme?: { id: string; name: string; code: string } | null;
+  institution?: { id: string; name: string; shortName: string | null } | null;
+  programme?: { id: string; name: string; code: string | null } | null;
   createdAt: string;
   enrollments?: unknown[];
   courses?: unknown[];
@@ -67,7 +67,7 @@ interface User {
 interface Institution {
   id: string;
   name: string;
-  shortName: string;
+  shortName: string | null;
 }
 
 interface InvitationRecord {
@@ -370,7 +370,7 @@ export default function UserManagement({
     setEditForm({ role: user.role });
     setAcademicProfile({
       institutionId: user.institutionId,
-      facultyId: user.facultyId,
+      facultyId: user.facultyId ?? null,
       programmeId: user.programmeId,
       branchId: user.branchId,
       year: user.year,

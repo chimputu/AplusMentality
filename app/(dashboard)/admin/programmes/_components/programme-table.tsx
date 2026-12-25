@@ -105,8 +105,8 @@ export default function ProgrammeTable({
         setDeleteId(null);
         router.refresh();
         toast.success('Programme deleted successfully');
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to delete programme');
+      } catch (err: unknown) {
+        toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to delete programme');
       }
     });
   };

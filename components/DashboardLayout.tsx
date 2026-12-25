@@ -389,7 +389,24 @@ export default function DashboardLayout({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState(searchQuery);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [searchResults, setSearchResults] = useState<Array<{ id: string; type: string; title?: string; subtitle?: string; name?: string; code?: string; href?: string; url?: string; description?: string; courseId?: string; course?: { code?: string; title?: string }; [key: string]: unknown }>>([]);
+  const [searchResults, setSearchResults] = useState<Array<{
+    id: string;
+    type: string;
+    title?: string;
+    subtitle?: string;
+    name?: string;
+    code?: string;
+    category?: string;
+    href: string;
+    url?: string;
+    description?: string;
+    content?: string;
+    courseId?: string;
+    courseCode?: string;
+    courseTitle?: string;
+    course?: { code?: string; title?: string };
+    [key: string]: unknown;
+  }>>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const clerkMounted = useClerkMounted();

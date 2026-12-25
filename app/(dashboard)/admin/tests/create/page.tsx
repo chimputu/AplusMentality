@@ -33,15 +33,15 @@ export default function CreateTestPage() {
   const [academicSystem, setAcademicSystem] = useState<'YEARLY' | 'SEMESTERLY' | 'TRIMESTERLY' | null>(null);
   useEffect(() => {
     if (!form.universityId) {
-      setAcademicSystem(null);
-      setForm({ ...form, period: '' });
+      queueMicrotask(() => { void setAcademicSystem(null); });
+      queueMicrotask(() => setForm((prev) => ({ ...prev, period: '' })));
       return;
     }
     fetch(`/api/institutions/picker`)
       .then((res) => res.json())
       .then((json) => {
         const data = json.data || [];
-        const uni = data.find((u: any) => u.id === form.universityId);
+        const uni = data.find((u: { id: string; academicSystem?: unknown }) => u.id === form.universityId);
         if (uni) {
           setAcademicSystem(uni.academicSystem || 'SEMESTERLY');
         }
@@ -109,8 +109,8 @@ export default function CreateTestPage() {
         const error = await res.json();
         toast.error(error.error || 'Failed to create test');
       }
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : String(err)));
     } finally {
       setLoading(false);
     }

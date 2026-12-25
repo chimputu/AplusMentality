@@ -109,7 +109,7 @@ export default async function GradingPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {attempts.map((attempt: any) => (
+                {attempts.map((attempt) => (
                   <tr key={attempt.id} className="hover:bg-muted">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
@@ -179,7 +179,7 @@ export default async function GradingPage({
             Essay Questions
           </h2>
           <div className="space-y-4">
-            {essayQuestions.map((q: any, i: number) => (
+            {essayQuestions.map((q, i) => (
               <div
                 key={q.id}
                 className="bg-card rounded-xl border border-border p-5"

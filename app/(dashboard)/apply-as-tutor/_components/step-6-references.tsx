@@ -1,12 +1,13 @@
 'use client';
+import type { TutorApplicationFormData } from './tutor-application-wizard';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 import { Plus, X } from 'lucide-react';
 
 interface Props {
-  formData: any;
-  updateField: (field: string, value: any) => void;
+  formData: TutorApplicationFormData;
+  updateField: (field: string, value: unknown) => void;
 }
 
 export default function Step6References({ formData, updateField }: Props) {
@@ -25,11 +26,11 @@ export default function Step6References({ formData, updateField }: Props) {
   };
 
   const removeReference = (index: number) => {
-    const newRefs = references.filter((_: any, i: number) => i !== index);
+    const newRefs = references.filter((_: unknown, i: number) => i !== index);
     updateField('references', newRefs);
   };
 
-  const updateReference = (index: number, field: string, value: any) => {
+  const updateReference = (index: number, field: string, value: unknown) => {
     const newRefs = [...references];
     newRefs[index] = { ...newRefs[index], [field]: value };
     updateField('references', newRefs);
@@ -52,7 +53,7 @@ export default function Step6References({ formData, updateField }: Props) {
         </div>
       </div>
 
-      {references.map((ref: any, index: number) => (
+      {references.map((ref, index) => (
         <div
           key={index}
           className="p-4 rounded-control border border-control-border space-y-3"

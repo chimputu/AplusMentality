@@ -303,8 +303,11 @@ export async function getAttemptResult(attemptId: string) {
   const showAnswers = canRevealAnswers(attempt.assessment, attempt);
   const questions = showAnswers
     ? attempt.assessment.questions
-    : attempt.assessment.questions.map((q) =>
-        stripQuestionAnswerKey(q as unknown as Record<string, unknown>)
+    : attempt.assessment.questions.map(
+        (q) =>
+          stripQuestionAnswerKey(
+            q as unknown as Record<string, unknown>
+          ) as unknown as typeof q
       );
 
   return {

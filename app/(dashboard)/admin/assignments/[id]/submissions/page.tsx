@@ -75,15 +75,15 @@ export default function AdminSubmissionsPage() {
       const data = await res.json();
       setAssignment(data);
       setTotalInput(String(data.maxScore ?? 100));
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError((e instanceof Error ? e.message : String(e)));
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (assignmentId) load();
+    if (assignmentId) queueMicrotask(() => { void load(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignmentId]);
 
@@ -129,8 +129,8 @@ export default function AdminSubmissionsPage() {
 
       closeModal();
       await load();
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e: unknown) {
+      toast.error((e instanceof Error ? e.message : String(e)));
     } finally {
       setSaving(false);
     }

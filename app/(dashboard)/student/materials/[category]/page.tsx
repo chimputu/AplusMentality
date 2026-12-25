@@ -62,12 +62,10 @@ export default async function CategoryCoursePage({
   const Icon = CATEGORY_ICONS[category];
 
   // Fetch courses with materials via server action
-  let coursesData: any[] = [];
-  try {
-    coursesData = await getCoursesWithMaterials(category, searchQuery || undefined);
-  } catch (err) {
+  const coursesData = await getCoursesWithMaterials(category, searchQuery || undefined).catch((err: unknown) => {
     console.error(`[CategoryCoursePage] Failed to fetch courses for ${category}:`, err);
-  }
+    return [];
+  });
 
   const courses = Array.isArray(coursesData) ? coursesData : [];
 

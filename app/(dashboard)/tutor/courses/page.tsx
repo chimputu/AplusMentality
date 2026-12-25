@@ -14,9 +14,7 @@ export default async function TutorCoursesPage() {
   const where = buildCourseScopeWhere(scope);
 
   // Fetch courses scoped to tutor's university
-  let coursesData: any[] = [];
-  try {
-    coursesData = await prisma.course.findMany({
+  const coursesData = await (prisma.course.findMany({
       where,
       include: {
         modules: {
@@ -33,18 +31,18 @@ export default async function TutorCoursesPage() {
       },
       orderBy: { createdAt: 'desc' },
       take: 50,
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[TutorCourses] Failed to fetch courses:', err);
-  }
+    return [];
+  });
 
-  const courses = (Array.isArray(coursesData) ? coursesData : []).map((c: any) => ({
+  const courses = (Array.isArray(coursesData) ? coursesData : []).map((c) => ({
     ...c,
     createdAt: c.createdAt?.toISOString() ?? new Date().toISOString(),
-    modules: (Array.isArray(c.modules) ? c.modules : []).map((m: any) => ({
+    modules: (Array.isArray(c.modules) ? c.modules : []).map((m) => ({
       ...m,
       createdAt: m.createdAt?.toISOString() ?? new Date().toISOString(),
-      lessons: (Array.isArray(m.lessons) ? m.lessons : []).map((l: any) => ({
+      lessons: (Array.isArray(m.lessons) ? m.lessons : []).map((l) => ({
         ...l,
         createdAt: l.createdAt?.toISOString() ?? new Date().toISOString(),
       })),
@@ -69,7 +67,7 @@ export default async function TutorCoursesPage() {
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => {
             const totalLessons = course.modules.reduce(
-              (acc: number, m: any) => acc + m.lessons.length,
+              (acc: number, m: { lessons: unknown[] }) => acc + m.lessons.length,
               0
             );
 

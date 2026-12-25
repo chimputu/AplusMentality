@@ -1,4 +1,5 @@
 'use client';
+import type { TutorApplicationFormData } from './tutor-application-wizard';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
@@ -7,8 +8,8 @@ import { ImageUploader } from '@/components/tutor-application/image-uploader';
 import { Textarea } from '@/components/ui/textarea';
 
 interface Props {
-  formData: any;
-  updateField: (field: string, value: any) => void;
+  formData: TutorApplicationFormData;
+  updateField: (field: string, value: unknown) => void;
 }
 
 export default function Step3Qualifications({ formData, updateField }: Props) {
@@ -18,11 +19,11 @@ export default function Step3Qualifications({ formData, updateField }: Props) {
   };
 
   const removeQualification = (index: number) => {
-    const quals = formData.qualifications.filter((_: any, i: number) => i !== index);
+    const quals = formData.qualifications.filter((_: unknown, i: number) => i !== index);
     updateField('qualifications', quals);
   };
 
-  const updateQualification = (index: number, field: string, value: any) => {
+  const updateQualification = (index: number, field: string, value: unknown) => {
     const quals = [...formData.qualifications];
     quals[index] = { ...quals[index], [field]: value };
     updateField('qualifications', quals);
@@ -45,7 +46,7 @@ export default function Step3Qualifications({ formData, updateField }: Props) {
           Add your academic qualifications (optional)
         </p>
 
-        {formData.qualifications?.map((qual: any, index: number) => (
+        {formData.qualifications?.map((qual, index) => (
           <div
             key={index}
             className="p-4 rounded-control border border-control-border space-y-3 mb-3"

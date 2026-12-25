@@ -170,7 +170,7 @@ export default function NewAssessmentPage() {
   // Fetch bank questions when course is selected
   useEffect(() => {
     if (!step2.courseId) {
-      setBankQuestions([]);
+      queueMicrotask(() => { void setBankQuestions([]); });
       return;
     }
     listQuestions({ courseId: step2.courseId })
@@ -249,8 +249,8 @@ export default function NewAssessmentPage() {
       } else {
         setError('Failed to create assessment');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to create assessment');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to create assessment');
     } finally {
       setLoading(false);
     }
@@ -488,7 +488,7 @@ export default function NewAssessmentPage() {
                   onChange={(e) =>
                     setStep2({
                       ...step2,
-                      showAnswersAfter: e.target.value as any,
+                      showAnswersAfter: e.target.value as never,
                     })
                   }
                   className="w-full px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"

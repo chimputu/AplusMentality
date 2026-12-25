@@ -1,10 +1,11 @@
 'use client';
+import type { TutorApplicationFormData } from './tutor-application-wizard';
 
 import { Textarea } from '@/components/ui/textarea';
 
 interface Props {
-  formData: any;
-  updateField: (field: string, value: any) => void;
+  formData: TutorApplicationFormData;
+  updateField: (field: string, value: unknown) => void;
 }
 
 export default function Step5Statement({ formData, updateField }: Props) {

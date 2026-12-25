@@ -8,21 +8,19 @@ import { Users, Calendar, BookOpen, ArrowLeft } from 'lucide-react';
 export default async function LecturerEnrollmentsPage() {
   const { userId } = await requireAuth(['LECTURER']);
 
-  let enrollmentsData: any[] = [];
-  try {
-    enrollmentsData = await prisma.enrollment.findMany({
+  const enrollmentsData = await (prisma.enrollment.findMany({
       where: { course: { createdBy: userId } },
       include: {
         user: { select: { name: true, email: true } },
-        course: { select: { title: true, code: true } },
+        course: { select: { id: true, title: true, code: true } },
       },
       orderBy: { enrolledAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[LecturerEnrollments] Failed to fetch enrollments:', err);
-  }
+    return [];
+  });
 
-  const enrollments = (Array.isArray(enrollmentsData) ? enrollmentsData : []).map((e: any) => ({
+  const enrollments = (Array.isArray(enrollmentsData) ? enrollmentsData : []).map((e) => ({
     ...e,
     enrolledAt: e.enrolledAt?.toISOString() ?? new Date().toISOString(),
     user: e.user,
@@ -30,7 +28,7 @@ export default async function LecturerEnrollmentsPage() {
   }));
 
   // Group by course
-  const groupedByCourse: Record<string, any[]> = {};
+  const groupedByCourse: Record<string, typeof enrollments> = {};
   for (const enrollment of enrollments) {
     const key = enrollment.course?.id || 'unknown';
     if (!groupedByCourse[key]) groupedByCourse[key] = [];
@@ -97,7 +95,7 @@ export default async function LecturerEnrollmentsPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                        {courseEnrollments.map((enrollment: any) => (
+                        {courseEnrollments.map((enrollment) => (
                           <tr key={enrollment.id} className="hover:bg-muted dark:hover:bg-card-hover/30">
                             <td className="px-6 py-4">
                               <div className="flex items-center gap-3">

@@ -8,7 +8,7 @@ class HomeAIErrorBoundary extends Component<
   { children: ReactNode },
   { hasError: boolean }
 > {
-  constructor(props: { children?: React.ReactNode }) {
+  constructor(props: { children: React.ReactNode }) {
     super(props);
     this.state = { hasError: false };
   }

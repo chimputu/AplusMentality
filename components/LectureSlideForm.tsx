@@ -12,7 +12,25 @@ import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
 
 interface SlideFormProps {
-  initialData?: Record<string, unknown> & { id?: string; title?: string; description?: string | null; fileUrl?: string | null; courseId?: string; order?: number; moduleId?: string | null; week?: number | null; thumbnailUrl?: string | null; videoUrl?: string | null; videoId?: string | null; slideCount?: number | null };
+  initialData?: {
+    id?: string;
+    title?: string;
+    description?: string | null;
+    content?: string | null;
+    contentType?: string | null;
+    category?: string | null;
+    fileUrl?: string | null;
+    embedUrl?: string | null;
+    courseId?: string | null;
+    order?: number;
+    moduleId?: string | null;
+    week?: number | null;
+    thumbnailUrl?: string | null;
+    videoUrl?: string | null;
+    videoId?: string | null;
+    slideCount?: number | null;
+    [key: string]: unknown;
+  };
   isEditing?: boolean;
 }
 
@@ -126,7 +144,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
         courseId: resolvedCourseId,
       };
 
-      const url = isEditing ? `/api/lecture-slides/${initialData.id}` : '/api/lecture-slides';
+      const url = isEditing ? `/api/lecture-slides/${initialData?.id}` : '/api/lecture-slides';
       const method = isEditing ? 'PUT' : 'POST';
       const res = await fetch(url, {
         method,

@@ -126,7 +126,15 @@ export async function getCoursesWithMaterials(
 
   const countField = countFieldMap[category];
 
-  let courses: Record<string, unknown>[] = [];
+  let courses: Array<{
+    id: string;
+    code: string;
+    title: string;
+    description: string | null;
+    thumbnail: string | null;
+    category: string | null;
+    _count: Record<string, number>;
+  }> = [];
   try {
     courses = await prisma.course.findMany({
       where: courseWhere,
@@ -235,7 +243,22 @@ export async function getMaterialsForCourse(category: string, courseId: string) 
   }
 
   // Fetch materials based on category type
-  let materials: Array<Record<string, unknown> & { createdAt?: Date; updatedAt?: Date }> = [];
+  let materials: Array<{
+    id: string;
+    title: string;
+    description?: string | null;
+    fileType?: string | null;
+    contentType?: string | null;
+    fileUrl?: string | null;
+    url?: string | null;
+    embedUrl?: string | null;
+    fileSize?: number | null;
+    number?: number | null;
+    isPreview?: boolean;
+    createdAt?: Date;
+    updatedAt?: Date;
+    [key: string]: unknown;
+  }> = [];
 
   try {
     if (category === 'slides') {

@@ -52,16 +52,16 @@ export default function NewTutorForm() {
 
   // Specialties
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
-  const [courses, setCourses] = useState<any[]>([]);
+  const [courses, setCourses] = useState<Array<{ id: string; code: string; title: string; year?: number | null }>>([]);
   const [coursesLoading, setCoursesLoading] = useState(false);
 
   // Fetch courses for the selected university
   useEffect(() => {
     if (!universityId) {
-      setCourses([]);
+      queueMicrotask(() => { void setCourses([]); });
       return;
     }
-    setCoursesLoading(true);
+    queueMicrotask(() => setCoursesLoading(true));
     fetch(`/api/courses?universityId=${universityId}&all=true`)
       .then((res) => res.json())
       .then((json) => {
@@ -101,8 +101,8 @@ export default function NewTutorForm() {
 
         toast.success('Tutor created successfully');
         router.push('/admin/tutors');
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to create tutor');
+      } catch (err: unknown) {
+        toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to create tutor');
       }
     });
   };

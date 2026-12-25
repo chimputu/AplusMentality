@@ -50,11 +50,11 @@ export default async function AnalyticsPage({
 
   const attempts = a.attempts;
   const totalAttempts = attempts.length;
-  const uniqueStudents = new Set(attempts.map((a: any) => a.userId)).size;
+  const uniqueStudents = new Set(attempts.map((a) => a.userId)).size;
 
   const scores = attempts
-    .map((a: any) => a.percentage)
-    .filter((p: any) => p !== null) as number[];
+    .map((a) => a.percentage)
+    .filter((p): p is number => p !== null) as number[];
 
   const avgScore = scores.length > 0 ? scores.reduce((s, v) => s + v, 0) / scores.length : 0;
   const medianScore =
@@ -77,13 +77,13 @@ export default async function AnalyticsPage({
   const maxBucketCount = Math.max(...buckets.map((b) => b.count), 1);
 
   // Per-question stats
-  const questionStats = a.questions.map((q: any) => {
+  const questionStats = a.questions.map((q) => {
     const answers = q.answers || [];
     const totalAnswered = answers.length;
-    const correctCount = answers.filter((a: any) => a.isCorrect === true).length;
+    const correctCount = answers.filter((a) => (a as { isCorrect?: boolean }).isCorrect === true).length;
     const avgPoints =
       answers.length > 0
-        ? answers.reduce((s: number, a: any) => s + (a.pointsEarned || 0), 0) / answers.length
+        ? answers.reduce((s: number, a) => s + ((a as { pointsEarned?: number }).pointsEarned || 0), 0) / answers.length
         : 0;
     const pctCorrect = totalAnswered > 0 ? (correctCount / totalAnswered) * 100 : 0;
     const isDifficult = pctCorrect < 40 && totalAnswered > 0;
@@ -104,7 +104,7 @@ export default async function AnalyticsPage({
   const avgTimeSpent =
     attempts.length > 0
       ? Math.round(
-          attempts.reduce((s: number, a: any) => s + (a.timeSpent || 0), 0) / attempts.length
+          attempts.reduce((s: number, a) => s + (a.timeSpent || 0), 0) / attempts.length
         )
       : 0;
 
@@ -271,7 +271,7 @@ export default async function AnalyticsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {attempts.map((attempt: any) => (
+                {attempts.map((attempt) => (
                   <tr key={attempt.id} className="hover:bg-muted">
                     <td className="px-4 py-3 text-sm text-foreground">
                       {attempt.user.firstName || 'Student'}

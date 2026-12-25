@@ -24,7 +24,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   tutorials: 'Tutorials',
 };
 
-function getFileIcon(material: any, category: string) {
+function getFileIcon(material: { fileType?: string | null; contentType?: string | null; fileUrl?: string | null; url?: string | null; embedUrl?: string | null }, category: string) {
   if (category === 'videos') {
     return <PlayCircle className="w-5 h-5 text-destructive" />;
   }
@@ -48,7 +48,7 @@ function getFileIcon(material: any, category: string) {
   return <FileText className="w-5 h-5 text-muted-foreground" />;
 }
 
-function getFileUrl(material: any, category: string) {
+function getFileUrl(material: { fileUrl?: string | null; url?: string | null; embedUrl?: string | null }, category: string) {
   if (category === 'videos') {
     return material.url || material.embedUrl || '#';
   }
@@ -152,7 +152,7 @@ export default async function CourseMaterialPage({
         </div>
       ) : (
         <div className="space-y-3">
-          {materials.map((material: any) => {
+          {materials.map((material) => {
             const fileUrl = getFileUrl(material, category);
             const title = material.title || 'Untitled';
             const description = material.description || '';

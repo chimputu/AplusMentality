@@ -38,66 +38,62 @@ export default async function StudentResultsPage() {
   const { userId } = await requireAuth(['STUDENT']);
 
   // Fetch all submissions in parallel with error handling
-  let quizSubmissions: any[] = [];
-  let testSubmissions: any[] = [];
-  let assignmentSubmissions: any[] = [];
-  try {
-    [quizSubmissions, testSubmissions, assignmentSubmissions] = await Promise.all([
-      prisma.quizSubmission.findMany({
-        where: { userId },
-        include: {
-          quiz: {
-            select: {
-              id: true,
-              title: true,
-              description: true,
-              dueDate: true,
-              creator: { select: { name: true } },
-            },
+  const [quizSubmissions, testSubmissions, assignmentSubmissions] = await Promise.all([
+    prisma.quizSubmission.findMany({
+      where: { userId },
+      include: {
+        quiz: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            dueDate: true,
+            creator: { select: { name: true } },
           },
         },
-        orderBy: { submittedAt: 'desc' },
-      }),
-      prisma.testSubmission.findMany({
-        where: { userId },
-        include: {
-          test: {
-            select: {
-              id: true,
-              title: true,
-              description: true,
-              dueDate: true,
-              maxScore: true,
-              creator: { select: { name: true } },
-            },
+      },
+      orderBy: { submittedAt: 'desc' },
+    }),
+    prisma.testSubmission.findMany({
+      where: { userId },
+      include: {
+        test: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            dueDate: true,
+            maxScore: true,
+            creator: { select: { name: true } },
           },
         },
-        orderBy: { submittedAt: 'desc' },
-      }),
-      prisma.assignmentSubmission.findMany({
-        where: { userId },
-        include: {
-          assignment: {
-            select: {
-              id: true,
-              title: true,
-              description: true,
-              dueDate: true,
-              maxScore: true,
-              creator: { select: { name: true } },
-            },
+      },
+      orderBy: { submittedAt: 'desc' },
+    }),
+    prisma.assignmentSubmission.findMany({
+      where: { userId },
+      include: {
+        assignment: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            dueDate: true,
+            maxScore: true,
+            creator: { select: { name: true } },
           },
         },
-        orderBy: { submittedAt: 'desc' },
-      }),
-    ]);
-  } catch (err) {
+      },
+      orderBy: { submittedAt: 'desc' },
+    }),
+  ]).catch((err: unknown) => {
     console.error('[StudentResults] Failed to fetch submissions:', err);
-  }
+    return [[], [], []] as const;
+  });
 
   // Normalize all submissions into a unified format with null safety
   const allSubmissions: Submission[] = [
-    ...(Array.isArray(quizSubmissions) ? quizSubmissions : []).map((s: any) => ({
+    ...(Array.isArray(quizSubmissions) ? quizSubmissions : []).map((s) => ({
       id: s.quiz.id,
       type: 'quiz' as SubmissionType,
       title: s.quiz.title,
@@ -111,7 +107,7 @@ export default async function StudentResultsPage() {
       dueDate: s.quiz.dueDate?.toISOString() || null,
       creatorName: s.quiz.creator?.name || null,
     })),
-    ...(Array.isArray(testSubmissions) ? testSubmissions : []).map((s: any) => ({
+    ...(Array.isArray(testSubmissions) ? testSubmissions : []).map((s) => ({
       id: s.test.id,
       type: 'test' as SubmissionType,
       title: s.test.title,
@@ -126,7 +122,7 @@ export default async function StudentResultsPage() {
       creatorName: s.test.creator?.name || null,
       maxScore: s.test.maxScore,
     })),
-    ...(Array.isArray(assignmentSubmissions) ? assignmentSubmissions : []).map((s: any) => ({
+    ...(Array.isArray(assignmentSubmissions) ? assignmentSubmissions : []).map((s) => ({
       id: s.assignment.id,
       type: 'assignment' as SubmissionType,
       title: s.assignment.title,

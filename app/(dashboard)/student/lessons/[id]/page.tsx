@@ -33,9 +33,7 @@ export default async function StudentLessonPage({ params }: PageProps) {
   // SECURITY: Resolve user's academic scope to prevent IDOR
   const scope = await getScopeContext();
 
-  let lesson: any = null;
-  try {
-    lesson = await prisma.lesson.findUnique({
+  const lesson = await (prisma.lesson.findUnique({
       where: { id },
       include: {
         video: true,
@@ -50,15 +48,16 @@ export default async function StudentLessonPage({ params }: PageProps) {
                   where: { userId },
                   select: { id: true, progress: true },
                 },
+                programme: { select: { institutionId: true } },
               },
             },
           },
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentLesson] Failed to fetch lesson:', err);
-  }
+    return null;
+  });
 
   if (!lesson) {
     notFound();
@@ -67,7 +66,7 @@ export default async function StudentLessonPage({ params }: PageProps) {
   const course = lesson.module.course;
 
   // SECURITY: Block if the course is not in the user's scope
-  if (!isResourceInScope(scope, course.universityId ?? null)) {
+  if (!isResourceInScope(scope, course.programme?.institutionId ?? null)) {
     notFound();
   }
 
@@ -93,9 +92,7 @@ export default async function StudentLessonPage({ params }: PageProps) {
   }
 
   // Compute next lesson with error handling
-  let courseWithModules: any = null;
-  try {
-    courseWithModules = await prisma.course.findUnique({
+  const courseWithModules = await (prisma.course.findUnique({
       where: { id: course.id },
       include: {
         modules: {
@@ -107,23 +104,23 @@ export default async function StudentLessonPage({ params }: PageProps) {
           },
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentLesson] Failed to fetch course modules:', err);
-  }
+    return null;
+  });
 
   let nextLessonId: string | null = null;
 
   if (courseWithModules) {
     const modules = courseWithModules.modules;
-    const currentModule = modules.find((m: any) => m.id === lesson.moduleId);
+    const currentModule = modules.find((m) => m.id === lesson.moduleId);
     if (currentModule) {
       const lessons = currentModule.lessons;
-      const currentIndex = lessons.findIndex((l: any) => l.id === lesson.id);
+      const currentIndex = lessons.findIndex((l) => l.id === lesson.id);
       if (currentIndex !== -1 && currentIndex + 1 < lessons.length) {
         nextLessonId = lessons[currentIndex + 1].id;
       } else {
-        const moduleIndex = modules.findIndex((m: any) => m.id === lesson.moduleId);
+        const moduleIndex = modules.findIndex((m) => m.id === lesson.moduleId);
         if (moduleIndex !== -1 && moduleIndex + 1 < modules.length) {
           const nextModule = modules[moduleIndex + 1];
           if (nextModule.lessons.length > 0) {
@@ -135,19 +132,17 @@ export default async function StudentLessonPage({ params }: PageProps) {
   }
 
   // Check completion with error handling
-  let completion: any = null;
-  try {
-    completion = await prisma.lessonCompletion.findUnique({
+  const completion = await (prisma.lessonCompletion.findUnique({
       where: {
         userId_lessonId: {
           userId,
           lessonId: lesson.id,
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentLesson] Failed to fetch completion:', err);
-  }
+    return null;
+  });
   const isCompleted = !!completion;
 
   function extractYouTubeId(url: string): string | null {

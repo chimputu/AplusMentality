@@ -38,7 +38,7 @@ export function TutorSelect({
       }}
       dependencies={[institutionId]}
       getValue={(t: { id: string; fullName?: string | null; firstName?: string | null; lastName?: string | null; email?: string | null }) => t.id}
-      getLabel={(t: { id: string; fullName?: string | null; firstName?: string | null; lastName?: string | null; email?: string | null }) => {
+      getLabel={(t: { id: string; fullName?: string | null; firstName?: string | null; lastName?: string | null; email?: string | null; user?: { name?: string | null; email?: string | null } | null; specialty?: string | null }) => {
         const name = t.user?.name || t.user?.email || 'Unknown';
         return `${name}${t.specialty ? ` — ${t.specialty}` : ''}`;
       }}

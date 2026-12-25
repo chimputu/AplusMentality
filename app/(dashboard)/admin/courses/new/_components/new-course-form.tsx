@@ -62,8 +62,8 @@ export default function NewCourseForm({
         description: description || undefined,
       });
       router.push('/admin/courses');
-    } catch (err: any) {
-      setError(err.message || 'Failed to create course');
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to create course');
     } finally {
       setLoading(false);
     }
@@ -161,8 +161,8 @@ export default function NewCourseForm({
                 return data.levels || [];
               }}
               dependencies={[selectedProgrammeId]}
-              getValue={(l: any) => l.id}
-              getLabel={(l: any) => l.name}
+              getValue={(l: { id: string }) => l.id}
+              getLabel={(l: { id: string; name?: string }) => l.name || ''}
               placeholder="Select a year..."
               emptyMessage="No years defined for this institution."
               errorMessage="Couldn't load years."
@@ -179,8 +179,8 @@ export default function NewCourseForm({
                 return Array.isArray(json.data) ? json.data : [];
               }}
               dependencies={[effectiveInstitutionId, selectedProgrammeId]}
-              getValue={(p: any) => p.id}
-              getLabel={(p: any) => p.name}
+              getValue={(p: { id: string }) => p.id}
+              getLabel={(p: { id: string; name?: string }) => p.name || ''}
               placeholder="No period"
               emptyMessage="No periods defined for this institution."
               errorMessage="Couldn't load periods."

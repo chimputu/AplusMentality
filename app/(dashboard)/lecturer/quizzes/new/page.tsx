@@ -18,7 +18,7 @@ interface Question {
 export default function NewQuizPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [courses, setCourses] = useState<any[]>([]);
+  const [courses, setCourses] = useState<Array<{ id: string; code: string; title: string }>>([]);
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -46,7 +46,7 @@ export default function NewQuizPage() {
     }
   }
 
-  function updateQuestion(index: number, field: keyof Question, value: any) {
+  function updateQuestion(index: number, field: keyof Question, value: unknown) {
     const updated = [...questions];
     updated[index] = { ...updated[index], [field]: value };
     setQuestions(updated);

@@ -19,9 +19,7 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
   const scope = await getScopeContext();
 
   // Fetch test and submission with error handling
-  let testData: any = null;
-  try {
-    testData = await prisma.test.findUnique({
+  const testData = await (prisma.test.findUnique({
       where: { id },
       include: {
         course: { select: { programme: { select: { institutionId: true } } } },
@@ -37,10 +35,10 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
           },
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentTestResults] Failed to fetch test:', err);
-  }
+    return null;
+  });
 
   if (!testData || !testData.isPublished) {
     notFound();
@@ -56,7 +54,7 @@ export default async function StudentTestResultsPage({ params }: PageProps) {
     ...testData,
     createdAt: testData.createdAt?.toISOString() ?? new Date().toISOString(),
     dueDate: testData.dueDate ? testData.dueDate.toISOString() : null,
-    submissions: (Array.isArray(testData.submissions) ? testData.submissions : []).map((s: any) => ({
+    submissions: (Array.isArray(testData.submissions) ? testData.submissions : []).map((s) => ({
       ...s,
       submittedAt: s.submittedAt?.toISOString() ?? new Date().toISOString(),
       gradedAt: s.gradedAt ? s.gradedAt.toISOString() : null,

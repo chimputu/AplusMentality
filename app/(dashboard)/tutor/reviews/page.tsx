@@ -9,7 +9,7 @@ export default async function TutorReviewsPage() {
   const { userId } = await requireAuth(['TUTOR', 'LECTURER']);
 
   // Fetch tutor profile
-  let tutorProfile: any = null;
+  let tutorProfile: Record<string, unknown> | null = null;
   try {
     const dbUser = await prisma.user.findUnique({
       where: { clerkId: userId },
@@ -41,29 +41,28 @@ export default async function TutorReviewsPage() {
   }
 
   // Fetch reviews/ratings for this tutor (via completed requests)
-  let completedRequests: any[] = [];
-  try {
-    completedRequests = await prisma.tutorRequest.findMany({
-      where: {
-        tutorId: tutorProfile.id,
-        status: 'COMPLETED',
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
-    });
-  } catch (err) {
+  const completedRequests = await prisma.tutorRequest.findMany({
+    where: {
+      tutorId: String(tutorProfile.id),
+      status: 'COMPLETED',
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  }).catch((err: unknown) => {
     console.error('[TutorReviews] Failed to fetch reviews:', err);
-  }
+    return [];
+  });
 
-  const reviews = (Array.isArray(completedRequests) ? completedRequests : []).map((r: any) => ({
-    ...r,
-    createdAt: r.createdAt?.toISOString() ?? new Date().toISOString(),
-  }));
+  const reviews: Array<(typeof completedRequests)[number] extends infer T ? Omit<T, 'createdAt'> & { createdAt: string; rating?: number | null; feedback?: string | null } : never> =
+    (Array.isArray(completedRequests) ? completedRequests : []).map((r) => ({
+      ...r,
+      createdAt: r.createdAt?.toISOString() ?? new Date().toISOString(),
+    }));
 
   // Calculate average rating
-  const ratedReviews = reviews.filter((r: any) => r.rating != null);
+  const ratedReviews = reviews.filter((r) => r.rating != null);
   const averageRating = ratedReviews.length
-    ? ratedReviews.reduce((sum: number, r: any) => sum + (r.rating || 0), 0) / ratedReviews.length
+    ? ratedReviews.reduce((sum: number, r) => sum + (r.rating || 0), 0) / ratedReviews.length
     : 0;
 
   return (
@@ -127,7 +126,7 @@ export default async function TutorReviewsPage() {
           </div>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-700">
-            {reviews.map((review: any) => (
+            {reviews.map((review) => (
               <div
                 key={review.id}
                 className="p-6 hover:bg-muted dark:hover:bg-gray-900/50 transition"
@@ -147,7 +146,7 @@ export default async function TutorReviewsPage() {
                             <Star
                               key={star}
                               className={`w-4 h-4 ${
-                                star <= review.rating
+                                star <= (review.rating ?? 0)
                                   ? 'text-warning fill-yellow-400'
                                   : 'text-muted-foreground'
                               }`}

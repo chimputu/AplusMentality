@@ -9,19 +9,17 @@ export default async function StudentAnnouncementsPage() {
   // Auth handled by layout (STUDENT)
 
   // ✅ Fetch all announcements with error handling
-  let announcementsData: any[] = [];
-  try {
-    announcementsData = await prisma.announcement.findMany({
+  const announcementsData = await (prisma.announcement.findMany({
       include: {
         author: {
           select: { name: true },
         },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentAnnouncements] Failed to fetch announcements:', err);
-  }
+    return [];
+  });
 
   // ✅ Serialize dates with null safety
   const announcements = (Array.isArray(announcementsData) ? announcementsData : []).map((a) => ({

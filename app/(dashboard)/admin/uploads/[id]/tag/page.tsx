@@ -120,7 +120,7 @@ export default function TagUploadPage() {
   // Load programmes when university changes
   useEffect(() => {
     if (!universityId) {
-      setProgrammes([]);
+      queueMicrotask(() => { void setProgrammes([]); });
       return;
     }
 
@@ -141,7 +141,7 @@ export default function TagUploadPage() {
   // Load courses when filters change
   useEffect(() => {
     if (courseMode !== 'existing' || !universityId || !programmeId) {
-      setCourses([]);
+      queueMicrotask(() => { void setCourses([]); });
       return;
     }
 

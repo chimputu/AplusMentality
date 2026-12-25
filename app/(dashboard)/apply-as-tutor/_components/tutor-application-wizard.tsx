@@ -45,6 +45,62 @@ const steps = [
   { id: 9, title: 'Statement', icon: MessageSquare },
 ];
 
+export interface TutorApplicationFormData {
+  fullName: string;
+  email: string;
+  phone: string;
+  experienceYears: number;
+  institutionId: string;
+  qualifications: Array<{ degree: string; institution: string; year: number }>;
+  profilePhotoUrl: string;
+  profilePhotoPublicId: string;
+  nrcFrontUrl: string;
+  nrcFrontPublicId: string;
+  nrcBackUrl: string;
+  nrcBackPublicId: string;
+  nrcNumber: string;
+  grade12School: string;
+  grade12Year: number;
+  grade12ResultsUrl: string;
+  grade12ResultsPublicId: string;
+  grade12Summary: string;
+  currentInstitution: string;
+  currentProgramme: string;
+  currentYear: number;
+  academicRecordsUrl: string;
+  academicRecordsPublicId: string;
+  academicSummary: string;
+  cvUrl: string;
+  cvPublicId: string;
+  references: Array<{
+    fullName: string;
+    relationship: string;
+    email: string;
+    phone?: string;
+    institution?: string;
+  }>;
+  offerings: Array<{
+    courseId?: string;
+    title: string;
+    description: string;
+    level: string;
+    priceZMW: number;
+    durationMinutes: number;
+    maxStudentsPerSession: number;
+    modes: string[];
+    schedule?: unknown;
+    prerequisites?: string;
+    learningOutcomes: string[];
+  }>;
+  teachingModes: string[];
+  physicalLocation: string;
+  teachingSchedule: Record<string, string[]>;
+  hourlyRateZMW: number;
+  minimumBookingHours: number;
+  teachingPhilosophy: string;
+  isReadyToTeach: boolean;
+}
+
 export default function TutorApplicationWizard() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
@@ -52,7 +108,7 @@ export default function TutorApplicationWizard() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<TutorApplicationFormData>({
     // Personal
     fullName: '',
     email: '',
@@ -104,7 +160,7 @@ export default function TutorApplicationWizard() {
       durationMinutes: number;
       maxStudentsPerSession: number;
       modes: string[];
-      schedule?: any;
+      schedule?: unknown;
       prerequisites?: string;
       learningOutcomes: string[];
     }>,
@@ -119,7 +175,7 @@ export default function TutorApplicationWizard() {
     isReadyToTeach: false,
   });
 
-  const updateField = (field: string, value: any) => {
+  const updateField = (field: string, value: unknown) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -171,8 +227,8 @@ export default function TutorApplicationWizard() {
       }
       setSubmitSuccess(true);
       setTimeout(() => router.push('/apply-as-tutor/status'), 1500);
-    } catch (err: any) {
-      setSubmitError(err.message || 'Failed to submit application');
+    } catch (err: unknown) {
+      setSubmitError((err instanceof Error ? err.message : String(err)) || 'Failed to submit application');
     } finally {
       setSubmitting(false);
     }

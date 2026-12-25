@@ -127,15 +127,15 @@ export default function AdminSubmissionsPage() {
       const data = await res.json();
       setSubmissions(data.submissions);
       setStats(data.stats);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError((e instanceof Error ? e.message : String(e)));
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    load();
+    queueMicrotask(() => { void load(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typeFilter, statusFilter]);
 
@@ -186,8 +186,8 @@ export default function AdminSubmissionsPage() {
 
       closeModal();
       await load();
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e: unknown) {
+      toast.error((e instanceof Error ? e.message : String(e)));
     } finally {
       setSaving(false);
     }

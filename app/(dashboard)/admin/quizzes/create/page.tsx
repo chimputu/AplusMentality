@@ -113,8 +113,8 @@ export default function CreateQuizPage() {
         const error = await res.json();
         toast.error(error.error || 'Failed to create quiz');
       }
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : String(err)));
     } finally {
       setLoading(false);
     }

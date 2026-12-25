@@ -33,12 +33,10 @@ export default async function StudentVideosPage({
   const searchQuery = params.search || '';
 
   // Fetch courses with videos via server action (scoped to user's university/year/period)
-  let coursesData: any[] = [];
-  try {
-    coursesData = await getCoursesWithVideos(searchQuery || undefined, universityId);
-  } catch (err) {
+  const coursesData = await (getCoursesWithVideos(searchQuery || undefined, universityId)).catch((err: unknown) => {
     console.error('[StudentVideos] Failed to fetch courses:', err);
-  }
+    return [];
+  });
 
   const courses = Array.isArray(coursesData) ? coursesData : [];
 

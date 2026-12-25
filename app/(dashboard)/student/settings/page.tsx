@@ -74,8 +74,28 @@ export default function StudentSettingsPage() {
   const [changeMsg, setChangeMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    setMounted(true);
-    fetchAcademicProfile();
+    queueMicrotask(() => { void setMounted(true); });
+    fetch('/api/users/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const u = data?.user;
+        if (!u) return;
+        setAcademicProfile({
+          year: u.year,
+          period: u.period,
+          institutionId: u.institutionId,
+          programmeId: u.programmeId,
+          branchId: u.branchId,
+          institutionName: u.institution?.name || null,
+          programmeName: u.programme?.name || null,
+          branchName: u.branch?.name || null,
+        });
+        if (u.year) setEditYear(String(u.year));
+        if (u.period) setEditPeriod(u.period);
+      })
+      .catch((err) => {
+        console.error('Failed to fetch academic profile:', err);
+      });
     fetch('/api/institutions/picker').then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (d?.data) setInstOptions(d.data);
     }).catch(() => {});
@@ -181,7 +201,7 @@ export default function StudentSettingsPage() {
     setAcademicSaved(false);
 
     try {
-      const data: any = {};
+      const data: Record<string, unknown> = {};
       if (editYear) data.year = parseInt(editYear);
       if (editPeriod !== undefined) data.period = editPeriod || null;
 
@@ -199,9 +219,9 @@ export default function StudentSettingsPage() {
       setAcademicSaved(true);
       setTimeout(() => setAcademicSaved(false), 3000);
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error saving academic profile:', error);
-      toast.error(error.message || 'Failed to update academic profile');
+      toast.error((error instanceof Error ? error.message : String(error)) || 'Failed to update academic profile');
     } finally {
       setAcademicLoading(false);
     }

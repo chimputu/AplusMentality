@@ -9,20 +9,17 @@ import { Video } from 'lucide-react';
 
 export default async function AdminVideosPage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
-  let videosData: any[] = [];
-  let universities: any[] = [];
-  try {
-    videosData = await prisma.video.findMany({
-      include: {
-        uploader: {
-          select: { name: true },
-        },
+  const videosData = await prisma.video.findMany({
+    include: {
+      uploader: {
+        select: { name: true },
       },
-      orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    },
+    orderBy: { createdAt: 'desc' },
+  }).catch((err: unknown) => {
     console.error('[AdminVideos] Failed to fetch videos:', err);
-  }
+    return [];
+  });
 
   const videos = (Array.isArray(videosData) ? videosData : []).map((v) => ({
     ...v,
@@ -30,18 +27,17 @@ export default async function AdminVideosPage() {
   }));
 
   // Load universities server-side for the upload form dropdown
-  try {
-    universities = await prisma.university.findMany({
-      orderBy: { name: 'asc' },
-      include: {
-        programmes: {
-          orderBy: { name: 'asc' },
-        },
+  const universities = await prisma.university.findMany({
+    orderBy: { name: 'asc' },
+    include: {
+      programmes: {
+        orderBy: { name: 'asc' },
       },
-    });
-  } catch (err) {
+    },
+  }).catch((err: unknown) => {
     console.error('[AdminVideos] Failed to fetch universities:', err);
-  }
+    return [];
+  });
 
   // ✅ Clean, focused content with consistent header
   return (

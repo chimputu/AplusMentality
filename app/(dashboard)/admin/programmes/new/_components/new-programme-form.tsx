@@ -34,8 +34,8 @@ export default function NewProgrammeForm() {
         });
         toast.success('Programme created successfully');
         router.push('/admin/programmes');
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to create programme');
+      } catch (err: unknown) {
+        toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to create programme');
       }
     });
   };

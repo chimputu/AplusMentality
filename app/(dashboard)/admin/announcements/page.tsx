@@ -11,19 +11,17 @@ export default async function AdminAnnouncementsPage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
 
   // ✅ Fetch data
-  let announcementsData: any[] = [];
-  try {
-    announcementsData = await prisma.announcement.findMany({
+  const announcementsData = await (prisma.announcement.findMany({
       include: {
         author: {
           select: { name: true },
         },
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[AdminAnnouncements] Failed to fetch announcements:', err);
-  }
+    return [];
+  });
 
   // ✅ Convert Date to string for the component
   const announcements = (Array.isArray(announcementsData) ? announcementsData : []).map((a) => ({

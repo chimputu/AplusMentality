@@ -31,11 +31,11 @@ export default function StudentBooksPage() {
   // Load user's saved book IDs (so we can show "Saved" badge)
   useEffect(() => {
     fetch('/api/books/saved')
-      .then((r) => (r.ok ? r.json() : { books: [] as any[] }))
+      .then((r) => (r.ok ? r.json() : { books: [] as unknown[] }))
       .then((data) => {
         const ids = new Set<string>(
           (data.books || []).map(
-            (b: any) => `${b.source}_${b.sourceId}`
+            (b: { source: string; sourceId: string }) => `${b.source}_${b.sourceId}`
           )
         );
         setSavedIds(ids);
@@ -46,14 +46,18 @@ export default function StudentBooksPage() {
   // Search whenever query changes
   useEffect(() => {
     if (query.length < 2) {
-      setBooks([]);
-      setError(null);
+      queueMicrotask(() => { void setBooks([]); });
+    queueMicrotask(() => setError(null));
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
-    setError(null);
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setLoading(true);
+        setError(null);
+      }
+    });
 
     fetch(`/api/books/search?q=${encodeURIComponent(query)}`)
       .then((r) => {
@@ -96,8 +100,8 @@ export default function StudentBooksPage() {
         next.add(`${book.source}_${book.sourceId}`);
         return next;
       });
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to save book');
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to save book');
     }
   }, []);
 

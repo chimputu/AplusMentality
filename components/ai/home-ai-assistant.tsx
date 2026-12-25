@@ -71,7 +71,7 @@ export function HomeAIAssistant({
             if (convo && convo.messages && convo.messages.length) {
               const msgs: Message[] = convo.messages.map((m) => ({
                 id: m.id,
-                role: m.role,
+                role: m.role === 'user' ? 'user' : 'assistant',
                 content: m.content,
               }));
               setMessages(msgs);

@@ -22,19 +22,17 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
   const scope = await getScopeContext();
 
   // Check if student is enrolled with error handling
-  let enrollmentData: any = null;
-  try {
-    enrollmentData = await prisma.enrollment.findUnique({
+  const enrollmentData = await (prisma.enrollment.findUnique({
       where: {
         courseId_userId: {
           courseId,
           userId,
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentCourseDetail] Failed to fetch enrollment:', err);
-  }
+    return null;
+  });
 
   if (!enrollmentData) {
     return (
@@ -54,9 +52,7 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
     );
   }
 
-  let courseData: any = null;
-  try {
-    courseData = await prisma.course.findUnique({
+  const courseData = await (prisma.course.findUnique({
       where: { id: courseId },
       include: {
         modules: {
@@ -75,21 +71,22 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
         creator: {
           select: { name: true },
         },
+        programme: { select: { institutionId: true } },
         videos: {
           orderBy: [{ order: 'asc' }, { createdAt: 'asc' }],
         },
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentCourseDetail] Failed to fetch course:', err);
-  }
+    return null;
+  });
 
   if (!courseData || !courseData.isPublished) {
     notFound();
   }
 
   // SECURITY: Block if the course is not in the user's scope
-  if (!isResourceInScope(scope, courseData.universityId ?? null)) {
+  if (!isResourceInScope(scope, courseData.programme?.institutionId ?? null)) {
     notFound();
   }
 
@@ -98,11 +95,11 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
     ...courseData,
     createdAt: courseData.createdAt?.toISOString() ?? new Date().toISOString(),
     updatedAt: courseData.updatedAt?.toISOString() ?? new Date().toISOString(),
-    modules: (Array.isArray(courseData.modules) ? courseData.modules : []).map((module: any) => ({
+    modules: (Array.isArray(courseData.modules) ? courseData.modules : []).map((module) => ({
       ...module,
       createdAt: module.createdAt?.toISOString() ?? new Date().toISOString(),
       updatedAt: module.updatedAt?.toISOString() ?? new Date().toISOString(),
-      lessons: (Array.isArray(module.lessons) ? module.lessons : []).map((lesson: any) => ({
+      lessons: (Array.isArray(module.lessons) ? module.lessons : []).map((lesson) => ({
         ...lesson,
         createdAt: lesson.createdAt?.toISOString() ?? new Date().toISOString(),
         updatedAt: lesson.updatedAt?.toISOString() ?? new Date().toISOString(),
@@ -116,13 +113,13 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
   };
 
   const totalLessons = course.modules.reduce(
-    (acc: number, module: any) => acc + module.lessons.length,
+    (acc: number, module: { lessons: unknown[] }) => acc + module.lessons.length,
     0
   );
 
   // Videos for the dedicated Course Videos section: lesson-attached videos
   // deep-link to their lesson view; standalone course videos open the player.
-  const toGridItem = (video: any, moduleTitle: string | null, lessonId: string | null): CourseVideoGridItem => ({
+  const toGridItem = (video: { id: string; title: string; description?: string | null; url: string; youtubeId?: string | null; thumbnail?: string | null; duration?: number | null; source?: string | null; order?: number | null }, moduleTitle: string | null, lessonId: string | null): CourseVideoGridItem => ({
     id: video.id,
     title: video.title,
     description: video.description ?? null,
@@ -135,21 +132,19 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
     moduleTitle,
     lessonId,
   });
-  const lessonVideoItems: CourseVideoGridItem[] = course.modules.flatMap((module: any) =>
+  const lessonVideoItems: CourseVideoGridItem[] = course.modules.flatMap((module) =>
     module.lessons
-      .filter((lesson: any) => lesson.video)
-      .map((lesson: any) => toGridItem(lesson.video, module.title, lesson.id)),
+      .filter((lesson) => lesson.video)
+      .map((lesson) => toGridItem(lesson.video!, module.title, lesson.id)),
   );
   const lessonVideoIds = new Set(lessonVideoItems.map((v) => v.id));
   const standaloneVideoItems: CourseVideoGridItem[] = (courseData.videos ?? [])
-    .filter((video: any) => !lessonVideoIds.has(video.id))
-    .map((video: any) => toGridItem(video, null, null));
+    .filter((video) => !lessonVideoIds.has(video.id))
+    .map((video) => toGridItem(video, null, null));
   const courseVideoItems = [...lessonVideoItems, ...standaloneVideoItems];
 
   // Fetch assessments for this course with error handling
-  let assessments: any[] = [];
-  try {
-    assessments = await prisma.assessment.findMany({
+  const assessments = await (prisma.assessment.findMany({
       where: { courseId, isPublished: true },
       select: {
         id: true,
@@ -161,15 +156,13 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
         closeAt: true,
       },
       orderBy: { createdAt: 'desc' },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentCourseDetail] Failed to fetch assessments:', err);
-  }
+    return [];
+  });
 
   // Fetch student's attempts for this course's assessments with error handling
-  let studentAttempts: any[] = [];
-  try {
-    studentAttempts = await prisma.assessmentAttempt.findMany({
+  const studentAttempts = await (prisma.assessmentAttempt.findMany({
       where: {
         userId,
         assessment: { courseId },
@@ -182,10 +175,10 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
         percentage: true,
         submittedAt: true,
       },
-    });
-  } catch (err) {
+    })).catch((err: unknown) => {
     console.error('[StudentCourseDetail] Failed to fetch attempts:', err);
-  }
+    return [];
+  });
 
   // ── Real-time progress panel data (ResourceProgress + submissions + lessons) ──
   const [progressSlides, progressPastPapers, progressQuizzes, progressTests, progressAssignments] =
@@ -295,7 +288,7 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
       <div className="space-y-4">
         <h2 className="text-lg font-semibold text-foreground">Course Content</h2>
 
-        {course.modules.map((module: any, index: number) => (
+        {course.modules.map((module, index) => (
           <div
             key={module.id}
             className="bg-card rounded-xl shadow-sm border border-border dark:border-border overflow-hidden"
@@ -324,7 +317,7 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
 
               {module.lessons.length > 0 && (
                 <div className="mt-4 space-y-2">
-                  {module.lessons.map((lesson: any) => (
+                  {module.lessons.map((lesson) => (
                     <Link
                       key={lesson.id}
                       href={`/student/lessons/${lesson.id}`}
