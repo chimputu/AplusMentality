@@ -22,9 +22,9 @@ interface Lesson {
   title: string;
   description: string | null;
   order: number;
-  video: any | null;
-  slides: any | null;
-  quiz: any | null;
+  video: Record<string, unknown> | null;
+  slides: Record<string, unknown> | null;
+  quiz: Record<string, unknown> | null;
 }
 
 interface Module {

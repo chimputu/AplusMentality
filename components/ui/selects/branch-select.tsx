@@ -42,8 +42,8 @@ export function BranchSelect({
         return Array.isArray(data) ? data : [];
       }}
       dependencies={[programmeId]}
-      getValue={(b: any) => b.id}
-      getLabel={(b: any) => `${b.name}${b.code ? ` (${b.code})` : ''}`}
+      getValue={(b: { id: string; name: string; code?: string | null }) => b.id}
+      getLabel={(b: { id: string; name: string; code?: string | null }) => `${b.name}${b.code ? ` (${b.code})` : ''}`}
       placeholder="Select branch"
       emptyMessage="No branches for this programme."
       errorMessage="Couldn't load branches."

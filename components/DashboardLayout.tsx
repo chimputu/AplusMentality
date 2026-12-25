@@ -389,13 +389,14 @@ export default function DashboardLayout({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState(searchQuery);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<Array<{ id: string; type: string; title?: string; subtitle?: string; name?: string; code?: string; href?: string; url?: string; description?: string; courseId?: string; course?: { code?: string; title?: string }; [key: string]: unknown }>>([]);
   const searchRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const clerkMounted = useClerkMounted();
 
   useEffect(() => {
-    setIsMobileMenuOpen(false);
+    const t = setTimeout(() => setIsMobileMenuOpen(false), 0);
+    return () => clearTimeout(t);
   }, [pathname]);
 
   useEffect(() => {
@@ -468,7 +469,8 @@ export default function DashboardLayout({
   }, [isMobileMenuOpen]);
 
   useEffect(() => {
-    setLocalSearch(searchQuery);
+    const t = setTimeout(() => setLocalSearch(searchQuery), 0);
+    return () => clearTimeout(t);
   }, [searchQuery]);
 
   useEffect(() => {
@@ -488,7 +490,7 @@ export default function DashboardLayout({
       const timer = setTimeout(fetchResults, 300);
       return () => clearTimeout(timer);
     } else {
-      setSearchResults([]);
+      queueMicrotask(() => setSearchResults([]));
     }
   }, [localSearch]);
 
@@ -1037,14 +1039,14 @@ export default function DashboardLayout({
   };
 
   // Filter results by type
-  const announcementResults = searchResults.filter((r: any) => r.type === 'announcement');
-  const videoResults = searchResults.filter((r: any) => r.type === 'video');
-  const pastPaperResults = searchResults.filter((r: any) => r.type === 'past_paper');
-  const courseResults = searchResults.filter((r: any) => r.type === 'course');
-  const lectureSlideResults = searchResults.filter((r: any) => r.type === 'lecture_slide');
-  const quizResults = searchResults.filter((r: any) => r.type === 'quiz');
-  const testResults = searchResults.filter((r: any) => r.type === 'test');
-  const assignmentResults = searchResults.filter((r: any) => r.type === 'assignment');
+  const announcementResults = searchResults.filter((r) => r.type === 'announcement');
+  const videoResults = searchResults.filter((r) => r.type === 'video');
+  const pastPaperResults = searchResults.filter((r) => r.type === 'past_paper');
+  const courseResults = searchResults.filter((r) => r.type === 'course');
+  const lectureSlideResults = searchResults.filter((r) => r.type === 'lecture_slide');
+  const quizResults = searchResults.filter((r) => r.type === 'quiz');
+  const testResults = searchResults.filter((r) => r.type === 'test');
+  const assignmentResults = searchResults.filter((r) => r.type === 'assignment');
   const totalResults = searchResults.length;
 
   return (
@@ -1140,7 +1142,7 @@ export default function DashboardLayout({
                       <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-1.5">
                         Announcements ({announcementResults.length})
                       </div>
-                      {announcementResults.slice(0, 5).map((item: any) => (
+                      {announcementResults.slice(0, 5).map((item) => (
                         <Link
                           key={item.id}
                           href={item.href || `/${role.toLowerCase()}/announcements`}
@@ -1173,7 +1175,7 @@ export default function DashboardLayout({
                       <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-1.5">
                         Videos ({videoResults.length})
                       </div>
-                      {videoResults.slice(0, 5).map((item: any) => (
+                      {videoResults.slice(0, 5).map((item) => (
                         <Link
                           key={item.id}
                           href={item.href || `/${role.toLowerCase()}/videos`}
@@ -1206,7 +1208,7 @@ export default function DashboardLayout({
                       <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-1.5">
                         Past Papers ({pastPaperResults.length})
                       </div>
-                      {pastPaperResults.slice(0, 5).map((item: any) => (
+                      {pastPaperResults.slice(0, 5).map((item) => (
                         <Link
                           key={item.id}
                           href={item.href}
@@ -1239,7 +1241,7 @@ export default function DashboardLayout({
                       <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-1.5">
                         Courses ({courseResults.length})
                       </div>
-                      {courseResults.slice(0, 5).map((item: any) => (
+                      {courseResults.slice(0, 5).map((item) => (
                         <Link
                           key={item.id}
                           href={item.href}
@@ -1272,7 +1274,7 @@ export default function DashboardLayout({
                       <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-1.5">
                         Lecture Slides ({lectureSlideResults.length})
                       </div>
-                      {lectureSlideResults.slice(0, 5).map((item: any) => (
+                      {lectureSlideResults.slice(0, 5).map((item) => (
                         <Link
                           key={item.id}
                           href={item.href}
@@ -1305,7 +1307,7 @@ export default function DashboardLayout({
                       <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-1.5">
                         Quizzes ({quizResults.length})
                       </div>
-                      {quizResults.slice(0, 5).map((item: any) => (
+                      {quizResults.slice(0, 5).map((item) => (
                         <Link
                           key={item.id}
                           href={item.href}
@@ -1338,7 +1340,7 @@ export default function DashboardLayout({
                       <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-1.5">
                         Tests ({testResults.length})
                       </div>
-                      {testResults.slice(0, 5).map((item: any) => (
+                      {testResults.slice(0, 5).map((item) => (
                         <Link
                           key={item.id}
                           href={item.href}
@@ -1371,7 +1373,7 @@ export default function DashboardLayout({
                       <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-1.5">
                         Assignments ({assignmentResults.length})
                       </div>
-                      {assignmentResults.slice(0, 5).map((item: any) => (
+                      {assignmentResults.slice(0, 5).map((item) => (
                         <Link
                           key={item.id}
                           href={item.href}
@@ -1518,7 +1520,7 @@ export default function DashboardLayout({
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {announcementResults.slice(0, 3).map((item: any) => (
+                    {announcementResults.slice(0, 3).map((item) => (
                       <Link
                         key={item.id}
                         href={item.href || `/${role.toLowerCase()}/announcements`}
@@ -1539,7 +1541,7 @@ export default function DashboardLayout({
                         </div>
                       </Link>
                     ))}
-                    {videoResults.slice(0, 3).map((item: any) => (
+                    {videoResults.slice(0, 3).map((item) => (
                       <Link
                         key={item.id}
                         href={item.href || `/${role.toLowerCase()}/videos`}
@@ -1557,7 +1559,7 @@ export default function DashboardLayout({
                         </div>
                       </Link>
                     ))}
-                    {courseResults.slice(0, 3).map((item: any) => (
+                    {courseResults.slice(0, 3).map((item) => (
                       <Link
                         key={item.id}
                         href={item.href || `/${role.toLowerCase()}/courses`}

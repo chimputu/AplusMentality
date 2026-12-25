@@ -37,8 +37,8 @@ export function LevelSelect({
         return Array.isArray(data) ? data : [];
       }}
       dependencies={[institutionId]}
-      getValue={(l: any) => l.id}
-      getLabel={(l: any) => `${l.name} (${l.type})`}
+      getValue={(l: { id: string; name: string; type?: string | null }) => l.id}
+      getLabel={(l: { id: string; name: string; type?: string | null }) => `${l.name} (${l.type})`}
       placeholder="Select year / level"
       emptyMessage="No years defined for this institution."
       emptyAction={{

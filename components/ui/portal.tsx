@@ -17,7 +17,7 @@ export function ClientPortal({ children, container }: ClientPortalProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    queueMicrotask(() => setMounted(true));
   }, []);
 
   if (!mounted || typeof document === 'undefined') {

@@ -37,8 +37,8 @@ export function FacultySelect({
         return Array.isArray(data) ? data : [];
       }}
       dependencies={[institutionId]}
-      getValue={(f: any) => f.id}
-      getLabel={(f: any) => `${f.name} (${f.code})`}
+      getValue={(f: { id: string; name: string; code?: string | null }) => f.id}
+      getLabel={(f: { id: string; name: string; code?: string | null }) => `${f.name} (${f.code})`}
       placeholder="Select faculty"
       emptyMessage="No faculties for this institution."
       emptyAction={{

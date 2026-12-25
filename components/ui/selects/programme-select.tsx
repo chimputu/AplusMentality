@@ -44,8 +44,8 @@ export function ProgrammeSelect({
         return Array.isArray(data) ? data : [];
       }}
       dependencies={[institutionId]}
-      getValue={(p: any) => p.id}
-      getLabel={(p: any) => {
+      getValue={(p: { id: string; name: string; code?: string | null; shortName?: string | null }) => p.id}
+      getLabel={(p: { id: string; name: string; code?: string | null; shortName?: string | null }) => {
         const faculty = p.faculty ? ` — ${p.faculty.name}` : '';
         return `${p.name} (${p.code})${faculty}`;
       }}

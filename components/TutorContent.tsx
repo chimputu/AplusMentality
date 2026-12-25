@@ -17,9 +17,9 @@ import {
 
 interface TutorContentProps {
   displayName: string;
-  tutorProfile: any;
-  requests: any[];
-  application: any;
+  tutorProfile: Record<string, unknown> & { specialties?: Array<{ id: string; [key: string]: unknown }> };
+  requests: Array<Record<string, unknown> & { id: string }>;
+  application: Record<string, unknown> | null;
   stats: {
     pendingRequests: number;
     acceptedRequests: number;
@@ -216,7 +216,7 @@ export default function TutorContent({
           </div>
         ) : (
           <div className="space-y-3">
-            {requests.slice(0, 5).map((request: any) => (
+            {requests.slice(0, 5).map((request) => (
               <div
                 key={request.id}
                 className="flex items-center justify-between p-4 bg-muted dark:bg-background rounded-lg"
@@ -255,7 +255,7 @@ export default function TutorContent({
             Your Specialties
           </h2>
           <div className="flex flex-wrap gap-2">
-            {tutorProfile.specialties.map((specialty: any) => (
+            {tutorProfile.specialties.map((specialty) => (
               <span
                 key={specialty.id}
                 className="inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 rounded-full text-sm"

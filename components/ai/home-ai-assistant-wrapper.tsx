@@ -8,7 +8,7 @@ class HomeAIErrorBoundary extends Component<
   { children: ReactNode },
   { hasError: boolean }
 > {
-  constructor(props: any) {
+  constructor(props: { children?: React.ReactNode }) {
     super(props);
     this.state = { hasError: false };
   }
@@ -17,7 +17,7 @@ class HomeAIErrorBoundary extends Component<
     return { hasError: true };
   }
 
-  componentDidCatch(error: any) {
+  componentDidCatch(error: Error) {
     console.error('[home-ai-assistant] Crashed:', error);
     import('@sentry/nextjs').then((Sentry) => {
       Sentry.captureException(error);

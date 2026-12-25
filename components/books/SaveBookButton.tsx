@@ -40,10 +40,10 @@ export default function SaveBookButton({
   useEffect(() => {
     if (initialSaved) return;
     fetch('/api/books/saved')
-      .then((r) => (r.ok ? r.json() : { books: [] as any[] }))
+      .then((r) => (r.ok ? r.json() : { books: [] as Array<{ source?: string; sourceId?: string }> }))
       .then((data) => {
         const found = (data.books || []).find(
-          (b: any) => b.source === book.source && b.sourceId === book.sourceId
+          (b: { source?: string; sourceId?: string }) => b.source === book.source && b.sourceId === book.sourceId
         );
         if (found) {
           setSaved(true);
@@ -72,8 +72,8 @@ export default function SaveBookButton({
       const data = await res.json();
       setSaved(true);
       setBookDbId(data.book?.id || null);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to save book');
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to save book');
     } finally {
       setLoading(false);
     }
@@ -105,8 +105,8 @@ export default function SaveBookButton({
 
       setSaved(false);
       setBookDbId(null);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to remove book');
+    } catch (err: unknown) {
+      toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to remove book');
     } finally {
       setLoading(false);
     }

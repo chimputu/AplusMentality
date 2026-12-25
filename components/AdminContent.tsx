@@ -58,8 +58,8 @@ interface User {
   onboarded: boolean;
   institution?: { id: string; name: string; shortName: string } | null;
   createdAt: string;
-  enrollments?: any[];
-  courses?: any[];
+  enrollments?: unknown[];
+  courses?: Array<{ _count?: { modules?: number; videos?: number; enrollments?: number } }>;
   _count?: {
     enrollments: number;
     courses: number;
@@ -75,7 +75,7 @@ interface AdminContentProps {
   announcements: Announcement[];
   videos: Video[];
   users: User[];
-  courses?: any[];
+  courses?: Array<{ _count?: { modules?: number; videos?: number; enrollments?: number } }>;
   activeTab: string;
   displayName: string;
   role: Role;
@@ -110,10 +110,10 @@ export default function AdminContent({
   }
 
   // Calculate course stats from lightweight _count fields
-  const totalModules = courses.reduce((acc: number, c: any) => acc + (c._count?.modules || 0), 0);
-  const totalVideos = courses.reduce((acc: number, c: any) => acc + (c._count?.videos || 0), 0);
+  const totalModules = courses.reduce((acc: number, c: { _count?: { modules?: number; videos?: number; enrollments?: number } }) => acc + (c._count?.modules || 0), 0);
+  const totalVideos = courses.reduce((acc: number, c: { _count?: { modules?: number; videos?: number; enrollments?: number } }) => acc + (c._count?.videos || 0), 0);
   const totalLessons = 0; // Not fetched on dashboard to keep query lightweight
-  const totalStudents = courses.reduce((acc: number, c: any) => acc + (c._count?.enrollments || 0), 0);
+  const totalStudents = courses.reduce((acc: number, c: { _count?: { modules?: number; videos?: number; enrollments?: number } }) => acc + (c._count?.enrollments || 0), 0);
 
   return (
     <div className="max-w-page mx-auto space-y-8">

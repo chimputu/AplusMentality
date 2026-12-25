@@ -37,8 +37,8 @@ export function TutorSelect({
         return Array.isArray(data) ? data : [];
       }}
       dependencies={[institutionId]}
-      getValue={(t: any) => t.id}
-      getLabel={(t: any) => {
+      getValue={(t: { id: string; fullName?: string | null; firstName?: string | null; lastName?: string | null; email?: string | null }) => t.id}
+      getLabel={(t: { id: string; fullName?: string | null; firstName?: string | null; lastName?: string | null; email?: string | null }) => {
         const name = t.user?.name || t.user?.email || 'Unknown';
         return `${name}${t.specialty ? ` — ${t.specialty}` : ''}`;
       }}

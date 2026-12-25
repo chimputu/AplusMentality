@@ -51,8 +51,8 @@ interface User {
   institution?: { id: string; name: string; shortName: string } | null;
   programme?: { id: string; name: string; code: string } | null;
   createdAt: string;
-  enrollments?: any[];
-  courses?: any[];
+  enrollments?: unknown[];
+  courses?: unknown[];
   _count?: {
     enrollments: number;
     courses: number;
@@ -382,7 +382,7 @@ export default function UserManagement({
     if (!editingUser || !academicProfile) return;
     setUpdating(editingUser.clerkId);
     try {
-      const body: any = { role: editForm.role };
+      const body: Record<string, unknown> = { role: editForm.role };
       body.institutionId = academicProfile.institutionId;
       body.facultyId = academicProfile.facultyId;
       body.programmeId = academicProfile.programmeId;

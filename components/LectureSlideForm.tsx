@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
 
 interface SlideFormProps {
-  initialData?: any;
+  initialData?: Record<string, unknown> & { id?: string; title?: string; description?: string | null; fileUrl?: string | null; courseId?: string; order?: number; moduleId?: string | null; week?: number | null; thumbnailUrl?: string | null; videoUrl?: string | null; videoId?: string | null; slideCount?: number | null };
   isEditing?: boolean;
 }
 
@@ -50,7 +50,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
         .then((r) => r.json())
         .then((json) => {
           const data = json.data || [];
-          const level = data.find((l: any) => l.id === levelId);
+          const level = data.find((l: { id: string; periods?: unknown[] }) => l.id === levelId);
           if (level) setYear(level.order);
         })
         .catch(() => {});
@@ -63,7 +63,7 @@ export default function LectureSlideForm({ initialData, isEditing = false }: Sli
         .then((r) => r.json())
         .then((json) => {
           const data = json.data || [];
-          const p = data.find((pp: any) => pp.id === periodId);
+          const p = data.find((pp: { id: string; [key: string]: unknown }) => pp.id === periodId);
           if (p) setPeriod(String(p.order));
         })
         .catch(() => {});

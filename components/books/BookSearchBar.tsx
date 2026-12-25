@@ -19,7 +19,7 @@ export default function BookSearchBar({
 
   // Sync external value changes
   useEffect(() => {
-    setLocal(value);
+    queueMicrotask(() => setLocal(value));
   }, [value]);
 
   // Debounce — fires onChange 350ms after user stops typing

@@ -24,8 +24,8 @@ interface LecturerContentProps {
     submissions: number;
     uploadedVideos: number;
   };
-  submissions: any[];
-  enrollments: any[];
+  submissions: Array<{ id: string; [key: string]: unknown }>;
+  enrollments: Array<{ id: string; [key: string]: unknown }>;
   institutionName: string | null;
 }
 
@@ -167,7 +167,7 @@ export default function LecturerContent({
             </div>
           ) : (
             <div className="space-y-3">
-              {submissions.map((submission: any) => (
+              {submissions.map((submission) => (
                 <div
                   key={submission.id}
                   className="flex items-center justify-between p-4 bg-muted dark:bg-background rounded-lg"
@@ -221,7 +221,7 @@ export default function LecturerContent({
             </div>
           ) : (
             <div className="space-y-3">
-              {enrollments.map((enrollment: any) => (
+              {enrollments.map((enrollment) => (
                 <div
                   key={enrollment.id}
                   className="flex items-center justify-between p-4 bg-muted dark:bg-background rounded-lg"

@@ -91,9 +91,9 @@ export default function TutorImageUploader({
           URL.revokeObjectURL(objectUrl);
           setPreviewUrl(null);
         }, 1000);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Upload error:', err);
-        toast.error(err.message || 'Failed to upload photo');
+        toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to upload photo');
         URL.revokeObjectURL(objectUrl);
         setPreviewUrl(null);
       } finally {
@@ -121,9 +121,9 @@ export default function TutorImageUploader({
 
       toast.success('Photo removed');
       setPreviewUrl(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Delete error:', err);
-      toast.error(err.message || 'Failed to remove photo');
+      toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to remove photo');
     } finally {
       setDeleting(false);
     }

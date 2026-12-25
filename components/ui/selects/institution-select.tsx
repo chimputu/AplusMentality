@@ -36,8 +36,8 @@ export function InstitutionSelect({
         const data = json.data;
         return Array.isArray(data) ? data : [];
       }}
-      getValue={(i: any) => i.id}
-      getLabel={(i: any) => `${i.name}${i.shortName ? ` (${i.shortName})` : ''}`}
+      getValue={(i: { id: string; name: string; shortName?: string | null }) => i.id}
+      getLabel={(i: { id: string; name: string; shortName?: string | null }) => `${i.name}${i.shortName ? ` (${i.shortName})` : ''}`}
       placeholder="Select university"
       emptyMessage="No universities available."
       errorMessage="Couldn't load universities."

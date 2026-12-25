@@ -118,7 +118,7 @@ export default function CreateCourseForm({
   // Load programmes when university changes, or auto-load for locked admins
   useEffect(() => {
     if (!formData.universityId) {
-      setProgrammes([]);
+      queueMicrotask(() => setProgrammes([]));
       return;
     }
     async function loadProgrammes() {

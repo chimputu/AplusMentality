@@ -109,7 +109,7 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
   // Load programmes when university changes
   useEffect(() => {
     if (!universityId) {
-      setProgrammes([]);
+      queueMicrotask(() => setProgrammes([]));
       return;
     }
     async function loadProgrammes() {

@@ -113,7 +113,7 @@ export default function BannerForm({
   const [imagePreview, setImagePreview] = useState(initialData?.imageUrl || '');
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  const handleChange = (field: keyof BannerFormData, value: any) => {
+  const handleChange = (field: keyof BannerFormData, value: BannerFormData[keyof BannerFormData]) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -158,11 +158,11 @@ export default function BannerForm({
       handleChange('imageUrl', data.url);
       setImagePreview(data.url);
       toast.success('Image uploaded', { description: 'Your banner image is ready' });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[banner-form] Upload error:', err);
       setImagePreview('');
-      setError(err.message || 'Failed to upload image');
-      toast.error('Upload failed', { description: err.message || 'Could not upload image' });
+      setError((err instanceof Error ? err.message : String(err)) || 'Failed to upload image');
+      toast.error('Upload failed', { description: (err instanceof Error ? err.message : String(err)) || 'Could not upload image' });
     } finally {
       setUploadingImage(false);
     }
@@ -198,9 +198,9 @@ export default function BannerForm({
           : 'The banner will appear shortly',
       });
       router.push('/admin/banners');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[banner-form] Submit error:', err);
-      const errorMsg = err.message || 'Failed to save banner';
+      const errorMsg = (err instanceof Error ? err.message : String(err)) || 'Failed to save banner';
       setError(errorMsg);
       toast.error('Failed to save banner', { description: errorMsg });
     } finally {

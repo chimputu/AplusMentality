@@ -83,26 +83,28 @@ export function AcademicSelector({
 
   // ── Initialize from props ──
   useEffect(() => {
-    if (initialInstitutionId) setInstitutionId(initialInstitutionId);
-    if (initialFacultyId) setFacultyId(initialFacultyId);
-    if (initialProgrammeId) setProgrammeId(initialProgrammeId);
-    if (initialBranchId) setBranchId(initialBranchId);
-    if (initialYear) setLevelId(''); // Will be resolved below
-    if (initialPeriod) setPeriodId(''); // Will be resolved below
+    queueMicrotask(() => {
+      if (initialInstitutionId) setInstitutionId(initialInstitutionId);
+      if (initialFacultyId) setFacultyId(initialFacultyId);
+      if (initialProgrammeId) setProgrammeId(initialProgrammeId);
+      if (initialBranchId) setBranchId(initialBranchId);
+      if (initialYear) setLevelId(''); // Will be resolved below
+      if (initialPeriod) setPeriodId(''); // Will be resolved below
+    });
   }, []);
 
   // Resolve initial year/period to level/period IDs once metadata loads
   useEffect(() => {
     if (initialYear && initialInstitutionId && !levelId && levels.length > 0) {
       const match = levels.find((l) => l.order === initialYear);
-      if (match) setLevelId(match.id);
+    if (match) queueMicrotask(() => setLevelId(match.id));
     }
   }, [initialYear, initialInstitutionId, levelId, levels]);
 
   useEffect(() => {
     if (initialPeriod && initialInstitutionId && !periodId && periods.length > 0) {
       const match = periods.find((p) => String(p.order) === String(initialPeriod));
-      if (match) setPeriodId(match.id);
+    if (match) queueMicrotask(() => setPeriodId(match.id));
     }
   }, [initialPeriod, initialInstitutionId, periodId, periods]);
 
@@ -119,12 +121,12 @@ export function AcademicSelector({
         const [levelsRes, periodsRes, instRes] = await Promise.all([
           fetch(`/api/admin/levels?institutionId=${instId}`).then((r) => r.json()).catch(() => ({ data: [] as AcademicLevelItem[] })),
           fetch(`/api/admin/periods?institutionId=${instId}`).then((r) => r.json()).catch(() => ({ data: [] as AcademicPeriodItem[] })),
-          fetch('/api/institutions/picker').then((r) => r.json()).catch(() => ({ data: [] as any[] })),
+          fetch('/api/institutions/picker').then((r) => r.json()).catch(() => ({ data: [] as Array<{ id: string; [key: string]: unknown }> })),
         ]);
         const lvlData = Array.isArray(levelsRes.data) ? levelsRes.data : [];
         const perData = Array.isArray(periodsRes.data) ? periodsRes.data : [];
         const instData = Array.isArray(instRes.data) ? instRes.data : [];
-        const inst = instData.find((i: any) => i.id === instId);
+        const inst = instData.find((i: { id: string; [key: string]: unknown }) => i.id === instId);
 
         setLevels(lvlData);
         setPeriods(perData);

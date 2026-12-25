@@ -102,7 +102,7 @@ export function LiquidGlass({
     const el = rootRef.current;
     if (!el || mode !== "pending") return;
     if (typeof ResizeObserver === "undefined") {
-      setMode((prev) => (prev === "opaque" ? "opaque" : "simple"));
+    queueMicrotask(() => setMode((prev) => (prev === "opaque" ? "opaque" : "simple")));
       return;
     }
     const ro = new ResizeObserver(([entry]) => {
