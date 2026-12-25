@@ -88,11 +88,11 @@ export default async function ApplicationStatusPage() {
   return (
     <div className="p-4 md:p-8 max-w-prose mx-auto">
       <Link
-        href="/apply-as-tutor"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6"
+        href="/student"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to application
+        Back to dashboard
       </Link>
 
       <h1 className="text-2xl font-bold text-foreground mb-6">
