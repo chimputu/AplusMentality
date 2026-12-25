@@ -40,7 +40,9 @@ export default function Step2Professional({ formData, updateField }: Props) {
             <option value="">Select institution</option>
             {institutions.map((inst) => (
               <option key={inst.id} value={inst.id}>
-                {inst.shortName || inst.name}
+                {inst.shortName && inst.shortName.toLowerCase() !== inst.name.toLowerCase()
+                  ? `${inst.name} (${inst.shortName})`
+                  : inst.name}
               </option>
             ))}
           </select>

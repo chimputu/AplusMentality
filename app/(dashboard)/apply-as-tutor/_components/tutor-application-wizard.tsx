@@ -195,10 +195,30 @@ export default function TutorApplicationWizard() {
         return formData.grade12School.length >= 3 && formData.grade12Year > 0 && formData.grade12Summary.length >= 3;
       case 5:
         return true;
-      case 6:
-        return (formData.references || []).length >= 2;
-      case 7:
-        return (formData.offerings || []).length >= 1;
+      case 6: {
+        const refs = formData.references || [];
+        return (
+          refs.length >= 2 &&
+          refs.every(
+            (r) =>
+              r.fullName.trim().length >= 3 &&
+              r.relationship.trim().length >= 2 &&
+              r.email.includes('@'),
+          )
+        );
+      }
+      case 7: {
+        const offs = formData.offerings || [];
+        return (
+          offs.length >= 1 &&
+          offs.every(
+            (o) =>
+              o.title.trim().length >= 3 &&
+              (o.modes || []).length >= 1 &&
+              (!o.description || o.description.trim().length === 0 || o.description.trim().length >= 20),
+          )
+        );
+      }
       case 8:
         return (formData.teachingModes || []).length >= 1;
       case 9:

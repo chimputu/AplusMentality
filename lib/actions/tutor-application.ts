@@ -139,8 +139,11 @@ export async function submitTutorApplication(rawInput: unknown) {
       input = fullApplicationSchema.parse(rawInput);
     } catch (validationErr: unknown) {
       console.error('[submitTutorApplication] Validation failed');
-      const firstError = validationErr instanceof z.ZodError
-        ? validationErr.issues[0]?.message ?? 'Invalid application data'
+      const issue = validationErr instanceof z.ZodError ? validationErr.issues[0] : null;
+      const firstError = issue
+        ? issue.path.length > 0
+          ? `${issue.path.join('.')}: ${issue.message}`
+          : issue.message
         : 'Invalid application data';
       return { success: false, error: firstError };
     }
