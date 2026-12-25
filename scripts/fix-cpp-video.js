@@ -12,6 +12,7 @@
  *   node scripts/fix-cpp-video.js https://www.youtube.com/watch?v=e_04ZrX3y0k
  */
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- standalone CommonJS Node script
 const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient();

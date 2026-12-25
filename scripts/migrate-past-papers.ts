@@ -28,7 +28,7 @@ async function migratePastPapers() {
   }
 
   let matched = 0;
-  let unmatched: string[] = [];
+  const unmatched: string[] = [];
 
   for (const paper of unlinkedPapers) {
     // Use courseCode field if available, otherwise extract from title

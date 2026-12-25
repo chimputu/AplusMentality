@@ -10,7 +10,7 @@ export default function NotFound() {
           Question Not Found
         </h1>
         <p className="text-muted-foreground mb-6">
-          The question you're looking for doesn't exist or has been removed.
+          The question you&apos;re looking for doesn&apos;t exist or has been removed.
         </p>
         <Link
           href="/admin/questions"

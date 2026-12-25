@@ -27,7 +27,7 @@ export async function GET() {
 
   let database = 'unknown';
   let databaseDetails: string | null = null;
-  let redis = 'unknown';
+  const redis = 'unknown';
   const tableChecks: Record<string, 'ok' | 'missing'> = {};
   const envChecks: Record<string, 'ok' | 'missing'> = {};
   let clerkKeyMode: 'test' | 'production' | 'unknown' = 'unknown';
