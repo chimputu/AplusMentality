@@ -105,19 +105,25 @@ export function LiquidGlass({
     queueMicrotask(() => setMode((prev) => (prev === "opaque" ? "opaque" : "simple")));
       return;
     }
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const ro = new ResizeObserver(([entry]) => {
       if (!entry) return;
       // Border box, so the map matches the backdrop-filter layer.
       const box = entry.borderBoxSize?.[0];
       const width = box?.inlineSize ?? entry.contentRect.width;
       const height = box?.blockSize ?? entry.contentRect.height;
-      setSize({
-        w: Math.max(1, Math.round(width)),
-        h: Math.max(1, Math.round(height)),
-      });
+      const nextW = Math.max(1, Math.round(width));
+      const nextH = Math.max(1, Math.round(height));
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setSize((prev) => (prev.w === nextW && prev.h === nextH ? prev : { w: nextW, h: nextH }));
+      }, 120);
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      if (timer) clearTimeout(timer);
+      ro.disconnect();
+    };
   }, [mode]);
 
   useEffect(() => {
@@ -131,7 +137,7 @@ export function LiquidGlass({
           height: size.h,
           radius: Math.min(radius, size.w / 2, size.h / 2),
           bevelDepth: Math.min(bevelDepth, Math.min(size.w, size.h) / 2),
-          dpr: Math.min(window.devicePixelRatio || 1, 2),
+          dpr: Math.min(window.devicePixelRatio || 1, 1.5),
         });
         // Decode the map before the filter attaches.
         await new Promise<void>((resolve) => {

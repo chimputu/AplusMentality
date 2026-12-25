@@ -24,8 +24,10 @@ export async function GET(req: NextRequest) {
             searchParams.get('universityId') || searchParams.get('university');
 
         // Pagination support to prevent timeout on large datasets
-        const page = parseInt(searchParams.get('page') || '1');
-        const limit = Math.min(parseInt(searchParams.get('limit') || '100'), 200);
+        const rawPage = parseInt(searchParams.get('page') || '1', 10);
+        const rawLimit = parseInt(searchParams.get('limit') || '100', 10);
+        const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+        const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 200) : 100;
         const skip = (page - 1) * limit;
 
         // SECURITY: Resolve user's academic scope to filter slides

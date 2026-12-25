@@ -782,13 +782,24 @@ export function LectureSlidesBrowser({
 
     async function load() {
       try {
-        const res = await fetch(
-          `/api/lecture-slides${params.toString() ? `?${params.toString()}` : ''}`
-        );
-        if (!res.ok) throw new Error('Failed to load lecture slides');
-        const data = await res.json();
+        const pageSize = 200;
+        const maxPages = 5;
+        const collected: LectureSlideItem[] = [];
+
+        for (let page = 1; page <= maxPages; page += 1) {
+          const pageParams = new URLSearchParams(params);
+          pageParams.set('page', String(page));
+          pageParams.set('limit', String(pageSize));
+          const res = await fetch(`/api/lecture-slides?${pageParams.toString()}`);
+          if (!res.ok) throw new Error('Failed to load lecture slides');
+          const data = await res.json();
+          const batch = Array.isArray(data) ? (data as LectureSlideItem[]) : [];
+          collected.push(...batch);
+          if (batch.length < pageSize) break;
+        }
+
         if (!cancelled) {
-          setSlides(Array.isArray(data) ? data : []);
+          setSlides(collected);
           setError(false);
         }
       } catch {
