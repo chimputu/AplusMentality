@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { getCachedAuth, getUserByClerkId } from '@/lib/auth';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
@@ -72,7 +72,7 @@ export function assertTenantScope(
  * Students without a university profile return null scope fields.
  */
 export async function getScopeContext(): Promise<ScopeContext> {
-  const { userId: clerkId } = await auth();
+  const { userId: clerkId } = await getCachedAuth();
 
   if (!clerkId) {
     return {
@@ -86,16 +86,7 @@ export async function getScopeContext(): Promise<ScopeContext> {
     };
   }
 
-  const user = await prisma.user.findUnique({
-    where: { clerkId },
-    select: {
-      id: true,
-      role: true,
-      institutionId: true,
-      year: true,
-      period: true,
-    },
-  });
+  const user = await getUserByClerkId(clerkId);
 
   if (!user) {
     return {

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { auth } from '@clerk/nextjs/server';
 import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
@@ -10,6 +11,29 @@ import type { Role } from '../generated/prisma/enums';
 type UserWithInstitution = User & {
   institution: { shortName: string | null; name: string } | null;
 };
+
+/** Per-request memoized Clerk auth lookup (fresh on every new HTTP request). */
+export const getCachedAuth = cache(() => auth());
+
+/**
+ * Per-request memoized Prisma user lookup keyed by clerkId.
+ * Eliminates duplicate DB round trips when layout, page, and getScopeContext()
+ * all resolve the current user during the same Server Component render.
+ * Never persists across HTTP requests.
+ */
+export const getUserByClerkId = cache(
+  async (clerkId: string): Promise<UserWithInstitution | null> =>
+    withRetry(
+      () =>
+        prisma.user.findUnique({
+          where: { clerkId },
+          include: {
+            institution: { select: { shortName: true, name: true } },
+          },
+        }),
+      { attempts: 3, delayMs: 500 },
+    ),
+);
 
 /** Return type for authenticated page routes */
 export interface AuthResult {
@@ -85,7 +109,7 @@ const ROLE_TO_DEFAULT_DASHBOARD: Record<string, string> = {
  */
 export async function requireAuth(allowedRoles?: string[]): Promise<AuthResult> {
   await ensureDynamicRequest();
-  const { userId } = await auth();
+  const { userId } = await getCachedAuth();
 
   if (!userId) {
     redirect('/sign-in');
@@ -93,15 +117,7 @@ export async function requireAuth(allowedRoles?: string[]): Promise<AuthResult> 
 
   let user: UserWithInstitution | null;
   try {
-    user = await withRetry(
-      () => prisma.user.findUnique({
-        where: { clerkId: userId },
-        include: {
-          institution: { select: { shortName: true, name: true } },
-        },
-      }),
-      { attempts: 3, delayMs: 500 }
-    );
+    user = await getUserByClerkId(userId);
   } catch (err: unknown) {
     const code = typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
       ? err.code
@@ -135,20 +151,12 @@ export async function requireAuth(allowedRoles?: string[]): Promise<AuthResult> 
  */
 export async function getAuthUser(allowedRoles?: string[]): Promise<ApiAuthResult> {
   await ensureDynamicRequest();
-  const { userId } = await auth();
+  const { userId } = await getCachedAuth();
   if (!userId) return null;
 
   let user: UserWithInstitution | null;
   try {
-    user = await withRetry(
-      () => prisma.user.findUnique({
-        where: { clerkId: userId },
-        include: {
-          institution: { select: { shortName: true, name: true } },
-        },
-      }),
-      { attempts: 3, delayMs: 500 }
-    );
+    user = await getUserByClerkId(userId);
   } catch (err: unknown) {
     const code = typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
       ? err.code
