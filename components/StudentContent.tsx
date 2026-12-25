@@ -329,44 +329,52 @@ export default function StudentContent({
               return (
                 <div
                   key={video.id}
-                  className="rounded-xl overflow-hidden border border-slate-200/80 bg-white shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+                  className="flex h-[320px] flex-col rounded-2xl overflow-hidden border border-slate-200/80 bg-white shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
                 >
-                  <div className="relative w-full aspect-video bg-black">
+                  <div className="relative h-[60%] w-full shrink-0 bg-black">
                     {yt && ytId ? (
                       <iframe
-                        src={youtubeSrcWithOrigin(`https://www.youtube.com/embed/${ytId}`, origin)}
+                        src={youtubeSrcWithOrigin(`https://www.youtube.com/embed/${ytId}?rel=0&playsinline=1`, origin)}
                         title={video.title}
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowFullScreen
                         className="absolute top-0 left-0 w-full h-full"
                       />
                     ) : (
                       <video
                         controls
+                        playsInline
+                        preload="metadata"
                         src={video.url}
                         className="absolute top-0 left-0 w-full h-full"
                       />
                     )}
                   </div>
-                  <div className="p-4">
-                    <h3 className="font-medium text-foreground line-clamp-1">
-                      {video.title}
-                    </h3>
-                    {video.description && (
-                      <p className="text-sm text-muted-foreground mt-0.5 line-clamp-1">
-                        {video.description}
-                      </p>
-                    )}
-                    <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground">
+                  <div className="flex h-[40%] flex-col justify-between p-3.5">
+                    <div className="min-h-0">
+                      <h3 className="text-sm font-semibold text-foreground line-clamp-2 leading-snug">
+                        {video.title}
+                      </h3>
+                      {video.description && (
+                        <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+                          {video.description}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
                       {yt && (
-                        <span className="inline-flex items-center gap-1 bg-red-600 text-white px-2 py-1 rounded font-medium">
+                        <span className="inline-flex shrink-0 items-center gap-1 bg-red-600 text-white px-2 py-0.5 rounded text-[10px] font-semibold">
                           <Film className="w-3 h-3" />
                           YouTube
                         </span>
                       )}
-                      <span className="flex items-center gap-1">
-                        <User className="w-3 h-3" />
-                        {video.uploader?.name || 'Unknown'} •{' '}
-                        {formatDate(video.createdAt)}
+                      <span className="flex items-center gap-1 truncate">
+                        <User className="w-3 h-3 shrink-0" />
+                        <span className="truncate">
+                          {video.uploader?.name || 'Unknown'} •{' '}
+                          {formatDate(video.createdAt)}
+                        </span>
                       </span>
                     </div>
                   </div>

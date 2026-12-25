@@ -497,9 +497,10 @@ export default function HomePageClient({
               <div className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-2xl bg-black">
                 <iframe
                   className="absolute inset-0 w-full h-full"
-                  src={youtubeSrcWithOrigin('https://www.youtube.com/embed/g6BtbIiJ_rc?start=6&rel=0&modestbranding=1', embedOrigin)}
+                  src={youtubeSrcWithOrigin('https://www.youtube.com/embed/g6BtbIiJ_rc?start=6&rel=0&modestbranding=1&playsinline=1', embedOrigin)}
                   title="A+ Student Mentality - Best Study Motivation"
                   frameBorder="0"
+                  referrerPolicy="strict-origin-when-cross-origin"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                   loading="lazy"

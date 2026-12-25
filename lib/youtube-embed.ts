@@ -34,5 +34,11 @@ export function useWindowOrigin(): string {
 
 export function youtubeSrcWithOrigin(baseSrc: string, origin: string): string {
   if (!origin) return baseSrc;
-  return `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}origin=${encodeURIComponent(origin)}`;
+  try {
+    const url = new URL(baseSrc);
+    url.searchParams.set('origin', origin);
+    return url.toString();
+  } catch {
+    return `${baseSrc}${baseSrc.includes('?') ? '&' : '?'}origin=${encodeURIComponent(origin)}`;
+  }
 }
