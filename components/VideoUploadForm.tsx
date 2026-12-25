@@ -448,7 +448,9 @@ export default function VideoUploadForm({ universities }: VideoUploadFormProps) 
               <option value="">Select programme</option>
               {programmes.map((prog) => (
                 <option key={prog.id} value={prog.id}>
-                  {prog.shortName || prog.name}
+                  {prog.shortName && prog.shortName.toLowerCase() !== prog.name.toLowerCase()
+                    ? `${prog.name} (${prog.shortName})`
+                    : prog.name}
                 </option>
               ))}
             </select>

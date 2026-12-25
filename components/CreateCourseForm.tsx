@@ -12,7 +12,8 @@ interface University {
   id: string;
   name: string;
   code?: string | null;
-  academicSystem?: 'YEARLY' | 'SEMESTERLY' | 'TRIMESTERLY';
+  shortName?: string | null;
+  academicSystem?: 'YEARLY' | 'SEMESTERLY' | 'TRIMESTERLY' | null;
   programmes: Programme[];
 }
 
@@ -20,6 +21,15 @@ interface Programme {
   id: string;
   name: string;
   shortName: string | null;
+  code?: string | null;
+}
+
+function formatProgrammeOption(prog: Programme): string {
+  const abbr = prog.shortName || prog.code;
+  if (abbr && abbr.toLowerCase() !== prog.name.toLowerCase()) {
+    return `${prog.name} (${abbr})`;
+  }
+  return prog.name;
 }
 
 // ✅ Define the props interface
@@ -162,19 +172,18 @@ export default function CreateCourseForm({
     switch (uni.academicSystem) {
       case 'YEARLY':
         return [{ value: '', label: 'Full Year' }];
-      case 'SEMESTERLY':
-        return [
-          { value: '1', label: 'Semester 1' },
-          { value: '2', label: 'Semester 2' },
-        ];
       case 'TRIMESTERLY':
         return [
           { value: '1', label: 'Trimester 1' },
           { value: '2', label: 'Trimester 2' },
           { value: '3', label: 'Trimester 3' },
         ];
+      case 'SEMESTERLY':
       default:
-        return [];
+        return [
+          { value: '1', label: 'Semester 1' },
+          { value: '2', label: 'Semester 2' },
+        ];
     }
   };
 
@@ -233,11 +242,14 @@ export default function CreateCourseForm({
             className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
           >
             <option value="">Select university</option>
-            {universities.map((uni) => (
-              <option key={uni.id} value={uni.id}>
-                {uni.name} ({uni.code})
-              </option>
-            ))}
+            {universities.map((uni) => {
+              const badge = uni.shortName || uni.code;
+              return (
+                <option key={uni.id} value={uni.id}>
+                  {uni.name}{badge ? ` (${badge})` : ''}
+                </option>
+              );
+            })}
           </select>
         ) : (
           <div className="w-full rounded-control border border-control-border px-4 py-2 bg-muted dark:bg-muted text-foreground">
@@ -262,13 +274,24 @@ export default function CreateCourseForm({
           <option value="">Select programme</option>
           {programmes.map((prog) => (
             <option key={prog.id} value={prog.id}>
-              {prog.shortName || prog.name}
+              {formatProgrammeOption(prog)}
             </option>
           ))}
         </select>
         {formData.universityId && programmes.length > 0 && (
           <p className="text-xs text-muted-foreground mt-1">
             Showing programmes for {selectedUni?.name}
+          </p>
+        )}
+        {formData.universityId && programmes.length === 0 && (
+          <p className="text-xs text-muted-foreground mt-1">
+            No programmes available for this university yet.{' '}
+            <a
+              href={`/admin/programmes/new?institutionId=${encodeURIComponent(formData.universityId)}`}
+              className="font-medium text-primary hover:underline"
+            >
+              Create programme
+            </a>
           </p>
         )}
       </div>
