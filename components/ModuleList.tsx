@@ -196,20 +196,20 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                           </span>
                           <div className="flex items-center gap-1 flex-shrink-0">
                             {lesson.video && (
-                              <span className="text-xs px-2 py-0.5 bg-destructive/10 dark:bg-destructive/10 text-red-700 dark:text-destructive rounded flex items-center gap-1">
-                                <Video className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
+                                <Video className="w-3 h-3 text-muted-foreground" />
                                 Video
                               </span>
                             )}
                             {lesson.slides && (
-                              <span className="text-xs px-2 py-0.5 bg-info-bg dark:bg-info-bg text-primary dark:text-primary rounded flex items-center gap-1">
-                                <Presentation className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
+                                <Presentation className="w-3 h-3 text-muted-foreground" />
                                 Slides
                               </span>
                             )}
                             {lesson.quiz && (
-                              <span className="text-xs px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded flex items-center gap-1">
-                                <FileQuestion className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
+                                <FileQuestion className="w-3 h-3 text-muted-foreground" />
                                 Quiz
                               </span>
                             )}
@@ -218,9 +218,9 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                         {isAdmin && (
                           <Link
                             href={`/admin/lessons/${lesson.id}/edit`}
-                            className="text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 flex-shrink-0 opacity-0 group-hover:opacity-100 transition"
+                            className="flex-shrink-0 rounded-md px-2 py-1 text-xs font-medium text-primary transition hover:bg-primary/10 sm:text-sm"
                           >
-                            Edit
+                            Manage
                           </Link>
                         )}
                       </div>
