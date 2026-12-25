@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
     const universityId =
         searchParams.get('universityId') || searchParams.get('university');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     const conditions: unknown[] = [];
 
     if (courseId) conditions.push({ courseId });

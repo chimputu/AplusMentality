@@ -155,7 +155,7 @@ export async function POST(req: NextRequest) {
     const isImage = file.type.startsWith('image/');
     const resourceType = isPdf || isImage ? 'image' : 'raw';
 
-    const result = await new Promise<any>((resolve, reject) => {
+    const result = await new Promise<{ secure_url: string; public_id: string; duration?: number; bytes?: number; format?: string; resource_type?: string } | undefined>((resolve, reject) => {
       cloudinary.uploader
         .upload_stream(
           {
@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
           },
           (error, result) => {
             if (error) {
-              console.error('[upload] Cloudinary error:', error.message);
+              console.error('[upload] Cloudinary error:', (error instanceof Error ? error.message : String(error)));
               reject(error);
             } else {
               resolve(result);
@@ -190,8 +190,8 @@ export async function POST(req: NextRequest) {
       bytes: result.bytes,
       format: result.format,
     });
-  } catch (error: any) {
-    console.error('[upload] Error:', error.message);
+  } catch (error: unknown) {
+    console.error('[upload] Error:', (error instanceof Error ? error.message : String(error)));
     return NextResponse.json(
       { error: 'Upload failed' },
       { status: 500 }

@@ -285,10 +285,10 @@ export async function POST(req: NextRequest) {
         });
 
         return NextResponse.json(paper, { status: 201 });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('[past-papers POST] Error:', error);
         return NextResponse.json(
-            { error: error.message || 'Failed to create past paper' },
+            { error: (error instanceof Error ? error.message : String(error)) || 'Failed to create past paper' },
             { status: 500 }
         );
     }

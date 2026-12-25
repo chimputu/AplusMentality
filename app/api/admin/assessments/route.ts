@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     const mode = searchParams.get('mode');
     const courseId = searchParams.get('courseId');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (type) where.type = type;
     if (mode) where.mode = mode;
     if (courseId) where.courseId = courseId;
@@ -129,7 +129,7 @@ export async function POST(req: NextRequest) {
         isPublished: isPublished ?? false,
         createdBy: auth.userId,
         questions: questions && questions.length > 0 ? {
-          create: questions.map((q: any, index: number) => ({
+          create: questions.map((q: Record<string, unknown>, index: number) => ({
             order: q.order ?? index + 1,
             type: q.type,
             prompt: q.prompt,
@@ -155,10 +155,10 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(assessment, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[admin/assessments POST] Error:', error);
     return NextResponse.json(
-      { error: error?.message || 'Failed to create assessment' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to create assessment' },
       { status: 500 }
     );
   }

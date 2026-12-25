@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const institutionId = searchParams.get('institutionId');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (institutionId) where.institutionId = institutionId;
 
     const faculties = await prisma.faculty.findMany({

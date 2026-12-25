@@ -20,10 +20,10 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const result = await uploadTutorImage(formData);
     return NextResponse.json(result);
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Upload error:', err);
-    const status = err.message === 'Unauthorized' ? 401 : 400;
-    return NextResponse.json({ error: err.message || 'Upload failed' }, { status });
+    const status = (err instanceof Error ? err.message : String(err)) === 'Unauthorized' ? 401 : 400;
+    return NextResponse.json({ error: (err instanceof Error ? err.message : String(err)) || 'Upload failed' }, { status });
   }
 }
 
@@ -49,9 +49,9 @@ export async function DELETE(req: NextRequest) {
 
     const result = await deleteTutorImage(tutorId);
     return NextResponse.json(result);
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Delete error:', err);
-    const status = err.message === 'Unauthorized' ? 401 : 400;
-    return NextResponse.json({ error: err.message || 'Delete failed' }, { status });
+    const status = (err instanceof Error ? err.message : String(err)) === 'Unauthorized' ? 401 : 400;
+    return NextResponse.json({ error: (err instanceof Error ? err.message : String(err)) || 'Delete failed' }, { status });
   }
 }

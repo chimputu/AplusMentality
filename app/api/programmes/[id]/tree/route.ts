@@ -9,9 +9,9 @@ export async function GET(
     const { id } = await params;
     const tree = await getProgrammeWithTree(id);
     return NextResponse.json(tree);
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch programme tree' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to fetch programme tree' },
       { status: 404 }
     );
   }

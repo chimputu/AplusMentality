@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     const status = searchParams.get('status');
 
     const scopedInstitutionId = assertTenantScope(adminUser);
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (status && status !== 'ALL') {
       where.status = status;
     }
@@ -128,7 +128,7 @@ export async function PATCH(req: Request) {
       });
 
       if (newStatus === 'APPROVED') {
-        const updateData: any = {};
+        const updateData: Record<string, unknown> = {};
         if (request.newInstitutionId) updateData.institutionId = request.newInstitutionId;
         if (request.newProgrammeId) updateData.programmeId = request.newProgrammeId;
         if (request.newYear !== null && request.newYear !== undefined) updateData.year = request.newYear;

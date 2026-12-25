@@ -173,7 +173,7 @@ export async function PUT(
       assertCanAssignRole(role, targetUser.role, nextRole);
     }
 
-    const updateData: any = {};
+    const updateData: { role?: Role; name?: string; email?: string; institutionId?: string | null; programmeId?: string | null; branchId?: string | null; year?: number | null; period?: string | null; [key: string]: unknown } = {};
     if (body.name !== undefined) updateData.name = body.name;
     if (body.role !== undefined) updateData.role = nextRole;
 
@@ -306,7 +306,7 @@ export async function PUT(
       err instanceof RoleAuthorizationError ||
       err instanceof RoleConstraintError
     ) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json({ error: (err instanceof Error ? err.message : String(err)) }, { status: err.status });
     }
     console.error('Error updating user');
     return NextResponse.json(
@@ -380,7 +380,7 @@ export async function DELETE(
     return NextResponse.json({ message: 'User deleted successfully' });
   } catch (err) {
     if (err instanceof LastSuperAdminError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json({ error: (err instanceof Error ? err.message : String(err)) }, { status: err.status });
     }
     console.error('Error deleting user');
     return NextResponse.json(

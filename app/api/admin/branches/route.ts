@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const programmeId = searchParams.get('programmeId');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (programmeId) where.programmeId = programmeId;
 
     const branches = await prisma.branch.findMany({

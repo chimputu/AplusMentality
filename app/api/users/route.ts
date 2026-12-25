@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     const role = searchParams.get('role');
     const institutionId = searchParams.get('institutionId');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
 
     // Strict tenant isolation: ADMIN can only see users in their own institution.
     // Fail closed: an ADMIN with no institution sees nobody (never an unscoped global list).

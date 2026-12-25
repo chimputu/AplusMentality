@@ -98,15 +98,15 @@ export async function PUT(
     });
 
     return NextResponse.json(test);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[test-update] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Test not found' }, { status: 404 });
     }
 
     return NextResponse.json(
-      { error: error.message || 'Failed to update test' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to update test' },
       { status: 500 }
     );
   }
@@ -130,15 +130,15 @@ export async function DELETE(
     });
 
     return NextResponse.json({ ok: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[test-delete] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Test not found' }, { status: 404 });
     }
 
     return NextResponse.json(
-      { error: error.message || 'Failed to delete test' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to delete test' },
       { status: 500 }
     );
   }

@@ -19,7 +19,7 @@ export async function GET() {
       scopedInstitutionId = assertTenantScope(user);
     } catch (err) {
       if (err instanceof TenantScopeError) {
-        return new Response(err.message, { status: 403 });
+        return new Response((err instanceof Error ? err.message : String(err)), { status: 403 });
       }
       throw err;
     }
@@ -44,7 +44,7 @@ export async function GET() {
   // For Tutor model, we need to map institutionId to universityId
   // The Tutor uses institutionId which links to University model
   // We need to find tutors associated with this institution
-  let tutors: any[] = [];
+  let tutors: Array<{ fullName: string; email: string; isActive?: boolean; isVerified?: boolean; specialties: Array<{ course: { code: string } }>; institution?: { name?: string | null } | null }> = [];
 
   if (scope.isSuperAdmin) {
     // SUPER_ADMIN can see all tutors
@@ -102,9 +102,9 @@ export async function GET() {
   doc.text(`Total Tutors: ${tutors.length}`, 230, 30);
 
   // Table
-  const tableData = tutors.map((tutor) => {
+  const tableData: string[][] = tutors.map((tutor) => {
     const courses = tutor.specialties
-      .map((s: any) => s.course.code)
+      .map((s) => s.course.code)
       .join(', ');
     return [
       tutor.fullName,
@@ -131,7 +131,7 @@ export async function GET() {
   });
 
   // Footer
-  const finalY = (doc as any).lastAutoTable.finalY + 10;
+  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
   doc.setFontSize(8);
   doc.setTextColor(100, 100, 100);
   doc.text(`A+ Mentality © ${new Date().getFullYear()} — ${scope.institutionName} Tutor Roster`, 14, finalY);

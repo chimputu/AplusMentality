@@ -130,10 +130,10 @@ export async function PUT(
     });
 
     return NextResponse.json(video);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error updating video:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json(
         { error: 'Video not found' },
         { status: 404 }
@@ -141,7 +141,7 @@ export async function PUT(
     }
 
     return NextResponse.json(
-      { error: error.message || 'Failed to update video' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to update video' },
       { status: 500 }
     );
   }
@@ -177,10 +177,10 @@ export async function DELETE(
       success: true,
       message: 'Video deleted successfully'
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error deleting video:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json(
         { error: 'Video not found' },
         { status: 404 }
@@ -188,7 +188,7 @@ export async function DELETE(
     }
 
     return NextResponse.json(
-      { error: error.message || 'Failed to delete video' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to delete video' },
       { status: 500 }
     );
   }

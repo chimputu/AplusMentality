@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(mod, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error creating module:', error);
     return NextResponse.json(
       { error: 'Failed to create module' },
@@ -141,10 +141,10 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json(mod);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error updating module:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json(
         { error: 'Module not found' },
         { status: 404 }
@@ -177,10 +177,10 @@ export async function DELETE(req: NextRequest) {
     });
 
     return NextResponse.json({ message: 'Module deleted successfully' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error deleting module:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json(
         { error: 'Module not found' },
         { status: 404 }

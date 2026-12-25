@@ -2,7 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 
-function checkLecturerAuth(user: any) {
+function checkLecturerAuth(user: { role?: string } | null | undefined) {
   if (!user || (user.role !== 'LECTURER' && user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN')) {
     return false;
   }
@@ -38,10 +38,10 @@ export async function GET() {
     });
 
     return NextResponse.json({ courses });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('GET /api/lecturer/courses error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch courses' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to fetch courses' },
       { status: 500 }
     );
   }
@@ -112,10 +112,10 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ success: true, course }, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('POST /api/lecturer/courses error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to create course' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to create course' },
       { status: 500 }
     );
   }

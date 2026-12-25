@@ -22,20 +22,20 @@ export async function GET(req: NextRequest) {
     const universityId =
         searchParams.get('universityId') || searchParams.get('university');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
 
     if (courseId) where.courseId = courseId;
 
     if (institutionId) {
       where.course = {
-        ...where.course,
+        ...((where.course as Record<string, unknown>) || {}),
         programme: {
           institutionId,
         },
       };
     } else if (universityId) {
       where.course = {
-        ...where.course,
+        ...((where.course as Record<string, unknown>) || {}),
         programme: { institutionId: universityId },
       };
     }
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
     // SECURITY: Filter by user's academic scope (university, year, period)
     const scopeWhere = buildCourseResourceScopeWhereFromUser(auth.user);
     if (scopeWhere.course) {
-      where.course = { ...where.course, ...scopeWhere.course };
+      where.course = { ...((where.course as Record<string, unknown>) || {}), ...scopeWhere.course };
     }
 
     const tests = await prisma.test.findMany({
@@ -210,10 +210,10 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json(test);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[tests PUT] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Test not found' }, { status: 404 });
     }
 
@@ -238,10 +238,10 @@ export async function DELETE(req: NextRequest) {
     await prisma.test.delete({ where: { id } });
 
     return NextResponse.json({ message: 'Test deleted successfully' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[tests DELETE] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Test not found' }, { status: 404 });
     }
 

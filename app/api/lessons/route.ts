@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const moduleId = searchParams.get('moduleId');
     const universityId = searchParams.get('university');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
     if (moduleId) where.moduleId = moduleId;
     if (universityId) where.module = { course: { programme: { institutionId: universityId } } };
 
@@ -92,10 +92,10 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(lesson, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[lessons POST] Error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to create lesson' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to create lesson' },
       { status: 500 }
     );
   }
@@ -145,15 +145,15 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json(lesson);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[lessons PUT] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Lesson not found' }, { status: 404 });
     }
 
     return NextResponse.json(
-      { error: error.message || 'Failed to update lesson' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to update lesson' },
       { status: 500 }
     );
   }
@@ -182,15 +182,15 @@ export async function DELETE(req: NextRequest) {
     });
 
     return NextResponse.json({ message: 'Lesson deleted successfully' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[lessons DELETE] Error:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Lesson not found' }, { status: 404 });
     }
 
     return NextResponse.json(
-      { error: error.message || 'Failed to delete lesson' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to delete lesson' },
       { status: 500 }
     );
   }

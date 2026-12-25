@@ -43,20 +43,20 @@ export async function GET(req: NextRequest) {
     const universityId =
         searchParams.get('universityId') || searchParams.get('university');
 
-    const where: any = {};
+    const where: Record<string, unknown> = {};
 
     if (courseId) where.courseId = courseId;
 
     if (institutionId) {
       where.course = {
-        ...where.course,
+        ...((where.course as Record<string, unknown>) || {}),
         programme: {
           institutionId,
         },
       };
     } else if (universityId) {
       where.course = {
-        ...where.course,
+        ...((where.course as Record<string, unknown>) || {}),
         programme: { institutionId: universityId },
       };
     }
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
     // SECURITY: Filter by user's academic scope (university, year, period)
     const scopeWhere = buildCourseResourceScopeWhereFromUser(auth.user);
     if (scopeWhere.course) {
-      where.course = { ...where.course, ...scopeWhere.course };
+      where.course = { ...((where.course as Record<string, unknown>) || {}), ...scopeWhere.course };
     }
 
     const videos = await prisma.video.findMany({
@@ -278,7 +278,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let videoData: any = {
+    let videoData: Record<string, unknown> = {
       title,
       description: description || null,
       uploadedBy: userId,
@@ -349,7 +349,7 @@ export async function POST(req: NextRequest) {
         const bytes = await file.arrayBuffer();
         const buffer = Buffer.from(bytes);
 
-        const uploadResult = await new Promise<any>((resolve, reject) => {
+        const uploadResult = await new Promise<{ secure_url: string; public_id: string; duration?: number; bytes?: number; format?: string; resource_type?: string } | undefined>((resolve, reject) => {
           const uploadStream = cloudinary.uploader.upload_stream(
               {
                 resource_type: 'video',
@@ -371,6 +371,7 @@ export async function POST(req: NextRequest) {
           uploadStream.end(buffer);
         });
 
+        if (!uploadResult) throw new Error('Cloudinary upload returned empty response');
         const { public_id, secure_url, duration } = uploadResult;
 
         videoData = {
@@ -421,7 +422,7 @@ export async function POST(req: NextRequest) {
     }
 
     const video = await prisma.video.create({
-      data: videoData,
+      data: videoData as Parameters<typeof prisma.video.create>[0]['data'],
       include: {
         uploader: {
           select: { name: true, email: true },
@@ -550,10 +551,10 @@ export async function PUT(req: NextRequest) {
     });
 
     return NextResponse.json(video);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error updating video:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json(
           { error: 'Video not found' },
           { status: 404 }
@@ -613,10 +614,10 @@ export async function DELETE(req: NextRequest) {
       success: true,
       message: 'Video deleted successfully',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error deleting video:', error);
 
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json(
           { error: 'Video not found' },
           { status: 404 }

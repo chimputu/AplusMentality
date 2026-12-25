@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const institutionId = searchParams.get('institutionId');
 
-    const where: any = { role: 'STUDENT' };
+    const where: Record<string, unknown> = { role: 'STUDENT' };
 
     // SECURITY: ADMIN is scoped to their institution; SUPER_ADMIN can see all
     if (admin.role === 'SUPER_ADMIN') {

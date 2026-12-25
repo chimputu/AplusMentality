@@ -53,10 +53,10 @@ export async function POST(
     });
 
     return NextResponse.json(submission, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error submitting test:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to submit test' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to submit test' },
       { status: 500 }
     );
   }

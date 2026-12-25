@@ -89,13 +89,13 @@ export async function PUT(
     });
 
     return NextResponse.json(paper);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[past-paper PUT] Error:', error);
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     return NextResponse.json(
-      { error: error.message || 'Failed to update' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to update' },
       { status: 500 }
     );
   }
@@ -116,13 +116,13 @@ export async function DELETE(
     await prisma.pastPaper.delete({ where: { id } });
 
     return NextResponse.json({ ok: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[past-paper DELETE] Error:', error);
-    if (error.code === 'P2025') {
+    if ((error as { code?: string })?.code === 'P2025') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     return NextResponse.json(
-      { error: error.message || 'Failed to delete' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to delete' },
       { status: 500 }
     );
   }

@@ -191,10 +191,10 @@ export async function PUT(
     }
 
     return NextResponse.json(updatedUpload);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[admin/uploads/[id]/tag PUT] Error:', error);
     return NextResponse.json(
-      { error: error?.message || 'Failed to tag upload' },
+      { error: (error instanceof Error ? error.message : String(error)) || 'Failed to tag upload' },
       { status: 500 }
     );
   }
