@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('Course Journey has no page overflow and keeps controls tappable at mobile and desktop widths', async ({ page }) => {
-  const journey = page.getByRole('region', { name: 'Your Course Journey' });
+  const journey = page.getByRole('region', { name: 'Explore Programmes' });
 
   for (const viewport of [
     { width: 375, height: 812 },

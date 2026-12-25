@@ -351,7 +351,7 @@ function HomeCourseCard({
       {/* Top Image Area — 60% Height */}
       <Link
         href={course.href}
-        aria-label={course.title}
+        aria-label={`${course.code}${department ? ` ${department}` : ''} — ${course.title}`}
         className="relative h-[60%] w-full shrink-0 overflow-hidden bg-slate-100 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-inset"
       >
         <MaterialCoverDisplay
