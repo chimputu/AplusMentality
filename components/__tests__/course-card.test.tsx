@@ -49,9 +49,7 @@ describe('CourseCard', () => {
     expect(screen.getByText('Cell biology, genetics, and molecular foundations.').className).toContain('line-clamp-2');
     expect(screen.getByText('3 videos')).toBeTruthy();
 
-    const priceLabel = screen.getByText('Free');
-    expect(priceLabel.className).toContain('text-[#475569]');
-    expect(priceLabel.className).not.toContain('bg-');
+    expect(screen.queryByText('Free')).toBeNull();
 
     const explore = screen.getByRole('link', { name: 'Explore' });
     expect(explore.getAttribute('href')).toBe('/explore/mulungushi/courses/BIO111');
