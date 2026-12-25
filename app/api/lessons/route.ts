@@ -15,9 +15,33 @@ export async function GET(req: NextRequest) {
     const moduleId = searchParams.get('moduleId');
     const universityId = searchParams.get('university');
 
-    const where: Record<string, unknown> = {};
+    const isSuperAdmin = auth.role === 'SUPER_ADMIN';
+    const isAdmin = auth.role === 'ADMIN';
+    const isStudent = auth.role === 'STUDENT';
+
+    const courseWhere: Record<string, unknown> = {};
+    if (isSuperAdmin) {
+      if (universityId) {
+        courseWhere.programme = { institutionId: universityId };
+      }
+    } else if (auth.user.institutionId) {
+      courseWhere.programme = { institutionId: auth.user.institutionId };
+    } else {
+      // Fail closed for non-SUPER_ADMIN users without an institution scope
+      return NextResponse.json([]);
+    }
+
+    if (isStudent) {
+      courseWhere.enrollments = { some: { userId: auth.userId } };
+    } else if (!isAdmin && !isSuperAdmin) {
+      // Tutors/lecturers only see published courses in their institution
+      courseWhere.isPublished = true;
+    }
+
+    const where: Record<string, unknown> = {
+      module: { course: courseWhere },
+    };
     if (moduleId) where.moduleId = moduleId;
-    if (universityId) where.module = { course: { programme: { institutionId: universityId } } };
 
     const lessons = await prisma.lesson.findMany({
       where,
