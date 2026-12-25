@@ -78,8 +78,8 @@ export default function JoinForm({ slug, orgName, programmes, levels, hasBranche
           router.refresh();
           window.location.href = '/student';
         }, 1500);
-      } catch (err: any) {
-        setError(err.message || 'Failed to join. Please try again.');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to join. Please try again.');
       }
     });
   };

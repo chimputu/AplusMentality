@@ -21,8 +21,8 @@ async function main() {
 
     await prisma.$disconnect();
     console.log('\n✓ Done');
-  } catch (error: any) {
-    console.error('✗ Database error:', error.message);
+  } catch (error: unknown) {
+    console.error('✗ Database error:', error instanceof Error ? error.message : String(error));
     process.exit(1);
   }
 }

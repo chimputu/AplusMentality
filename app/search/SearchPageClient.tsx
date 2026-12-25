@@ -6,29 +6,46 @@ import { useSearchParams } from 'next/navigation';
 import { Search, BookOpen, FileText, Presentation, Video, Megaphone, ArrowRight, X } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
 
+import type { ReactNode } from 'react';
+
+interface SearchResult {
+  type: string;
+  title?: string;
+  code?: string;
+  description?: string;
+}
+
 export default function SearchPageClient() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
   const [query, setQuery] = useState(initialQuery);
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (query.length >= 2) {
+    if (query.length < 2) {
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(() => {
       setLoading(true);
       fetch(`/api/search?q=${encodeURIComponent(query)}`)
-        .then((res) => res.json())
+        .then((res) => res.json() as Promise<{ results?: SearchResult[] }>)
         .then((data) => {
-          setResults(data.results || []);
+          if (active) setResults(data.results || []);
         })
         .catch(() => {})
-        .finally(() => setLoading(false));
-    } else {
-      setResults([]);
-    }
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [query]);
 
-  const typeIcons: Record<string, any> = {
+  const typeIcons: Record<string, ReactNode> = {
     course: <BookOpen className="w-5 h-5 text-primary" />,
     pastPaper: <FileText className="w-5 h-5 text-green-500" />,
     lectureSlide: <Presentation className="w-5 h-5 text-purple-500" />,
@@ -65,7 +82,14 @@ export default function SearchPageClient() {
         <div className="mb-8">
           <SearchInput
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setQuery(next);
+              if (next.length < 2) {
+                setResults([]);
+                setLoading(false);
+              }
+            }}
             placeholder="Search courses, past papers, videos..."
             aria-label="Search A+ Mentality"
             className="shadow-sm"

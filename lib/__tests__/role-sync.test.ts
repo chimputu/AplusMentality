@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { prisma } from '@/lib/prisma';
 
 // ============================================
@@ -369,10 +369,10 @@ describe('updateUserRole server action sync', () => {
     };
 
     // requireAdmin calls findUnique, then updateUser calls update
-    (prisma.user.findUnique as any)
+    (prisma.user.findUnique as unknown as Mock)
       .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', institutionId: 'institution-a', clerkId: 'admin_clerk_id' })
       .mockResolvedValueOnce({ id: 'user_1', role: 'STUDENT', institutionId: 'institution-a', clerkId: 'clerk_user_1' });
-    (prisma.user.update as any).mockResolvedValueOnce(mockUser);
+    (prisma.user.update as unknown as Mock).mockResolvedValueOnce(mockUser);
 
     const { updateUserRole } = await import('@/lib/actions/user-admin');
     const result = await updateUserRole('user_1', { role: 'TUTOR' });
@@ -409,7 +409,7 @@ describe('updateUserRole server action sync', () => {
   });
 
   it('skips Clerk sync when user has no institution org', async () => {
-    const mockUser: any = {
+    const mockUser: Record<string, unknown> = {
       id: 'user_1',
       clerkId: 'clerk_user_1',
       clerkOrgId: null,
@@ -417,10 +417,10 @@ describe('updateUserRole server action sync', () => {
       institution: null,
     };
 
-    (prisma.user.findUnique as any)
+    (prisma.user.findUnique as unknown as Mock)
       .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', institutionId: 'institution-a', clerkId: 'admin_clerk_id' })
       .mockResolvedValueOnce({ id: 'user_1', role: 'STUDENT', institutionId: 'institution-a', clerkId: 'clerk_user_1' });
-    (prisma.user.update as any).mockResolvedValueOnce(mockUser);
+    (prisma.user.update as unknown as Mock).mockResolvedValueOnce(mockUser);
 
     const { updateUserRole } = await import('@/lib/actions/user-admin');
     await updateUserRole('user_1', { role: 'STUDENT' });
@@ -430,7 +430,7 @@ describe('updateUserRole server action sync', () => {
   });
 
   it('syncs to both institution org and active org when they differ', async () => {
-    const mockUser: any = {
+    const mockUser: Record<string, unknown> = {
       id: 'user_1',
       clerkId: 'clerk_user_1',
       clerkOrgId: 'org_active',
@@ -438,10 +438,10 @@ describe('updateUserRole server action sync', () => {
       institution: { clerkOrgId: 'org_institution' },
     };
 
-    (prisma.user.findUnique as any)
+    (prisma.user.findUnique as unknown as Mock)
       .mockResolvedValueOnce({ id: 'admin', role: 'SUPER_ADMIN', institutionId: null, clerkId: 'admin_clerk_id' })
       .mockResolvedValueOnce({ id: 'user_1', role: 'STUDENT', institutionId: 'institution-a', clerkId: 'clerk_user_1' });
-    (prisma.user.update as any).mockResolvedValueOnce(mockUser);
+    (prisma.user.update as unknown as Mock).mockResolvedValueOnce(mockUser);
 
     const { updateUserRole } = await import('@/lib/actions/user-admin');
     await updateUserRole('user_1', { role: 'ADMIN' });
@@ -473,10 +473,10 @@ describe('updateUserRole server action sync', () => {
       institution: { clerkOrgId: 'org_456' },
     };
 
-    (prisma.user.findUnique as any)
+    (prisma.user.findUnique as unknown as Mock)
       .mockResolvedValueOnce({ id: 'admin', role: 'ADMIN', institutionId: 'institution-a', clerkId: 'admin_clerk_id' })
       .mockResolvedValueOnce({ id: 'user_1', role: 'STUDENT', institutionId: 'institution-a', clerkId: 'clerk_user_1' });
-    (prisma.user.update as any).mockResolvedValueOnce(mockUser);
+    (prisma.user.update as unknown as Mock).mockResolvedValueOnce(mockUser);
 
     // Clerk API fails
     mockFetch.mockRejectedValue(new Error('Network error'));
@@ -535,7 +535,7 @@ describe('approveTutorApplication sync logic', () => {
     //   await updateUserClerkOrgRole(...)
     // }
 
-    const mockInstitution: any = {
+    const mockInstitution: Record<string, unknown> = {
       id: 'inst_1',
       name: 'Test University',
       clerkOrgId: null, // No Clerk org
@@ -551,7 +551,7 @@ describe('approveTutorApplication sync logic', () => {
   });
 
   it('calls Clerk sync when institution has clerkOrgId', async () => {
-    const mockInstitution: any = {
+    const mockInstitution: { id: string; name: string; clerkOrgId: string } = {
       id: 'inst_1',
       name: 'Test University',
       clerkOrgId: 'org_456',

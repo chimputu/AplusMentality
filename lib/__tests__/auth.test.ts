@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import { prisma } from '@/lib/prisma';
 
 // Mock redirect since we can't test redirects directly in unit tests
@@ -21,7 +21,7 @@ describe('requireAuth', () => {
 
   it('throws when user role is not allowed', async () => {
     // Override to return a STUDENT
-    (prisma.user.findUnique as any).mockResolvedValueOnce({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValueOnce({
       id: '1',
       clerkId: 'test-user-id',
       role: 'STUDENT',
@@ -45,7 +45,7 @@ describe('getAuthUser', () => {
 
   it('returns null when role is not allowed', async () => {
     // Override to return a STUDENT
-    (prisma.user.findUnique as any).mockResolvedValueOnce({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValueOnce({
       id: '1',
       clerkId: 'test-user-id',
       role: 'STUDENT',

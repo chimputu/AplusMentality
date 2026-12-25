@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { prisma } from '@/lib/prisma';
 
 // Mock Clerk auth with configurable org context
@@ -23,12 +23,12 @@ describe('getOrgScope', () => {
       orgRole: 'org:member',
     });
 
-    (prisma.university.findUnique as any).mockResolvedValue({
+    (prisma.university.findUnique as unknown as Mock).mockResolvedValue({
       id: mockInstitutionId,
       name: 'Test University',
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue({
       id: mockUserId,
       role: 'STUDENT',
       institutionId: mockInstitutionId,
@@ -55,12 +55,12 @@ describe('getOrgScope', () => {
       orgRole: 'org:admin',
     });
 
-    (prisma.university.findUnique as any).mockResolvedValue({
+    (prisma.university.findUnique as unknown as Mock).mockResolvedValue({
       id: 'inst_1',
       name: 'Admin University',
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue({
       id: 'user_admin',
       role: 'STUDENT',
       institutionId: 'inst_1',
@@ -81,12 +81,12 @@ describe('getOrgScope', () => {
       orgRole: 'org:tutor',
     });
 
-    (prisma.university.findUnique as any).mockResolvedValue({
+    (prisma.university.findUnique as unknown as Mock).mockResolvedValue({
       id: 'inst_1',
       name: 'Tutor University',
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue({
       id: 'user_tutor',
       role: 'STUDENT',
       institutionId: 'inst_1',
@@ -107,12 +107,12 @@ describe('getOrgScope', () => {
       orgRole: 'org:lecturer',
     });
 
-    (prisma.university.findUnique as any).mockResolvedValue({
+    (prisma.university.findUnique as unknown as Mock).mockResolvedValue({
       id: 'inst_1',
       name: 'Lecturer University',
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue({
       id: 'user_lecturer',
       role: 'STUDENT',
       institutionId: 'inst_1',
@@ -144,7 +144,7 @@ describe('getOrgScope', () => {
       orgRole: null,
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue({
       id: 'user_1',
       role: 'STUDENT',
       institutionId: 'inst_1',
@@ -163,7 +163,7 @@ describe('getOrgScope', () => {
       orgRole: null,
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue({
       id: 'user_super',
       role: 'SUPER_ADMIN',
       institutionId: null,
@@ -187,7 +187,7 @@ describe('getOrgScope', () => {
       orgRole: 'org:member',
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue({
       id: 'user_super',
       role: 'SUPER_ADMIN',
       institutionId: null,
@@ -195,7 +195,7 @@ describe('getOrgScope', () => {
       period: null,
     });
 
-    (prisma.university.findUnique as any).mockResolvedValue({
+    (prisma.university.findUnique as unknown as Mock).mockResolvedValue({
       name: 'Some University',
     });
 
@@ -215,7 +215,7 @@ describe('getOrgScope', () => {
       orgRole: 'org:member',
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue({
       id: 'user_1',
       role: 'STUDENT',
       institutionId: 'inst_1',
@@ -223,7 +223,7 @@ describe('getOrgScope', () => {
       period: null,
     });
 
-    (prisma.university.findUnique as any).mockResolvedValue(null);
+    (prisma.university.findUnique as unknown as Mock).mockResolvedValue(null);
 
     const { getOrgScope } = await import('@/lib/auth/org-scope');
     await expect(getOrgScope()).rejects.toThrow('Institution not found');
@@ -236,12 +236,12 @@ describe('getOrgScope', () => {
       orgRole: 'org:member',
     });
 
-    (prisma.university.findUnique as any).mockResolvedValue({
+    (prisma.university.findUnique as unknown as Mock).mockResolvedValue({
       id: 'inst_1',
       name: 'Test University',
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue(null);
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue(null);
 
     const { getOrgScope } = await import('@/lib/auth/org-scope');
     await expect(getOrgScope()).rejects.toThrow('User not found');
@@ -254,12 +254,12 @@ describe('getOrgScope', () => {
       orgRole: 'org:unknown',
     });
 
-    (prisma.university.findUnique as any).mockResolvedValue({
+    (prisma.university.findUnique as unknown as Mock).mockResolvedValue({
       id: 'inst_1',
       name: 'Test University',
     });
 
-    (prisma.user.findUnique as any).mockResolvedValue({
+    (prisma.user.findUnique as unknown as Mock).mockResolvedValue({
       id: 'user_1',
       role: 'TUTOR',
       institutionId: 'inst_1',

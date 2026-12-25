@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, type Mock } from 'vitest';
 
 const mockPrisma = {
   user: {
@@ -57,9 +57,9 @@ describe('addCourseToProgramme', () => {
   });
 
   it('transforms code to uppercase', async () => {
-    (prisma.programme.findFirst as any).mockResolvedValue({ id: 'prog-1', institutionId: 'inst-1' });
-    (prisma.academicLevel.findUnique as any).mockResolvedValue({ id: 'level-1', institutionId: 'inst-1' });
-    (prisma.course.create as any).mockResolvedValue({ id: 'course-1', code: 'CS101' });
+    (prisma.programme.findFirst as unknown as Mock).mockResolvedValue({ id: 'prog-1', institutionId: 'inst-1' });
+    (prisma.academicLevel.findUnique as unknown as Mock).mockResolvedValue({ id: 'level-1', institutionId: 'inst-1' });
+    (prisma.course.create as unknown as Mock).mockResolvedValue({ id: 'course-1', code: 'CS101' });
 
     const { addCourseToProgramme } = await import('@/lib/actions/programme-tree');
     await addCourseToProgramme({
@@ -104,7 +104,7 @@ describe('bulkAddCourses', () => {
 
 describe('deleteCourse', () => {
   it('requires valid course ID', async () => {
-    (prisma.course.findUnique as any).mockResolvedValue(null);
+    (prisma.course.findUnique as unknown as Mock).mockResolvedValue(null);
 
     const { deleteCourse } = await import('@/lib/actions/programme-tree');
     await expect(deleteCourse('nonexistent')).rejects.toThrow();
