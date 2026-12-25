@@ -129,7 +129,7 @@ export async function listAssessments(filters?: {
 }) {
   const adminUser = await requireAdmin();
 
-  const where: any = {};
+  const where: Record<string, unknown> = {};
 
   // Tenant isolation: ADMIN can only see assessments in their own institution
   if (adminUser.role === 'ADMIN') {

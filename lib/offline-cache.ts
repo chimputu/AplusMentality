@@ -16,7 +16,7 @@ const STORE_NAME = 'api-responses';
 
 interface CacheEntry {
   key: string;
-  data: any;
+  data: unknown;
   timestamp: number;
   expiresIn: number; // milliseconds
 }
@@ -56,7 +56,7 @@ const LONG_TTL = 24 * 60 * 60 * 1000; // 24 hours
  */
 export async function cacheResponse(
   key: string,
-  data: any,
+  data: unknown,
   ttl: number = DEFAULT_TTL
 ): Promise<void> {
   try {
@@ -77,7 +77,7 @@ export async function cacheResponse(
  * Retrieve a cached response from IndexedDB.
  * Returns null if not found or expired.
  */
-export async function getCachedResponse(key: string): Promise<any | null> {
+export async function getCachedResponse<T = unknown>(key: string): Promise<T | null> {
   try {
     const db = await getDB();
     const entry = await db.get(STORE_NAME, key);
@@ -90,7 +90,7 @@ export async function getCachedResponse(key: string): Promise<any | null> {
       return null;
     }
 
-    return entry.data;
+    return entry.data as T;
   } catch (err) {
     console.warn('Failed to read cached response:', err);
     return null;

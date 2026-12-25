@@ -207,7 +207,7 @@ export async function updateCourse(id: string, rawInput: unknown) {
   });
   if (!existingCourse) throw new Error('Course not found');
 
-  const data: any = {};
+  const data: Record<string, unknown> = {};
   if (input.code !== undefined) data.code = input.code.toUpperCase();
   if (input.name !== undefined) data.title = input.name;
   if (input.description !== undefined) data.description = input.description;
@@ -334,8 +334,9 @@ export async function bulkAddCourses(rawInput: unknown) {
             },
           });
           created.push(courseInput.code);
-        } catch (error: any) {
-          errors.push(`${courseInput.code}: ${error.message || 'Failed to create'}`);
+        } catch (error: unknown) {
+          const msg = error instanceof Error ? error.message : 'Failed to create';
+          errors.push(`${courseInput.code}: ${msg}`);
         }
       }
     },

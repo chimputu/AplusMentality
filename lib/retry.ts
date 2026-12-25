@@ -52,8 +52,9 @@ export async function withRetry<T>(
  * Covers Prisma/Postgres transient errors and network errors.
  */
 export function isTransientError(error: unknown): boolean {
-  const message = (error as any)?.message?.toLowerCase() ?? '';
-  const code = (error as any)?.code ?? '';
+  const errObj = typeof error === 'object' && error !== null ? (error as { message?: unknown; code?: unknown }) : null;
+  const message = typeof errObj?.message === 'string' ? errObj.message.toLowerCase() : '';
+  const code = typeof errObj?.code === 'string' ? errObj.code : '';
 
   // Prisma / Postgres transient errors
   const prismaTransientCodes = ['P1001', 'P1002', 'P1008', 'P1017'];
