@@ -62,7 +62,7 @@ export default async function StudentTutorDetailPage({
             <p className="text-sm text-muted-foreground mt-1">
               {tutor.yearsExperience}yr experience
               {tutor.institution?.name ? ` · ${tutor.institution.name}` : ''}
-              {tutor.programme?.name ? ` · ${tutor.programme.shortName ?? tutor.programme.name}` : ''}
+              {tutor.programme?.name ? ` · ${tutor.programme.name}` : ''}
             </p>
             {tutor.availability && (
               <p className="text-sm text-muted-foreground mt-1">{tutor.availability}</p>
