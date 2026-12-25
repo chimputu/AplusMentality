@@ -220,7 +220,14 @@ export async function fetchOpenLibraryBook(id: string): Promise<BookResult | nul
       next: { revalidate: 3600 },
     } as RequestInit);
     if (!res.ok) return null;
-    const data: any = await res.json();
+    const data = (await res.json()) as {
+      title?: string;
+      first_publish_date?: string;
+      description?: string | { value?: string };
+      subjects?: string[];
+      covers?: unknown[];
+      authors?: Array<{ author?: { key?: string } }>;
+    };
 
     const coverId =
       typeof data.covers?.[0] === 'number' ? data.covers[0] : undefined;
@@ -231,7 +238,7 @@ export async function fetchOpenLibraryBook(id: string): Promise<BookResult | nul
       try {
         const authorRes = await fetch(
           `https://openlibrary.org${data.authors[0].author.key}.json`,
-          { next: { revalidate: 3600 } } as any
+          { next: { revalidate: 3600 } } as RequestInit
         );
         if (authorRes.ok) {
           const authorData = await authorRes.json();

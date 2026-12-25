@@ -21,7 +21,7 @@ export async function getTutors(filters?: {
     select: { institutionId: true },
   });
 
-  const where: any = {
+  const where: Record<string, unknown> = {
     isActive: true,
     isVerified: true,
   };

@@ -60,7 +60,7 @@ export async function listProgrammes(options?: {
   const pageSize = options?.pageSize ?? 10;
   const skip = (page - 1) * pageSize;
 
-  const where: any = {};
+  const where: Record<string, unknown> = {};
 
   // Tenant isolation: ADMIN can only see programmes in their own institution
   if (adminUser.role === 'ADMIN') {

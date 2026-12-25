@@ -165,9 +165,9 @@ export async function getOrgScopeOrNull(): Promise<OrgScope | null> {
  *     where: buildCourseScopeWhere(scope),
  *   });
  */
-export function buildCourseScopeWhere(scope: OrgScope): any {
+export function buildCourseScopeWhere(scope: OrgScope): Record<string, unknown> {
   // SUPER_ADMIN bypasses institution scoping — they can see all courses
-  const where: any = {};
+  const where: Record<string, unknown> = {};
   if (!scope.isSuperAdmin) {
     // Fail closed: a non-SUPER_ADMIN without an institution sees nothing,
     // never everything.
