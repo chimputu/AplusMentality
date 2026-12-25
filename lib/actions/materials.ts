@@ -76,7 +76,8 @@ export async function getCoursesWithMaterials(
     };
   }
 
-  // Non-admins are scoped to their institution/year/period (fail closed when unassigned)
+  // Non-admins are scoped to their institution (fail closed when unassigned).
+  // Students can access all years and periods within their own institution.
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
     courseWhere.isPublished = true;
 
@@ -85,12 +86,14 @@ export async function getCoursesWithMaterials(
       institutionId: user.institutionId,
     };
 
-    if (user.year !== null && user.year !== undefined) {
-      courseWhere.year = user.year;
-    }
+    if (user.role !== 'STUDENT') {
+      if (user.year !== null && user.year !== undefined) {
+        courseWhere.year = user.year;
+      }
 
-    if (user.period !== null && user.period !== undefined) {
-      courseWhere.period = user.period;
+      if (user.period !== null && user.period !== undefined) {
+        courseWhere.period = user.period;
+      }
     }
   }
 

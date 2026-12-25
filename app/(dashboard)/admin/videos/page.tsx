@@ -26,8 +26,13 @@ export default async function AdminVideosPage() {
     createdAt: v.createdAt?.toISOString() ?? new Date().toISOString(),
   }));
 
-  // Load universities server-side for the upload form dropdown
-  const universities = await prisma.university.findMany({
+  // Load active universities server-side and normalize shape for VideoUploadForm
+  const institutions = await prisma.university.findMany({
+    where: {
+      type: 'UNIVERSITY',
+      isActive: true,
+      archivedAt: null,
+    },
     orderBy: { name: 'asc' },
     include: {
       programmes: {
@@ -38,6 +43,17 @@ export default async function AdminVideosPage() {
     console.error('[AdminVideos] Failed to fetch universities:', err);
     return [];
   });
+
+  const universities = institutions.map((inst) => ({
+    id: inst.id,
+    name: inst.name,
+    code: inst.shortName || inst.slug || inst.id,
+    academicSystem:
+      inst.periodType === 'TERM' || inst.periodType === 'QUARTER'
+        ? ('TRIMESTERLY' as const)
+        : ('SEMESTERLY' as const),
+    programmes: inst.programmes,
+  }));
 
   // ✅ Clean, focused content with consistent header
   return (
