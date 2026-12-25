@@ -225,22 +225,40 @@ export default async function StudentLessonPage({ params }: PageProps) {
             <div className="relative w-full aspect-video bg-black rounded-lg overflow-hidden">
               {videoId ? (
                 <iframe
-                  src={`https://www.youtube.com/embed/${videoId}${embedOrigin ? `&origin=${encodeURIComponent(embedOrigin)}` : ''}`}
+                  src={`https://www.youtube.com/embed/${videoId}?rel=0&playsinline=1${embedOrigin ? `&origin=${encodeURIComponent(embedOrigin)}` : ''}`}
                   title={lesson.video.title}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                   className="absolute top-0 left-0 w-full h-full"
                 />
               ) : (
-                <video controls className="w-full h-full">
-                  <source src={lesson.video.url} />
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  src={lesson.video.url}
+                  className="w-full h-full"
+                >
                   Your browser does not support the video tag.
                 </video>
               )}
             </div>
-            <p className="text-sm text-muted-foreground mt-2">
-              {lesson.video.title}
-            </p>
+            <div className="flex items-center justify-between gap-2 mt-2">
+              <p className="text-sm text-muted-foreground truncate">
+                {lesson.video.title}
+              </p>
+              {lesson.video.url && (
+                <a
+                  href={videoId ? `https://www.youtube.com/watch?v=${videoId}` : lesson.video.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 text-xs font-medium text-primary hover:underline"
+                >
+                  {videoId ? 'Watch on YouTube' : 'Open video'}
+                </a>
+              )}
+            </div>
           </div>
         )}
 

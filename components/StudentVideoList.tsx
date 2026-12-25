@@ -32,13 +32,6 @@ function extractYouTubeId(url: string): string | null {
   return null;
 }
 
-function getVideoType(url: string): string {
-  if (url.endsWith('.webm')) return 'video/webm';
-  if (url.endsWith('.mov')) return 'video/quicktime';
-  if (url.endsWith('.avi')) return 'video/x-msvideo';
-  return 'video/mp4';
-}
-
 export default function StudentVideoList({ videos }: StudentVideoListProps) {
   const [failedVideos, setFailedVideos] = useState<Set<string>>(new Set());
   const origin = useWindowOrigin();
@@ -69,77 +62,90 @@ export default function StudentVideoList({ videos }: StudentVideoListProps) {
         const isYoutube = isYouTube(video);
         const youtubeId = video.youtubeId || extractYouTubeId(video.url);
         const hasFailed = failedVideos.has(video.id);
+        const externalLink = youtubeId
+          ? `https://www.youtube.com/watch?v=${youtubeId}`
+          : video.url;
 
         return (
           <div
             key={video.id}
-            className="bg-card rounded-xl shadow-sm border border-border overflow-hidden hover:shadow-md transition group"
+            className="flex h-[320px] flex-col bg-card rounded-2xl shadow-xs border border-border overflow-hidden hover:shadow-md transition group"
           >
-            {/* Video Player */}
-            <div className="relative w-full aspect-video bg-black">
+            {/* Video Player — 60% height */}
+            <div className="relative h-[60%] w-full shrink-0 bg-black">
               {isYoutube && youtubeId ? (
                 <iframe
-                  src={youtubeSrcWithOrigin(`https://www.youtube.com/embed/${youtubeId}`, origin)}
+                  src={youtubeSrcWithOrigin(`https://www.youtube.com/embed/${youtubeId}?rel=0&playsinline=1`, origin)}
                   title={video.title}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
                   className="absolute top-0 left-0 w-full h-full"
                 />
               ) : hasFailed ? (
-                <div className="flex items-center justify-center h-full text-foreground bg-red-500/20 p-4 text-center">
-                  <div>
-                    <AlertCircle className="w-8 h-8 mx-auto mb-2 text-red-400" />
-                    <p className="text-sm">Video unavailable</p>
-                  </div>
+                <div className="flex flex-col items-center justify-center h-full gap-2 text-white bg-slate-950 p-4 text-center">
+                  <AlertCircle className="w-7 h-7 text-red-400" />
+                  <p className="text-xs font-medium">Video unavailable here</p>
+                  {externalLink && (
+                    <a
+                      href={externalLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-md bg-primary px-3 py-1.5 text-[11px] font-semibold text-primary-foreground transition hover:bg-primary/90"
+                    >
+                      Open video
+                    </a>
+                  )}
                 </div>
               ) : (
                 <video
                   key={video.url}
+                  src={video.url}
                   controls
+                  playsInline
                   preload="metadata"
                   className="w-full h-full"
                   onError={() => handleVideoError(video.id)}
                 >
-                  <source src={video.url} type={getVideoType(video.url)} />
                   Your browser does not support the video tag.
                 </video>
               )}
-              
+
               {/* Source Badge */}
-              <div className="absolute top-2 right-2">
-                <span className={`px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1 ${
+              <div className="pointer-events-none absolute top-2 right-2">
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 ${
                   isYoutube
-                    ? 'bg-red-500 text-white'
+                    ? 'bg-red-600 text-white'
                     : 'bg-primary text-white'
                 }`}>
-                  {isYoutube ? (
-                    <Film className="w-3 h-3" />
-                  ) : (
-                    <Film className="w-3 h-3" />
-                  )}
+                  <Film className="w-3 h-3" />
                   {isYoutube ? 'YouTube' : 'Video'}
                 </span>
               </div>
             </div>
 
-            {/* Video Info */}
-            <div className="p-4">
-              <h3 className="font-semibold text-foreground line-clamp-1">
-                {video.title}
-              </h3>
-              {video.description && (
-                <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                  {video.description}
-                </p>
-              )}
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <User className="w-3 h-3" />
-                  {video.uploader?.name || 'Unknown'}
+            {/* Video Info — 40% height */}
+            <div className="flex h-[40%] flex-col justify-between p-3.5">
+              <div className="min-h-0">
+                <h3 className="text-sm font-semibold text-foreground line-clamp-2 leading-snug">
+                  {video.title}
+                </h3>
+                {video.description && (
+                  <p className="text-xs text-muted-foreground line-clamp-1 mt-1">
+                    {video.description}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-border">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
+                  <User className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{video.uploader?.name || 'Unknown'}</span>
                 </div>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Calendar className="w-3 h-3" />
-                  {new Date(video.createdAt).toLocaleDateString()}
+                <div className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    {new Date(video.createdAt).toLocaleDateString()}
+                  </span>
                 </div>
               </div>
             </div>

@@ -14,10 +14,11 @@ export function HeroVideoFacade() {
       <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black">
         <iframe
           className="absolute inset-0 w-full h-full"
-          src={appendOriginParam(`https://www.youtube.com/embed/${videoId}?start=6&rel=0&modestbranding=1&autoplay=1`)}
+          src={appendOriginParam(`https://www.youtube.com/embed/${videoId}?start=6&rel=0&modestbranding=1&autoplay=1&playsinline=1`)}
           title="A+ Student Mentality - Best Study Motivation"
           frameBorder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
         />
       </div>
