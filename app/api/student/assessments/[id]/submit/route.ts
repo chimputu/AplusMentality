@@ -168,7 +168,17 @@ export async function POST(
         seenQuestionIds.add(raw.questionId);
       }
 
-      if (!assessment.allowPartialSubmission) {
+      const isTimeLimitExpired =
+        Boolean(assessment.timeLimit && assessment.timeLimit > 0 && attempt.startedAt) &&
+        typeof serverTimeSpent === 'number' &&
+        serverTimeSpent >= (assessment.timeLimit ?? 0) * 60;
+      const isCloseAtReached =
+        Boolean(assessment.closeAt) && submittedAt.getTime() >= assessment.closeAt!.getTime();
+      const isDueDateReached =
+        Boolean(assessment.dueDate) && submittedAt.getTime() >= assessment.dueDate!.getTime();
+      const isExpiredAutoSubmit = isTimeLimitExpired || isCloseAtReached || isDueDateReached;
+
+      if (!assessment.allowPartialSubmission && !isExpiredAutoSubmit) {
         const answerByQuestion = new Map(
           rawAnswers.map((raw) => [
             raw.questionId as string,

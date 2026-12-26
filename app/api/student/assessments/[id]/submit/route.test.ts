@@ -292,6 +292,44 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
+  it('allows partial answers when the server-side timeLimit has expired (timed auto-submit)', async () => {
+    mocks.attemptFindUnique.mockResolvedValueOnce({
+      id: 'attempt-id',
+      assessmentId: 'route-assessment-id',
+      userId: 'clerk-student-id',
+      startedAt: new Date(Date.now() - 30 * 60_000 - 5_000), // 30m 5s elapsed
+      submittedAt: null,
+      autoSubmitted: false,
+    });
+    mocks.assessmentFindUnique.mockResolvedValueOnce({
+      id: 'route-assessment-id',
+      timeLimit: 30,
+      questions: [
+        { id: 'q-1', type: 'MULTIPLE_CHOICE', points: 1, isRequired: true },
+        { id: 'q-2', type: 'SHORT_ANSWER', points: 2, isRequired: true },
+      ],
+      allowPartialSubmission: false,
+      passingScore: 50,
+      keepBestScore: false,
+      mode: 'NATIVE',
+    });
+
+    const request = new NextRequest('http://localhost/api/student/assessments/route-assessment-id/submit', {
+      method: 'POST',
+      body: JSON.stringify({
+        attemptId: 'attempt-id',
+        answers: [{ questionId: 'q-1', selectedOptionId: 'a' }],
+      }),
+    });
+
+    const response = await POST(request, {
+      params: Promise.resolve({ id: 'route-assessment-id' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(mocks.transaction).toHaveBeenCalledOnce();
+  });
+
   it('persists answers to Answer table and grades from stored rows', async () => {
     mocks.attemptFindUnique.mockResolvedValueOnce({
       id: 'attempt-id',
