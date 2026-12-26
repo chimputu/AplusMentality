@@ -51,7 +51,7 @@ export default async function TutorCoursesPage() {
 
   return (
     <div className="max-w-page mx-auto">
-      <PageHeader title={<>Courses</>} description={<>Browse available courses for tutoring</>} className="mb-6" />
+      <PageHeader title={<>Courses</>} description={<>Open a course to review its modules, lessons, slides, videos and quizzes</>} className="mb-6" />
 
       {courses.length === 0 ? (
         <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
@@ -80,8 +80,7 @@ export default async function TutorCoursesPage() {
                 description={course.description}
                 image={course.thumbnail}
                 imageAlt={course.title}
-                priceLabel="Free"
-                href="/tutor/specialties"
+                href={`/tutor/courses/${course.id}`}
               >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#64748B]">
                   <span className="flex items-center gap-1">
