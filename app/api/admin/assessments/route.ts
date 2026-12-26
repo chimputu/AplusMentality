@@ -4,6 +4,7 @@ import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { checkCourseManageAccess } from '@/lib/auth/course-access';
 import { MU_PASS_MARK } from '@/lib/grading/mu-scale';
+import { extractGoogleFormId, extractPrefillEntryId } from '@/lib/integrations/google-forms';
 
 const MANAGE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER'];
 
@@ -93,6 +94,10 @@ export async function POST(req: NextRequest) {
       courseId,
       embedUrl,
       formUrl,
+      googleFormId,
+      googleFormEditUrl,
+      googleFormPrefillUrl,
+      googleFormPrefillEntryId,
       fileUrl,
       contentType,
       timeLimit,
@@ -164,6 +169,14 @@ export async function POST(req: NextRequest) {
       ? Number(passingScore)
       : MU_PASS_MARK;
 
+    const resolvedGoogleFormId =
+      extractGoogleFormId(googleFormId) ??
+      extractGoogleFormId(googleFormEditUrl) ??
+      extractGoogleFormId(formUrl);
+    const resolvedPrefillEntryId =
+      extractPrefillEntryId(googleFormPrefillEntryId) ??
+      extractPrefillEntryId(googleFormPrefillUrl);
+
     const assessment = await prisma.assessment.create({
       data: {
         title,
@@ -173,6 +186,9 @@ export async function POST(req: NextRequest) {
         courseId,
         embedUrl,
         formUrl,
+        googleFormId: resolvedGoogleFormId,
+        googleFormEditUrl: googleFormEditUrl ?? null,
+        googleFormPrefillEntryId: resolvedPrefillEntryId,
         fileUrl,
         contentType,
         timeLimit,

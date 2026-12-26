@@ -5,6 +5,7 @@ import { assertPermission, PermissionError } from '@/lib/auth/permissions';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import { MU_PASS_MARK } from '@/lib/grading/mu-scale';
+import { extractGoogleFormId, extractPrefillEntryId } from '@/lib/integrations/google-forms';
 
 // GET — single assessment (admin only, tenant-scoped)
 export async function GET(
@@ -112,6 +113,31 @@ export async function PUT(
 
     // Build update data with proper date parsing
     const data: Record<string, unknown> = { ...updateData };
+    const prefillUrlInput = data.googleFormPrefillUrl as string | undefined;
+    delete data.googleFormPrefillUrl;
+
+    if (
+      data.googleFormId !== undefined ||
+      data.googleFormEditUrl !== undefined ||
+      data.formUrl !== undefined
+    ) {
+      const extractedId =
+        extractGoogleFormId(data.googleFormId as string | undefined) ??
+        extractGoogleFormId(data.googleFormEditUrl as string | undefined) ??
+        extractGoogleFormId(data.formUrl as string | undefined);
+      if (extractedId) {
+        data.googleFormId = extractedId;
+      }
+    }
+    if (data.googleFormPrefillEntryId !== undefined || prefillUrlInput !== undefined) {
+      const extractedEntry =
+        extractPrefillEntryId(data.googleFormPrefillEntryId as string | undefined) ??
+        extractPrefillEntryId(prefillUrlInput);
+      if (extractedEntry) {
+        data.googleFormPrefillEntryId = extractedEntry;
+      }
+    }
+
     if (data.openAt) data.openAt = new Date(data.openAt as string);
     if (data.closeAt) data.closeAt = new Date(data.closeAt as string);
     if (data.dueDate) data.dueDate = new Date(data.dueDate as string);

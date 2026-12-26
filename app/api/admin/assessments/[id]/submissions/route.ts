@@ -70,7 +70,9 @@ export async function GET(
       // GOOGLE_FORM mode
       const where: { assessmentId: string; status?: string; score?: number | { not: number | null } | null } = { assessmentId: id };
       if (filter === 'PENDING') where.status = 'PENDING';
-      if (filter === 'GRADED') where.score = { not: null };
+      if (filter === 'UNMATCHED') where.status = 'UNMATCHED';
+      if (filter === 'PROVISIONAL') where.status = 'PROVISIONAL';
+      if (filter === 'GRADED') where.status = 'GRADED';
 
       submissions = await prisma.formResponse.findMany({
         where,
