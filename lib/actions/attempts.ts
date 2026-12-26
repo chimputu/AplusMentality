@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { gradeAttempt, type AnswerInput } from '@/lib/assessment/grader';
 
 type StoredAnswer = Partial<AnswerInput> & { answeredAt?: string };
-import { canRevealAnswers, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
+import { canRevealAnswers, sanitizeOptionsJson, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
 
 // ============================================
 // Internal Helpers
@@ -119,11 +119,17 @@ export async function getAssessmentForStudent(assessmentId: string) {
     throw new Error('Maximum attempts reached');
   }
 
-  // Sanitize questions — remove correct answers
+  // Sanitize questions — strip answer markers (`isCorrect`) while keeping option text & IDs
   const sanitizedQuestions = assessment.questions.map((q) => ({
     ...q,
-    options: null, // Don't send correct answers to client
+    options: sanitizeOptionsJson(q.options),
   }));
+
+  const rawSaved = existingAttempt?.answers;
+  const initialAnswers =
+    rawSaved && typeof rawSaved === 'object' && !Array.isArray(rawSaved)
+      ? (rawSaved as Record<string, Record<string, unknown>>)
+      : {};
 
   return {
     assessment: {
@@ -131,6 +137,7 @@ export async function getAssessmentForStudent(assessmentId: string) {
       questions: sanitizedQuestions,
     },
     currentAttemptId: existingAttempt?.id || null,
+    initialAnswers,
     attemptsUsed: completedCount,
     maxAttempts: assessment.attemptsMax,
   };
