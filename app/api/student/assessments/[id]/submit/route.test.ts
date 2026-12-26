@@ -13,7 +13,14 @@ const mocks = vi.hoisted(() => ({
   tx: {
     assessmentAttempt: {
       findUnique: vi.fn(),
+      update: vi.fn(),
       updateMany: vi.fn(),
+      findMany: vi.fn(),
+    },
+    answer: {
+      upsert: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
     },
     formResponse: { create: vi.fn() },
   },
@@ -42,6 +49,8 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     mocks.userFindUnique.mockReset().mockResolvedValue({
       id: 'database-student-id',
       clerkId: 'clerk-student-id',
+      institutionId: 'inst-1',
+      role: 'STUDENT',
     });
     mocks.attemptFindUnique.mockReset().mockResolvedValue({
       id: 'attempt-id',
@@ -55,19 +64,29 @@ describe('POST /api/student/assessments/[id]/submit', () => {
       id: 'route-assessment-id',
       questions: [],
       passingScore: 50,
+      passMarkOverride: false,
+      allowPartialSubmission: false,
       keepBestScore: false,
       mode: 'NATIVE',
     });
     mocks.formResponseCreate.mockReset().mockResolvedValue({ id: 'response-id' });
     mocks.transaction.mockReset().mockImplementation(async (callback) => callback(mocks.tx));
     mocks.tx.assessmentAttempt.findUnique.mockReset().mockResolvedValue({ id: 'attempt-id' });
+    mocks.tx.assessmentAttempt.update.mockReset().mockResolvedValue({ id: 'attempt-id' });
     mocks.tx.assessmentAttempt.updateMany.mockReset().mockResolvedValue({ count: 1 });
+    mocks.tx.assessmentAttempt.findMany.mockReset().mockResolvedValue([]);
+    mocks.tx.answer.upsert.mockReset().mockResolvedValue({});
+    mocks.tx.answer.findMany.mockReset().mockResolvedValue([]);
+    mocks.tx.answer.update.mockReset().mockResolvedValue({});
     mocks.tx.formResponse.create.mockReset().mockResolvedValue({ id: 'response-id' });
     mocks.gradeAssessment.mockReset().mockReturnValue({
       score: 0,
       totalPoints: 0,
       percentage: 0,
       passed: false,
+      gradeLetter: 'D',
+      gradePoints: 0,
+      graderVersion: '2.0.0-mu',
       needsManualGrading: false,
       breakdown: [],
     });
@@ -91,13 +110,24 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it('conditionally claims a matching attempt and commits its submission', async () => {
+  it('conditionally claims a matching attempt and commits its submission with MU grade fields', async () => {
     mocks.attemptFindUnique.mockResolvedValueOnce({
       id: 'attempt-id',
       assessmentId: 'route-assessment-id',
       userId: 'clerk-student-id',
       submittedAt: null,
       autoSubmitted: false,
+    });
+    mocks.gradeAssessment.mockReturnValueOnce({
+      score: 7,
+      totalPoints: 10,
+      percentage: 70,
+      passed: true,
+      gradeLetter: 'B+',
+      gradePoints: 1.5,
+      graderVersion: '2.0.0-mu',
+      needsManualGrading: false,
+      breakdown: [],
     });
 
     const request = new NextRequest('http://localhost/api/student/assessments/route-assessment-id/submit', {
@@ -119,6 +149,18 @@ describe('POST /api/student/assessments/[id]/submit', () => {
         submittedAt: null,
         autoSubmitted: false,
       },
+    }));
+    expect(mocks.tx.assessmentAttempt.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'attempt-id' },
+      data: expect.objectContaining({
+        score: 7,
+        totalPoints: 10,
+        percentage: 70,
+        passed: true,
+        gradeLetter: 'B+',
+        gradePoints: 1.5,
+        graderVersion: '2.0.0-mu',
+      }),
     }));
   });
 
@@ -142,10 +184,183 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     });
 
     expect(response.status).toBe(409);
-    expect(mocks.tx.assessmentAttempt.findUnique).not.toHaveBeenCalled();
+    expect(mocks.tx.assessmentAttempt.update).not.toHaveBeenCalled();
   });
 
-  it('creates a form response under the Clerk ID in the same submission transaction', async () => {
+  it('rejects answers whose questionId does not belong to this assessment', async () => {
+    mocks.attemptFindUnique.mockResolvedValueOnce({
+      id: 'attempt-id',
+      assessmentId: 'route-assessment-id',
+      userId: 'clerk-student-id',
+      submittedAt: null,
+      autoSubmitted: false,
+    });
+    mocks.assessmentFindUnique.mockResolvedValueOnce({
+      id: 'route-assessment-id',
+      questions: [{ id: 'q-1', type: 'MULTIPLE_CHOICE', points: 1, isRequired: true }],
+      passingScore: 50,
+      keepBestScore: false,
+      mode: 'NATIVE',
+    });
+
+    const request = new NextRequest('http://localhost/api/student/assessments/route-assessment-id/submit', {
+      method: 'POST',
+      body: JSON.stringify({
+        attemptId: 'attempt-id',
+        answers: [{ questionId: 'foreign-q', selectedOptionId: 'a' }],
+      }),
+    });
+
+    const response = await POST(request, {
+      params: Promise.resolve({ id: 'route-assessment-id' }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects duplicate questionIds in submitted answers', async () => {
+    mocks.attemptFindUnique.mockResolvedValueOnce({
+      id: 'attempt-id',
+      assessmentId: 'route-assessment-id',
+      userId: 'clerk-student-id',
+      submittedAt: null,
+      autoSubmitted: false,
+    });
+    mocks.assessmentFindUnique.mockResolvedValueOnce({
+      id: 'route-assessment-id',
+      questions: [{ id: 'q-1', type: 'MULTIPLE_CHOICE', points: 1, isRequired: true }],
+      passingScore: 50,
+      keepBestScore: false,
+      mode: 'NATIVE',
+    });
+
+    const request = new NextRequest('http://localhost/api/student/assessments/route-assessment-id/submit', {
+      method: 'POST',
+      body: JSON.stringify({
+        attemptId: 'attempt-id',
+        answers: [
+          { questionId: 'q-1', selectedOptionId: 'a' },
+          { questionId: 'q-1', selectedOptionId: 'b' },
+        ],
+      }),
+    });
+
+    const response = await POST(request, {
+      params: Promise.resolve({ id: 'route-assessment-id' }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects unanswered required questions unless allowPartialSubmission is true', async () => {
+    mocks.attemptFindUnique.mockResolvedValueOnce({
+      id: 'attempt-id',
+      assessmentId: 'route-assessment-id',
+      userId: 'clerk-student-id',
+      submittedAt: null,
+      autoSubmitted: false,
+    });
+    mocks.assessmentFindUnique.mockResolvedValueOnce({
+      id: 'route-assessment-id',
+      questions: [
+        { id: 'q-1', type: 'MULTIPLE_CHOICE', points: 1, isRequired: true },
+        { id: 'q-2', type: 'SHORT_ANSWER', points: 2, isRequired: true },
+      ],
+      allowPartialSubmission: false,
+      passingScore: 50,
+      keepBestScore: false,
+      mode: 'NATIVE',
+    });
+
+    const request = new NextRequest('http://localhost/api/student/assessments/route-assessment-id/submit', {
+      method: 'POST',
+      body: JSON.stringify({
+        attemptId: 'attempt-id',
+        answers: [{ questionId: 'q-1', selectedOptionId: 'a' }],
+      }),
+    });
+
+    const response = await POST(request, {
+      params: Promise.resolve({ id: 'route-assessment-id' }),
+    });
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.missingQuestionIds).toEqual(['q-2']);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it('persists answers to Answer table and grades from stored rows', async () => {
+    mocks.attemptFindUnique.mockResolvedValueOnce({
+      id: 'attempt-id',
+      assessmentId: 'route-assessment-id',
+      userId: 'clerk-student-id',
+      submittedAt: null,
+      autoSubmitted: false,
+    });
+    mocks.assessmentFindUnique.mockResolvedValueOnce({
+      id: 'route-assessment-id',
+      questions: [{ id: 'q-1', type: 'MULTIPLE_CHOICE', points: 2, isRequired: true }],
+      allowPartialSubmission: false,
+      passingScore: 50,
+      keepBestScore: false,
+      mode: 'NATIVE',
+    });
+    // Stored row differs from raw body to prove grading reads from stored rows
+    mocks.tx.answer.findMany.mockResolvedValueOnce([
+      {
+        questionId: 'q-1',
+        selectedOptionId: 'stored-opt',
+        textAnswer: null,
+        numericAnswer: null,
+        matchingAnswer: null,
+      },
+    ]);
+    mocks.gradeAssessment.mockReturnValueOnce({
+      score: 2,
+      totalPoints: 2,
+      percentage: 100,
+      passed: true,
+      gradeLetter: 'A+',
+      gradePoints: 2.5,
+      graderVersion: '2.0.0-mu',
+      needsManualGrading: false,
+      breakdown: [{ questionId: 'q-1', points: 2, earned: 2, isCorrect: true, needsManualGrading: false }],
+    });
+
+    const request = new NextRequest('http://localhost/api/student/assessments/route-assessment-id/submit', {
+      method: 'POST',
+      body: JSON.stringify({
+        attemptId: 'attempt-id',
+        answers: [{ questionId: 'q-1', selectedOptionId: 'raw-opt' }],
+      }),
+    });
+
+    const response = await POST(request, {
+      params: Promise.resolve({ id: 'route-assessment-id' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(mocks.tx.answer.upsert).toHaveBeenCalledOnce();
+    expect(mocks.gradeAssessment).toHaveBeenCalledWith(expect.objectContaining({
+      answers: [
+        expect.objectContaining({
+          questionId: 'q-1',
+          selectedOptionId: 'stored-opt',
+        }),
+      ],
+    }));
+    expect(mocks.tx.answer.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        isCorrect: true,
+        pointsEarned: 2,
+      }),
+    }));
+  });
+
+  it('keeps GOOGLE_FORM submission PENDING with null score (never 0)', async () => {
     mocks.attemptFindUnique.mockResolvedValueOnce({
       id: 'attempt-id',
       assessmentId: 'route-assessment-id',
@@ -169,12 +384,27 @@ describe('POST /api/student/assessments/[id]/submit', () => {
     const response = await POST(request, {
       params: Promise.resolve({ id: 'route-assessment-id' }),
     });
+    const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(body.status).toBe('PENDING');
+    expect(body.grade).toBeNull();
+    expect(mocks.gradeAssessment).not.toHaveBeenCalled();
+    expect(mocks.tx.assessmentAttempt.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        score: null,
+        percentage: null,
+        passed: null,
+        gradeLetter: null,
+        gradePoints: null,
+        gradedAt: null,
+      }),
+    }));
     expect(mocks.tx.formResponse.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         assessmentId: 'route-assessment-id',
         userId: 'clerk-student-id',
+        status: 'PENDING',
       }),
     });
   });

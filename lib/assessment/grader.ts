@@ -32,8 +32,10 @@ export interface AnswerInput {
   matchingAnswer?: Array<{ left: string; right: string }>;
 }
 
+export const GRADER_VERSION = '2.0.0-mu';
+
 // Grade a single answer by question type
-// Returns null for ESSAY (requires manual grading)
+// Returns null for ESSAY and FILE_UPLOAD (requires manual grading)
 export function gradeAnswer(
   question: QuestionWithOptions,
   answer: Partial<AnswerInput>
@@ -56,7 +58,8 @@ export function gradeAnswer(
       return gradeMatching(question, answer, points);
 
     case 'ESSAY':
-      // Essay requires manual grading
+    case 'FILE_UPLOAD':
+      // Essay and file uploads require manual grading
       return null;
 
     default:

@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { computeAttemptPolicy } from '@/lib/attempt-policy';
 import { stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
+import { checkAssessmentWindow } from '@/lib/assessment/window';
 
 // POST — start or resume an assessment attempt
 export async function POST(
@@ -93,25 +94,12 @@ export async function POST(
       );
     }
 
-    // Check if assessment is open
+    // Check if assessment is open (strict 0s grace on start; see lib/assessment/window.ts)
     const now = new Date();
-    if (assessment.openAt && now < assessment.openAt) {
+    const windowCheck = checkAssessmentWindow(assessment, now, 'start');
+    if (!windowCheck.allowed) {
       return NextResponse.json(
-        { error: 'This assessment has not opened yet.' },
-        { status: 403 }
-      );
-    }
-
-    if (assessment.closeAt && now > assessment.closeAt) {
-      return NextResponse.json(
-        { error: 'This assessment has closed.' },
-        { status: 403 }
-      );
-    }
-
-    if (assessment.dueDate && now > assessment.dueDate) {
-      return NextResponse.json(
-        { error: 'The due date for this assessment has passed.' },
+        { error: windowCheck.reason },
         { status: 403 }
       );
     }

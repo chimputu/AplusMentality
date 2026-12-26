@@ -5,7 +5,9 @@ import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { gradeAttempt, type AnswerInput } from '@/lib/assessment/grader';
+import { type AnswerInput } from '@/lib/assessment/grader';
+import { gradeAssessment } from '@/lib/grade-assessment';
+import { checkAssessmentWindow } from '@/lib/assessment/window';
 
 type StoredAnswer = Partial<AnswerInput> & { answeredAt?: string };
 import { canRevealAnswers, sanitizeOptionsJson, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
@@ -239,34 +241,45 @@ export async function submitAttempt(attemptId: string) {
   if (!attempt) throw new Error('Attempt not found');
   if (attempt.submittedAt) throw new Error('Attempt already submitted');
 
-  const answers = (attempt.answers as Record<string, StoredAnswer> | null) || {};
-  const timeSpent = Math.floor((Date.now() - attempt.startedAt.getTime()) / 1000);
+  const answersMap = (attempt.answers as Record<string, StoredAnswer> | null) || {};
+  const submittedAt = new Date();
+  const timeSpent = Math.floor((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000);
 
-  // Grade the attempt using the grading engine
-  const items = attempt.assessment.questions.map((q) => ({
-    question: {
-      type: q.type,
-      points: q.points,
-      explanation: q.explanation ?? undefined,
-      correctOptionId: q.correctId ?? undefined,
-      acceptedAnswers: q.correctText ? [q.correctText] : undefined,
-      options: q.questionOptions,
-    },
-    answer: answers[q.id] || {},
+  const windowCheck = checkAssessmentWindow(attempt.assessment, submittedAt, 'submit', attempt.startedAt);
+  if (!windowCheck.allowed) {
+    throw new Error(windowCheck.reason);
+  }
+
+  const answerList = Object.entries(answersMap).map(([questionId, value]) => ({
+    questionId,
+    selectedOptionId: value.selectedOptionId,
+    textAnswer: value.textAnswer,
+    numericAnswer: value.numericAnswer,
+    matchingAnswer: value.matchingAnswer,
   }));
 
-  const result = gradeAttempt(items);
+  // Grade the attempt using the shared grading adapter (MU scale, all question types)
+  const result = gradeAssessment({
+    questions: attempt.assessment.questions,
+    answers: answerList,
+    passingScore: attempt.assessment.passingScore,
+    passMarkOverride: attempt.assessment.passMarkOverride,
+  });
 
   // Atomic claim: only the first concurrent submit transitions submittedAt null -> set.
   const claim = await prisma.assessmentAttempt.updateMany({
     where: { id: attemptId, userId: user.clerkId, submittedAt: null },
     data: {
-      submittedAt: new Date(),
+      submittedAt,
       timeSpent,
-      score: result.score,
+      score: result.needsManualGrading ? null : result.score,
       totalPoints: result.totalPoints,
-      percentage: result.percentage,
-      passed: result.percentage >= (attempt.assessment.passingScore || 50),
+      percentage: result.needsManualGrading ? null : result.percentage,
+      passed: result.needsManualGrading ? null : result.passed,
+      gradeLetter: result.needsManualGrading ? null : result.gradeLetter,
+      gradePoints: result.needsManualGrading ? null : result.gradePoints,
+      graderVersion: result.graderVersion,
+      gradedAt: result.needsManualGrading ? null : submittedAt,
     },
   });
   if (claim.count === 0) throw new Error('Attempt already submitted');
@@ -275,9 +288,12 @@ export async function submitAttempt(attemptId: string) {
   revalidatePath('/assessments');
   return {
     attemptId,
-    score: result.score,
-    totalPoints: result.totalPoints,
-    percentage: result.percentage,
+    score: updatedAttempt.score,
+    totalPoints: updatedAttempt.totalPoints,
+    percentage: updatedAttempt.percentage,
+    gradeLetter: updatedAttempt.gradeLetter,
+    gradePoints: updatedAttempt.gradePoints,
+    graderVersion: updatedAttempt.graderVersion,
     needsManualGrading: result.needsManualGrading,
     passed: updatedAttempt.passed,
   };

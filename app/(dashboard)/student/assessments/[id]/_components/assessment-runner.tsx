@@ -279,9 +279,13 @@ export default function AssessmentRunner({
         });
       }
       const result = await submitAttempt(attemptId);
-      toast.success(
-        `Assessment submitted! Score: ${result.score}/${result.totalPoints} (${result.percentage.toFixed(1)}%)`,
-      );
+      if (result.needsManualGrading || result.percentage === null || result.score === null) {
+        toast.success('Assessment submitted! Your response is pending manual review.');
+      } else {
+        toast.success(
+          `Assessment submitted! Score: ${result.score}/${result.totalPoints} (${result.percentage}%)`,
+        );
+      }
       router.push(`/student/assessments/${assessment.id}/result?attemptId=${result.attemptId}`);
     } catch (err: unknown) {
       toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to submit');

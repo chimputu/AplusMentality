@@ -1,7 +1,8 @@
 // lib/grade-assessment.ts
 // Unified adapter delegating to lib/assessment/grader.ts so both submission paths
 // share a single authoritative grading engine.
-import { gradeAnswer, type QuestionOption } from '@/lib/assessment/grader';
+import { gradeAnswer, GRADER_VERSION, type QuestionOption } from '@/lib/assessment/grader';
+import { gradeForPercent, isPass, toPercent } from '@/lib/grading/mu-scale';
 
 interface Question {
   id: string;
@@ -12,6 +13,7 @@ interface Question {
   correctNumber?: number | null;
   tolerance?: number | null;
   options?: unknown;
+  questionOptions?: Array<{ id: string; text: string; isCorrect: boolean }>;
   matchingPairs?: unknown;
   explanation?: string | null;
   points: number;
@@ -32,12 +34,15 @@ interface GradeInput {
   questions: Question[];
   answers: Answer[];
   passingScore: number;
+  passMarkOverride?: boolean;
 }
 
 interface GradeBreakdown {
   questionId: string;
   points: number;
   earned: number;
+  isCorrect: boolean | null;
+  feedback?: string;
   needsManualGrading: boolean;
 }
 
@@ -46,6 +51,9 @@ interface GradeResult {
   totalPoints: number;
   percentage: number;
   passed: boolean;
+  gradeLetter: string;
+  gradePoints: number;
+  graderVersion: string;
   needsManualGrading: boolean;
   breakdown: GradeBreakdown[];
 }
@@ -61,7 +69,15 @@ function toAcceptedAnswers(question: Question): string[] | undefined {
   return undefined;
 }
 
-function toQuestionOptions(raw: unknown): QuestionOption[] | undefined {
+function toQuestionOptions(question: Question): QuestionOption[] | undefined {
+  if (Array.isArray(question.questionOptions) && question.questionOptions.length > 0) {
+    return question.questionOptions.map((o) => ({
+      id: o.id,
+      text: o.text,
+      isCorrect: Boolean(o.isCorrect),
+    }));
+  }
+  const raw = question.options;
   if (!Array.isArray(raw)) return undefined;
   const parsed: QuestionOption[] = [];
   for (const item of raw) {
@@ -79,7 +95,12 @@ function toQuestionOptions(raw: unknown): QuestionOption[] | undefined {
   return parsed.length > 0 ? parsed : undefined;
 }
 
-export function gradeAssessment({ questions, answers, passingScore }: GradeInput): GradeResult {
+export function gradeAssessment({
+  questions,
+  answers,
+  passingScore,
+  passMarkOverride = false,
+}: GradeInput): GradeResult {
   let score = 0;
   let totalPoints = 0;
   let needsManualGrading = false;
@@ -100,7 +121,7 @@ export function gradeAssessment({ questions, answers, passingScore }: GradeInput
         acceptedAnswers: toAcceptedAnswers(question),
         correctNumber: question.correctNumber ?? undefined,
         tolerance: question.tolerance ?? undefined,
-        options: toQuestionOptions(question.options),
+        options: toQuestionOptions(question),
         matchingPairs: Array.isArray(question.matchingPairs)
           ? (question.matchingPairs as Array<{ left: string; right: string }>)
           : undefined,
@@ -119,6 +140,7 @@ export function gradeAssessment({ questions, answers, passingScore }: GradeInput
         questionId: question.id,
         points: question.points,
         earned: 0,
+        isCorrect: null,
         needsManualGrading: true,
       });
     } else {
@@ -127,19 +149,25 @@ export function gradeAssessment({ questions, answers, passingScore }: GradeInput
         questionId: question.id,
         points: question.points,
         earned: result.pointsEarned,
+        isCorrect: result.isCorrect,
+        feedback: result.feedback,
         needsManualGrading: false,
       });
     }
   }
 
-  const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
-  const passed = percentage >= passingScore;
+  const percentage = toPercent(score, totalPoints);
+  const band = gradeForPercent(percentage);
+  const passed = passMarkOverride ? percentage >= passingScore : isPass(percentage);
 
   return {
     score,
     totalPoints,
     percentage,
     passed,
+    gradeLetter: band.grade,
+    gradePoints: band.points,
+    graderVersion: GRADER_VERSION,
     needsManualGrading,
     breakdown,
   };

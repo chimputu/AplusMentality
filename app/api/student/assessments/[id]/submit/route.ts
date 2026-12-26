@@ -4,9 +4,39 @@ import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { gradeAssessment } from '@/lib/grade-assessment';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
+import { checkAssessmentWindow } from '@/lib/assessment/window';
+import type { Prisma } from '../../../../../../generated/prisma/client';
 
-// Grace window in seconds for network latency on timed exam submissions
-const TIME_LIMIT_GRACE_SECONDS = 60;
+interface RawAnswerInput {
+  questionId?: unknown;
+  selectedOptionId?: unknown;
+  selectedId?: unknown;
+  textAnswer?: unknown;
+  text?: unknown;
+  numericAnswer?: unknown;
+  matchingAnswer?: unknown;
+}
+
+function isAnswerFilled(answer: {
+  selectedOptionId?: string | null;
+  textAnswer?: string | null;
+  numericAnswer?: number | null;
+  matchingAnswer?: unknown;
+}): boolean {
+  if (typeof answer.selectedOptionId === 'string' && answer.selectedOptionId.trim().length > 0) {
+    return true;
+  }
+  if (typeof answer.textAnswer === 'string' && answer.textAnswer.trim().length > 0) {
+    return true;
+  }
+  if (typeof answer.numericAnswer === 'number' && Number.isFinite(answer.numericAnswer)) {
+    return true;
+  }
+  if (Array.isArray(answer.matchingAnswer) && answer.matchingAnswer.length > 0) {
+    return true;
+  }
+  return false;
+}
 
 // POST — submit an assessment attempt
 export async function POST(
@@ -76,7 +106,10 @@ export async function POST(
             programme: { select: { institutionId: true } },
           },
         },
-        questions: { orderBy: { order: 'asc' } },
+        questions: {
+          orderBy: { order: 'asc' },
+          include: { questionOptions: { orderBy: { order: 'asc' } } },
+        },
       },
     });
 
@@ -90,21 +123,14 @@ export async function POST(
     }
 
     const submittedAt = new Date();
-    if (assessment.openAt && submittedAt < assessment.openAt) {
-      return NextResponse.json({ error: 'This assessment has not opened yet.' }, { status: 403 });
-    }
-    if (assessment.closeAt && submittedAt.getTime() > assessment.closeAt.getTime() + TIME_LIMIT_GRACE_SECONDS * 1000) {
-      return NextResponse.json({ error: 'This assessment has closed.' }, { status: 403 });
-    }
-    if (assessment.dueDate && submittedAt.getTime() > assessment.dueDate.getTime() + TIME_LIMIT_GRACE_SECONDS * 1000) {
-      return NextResponse.json({ error: 'The due date for this assessment has passed.' }, { status: 403 });
-    }
-    if (assessment.timeLimit && assessment.timeLimit > 0 && attempt.startedAt) {
-      const elapsedSeconds = Math.floor((submittedAt.getTime() - new Date(attempt.startedAt).getTime()) / 1000);
-      const maxAllowedSeconds = assessment.timeLimit * 60 + TIME_LIMIT_GRACE_SECONDS;
-      if (elapsedSeconds > maxAllowedSeconds) {
-        return NextResponse.json({ error: 'Time limit exceeded for this attempt.' }, { status: 403 });
-      }
+    const windowCheck = checkAssessmentWindow(
+      assessment,
+      submittedAt,
+      'submit',
+      attempt.startedAt ? new Date(attempt.startedAt) : null,
+    );
+    if (!windowCheck.allowed) {
+      return NextResponse.json({ error: windowCheck.reason }, { status: 403 });
     }
 
     // Compute authoritative server-side elapsed time instead of trusting client timeSpent
@@ -112,14 +138,81 @@ export async function POST(
       ? Math.max(0, Math.floor((submittedAt.getTime() - new Date(attempt.startedAt).getTime()) / 1000))
       : timeSpent;
 
-    // Grade the attempt
-    const gradeResult = gradeAssessment({
-      questions: assessment.questions,
-      answers: answers || [],
-      passingScore: assessment.passingScore,
-    });
+    const rawAnswers: RawAnswerInput[] = answers === undefined || answers === null ? [] : answers;
+    if (!Array.isArray(rawAnswers)) {
+      return NextResponse.json({ error: 'Answers must be an array' }, { status: 400 });
+    }
+
+    const isGoogleForm = assessment.mode === 'GOOGLE_FORM';
+
+    if (!isGoogleForm) {
+      const validQuestionIds = new Set(assessment.questions.map((q) => q.id));
+      const seenQuestionIds = new Set<string>();
+
+      for (const raw of rawAnswers) {
+        if (!raw || typeof raw.questionId !== 'string' || !raw.questionId) {
+          return NextResponse.json({ error: 'Each answer must include a valid questionId' }, { status: 400 });
+        }
+        if (!validQuestionIds.has(raw.questionId)) {
+          return NextResponse.json(
+            { error: `Answer references unknown questionId: ${raw.questionId}` },
+            { status: 400 }
+          );
+        }
+        if (seenQuestionIds.has(raw.questionId)) {
+          return NextResponse.json(
+            { error: `Duplicate answer for questionId: ${raw.questionId}` },
+            { status: 400 }
+          );
+        }
+        seenQuestionIds.add(raw.questionId);
+      }
+
+      if (!assessment.allowPartialSubmission) {
+        const answerByQuestion = new Map(
+          rawAnswers.map((raw) => [
+            raw.questionId as string,
+            {
+              selectedOptionId:
+                typeof raw.selectedOptionId === 'string'
+                  ? raw.selectedOptionId
+                  : typeof raw.selectedId === 'string'
+                    ? raw.selectedId
+                    : null,
+              textAnswer:
+                typeof raw.textAnswer === 'string'
+                  ? raw.textAnswer
+                  : typeof raw.text === 'string'
+                    ? raw.text
+                    : null,
+              numericAnswer:
+                typeof raw.numericAnswer === 'number' ? raw.numericAnswer : null,
+              matchingAnswer: raw.matchingAnswer ?? null,
+            },
+          ])
+        );
+
+        const missingRequired = assessment.questions.filter((q) => {
+          const isRequired = (q as { isRequired?: boolean }).isRequired ?? true;
+          if (!isRequired) return false;
+          const ans = answerByQuestion.get(q.id);
+          return !ans || !isAnswerFilled(ans);
+        });
+
+        if (missingRequired.length > 0) {
+          return NextResponse.json(
+            {
+              error: 'All required questions must be answered before submitting.',
+              missingQuestionIds: missingRequired.map((q) => q.id),
+            },
+            { status: 400 }
+          );
+        }
+      }
+    }
 
     const submission = await prisma.$transaction(async (transaction) => {
+      // Atomic claim before writing Answer rows so concurrent submits cannot race.
       const claimed = await transaction.assessmentAttempt.updateMany({
         where: {
           id: attemptId,
@@ -129,29 +222,148 @@ export async function POST(
           autoSubmitted: false,
         },
         data: {
-          answers,
           submittedAt,
           timeSpent: serverTimeSpent,
           tabSwitches: tabSwitches ?? 0,
           fullscreenExits: fullscreenExits ?? 0,
           copyAttempts: copyAttempts ?? 0,
           violations,
-          score: gradeResult.needsManualGrading ? null : gradeResult.score,
-          totalPoints: gradeResult.totalPoints,
-          percentage: gradeResult.needsManualGrading ? null : gradeResult.percentage,
-          passed: gradeResult.needsManualGrading ? null : gradeResult.passed,
-          gradedAt: gradeResult.needsManualGrading ? null : submittedAt,
         },
       });
 
       if (claimed.count === 0) return null;
 
-      const updatedAttempt = await transaction.assessmentAttempt.findUnique({
-        where: { id: attemptId },
-      });
-      if (!updatedAttempt) {
-        throw new Error('Submitted attempt could not be loaded');
+      if (isGoogleForm) {
+        // GOOGLE_FORM submissions stay PENDING until matched by webhook or graded manually; never score 0.
+        const updatedAttempt = await transaction.assessmentAttempt.update({
+          where: { id: attemptId },
+          data: {
+            score: null,
+            totalPoints: null,
+            percentage: null,
+            passed: null,
+            gradeLetter: null,
+            gradePoints: null,
+            graderVersion: null,
+            gradedAt: null,
+          },
+        });
+
+        const formResponse = await transaction.formResponse.create({
+          data: {
+            assessmentId: id,
+            userId: student.clerkId,
+            status: 'PENDING',
+            submittedAt,
+          },
+        });
+
+        return { updatedAttempt, formResponse, gradeResult: null };
       }
+
+      // Persist normalized Answer rows in the same transaction
+      for (const raw of rawAnswers) {
+        const questionId = raw.questionId as string;
+        const selectedOptionId =
+          typeof raw.selectedOptionId === 'string'
+            ? raw.selectedOptionId
+            : typeof raw.selectedId === 'string'
+              ? raw.selectedId
+              : null;
+        const textAnswer =
+          typeof raw.textAnswer === 'string'
+            ? raw.textAnswer
+            : typeof raw.text === 'string'
+              ? raw.text
+              : null;
+        const numericAnswer =
+          typeof raw.numericAnswer === 'number' && Number.isFinite(raw.numericAnswer)
+            ? raw.numericAnswer
+            : null;
+        const matchingAnswer = Array.isArray(raw.matchingAnswer)
+          ? (raw.matchingAnswer as Prisma.InputJsonValue)
+          : undefined;
+
+        await transaction.answer.upsert({
+          where: {
+            attemptId_questionId: {
+              attemptId,
+              questionId,
+            },
+          },
+          create: {
+            attemptId,
+            questionId,
+            selectedOptionId,
+            textAnswer,
+            numericAnswer,
+            matchingAnswer,
+          },
+          update: {
+            selectedOptionId,
+            textAnswer,
+            numericAnswer,
+            matchingAnswer,
+          },
+        });
+      }
+
+      // Grade authoritatively from persisted Answer rows, NOT from the raw request body
+      const storedRows = await transaction.answer.findMany({
+        where: { attemptId },
+      });
+
+      const answersForGrader = storedRows.map((row) => ({
+        questionId: row.questionId,
+        selectedOptionId: row.selectedOptionId,
+        textAnswer: row.textAnswer,
+        numericAnswer: row.numericAnswer,
+        matchingAnswer: Array.isArray(row.matchingAnswer)
+          ? (row.matchingAnswer as Array<{ left: string; right: string }>)
+          : null,
+      }));
+
+      const gradeResult = gradeAssessment({
+        questions: assessment.questions,
+        answers: answersForGrader,
+        passingScore: assessment.passingScore,
+        passMarkOverride: assessment.passMarkOverride ?? false,
+      });
+
+      // Persist per-question grading outcomes on stored Answer rows
+      for (const item of gradeResult.breakdown) {
+        const hasRow = storedRows.some((r) => r.questionId === item.questionId);
+        if (hasRow) {
+          await transaction.answer.update({
+            where: {
+              attemptId_questionId: {
+                attemptId,
+                questionId: item.questionId,
+              },
+            },
+            data: {
+              isCorrect: item.isCorrect,
+              pointsEarned: item.needsManualGrading ? null : item.earned,
+              feedback: item.feedback ?? null,
+            },
+          });
+        }
+      }
+
+      const updatedAttempt = await transaction.assessmentAttempt.update({
+        where: { id: attemptId },
+        data: {
+          answers: rawAnswers as unknown as Prisma.InputJsonValue,
+          score: gradeResult.needsManualGrading ? null : gradeResult.score,
+          totalPoints: gradeResult.totalPoints,
+          percentage: gradeResult.needsManualGrading ? null : gradeResult.percentage,
+          passed: gradeResult.needsManualGrading ? null : gradeResult.passed,
+          gradeLetter: gradeResult.needsManualGrading ? null : gradeResult.gradeLetter,
+          gradePoints: gradeResult.needsManualGrading ? null : gradeResult.gradePoints,
+          graderVersion: gradeResult.graderVersion,
+          gradedAt: gradeResult.needsManualGrading ? null : submittedAt,
+        },
+      });
 
       if (assessment.keepBestScore && !gradeResult.needsManualGrading) {
         const gradedAttempts = await transaction.assessmentAttempt.findMany({
@@ -188,18 +400,7 @@ export async function POST(
         }
       }
 
-      const formResponse = assessment.mode === 'GOOGLE_FORM'
-        ? await transaction.formResponse.create({
-            data: {
-              assessmentId: id,
-              userId: student.clerkId,
-              status: 'SUBMITTED',
-              submittedAt,
-            },
-          })
-        : null;
-
-      return { updatedAttempt, formResponse };
+      return { updatedAttempt, formResponse: null, gradeResult };
     });
 
     if (!submission) {
@@ -213,13 +414,14 @@ export async function POST(
       return NextResponse.json({
         attempt: submission.updatedAttempt,
         formResponse: submission.formResponse,
-        grade: gradeResult,
+        grade: null,
+        status: 'PENDING',
       });
     }
 
     return NextResponse.json({
       attempt: submission.updatedAttempt,
-      grade: gradeResult,
+      grade: submission.gradeResult,
     });
   } catch (error: unknown) {
     if (error instanceof TenantScopeError) {
