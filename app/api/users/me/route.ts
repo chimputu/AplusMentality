@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 import { addUserToClerkOrg, APP_ROLE_TO_CLERK } from '@/lib/clerk-org';
 import { writeAuditLog, writeSecurityAuditEvent } from '@/lib/security/audit';
+import { autoEnrollStudentInCurrentCourses } from '@/lib/auth/enrollment';
 import {
   assertNotLastSuperAdmin,
   assertRoleInstitutionInvariant,
@@ -199,6 +200,25 @@ export async function PATCH(req: Request) {
           console.error('[Onboarding] Failed to add user to Clerk organization');
         });
       }
+    }
+
+    // Auto-enrol students into published courses matching their current institution/programme/year/period
+    if (
+      updated.role === 'STUDENT' &&
+      updated.institutionId &&
+      updated.programmeId &&
+      (body.onboarded === true ||
+        ['institutionId', 'programmeId', 'year', 'period'].some((f) => body[f] !== undefined))
+    ) {
+      await autoEnrollStudentInCurrentCourses({
+        clerkId: userId,
+        institutionId: updated.institutionId,
+        programmeId: updated.programmeId,
+        year: updated.year ?? null,
+        period: updated.period ?? null,
+      }).catch((err: unknown) => {
+        console.error('[Onboarding] Failed to auto-enrol student in courses:', err);
+      });
     }
 
     return NextResponse.json({

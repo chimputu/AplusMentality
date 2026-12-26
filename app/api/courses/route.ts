@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, getAuthUser } from '@/lib/auth';
 import { getScopeContext, buildCourseScopeWhere } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
+import { autoEnrollStudentsInCourse } from '@/lib/auth/enrollment';
 
 export const dynamic = 'force-dynamic';
 
@@ -270,6 +271,16 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    await autoEnrollStudentsInCourse({
+      id: course.id,
+      isPublished: course.isPublished,
+      programmeId: course.programmeId,
+      year: course.year,
+      period: course.period,
+    }).catch((err: unknown) => {
+      console.error('[courses POST] Auto-enrol failed:', err);
+    });
+
     return NextResponse.json(course, { status: 201 });
   } catch (error: unknown) {
     console.error('Error creating course:', error);
@@ -387,6 +398,18 @@ export async function PUT(req: NextRequest) {
         period,
       },
     });
+
+    if (course.isPublished) {
+      await autoEnrollStudentsInCourse({
+        id: course.id,
+        isPublished: course.isPublished,
+        programmeId: course.programmeId,
+        year: course.year,
+        period: course.period,
+      }).catch((err: unknown) => {
+        console.error('[courses PUT] Auto-enrol failed:', err);
+      });
+    }
 
     return NextResponse.json(course);
   } catch (error: unknown) {

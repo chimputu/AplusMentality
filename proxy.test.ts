@@ -202,4 +202,14 @@ describe('proxy authorization bypass protection', () => {
     expect(onboardingRes.status).toBe(200);
     expect(onboardingRes.headers.get('location')).toBeNull();
   });
+
+  it('allows /api/cron/finalize-expired-attempts through proxy so CRON_SECRET is checked by the handler', async () => {
+    const auth = vi.fn().mockResolvedValue({ userId: null, orgId: null });
+    const cronRes = await runProxy(
+      auth,
+      new NextRequest('http://localhost/api/cron/finalize-expired-attempts'),
+    );
+    expect(cronRes.status).toBe(200);
+    expect(cronRes.headers.get('location')).toBeNull();
+  });
 });

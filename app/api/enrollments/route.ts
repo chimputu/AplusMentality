@@ -38,19 +38,30 @@ export async function GET(req: NextRequest) {
 // POST – Enroll in a course (supports JSON + FormData)
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await requireAuth(['STUDENT']);
+    const { userId, user } = await requireAuth(['STUDENT']);
 
     // ✅ Detect content type and parse accordingly
     let courseId: string;
+    let requestedStatus: string | undefined;
     const contentType = req.headers.get('content-type') || '';
 
     if (contentType.includes('application/json')) {
       const body = await req.json();
       courseId = body.courseId;
+      requestedStatus = typeof body.status === 'string' ? body.status.toUpperCase() : undefined;
     } else {
       // form-data or urlencoded
       const formData = await req.formData();
       courseId = formData.get('courseId') as string;
+      const rawStatus = formData.get('status');
+      requestedStatus = typeof rawStatus === 'string' ? rawStatus.toUpperCase() : undefined;
+    }
+
+    if (requestedStatus && requestedStatus !== 'ACTIVE') {
+      return NextResponse.json(
+        { error: 'Only admins may create CARRIED or non-active enrolments.' },
+        { status: 403 }
+      );
     }
 
     if (!courseId) {
@@ -60,15 +71,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check if course exists and is published
+    // Fail closed if the student has not completed institution/programme onboarding
+    if (!user.institutionId || !user.programmeId) {
+      return NextResponse.json(
+        { error: 'Complete your institution and programme profile before enrolling.' },
+        { status: 403 }
+      );
+    }
+
+    // Check if course exists, is published, and belongs to the student's institution & programme
     const course = await prisma.course.findUnique({
       where: { id: courseId, isPublished: true },
+      select: {
+        id: true,
+        programmeId: true,
+        programme: { select: { institutionId: true } },
+      },
     });
 
     if (!course) {
       return NextResponse.json(
         { error: 'Course not found or not available' },
         { status: 404 }
+      );
+    }
+
+    if (
+      course.programme?.institutionId !== user.institutionId ||
+      course.programmeId !== user.programmeId
+    ) {
+      return NextResponse.json(
+        { error: 'You can only self-enrol in courses within your own institution and programme.' },
+        { status: 403 }
       );
     }
 
@@ -89,11 +123,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Create enrollment
+    // Create enrollment (always ACTIVE / SELF_ENROL for students)
     await prisma.enrollment.create({
       data: {
         courseId,
         userId,
+        status: 'ACTIVE',
+        source: 'SELF_ENROL',
         progress: 0,
       },
     });

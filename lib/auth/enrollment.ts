@@ -97,3 +97,88 @@ export async function getStudentCourseEnrollment(clerkUserId: string, courseId: 
     },
   });
 }
+
+/**
+ * Automatically enrols a student into published courses matching their current
+ * institution, programme, year, and period. Safe/idempotent (`skipDuplicates: true`).
+ */
+export async function autoEnrollStudentInCurrentCourses(student: {
+  clerkId: string;
+  institutionId: string | null;
+  programmeId: string | null;
+  year: number | null;
+  period: string | null;
+}): Promise<number> {
+  if (!student.institutionId || !student.programmeId) return 0;
+
+  const courses = await prisma.course.findMany({
+    where: {
+      isPublished: true,
+      programmeId: student.programmeId,
+      programme: { institutionId: student.institutionId },
+      ...(student.year !== null && student.year !== undefined ? { year: student.year } : {}),
+      ...(student.period !== null && student.period !== undefined ? { period: student.period } : {}),
+    },
+    select: { id: true },
+  });
+
+  if (courses.length === 0) return 0;
+
+  const res = await prisma.enrollment.createMany({
+    data: courses.map((course) => ({
+      courseId: course.id,
+      userId: student.clerkId,
+      status: 'ACTIVE' as const,
+      source: 'AUTO_ENROL',
+    })),
+    skipDuplicates: true,
+  });
+
+  return res.count;
+}
+
+/**
+ * Automatically enrols all matching students in a newly published (or updated)
+ * course inside the same institution and programme. Safe/idempotent (`skipDuplicates: true`).
+ */
+export async function autoEnrollStudentsInCourse(course: {
+  id: string;
+  isPublished: boolean;
+  programmeId: string | null;
+  year: number | null;
+  period: string | null;
+}): Promise<number> {
+  if (!course.isPublished || !course.programmeId) return 0;
+
+  const programme = await prisma.programme.findUnique({
+    where: { id: course.programmeId },
+    select: { institutionId: true },
+  });
+  if (!programme?.institutionId) return 0;
+
+  const students = await prisma.user.findMany({
+    where: {
+      role: 'STUDENT',
+      institutionId: programme.institutionId,
+      programmeId: course.programmeId,
+      ...(course.year !== null && course.year !== undefined ? { year: course.year } : {}),
+      ...(course.period !== null && course.period !== undefined ? { period: course.period } : {}),
+    },
+    select: { clerkId: true },
+  });
+
+  if (students.length === 0) return 0;
+
+  const res = await prisma.enrollment.createMany({
+    data: students.map((student) => ({
+      courseId: course.id,
+      userId: student.clerkId,
+      status: 'ACTIVE' as const,
+      source: 'AUTO_ENROL',
+    })),
+    skipDuplicates: true,
+  });
+
+  return res.count;
+}
+
