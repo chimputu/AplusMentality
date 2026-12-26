@@ -422,6 +422,7 @@ model Course {
   assessments      Assessment[]
   tutorSpecialties TutorSpecialty[]
   tutorSessions    TutorSession[]
+  teachingApplications CourseTeachingApplication[]
 
   // Primary tutor assigned to this course
   tutorId      String?
@@ -1354,6 +1355,7 @@ model Tutor {
   specialties     TutorSpecialty[]
   requests        TutorRequest[]
   sessions        TutorSession[]
+  teachingApplications CourseTeachingApplication[]
   primaryCourses  Course[]      @relation("PrimaryTutor")
 
   @@index([institutionId, isActive])
@@ -2121,4 +2123,33 @@ model SupportQueryReply {
   createdAt  DateTime     @default(now())
 
   @@index([queryId, createdAt])
+}
+
+// ============================================
+// COURSE TEACHING APPLICATIONS (tutor applies to teach a course)
+// ============================================
+enum CourseTeachingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+model CourseTeachingApplication {
+  id          String               @id @default(cuid())
+  tutorId     String
+  tutor       Tutor                @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  message     String?              @db.VarChar(1000)
+  status      CourseTeachingStatus @default(PENDING)
+  decidedById String?
+  decisionNote String?             @db.VarChar(1000)
+  decidedAt   DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@unique([tutorId, courseId])
+  @@index([courseId, status])
+  @@index([status, createdAt])
 }

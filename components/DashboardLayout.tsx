@@ -302,7 +302,9 @@ function buildNavSections(items: NavItem[]): NavSectionDef[] {
   const tutorDeskLeaves = leaves([
     byHref('/admin/tutor-applications'),
     byHref('/admin/tutor-requests'),
+    byHref('/admin/course-teaching'),
     byHref('/tutor/requests'),
+    byHref('/tutor/teaching'),
     byHref('/tutor/sessions'),
     byHref('/tutor/specialties'),
     byHref('/tutor/offerings'),
@@ -902,6 +904,18 @@ export default function DashboardLayout({
       label: 'Dashboard', 
       icon: LayoutDashboard,
       section: 'Overview'
+    },
+    { 
+      href: '/admin/course-teaching', 
+      label: 'Teaching Requests', 
+      icon: BookOpen,
+      section: 'Management'
+    },
+    { 
+      href: '/tutor/teaching', 
+      label: 'Teach a Course', 
+      icon: BookOpen,
+      section: 'Tutoring'
     },
     { 
       href: '/tutor/requests', 
