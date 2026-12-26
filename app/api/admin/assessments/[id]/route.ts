@@ -4,6 +4,7 @@ import { getAuthUser } from '@/lib/auth';
 import { assertPermission, PermissionError } from '@/lib/auth/permissions';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
+import { MU_PASS_MARK } from '@/lib/grading/mu-scale';
 
 // GET — single assessment (admin only, tenant-scoped)
 export async function GET(
@@ -89,6 +90,25 @@ export async function PUT(
     assertTenantScope(auth.user, assessment.course.programme?.institutionId ?? null);
 
     const { questions, ...updateData } = body;
+
+    // MU policy: passingScore is locked to MU_PASS_MARK (50%) unless passMarkOverride is explicitly true.
+    const nextOverride =
+      updateData.passMarkOverride !== undefined
+        ? Boolean(updateData.passMarkOverride)
+        : Boolean(assessment.passMarkOverride);
+    if (updateData.passingScore !== undefined && updateData.passingScore !== null) {
+      if (Number(updateData.passingScore) !== MU_PASS_MARK && !nextOverride) {
+        return NextResponse.json(
+          {
+            error: `Pass mark is locked to ${MU_PASS_MARK}% (MU scale). Set passMarkOverride: true to override.`,
+          },
+          { status: 400 }
+        );
+      }
+      updateData.passingScore = Number(updateData.passingScore);
+    } else if (updateData.passMarkOverride === false) {
+      updateData.passingScore = MU_PASS_MARK;
+    }
 
     // Build update data with proper date parsing
     const data: Record<string, unknown> = { ...updateData };

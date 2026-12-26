@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { checkCourseManageAccess } from '@/lib/auth/course-access';
+import { MU_PASS_MARK } from '@/lib/grading/mu-scale';
 
 const MANAGE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER'];
 
@@ -99,6 +100,8 @@ export async function POST(req: NextRequest) {
       closeAt,
       maxGrade,
       passingScore,
+      passMarkOverride,
+      allowPartialSubmission,
       attemptsMax,
       attemptCooldownHrs,
       keepBestScore,
@@ -134,6 +137,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // MU policy: passingScore is locked to MU_PASS_MARK (50%) unless an admin
+    // explicitly sets passMarkOverride: true.
+    const isAdmin = auth.role === 'ADMIN' || auth.role === 'SUPER_ADMIN';
+    const overrideEnabled = Boolean(passMarkOverride);
+    if (overrideEnabled && !isAdmin) {
+      return NextResponse.json(
+        { error: 'Only admins may override the official MU pass mark.' },
+        { status: 403 }
+      );
+    }
+    if (
+      passingScore !== undefined &&
+      passingScore !== null &&
+      Number(passingScore) !== MU_PASS_MARK &&
+      !overrideEnabled
+    ) {
+      return NextResponse.json(
+        {
+          error: `Pass mark is locked to ${MU_PASS_MARK}% (MU scale). Set passMarkOverride: true as an admin to override.`,
+        },
+        { status: 400 }
+      );
+    }
+    const effectivePassingScore = overrideEnabled && passingScore !== undefined && passingScore !== null
+      ? Number(passingScore)
+      : MU_PASS_MARK;
+
     const assessment = await prisma.assessment.create({
       data: {
         title,
@@ -149,7 +179,9 @@ export async function POST(req: NextRequest) {
         openAt: openAt ? new Date(openAt) : null,
         closeAt: closeAt ? new Date(closeAt) : null,
         maxGrade: maxGrade ?? 100,
-        passingScore: passingScore ?? 50,
+        passingScore: effectivePassingScore,
+        passMarkOverride: overrideEnabled,
+        allowPartialSubmission: Boolean(allowPartialSubmission),
         attemptsMax: attemptsMax ?? 1,
         attemptCooldownHrs: attemptCooldownHrs ?? 0,
         keepBestScore: keepBestScore ?? true,

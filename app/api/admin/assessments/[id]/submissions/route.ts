@@ -2,14 +2,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkCourseManageAccess } from '@/lib/auth/course-access';
+import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
+import { GRADER_VERSION } from '@/lib/assessment/grader';
+import { gradeForPercent, isPass, toPercent } from '@/lib/grading/mu-scale';
 
-// GET — list submissions for an assessment (admin only)
+const GRADE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR'];
+
+// GET — list submissions for an assessment (admins in institution or assigned lecturers/tutors)
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(GRADE_ROLES);
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -20,18 +26,24 @@ export async function GET(
 
     const assessment = await prisma.assessment.findUnique({
       where: { id },
-      include: { course: { select: { programme: { select: { institutionId: true } } } } },
+      include: { course: { select: { id: true, programme: { select: { institutionId: true } } } } },
     });
     if (!assessment) {
       return NextResponse.json({ error: 'Assessment not found' }, { status: 404 });
     }
 
-    // SECURITY: Institution scoping
-    const assessmentInstitutionId = assessment.course?.programme?.institutionId;
-    if (auth.role !== 'SUPER_ADMIN') {
-      if (assessmentInstitutionId && auth.user.institutionId && assessmentInstitutionId !== auth.user.institutionId) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    // SECURITY: Enforce tenant scoping and assigned-course access for lecturers/tutors
+    if (assessment.course) {
+      assertTenantScope(auth.user, assessment.course.programme?.institutionId ?? null);
+      const access = await checkCourseManageAccess(auth, assessment.course.id);
+      if (!access.allowed) {
+        return NextResponse.json(
+          { error: 'Forbidden' },
+          { status: access.reason === 'not_found' ? 404 : 403 }
+        );
       }
+    } else if (auth.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     let submissions: unknown[] = [];
@@ -77,6 +89,9 @@ export async function GET(
 
     return NextResponse.json(submissions);
   } catch (error) {
+    if (error instanceof TenantScopeError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error('[admin/assessments/[id]/submissions GET] Error:', error);
     return NextResponse.json(
       { error: 'Failed to fetch submissions' },
@@ -85,13 +100,13 @@ export async function GET(
   }
 }
 
-// PUT — grade a submission (admin only)
+// PUT — manually grade a submission (admins in institution or assigned lecturers/tutors)
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(GRADE_ROLES);
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -107,17 +122,58 @@ export async function PUT(
       );
     }
 
+    const assessment = await prisma.assessment.findUnique({
+      where: { id },
+      include: { course: { select: { id: true, programme: { select: { institutionId: true } } } } },
+    });
+    if (!assessment) {
+      return NextResponse.json({ error: 'Assessment not found' }, { status: 404 });
+    }
+
+    if (assessment.course) {
+      assertTenantScope(auth.user, assessment.course.programme?.institutionId ?? null);
+      const access = await checkCourseManageAccess(auth, assessment.course.id);
+      if (!access.allowed) {
+        return NextResponse.json(
+          { error: 'You can only grade submissions for courses you manage' },
+          { status: access.reason === 'not_found' ? 404 : 403 }
+        );
+      }
+    } else if (auth.role !== 'SUPER_ADMIN') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    if (typeof score !== 'number' || !Number.isFinite(score) || score < 0) {
+      return NextResponse.json({ error: 'Valid non-negative score is required' }, { status: 400 });
+    }
+    if (total !== undefined && total !== null && (typeof total !== 'number' || !Number.isFinite(total) || total < 0)) {
+      return NextResponse.json({ error: 'Valid non-negative total is required' }, { status: 400 });
+    }
+
+    const effectiveMode = mode ?? assessment.mode;
     let updated;
 
-    if (mode === 'NATIVE') {
-      const assessment = await prisma.assessment.findUnique({ where: { id } });
+    if (effectiveMode === 'NATIVE') {
+      const hasTotal = typeof total === 'number' && total > 0;
+      const percentage = hasTotal ? toPercent(score, total) : null;
+      const band = percentage !== null ? gradeForPercent(percentage) : null;
+      const passed =
+        percentage !== null
+          ? assessment.passMarkOverride
+            ? percentage >= assessment.passingScore
+            : isPass(percentage)
+          : null;
+
       updated = await prisma.assessmentAttempt.update({
         where: { id: submissionId },
         data: {
           score,
-          totalPoints: total,
-          percentage: total ? Math.round((score / total) * 100) : null,
-          passed: total ? Math.round((score / total) * 100) >= (assessment?.passingScore ?? 50) : null,
+          totalPoints: total ?? null,
+          percentage,
+          passed,
+          gradeLetter: band?.grade ?? null,
+          gradePoints: band?.points ?? null,
+          graderVersion: GRADER_VERSION,
           feedback,
           gradedAt: new Date(),
           gradedBy: auth.userId,
@@ -139,6 +195,9 @@ export async function PUT(
 
     return NextResponse.json(updated);
   } catch (error: unknown) {
+    if (error instanceof TenantScopeError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error('[admin/assessments/[id]/submissions PUT] Error:', error);
     return NextResponse.json(
       { error: 'Failed to grade submission' },
