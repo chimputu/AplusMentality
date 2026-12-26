@@ -2,11 +2,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkCourseManageAccess } from '@/lib/auth/course-access';
 
-// GET — list all assessments (admin only)
+const MANAGE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER'];
+
+// GET — list assessments scoped to admin's institution or tutor's assigned courses
 export async function GET(req: NextRequest) {
   try {
-    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(MANAGE_ROLES);
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -20,6 +23,25 @@ export async function GET(req: NextRequest) {
     if (type) where.type = type;
     if (mode) where.mode = mode;
     if (courseId) where.courseId = courseId;
+
+    if (auth.role === 'ADMIN') {
+      if (!auth.user.institutionId) {
+        return NextResponse.json([]);
+      }
+      where.course = { programme: { institutionId: auth.user.institutionId } };
+    } else if (auth.role === 'TUTOR' || auth.role === 'LECTURER') {
+      const tutor = await prisma.tutor.findFirst({
+        where: { userId: auth.user.id, isActive: true },
+        select: { id: true },
+      });
+      if (!tutor) {
+        return NextResponse.json([]);
+      }
+      where.course = {
+        tutorId: tutor.id,
+        ...(auth.user.institutionId ? { programme: { institutionId: auth.user.institutionId } } : {}),
+      };
+    }
 
     const assessments = await prisma.assessment.findMany({
       where,
@@ -52,10 +74,10 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST — create a new assessment (admin only)
+// POST — create a new assessment (admins in institution or assigned tutors)
 export async function POST(req: NextRequest) {
   try {
-    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(MANAGE_ROLES);
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -96,6 +118,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: 'Title, type, mode, and courseId are required' },
         { status: 400 }
+      );
+    }
+
+    const access = await checkCourseManageAccess(auth, courseId);
+    if (!access.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            access.reason === 'not_found'
+              ? 'Course not found'
+              : 'You can only create assessments for courses you manage',
+        },
+        { status: access.reason === 'not_found' ? 404 : 403 }
       );
     }
 

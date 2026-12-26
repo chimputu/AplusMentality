@@ -1,18 +1,30 @@
 // lib/grade-assessment.ts
-// Pure function to grade a native assessment attempt
+// Unified adapter delegating to lib/assessment/grader.ts so both submission paths
+// share a single authoritative grading engine.
+import { gradeAnswer, type QuestionOption } from '@/lib/assessment/grader';
 
 interface Question {
   id: string;
   type: string;
   correctId?: string | null;
   correctText?: string | null;
+  acceptedAnswers?: unknown;
+  correctNumber?: number | null;
+  tolerance?: number | null;
+  options?: unknown;
+  matchingPairs?: unknown;
+  explanation?: string | null;
   points: number;
 }
 
 interface Answer {
   questionId: string;
   selectedId?: string | null;
+  selectedOptionId?: string | null;
   text?: string | null;
+  textAnswer?: string | null;
+  numericAnswer?: number | null;
+  matchingAnswer?: Array<{ left: string; right: string }> | null;
   fileUrl?: string | null;
 }
 
@@ -38,6 +50,35 @@ interface GradeResult {
   breakdown: GradeBreakdown[];
 }
 
+function toAcceptedAnswers(question: Question): string[] | undefined {
+  if (Array.isArray(question.acceptedAnswers)) {
+    const list = question.acceptedAnswers.filter((a): a is string => typeof a === 'string');
+    if (list.length > 0) return list;
+  }
+  if (typeof question.correctText === 'string' && question.correctText.trim()) {
+    return [question.correctText];
+  }
+  return undefined;
+}
+
+function toQuestionOptions(raw: unknown): QuestionOption[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const parsed: QuestionOption[] = [];
+  for (const item of raw) {
+    if (item && typeof item === 'object') {
+      const obj = item as Record<string, unknown>;
+      if (typeof obj.id === 'string') {
+        parsed.push({
+          id: obj.id,
+          text: typeof obj.text === 'string' ? obj.text : '',
+          isCorrect: Boolean(obj.isCorrect),
+        });
+      }
+    }
+  }
+  return parsed.length > 0 ? parsed : undefined;
+}
+
 export function gradeAssessment({ questions, answers, passingScore }: GradeInput): GradeResult {
   let score = 0;
   let totalPoints = 0;
@@ -45,49 +86,50 @@ export function gradeAssessment({ questions, answers, passingScore }: GradeInput
   const breakdown: GradeBreakdown[] = [];
 
   for (const question of questions) {
-    const answer = answers.find(a => a.questionId === question.id);
+    const answer = answers.find((a) => a.questionId === question.id);
     totalPoints += question.points;
-    let earned = 0;
-    let questionNeedsManual = false;
 
-    switch (question.type) {
-      case 'MULTIPLE_CHOICE':
-      case 'IMAGE_CHOICE':
-      case 'TRUE_FALSE':
-        if (answer?.selectedId && question.correctId && answer.selectedId === question.correctId) {
-          earned = question.points;
-        }
-        break;
+    // Normalize IMAGE_CHOICE to MULTIPLE_CHOICE for the shared grader
+    const graderType = question.type === 'IMAGE_CHOICE' ? 'MULTIPLE_CHOICE' : question.type;
+    const result = gradeAnswer(
+      {
+        type: graderType,
+        points: question.points,
+        explanation: question.explanation ?? undefined,
+        correctOptionId: question.correctId ?? undefined,
+        acceptedAnswers: toAcceptedAnswers(question),
+        correctNumber: question.correctNumber ?? undefined,
+        tolerance: question.tolerance ?? undefined,
+        options: toQuestionOptions(question.options),
+        matchingPairs: Array.isArray(question.matchingPairs)
+          ? (question.matchingPairs as Array<{ left: string; right: string }>)
+          : undefined,
+      },
+      {
+        selectedOptionId: answer?.selectedOptionId ?? answer?.selectedId ?? undefined,
+        textAnswer: answer?.textAnswer ?? answer?.text ?? undefined,
+        numericAnswer: answer?.numericAnswer ?? undefined,
+        matchingAnswer: answer?.matchingAnswer ?? undefined,
+      },
+    );
 
-      case 'SHORT_ANSWER':
-        if (answer?.text && question.correctText) {
-          const normalizedAnswer = answer.text.trim().toLowerCase();
-          const normalizedCorrect = question.correctText.trim().toLowerCase();
-          if (normalizedAnswer === normalizedCorrect) {
-            earned = question.points;
-          }
-        }
-        break;
-
-      case 'ESSAY':
-      case 'FILE_UPLOAD':
-        // These require manual grading
-        questionNeedsManual = true;
-        needsManualGrading = true;
-        break;
-
-      default:
-        questionNeedsManual = true;
-        needsManualGrading = true;
+    if (result === null) {
+      needsManualGrading = true;
+      breakdown.push({
+        questionId: question.id,
+        points: question.points,
+        earned: 0,
+        needsManualGrading: true,
+      });
+    } else {
+      score += result.pointsEarned;
+      breakdown.push({
+        questionId: question.id,
+        points: question.points,
+        earned: result.pointsEarned,
+        needsManualGrading: false,
+      });
     }
-
-    score += earned;
-    breakdown.push({
-      questionId: question.id,
-      points: question.points,
-      earned,
-      needsManualGrading: questionNeedsManual,
-    });
   }
 
   const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;

@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { AssessmentType, AssessmentMode, LiveStatus, ResultReveal } from '../../generated/prisma/client';
+import { checkCourseManageAccess } from '@/lib/auth/course-access';
 
 // ============================================
 // Internal Helpers
@@ -19,8 +20,13 @@ async function requireAdmin() {
   const user = await prisma.user.findUnique({ where: { clerkId: userId } });
   if (!user) throw new Error('User not found');
 
-  if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
-    throw new Error('Admin access required');
+  if (
+    user.role !== 'ADMIN' &&
+    user.role !== 'SUPER_ADMIN' &&
+    user.role !== 'TUTOR' &&
+    user.role !== 'LECTURER'
+  ) {
+    throw new Error('Staff access required');
   }
   if (user.role === 'ADMIN' && !user.institutionId) {
     throw new Error('Admin must be assigned to an institution.');
@@ -29,38 +35,39 @@ async function requireAdmin() {
 }
 
 /**
- * Enforce tenant isolation on assessments: ensure the assessment's course
- * belongs to the admin's institution. SUPER_ADMIN bypasses this check.
+ * Enforce tenant isolation and tutor ownership on assessments.
+ * SUPER_ADMIN bypasses; ADMIN is scoped to institution; TUTOR/LECTURER must
+ * be the assigned primary tutor of the assessment's course.
  */
 async function requireAssessmentInScope(adminUser: Awaited<ReturnType<typeof requireAdmin>>, assessmentId: string) {
   if (adminUser.role === 'SUPER_ADMIN') return;
 
   const assessment = await prisma.assessment.findUnique({
     where: { id: assessmentId },
-    include: {
-      course: {
-        select: {
-          programme: { select: { institutionId: true } },
-        },
-      },
-    },
+    select: { courseId: true },
   });
   if (!assessment) throw new Error('Assessment not found');
-  const courseInstitutionId = assessment.course?.programme?.institutionId;
-  if (courseInstitutionId !== adminUser.institutionId) {
-    throw new Error('Unauthorized: You can only manage assessments in your own university.');
+  if (!assessment.courseId) {
+    throw new Error('Unauthorized: Only platform admins can manage unassigned assessments.');
+  }
+  const access = await checkCourseManageAccess({ role: adminUser.role, user: adminUser }, assessment.courseId);
+  if (!access.allowed) {
+    throw new Error(
+      access.reason === 'not_found'
+        ? 'Course not found'
+        : 'Unauthorized: You can only manage assessments for courses you manage.',
+    );
   }
 }
 
 async function assertCourseInScope(adminUser: Awaited<ReturnType<typeof requireAdmin>>, courseId: string) {
-  if (adminUser.role === 'SUPER_ADMIN') return;
-  const course = await prisma.course.findUnique({
-    where: { id: courseId },
-    include: { programme: { select: { institutionId: true } } },
-  });
-  if (!course) throw new Error('Course not found');
-  if (course.programme?.institutionId !== adminUser.institutionId) {
-    throw new Error('Unauthorized: Course belongs to another university.');
+  const access = await checkCourseManageAccess({ role: adminUser.role, user: adminUser }, courseId);
+  if (!access.allowed) {
+    throw new Error(
+      access.reason === 'not_found'
+        ? 'Course not found'
+        : 'Unauthorized: You can only manage assessments for courses you manage.',
+    );
   }
 }
 
@@ -131,10 +138,20 @@ export async function listAssessments(filters?: {
 
   const where: Record<string, unknown> = {};
 
-  // Tenant isolation: ADMIN can only see assessments in their own institution
+  // Tenant isolation & tutor scoping
   if (adminUser.role === 'ADMIN') {
     where.course = {
       programme: { institutionId: adminUser.institutionId },
+    };
+  } else if (adminUser.role === 'TUTOR' || adminUser.role === 'LECTURER') {
+    const tutor = await prisma.tutor.findFirst({
+      where: { userId: adminUser.id, isActive: true },
+      select: { id: true },
+    });
+    if (!tutor) return [];
+    where.course = {
+      tutorId: tutor.id,
+      ...(adminUser.institutionId ? { programme: { institutionId: adminUser.institutionId } } : {}),
     };
   }
 
@@ -199,17 +216,8 @@ export async function createAssessment(rawInput: unknown) {
 
   const input = assessmentSchema.parse(rawInput);
 
-  // Tenant isolation: verify the course belongs to the admin's institution
-  if (admin.role === 'ADMIN') {
-    const course = await prisma.course.findUnique({
-      where: { id: input.courseId },
-      include: { programme: { select: { institutionId: true } } },
-    });
-    if (!course) throw new Error('Course not found');
-    if (course.programme?.institutionId !== admin.institutionId) {
-      throw new Error('Unauthorized: You can only create assessments in your own university.');
-    }
-  }
+  // Enforce tenant isolation for admins and assigned-course ownership for tutors
+  await assertCourseInScope(admin, input.courseId);
 
   const assessment = await prisma.assessment.create({
     data: {

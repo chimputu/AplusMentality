@@ -124,7 +124,12 @@ describe('proxy authorization bypass protection', () => {
     expect(response.status).toBe(200);
     expect(auth).not.toHaveBeenCalled();
     expect(reportOnlyPolicy).toContain(`'nonce-${nonce}'`);
-    expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(reportOnlyPolicy);
+    const expectedEnforcedPolicy =
+      process.env.NODE_ENV === 'development'
+        ? reportOnlyPolicy
+        : `${reportOnlyPolicy}; upgrade-insecure-requests`;
+    expect(reportOnlyPolicy).not.toContain('upgrade-insecure-requests');
+    expect(response.headers.get('x-middleware-request-content-security-policy')).toBe(expectedEnforcedPolicy);
     expect(reportOnlyPolicy?.match(/script-src[^;]*/)?.[0]).not.toContain('unsafe-inline');
     expect(reportOnlyPolicy?.match(/script-src[^;]*/)?.[0]).not.toContain('unsafe-eval');
     // CARTO basemap tiles for the /universities Leaflet map load as <img>.

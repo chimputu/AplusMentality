@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { startAttempt, saveAnswer, submitAttempt } from '@/lib/actions/attempts';
 import { toast } from 'sonner';
-import { Clock, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
+import { Clock, ChevronLeft, ChevronRight, CheckCircle, Flag } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import ConfirmModal from '@/components/ui/confirm-modal';
 
@@ -43,6 +43,7 @@ interface Assessment {
 interface AssessmentRunnerProps {
   assessment: Assessment;
   attemptId: string | null;
+  initialAnswers?: Record<string, Record<string, unknown>>;
   timeLimit: number | null;
 }
 
@@ -92,6 +93,7 @@ function isAnswerFilled(answer: Record<string, unknown> | undefined): boolean {
 export default function AssessmentRunner({
   assessment,
   attemptId: initialAttemptId,
+  initialAnswers,
   timeLimit,
 }: AssessmentRunnerProps) {
   const router = useRouter();
@@ -99,7 +101,8 @@ export default function AssessmentRunner({
   const [attemptId, setAttemptId] = useState<string | null>(initialAttemptId);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [answers, setAnswers] = useState<Record<string, Record<string, unknown>>>({});
+  const [answers, setAnswers] = useState<Record<string, Record<string, unknown>>>(initialAnswers ?? {});
+  const [flagged, setFlagged] = useState<Set<string>>(() => new Set());
   const [secondsLeft, setSecondsLeft] = useState(timeLimit ? timeLimit * 60 : null);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
@@ -197,12 +200,67 @@ export default function AssessmentRunner({
   );
 
   // ── Handle answer change ──
-  const handleAnswer = (field: string, value: unknown) => {
-    if (!currentQuestion) return;
-    const newAnswer = { ...answers[currentQuestion.id], [field]: value };
-    setAnswers((prev) => ({ ...prev, [currentQuestion.id]: newAnswer }));
-    debouncedSave(currentQuestion.id, newAnswer);
-  };
+  const handleAnswer = useCallback(
+    (field: string, value: unknown) => {
+      if (!currentQuestion) return;
+      const newAnswer = { ...answers[currentQuestion.id], [field]: value };
+      setAnswers((prev) => ({ ...prev, [currentQuestion.id]: newAnswer }));
+      debouncedSave(currentQuestion.id, newAnswer);
+    },
+    [answers, currentQuestion, debouncedSave],
+  );
+
+  // ── Flag question for review ──
+  const toggleFlag = useCallback((questionId: string) => {
+    setFlagged((prev) => {
+      const next = new Set(prev);
+      if (next.has(questionId)) {
+        next.delete(questionId);
+      } else {
+        next.add(questionId);
+      }
+      return next;
+    });
+  }, []);
+
+  // ── Desktop keyboard shortcuts (ArrowLeft/Right, 1-6, f) ──
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (showSubmitConfirm || submitting || !currentQuestion) return;
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToIndex(currentIndex + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToIndex(currentIndex - 1);
+      } else if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        toggleFlag(currentQuestion.id);
+      } else if (/^[1-6]$/.test(e.key)) {
+        const optionIdx = parseInt(e.key, 10) - 1;
+        if (
+          (currentQuestion.type === 'MULTIPLE_CHOICE' || currentQuestion.type === 'TRUE_FALSE') &&
+          currentOptions[optionIdx]
+        ) {
+          e.preventDefault();
+          handleAnswer('selectedOptionId', currentOptions[optionIdx].id);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [currentIndex, currentOptions, currentQuestion, goToIndex, handleAnswer, showSubmitConfirm, submitting, toggleFlag]);
 
   // ── Submit ──
   const performSubmit = async () => {
@@ -259,6 +317,8 @@ export default function AssessmentRunner({
   const progress = ((currentIndex + 1) / questions.length) * 100;
   const isLast = currentIndex === questions.length - 1;
   const unansweredCount = questions.length - answeredCount;
+  const flaggedCount = flagged.size;
+  const isCurrentFlagged = flagged.has(currentQuestion.id);
 
   return (
     <div className="max-w-narrow mx-auto pb-4">
@@ -274,6 +334,11 @@ export default function AssessmentRunner({
             </h2>
             <p className="text-xs text-muted-foreground">
               {answeredCount} of {questions.length} answered
+              {flaggedCount > 0 && (
+                <span className="ml-2 text-amber-600 dark:text-amber-400">
+                  • {flaggedCount} flagged
+                </span>
+              )}
             </p>
           </div>
           {secondsLeft !== null && (
@@ -312,23 +377,30 @@ export default function AssessmentRunner({
       >
         {questions.map((q, i) => {
           const answered = isAnswerFilled(answers[q.id]);
+          const isFlagged = flagged.has(q.id);
           return (
             <motion.button
               key={q.id}
               type="button"
               whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
               onClick={() => goToIndex(i)}
-              aria-label={`Question ${i + 1}${answered ? ' (answered)' : ''}`}
+              aria-label={`Question ${i + 1}${answered ? ' (answered)' : ''}${isFlagged ? ' (flagged for review)' : ''}`}
               aria-current={i === currentIndex ? 'step' : undefined}
-              className={`min-h-11 min-w-11 shrink-0 px-3 rounded-xl text-sm font-semibold transition ${
+              className={`relative min-h-11 min-w-11 shrink-0 px-3 rounded-xl text-sm font-semibold transition ${
                 i === currentIndex
                   ? 'bg-primary text-white shadow-xs'
                   : answered
                     ? 'bg-success-bg dark:bg-success-bg text-success dark:text-green-300 border border-success/40 dark:border-success/30'
                     : 'bg-muted dark:bg-card text-foreground hover:bg-muted dark:hover:bg-card-hover'
-              }`}
+              } ${isFlagged ? 'ring-2 ring-amber-400 ring-offset-1' : ''}`}
             >
               {i + 1}
+              {isFlagged && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-400 border border-white dark:border-card"
+                />
+              )}
             </motion.button>
           );
         })}
@@ -345,14 +417,28 @@ export default function AssessmentRunner({
             transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.22, ease: 'easeOut' }}
             className="bg-card rounded-xl border border-border p-6"
           >
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-xs font-medium text-muted-foreground">
-                Question {currentIndex + 1} of {questions.length}
-              </span>
-              <span className="text-xs text-muted-foreground">•</span>
-              <span className="text-xs text-muted-foreground">
-                {currentQuestion.points} point{currentQuestion.points > 1 ? 's' : ''}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Question {currentIndex + 1} of {questions.length}
+                </span>
+                <span className="text-xs text-muted-foreground">•</span>
+                <span className="text-xs text-muted-foreground">
+                  {currentQuestion.points} point{currentQuestion.points > 1 ? 's' : ''}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => toggleFlag(currentQuestion.id)}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                  isCurrentFlagged
+                    ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                    : 'border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted'
+                }`}
+              >
+                <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                {isCurrentFlagged ? 'Flagged' : 'Flag for review'}
+              </button>
             </div>
 
             <h3 className="text-lg font-medium text-foreground mb-4">
@@ -487,13 +573,16 @@ export default function AssessmentRunner({
           </Button>
         )}
       </div>
+      <p className="mt-3 hidden text-center text-xs text-muted-foreground sm:block">
+        Shortcuts: ← / → navigate · 1–6 choose option · F flag for review
+      </p>
       <ConfirmModal
         open={showSubmitConfirm}
         onOpenChange={setShowSubmitConfirm}
         title="Submit assessment?"
         description={
-          unansweredCount > 0
-            ? `You still have ${unansweredCount} unanswered question${unansweredCount === 1 ? '' : 's'}. Are you sure you want to submit? Your answers cannot be changed after submitting.`
+          unansweredCount > 0 || flaggedCount > 0
+            ? `You have ${unansweredCount > 0 ? `${unansweredCount} unanswered` : ''}${unansweredCount > 0 && flaggedCount > 0 ? ' and ' : ''}${flaggedCount > 0 ? `${flaggedCount} flagged for review` : ''} question${unansweredCount + flaggedCount === 1 ? '' : 's'}. Are you sure you want to submit? Your answers cannot be changed after submitting.`
             : 'Are you sure you want to submit? Your answers cannot be changed after submitting.'
         }
         confirmLabel="Submit"

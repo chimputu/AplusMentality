@@ -1,9 +1,16 @@
 import { prisma } from '@/lib/prisma';
-import type { AuthResult } from '@/lib/auth';
 
 export type CourseAccessResult =
   | { allowed: true; courseId: string; institutionId: string | null }
   | { allowed: false; reason: 'not_found' | 'forbidden' };
+
+export interface CourseAccessActor {
+  role: string;
+  user: {
+    id: string;
+    institutionId: string | null;
+  };
+}
 
 /**
  * Checks whether the authenticated user may manage content (modules/lessons)
@@ -15,7 +22,7 @@ export type CourseAccessResult =
  *   assigned primary tutor (`Course.tutorId === tutor.id`) with an active profile.
  */
 export async function checkCourseManageAccess(
-  auth: Pick<AuthResult, 'role' | 'user'>,
+  auth: CourseAccessActor,
   courseId: string,
 ): Promise<CourseAccessResult> {
   const course = await prisma.course.findUnique({
@@ -65,7 +72,7 @@ export async function checkCourseManageAccess(
 }
 
 export async function checkModuleManageAccess(
-  auth: Pick<AuthResult, 'role' | 'user'>,
+  auth: CourseAccessActor,
   moduleId: string,
 ): Promise<CourseAccessResult> {
   const mod = await prisma.module.findUnique({
@@ -79,7 +86,7 @@ export async function checkModuleManageAccess(
 }
 
 export async function checkLessonManageAccess(
-  auth: Pick<AuthResult, 'role' | 'user'>,
+  auth: CourseAccessActor,
   lessonId: string,
 ): Promise<CourseAccessResult> {
   const lesson = await prisma.lesson.findUnique({

@@ -20,6 +20,7 @@ export default async function AssessmentRunnerPage({
     <AssessmentRunner
       assessment={data.assessment}
       attemptId={data.currentAttemptId}
+      initialAnswers={data.initialAnswers}
       timeLimit={data.assessment.timeLimit}
     />
   );
