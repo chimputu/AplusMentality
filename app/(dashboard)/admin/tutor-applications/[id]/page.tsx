@@ -476,29 +476,51 @@ export default async function ApplicationDetailPage({
         )}
 
         {/* Course Offerings */}
-        {application.offerings.length > 0 && (
-          <div className="md:col-span-2 bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
-            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-muted-foreground" />
-              Course Offerings ({application.offerings.length})
-            </h2>
+        <div className="md:col-span-2 bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
+          <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-muted-foreground" />
+            Courses They Want to Teach ({application.offerings.length})
+          </h2>
+          {application.offerings.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No courses selected yet. Once approved, this tutor can apply for courses as they become available.
+            </p>
+          ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {application.offerings.map((off) => (
                 <div key={off.id} className="p-4 rounded-control border border-control-border">
-                  <div className="flex items-start justify-between mb-2">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      {off.title}
-                    </h3>
-                    <span className="text-xs font-medium text-success bg-success-bg dark:bg-success-bg px-2 py-0.5 rounded-full">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-foreground">
+                        {off.title}
+                      </h3>
+                      {off.course ? (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Catalog course: <span className="font-medium text-foreground">{off.course.code}</span>
+                          {off.course.tutorId ? (
+                            <span className="ml-1.5 text-amber-700 dark:text-amber-400">· Already has a tutor</span>
+                          ) : (
+                            <span className="ml-1.5 text-success">· Available (will be assigned on approval)</span>
+                          )}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Not linked to a catalog course yet
+                        </p>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-success bg-success-bg dark:bg-success-bg px-2 py-0.5 rounded-full">
                       K{off.priceZMW}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mb-2">
                     {off.level} • {off.durationMinutes}min
                   </p>
-                  <p className="text-xs text-muted-foreground dark:text-muted-foreground line-clamp-2">
-                    {off.description}
-                  </p>
+                  {off.description && (
+                    <p className="text-xs text-muted-foreground dark:text-muted-foreground line-clamp-2">
+                      {off.description}
+                    </p>
+                  )}
                   {off.modes && off.modes.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-2">
                       {off.modes.map((mode: string) => (
@@ -511,8 +533,8 @@ export default async function ApplicationDetailPage({
                 </div>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Teaching Philosophy */}
         {application.teachingPhilosophy && (

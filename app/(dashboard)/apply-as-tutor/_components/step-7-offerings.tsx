@@ -94,8 +94,13 @@ export default function Step7Offerings({ formData, updateField, courses = [] }: 
     <div className="space-y-6">
       <div>
         <p className="text-sm text-muted-foreground mb-4">
-          Choose the courses you want to teach from the available courses at your university, with pricing and details. Add at least 1 course.
+          Choose the courses you want to teach from the available courses at your university, with pricing and details. If no courses are listed yet, you can leave this blank and apply for courses once they are published—or type a course title below.
         </p>
+        {availableCourses.length === 0 && (
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+            No unassigned courses are listed for your university right now. You can leave this step blank and continue, or add a course title manually so the admin knows what you teach. Once approved, you can apply for courses as they become available.
+          </div>
+        )}
         <div className="flex items-center justify-between mb-4">
           <span className="text-sm text-muted-foreground">
             {offerings.length}/20 courses
@@ -126,23 +131,40 @@ export default function Step7Offerings({ formData, updateField, courses = [] }: 
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted-foreground mb-1">
-                Course you want to teach <span className="text-destructive">*</span>
-              </label>
-              <select
-                value={off.courseId || ''}
-                onChange={(e) => pickCourse(index, e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-control-border dark:border-gray-600 bg-white dark:bg-card text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-              >
-                <option value="">Select a course…</option>
-                {availableCourses
-                  .filter((c) => c.id === off.courseId || !offerings.some((o, i) => i !== index && o.courseId === c.id))
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>{c.code} - {c.title}</option>
-                  ))}
-              </select>
-            </div>
+            {availableCourses.length > 0 && (
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Course from catalog (optional)
+                </label>
+                <select
+                  value={off.courseId || ''}
+                  onChange={(e) => pickCourse(index, e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-control-border dark:border-gray-600 bg-white dark:bg-card text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                >
+                  <option value="">Not listed / enter title manually…</option>
+                  {availableCourses
+                    .filter((c) => c.id === off.courseId || !offerings.some((o, i) => i !== index && o.courseId === c.id))
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>{c.code} - {c.title}</option>
+                    ))}
+                </select>
+              </div>
+            )}
+
+            {!off.courseId && (
+              <div>
+                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                  Course Title <span className="text-destructive">*</span>
+                </label>
+                <Input
+                  className="w-full"
+                  type="text"
+                  value={off.title || ''}
+                  onChange={(e) => updateOffering(index, 'title', e.target.value)}
+                  placeholder="e.g. Introduction to Calculus"
+                />
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">

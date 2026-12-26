@@ -546,7 +546,11 @@ export async function getTutorApplication(applicationId: string) {
       },
       institution: { select: { id: true, name: true, shortName: true } },
       references: true,
-      offerings: true,
+      offerings: {
+        include: {
+          course: { select: { id: true, code: true, title: true, tutorId: true } },
+        },
+      },
     },
   });
 

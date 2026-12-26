@@ -123,7 +123,6 @@ export const offeringSchema = z.object({
 
 export const offeringsSchema = z.object({
   offerings: z.array(offeringSchema)
-    .min(1, 'Add at least one course you teach')
     .max(20, 'Maximum 20 courses'),
 });
 
