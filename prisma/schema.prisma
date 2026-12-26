@@ -1104,6 +1104,8 @@ model Assessment {
   closeAt     DateTime?
   maxGrade    Int @default(100)
   passingScore Int @default(50)
+  passMarkOverride Boolean @default(false)
+  allowPartialSubmission Boolean @default(false)
   attemptsMax Int     @default(1)
   attemptCooldownHrs Int @default(0)
   keepBestScore Boolean @default(true)
@@ -1190,6 +1192,9 @@ model AssessmentAttempt {
   totalPoints   Int?
   percentage    Int?
   passed        Boolean?
+  gradeLetter   String?
+  gradePoints   Float?
+  graderVersion String?
   gradedAt      DateTime?
   gradedBy      String?
   feedback      String?
