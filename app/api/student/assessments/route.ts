@@ -2,40 +2,51 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { findActiveRetakeWindow } from '@/lib/auth/enrollment';
 
-// GET — list assessments available to the student
+// GET — list assessments for courses the student is enrolled in (ACTIVE or CARRIED),
+// strictly scoped to the student's own institution.
 export async function GET(req: NextRequest) {
+  void req;
   try {
     const auth = await getAuthUser(['STUDENT']);
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get student's profile
     const student = await prisma.user.findUnique({
       where: { clerkId: auth.userId },
+      select: { id: true, clerkId: true, institutionId: true },
     });
 
     if (!student) {
       return NextResponse.json({ error: 'User profile not found' }, { status: 404 });
     }
 
-    // Find courses matching student's academic profile
-    const studentCourses = await prisma.course.findMany({
-      where: {
-        programmeId: student.programmeId,
-        year: student.year,
-        period: student.period ?? '',
-        isPublished: true,
-      },
-      select: { id: true },
-    });
-
-    const courseIds = studentCourses.map(c => c.id);
-
-    if (courseIds.length === 0) {
+    // Fail closed if the student has no institution scope
+    if (!student.institutionId) {
       return NextResponse.json([]);
     }
+
+    // Enrollment-based access (includes ACTIVE and CARRIED courses, strictly inside own institution)
+    const enrollments = await prisma.enrollment.findMany({
+      where: {
+        userId: student.clerkId,
+        status: { in: ['ACTIVE', 'CARRIED'] },
+        course: {
+          isPublished: true,
+          programme: { institutionId: student.institutionId },
+        },
+      },
+      select: { courseId: true, status: true },
+    });
+
+    if (enrollments.length === 0) {
+      return NextResponse.json([]);
+    }
+
+    const courseIds = enrollments.map((e) => e.courseId);
+    const statusByCourse = new Map(enrollments.map((e) => [e.courseId, e.status]));
 
     const assessments = await prisma.assessment.findMany({
       where: {
@@ -49,6 +60,17 @@ export async function GET(req: NextRequest) {
             id: true,
             code: true,
             title: true,
+          },
+        },
+        retakeWindows: {
+          select: {
+            id: true,
+            title: true,
+            openAt: true,
+            closeAt: true,
+            extraAttempts: true,
+            studentIds: true,
+            appliesToCarried: true,
           },
         },
         _count: {
@@ -65,7 +87,30 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(assessments);
+    const now = new Date();
+    const payload = assessments.map(({ retakeWindows, ...a }) => {
+      const enrollmentStatus = statusByCourse.get(a.courseId) ?? null;
+      const activeRetakeWindow = findActiveRetakeWindow(retakeWindows, {
+        clerkUserId: student.clerkId,
+        enrollmentStatus,
+        now,
+      });
+      return {
+        ...a,
+        enrollmentStatus,
+        activeRetakeWindow: activeRetakeWindow
+          ? {
+              id: activeRetakeWindow.id,
+              title: activeRetakeWindow.title,
+              openAt: activeRetakeWindow.openAt,
+              closeAt: activeRetakeWindow.closeAt,
+              extraAttempts: activeRetakeWindow.extraAttempts,
+            }
+          : null,
+      };
+    });
+
+    return NextResponse.json(payload);
   } catch (error) {
     console.error('[student/assessments GET] Error:', error);
     return NextResponse.json(

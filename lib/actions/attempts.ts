@@ -12,6 +12,10 @@ import {
   computeEffectiveDeadline,
   computeRemainingSeconds,
 } from '@/lib/assessment/window';
+import {
+  getStudentCourseEnrollment,
+  resolveEffectiveAssessmentWindow,
+} from '@/lib/auth/enrollment';
 
 type StoredAnswer = Partial<AnswerInput> & { answeredAt?: string };
 import { canRevealAnswers, sanitizeOptionsJson, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
@@ -96,14 +100,34 @@ export async function getAssessmentForStudent(assessmentId: string) {
           order: true,
         },
       },
-      course: { select: { code: true, title: true, programme: { select: { institutionId: true } } } },
+      course: { select: { id: true, code: true, title: true, programme: { select: { institutionId: true } } } },
+      retakeWindows: {
+        select: {
+          id: true,
+          title: true,
+          openAt: true,
+          closeAt: true,
+          extraAttempts: true,
+          studentIds: true,
+          appliesToCarried: true,
+        },
+      },
     },
   });
 
   if (!assessment) throw new Error('Assessment not found');
-  assertAssessmentAccessible(user, assessment);
-
   const now = new Date();
+  const enrollment = await getStudentCourseEnrollment(user.clerkId, assessment.courseId);
+  if (!enrollment) {
+    throw new Error('You must be enrolled in this course to access this assessment.');
+  }
+
+  const { window: effectiveWindow, extraAttempts } = resolveEffectiveAssessmentWindow(
+    assessment,
+    assessment.retakeWindows,
+    { clerkUserId: user.clerkId, enrollmentStatus: enrollment.status, now },
+  );
+  assertAssessmentAccessible(user, { ...assessment, openAt: effectiveWindow.openAt ?? null, closeAt: effectiveWindow.closeAt ?? null });
 
   // Check if user already has an in-progress attempt
   let existingAttempt = await prisma.assessmentAttempt.findFirst({
@@ -117,7 +141,7 @@ export async function getAssessmentForStudent(assessmentId: string) {
 
   // Finalise abandoned expired attempts using already-saved answers instead of leaving them open
   if (existingAttempt) {
-    const windowCheck = checkAssessmentWindow(assessment, now, 'submit', existingAttempt.startedAt);
+    const windowCheck = checkAssessmentWindow(effectiveWindow, now, 'submit', existingAttempt.startedAt);
     if (!windowCheck.allowed && windowCheck.expired) {
       await finalizeSavedAttempt(existingAttempt.id, user.clerkId, now);
       existingAttempt = null;
@@ -133,7 +157,8 @@ export async function getAssessmentForStudent(assessmentId: string) {
     },
   });
 
-  if (completedCount >= assessment.attemptsMax && !existingAttempt) {
+  const effectiveAttemptsMax = assessment.attemptsMax + extraAttempts;
+  if (completedCount >= effectiveAttemptsMax && !existingAttempt) {
     throw new Error('Maximum attempts reached');
   }
 
@@ -149,8 +174,8 @@ export async function getAssessmentForStudent(assessmentId: string) {
       ? (rawSaved as Record<string, Record<string, unknown>>)
       : {};
 
-  const effectiveDeadline = computeEffectiveDeadline(assessment, existingAttempt?.startedAt ?? null);
-  const remainingSeconds = computeRemainingSeconds(assessment, now, existingAttempt?.startedAt ?? null);
+  const effectiveDeadline = computeEffectiveDeadline(effectiveWindow, existingAttempt?.startedAt ?? null);
+  const remainingSeconds = computeRemainingSeconds(effectiveWindow, now, existingAttempt?.startedAt ?? null);
 
   return {
     assessment: {
@@ -161,16 +186,18 @@ export async function getAssessmentForStudent(assessmentId: string) {
     initialAnswers,
     remainingSeconds,
     effectiveDeadline: effectiveDeadline?.toISOString() ?? null,
+    enrollmentStatus: enrollment.status,
     attemptsUsed: completedCount,
-    maxAttempts: assessment.attemptsMax,
+    maxAttempts: effectiveAttemptsMax,
   };
 }
 
 /**
  * Atomically finalises an unsubmitted attempt using ONLY its already-saved answers.
- * Used for both late submits (after grace period) and abandoned expired attempts.
+ * Used for late submits (after grace period), abandoned expired attempts, and the
+ * scheduled expiry cron job.
  */
-async function finalizeSavedAttempt(attemptId: string, clerkUserId: string, submittedAt: Date) {
+export async function finalizeSavedAttempt(attemptId: string, clerkUserId: string, submittedAt: Date) {
   const attempt = await prisma.assessmentAttempt.findFirst({
     where: { id: attemptId, userId: clerkUserId },
     include: {

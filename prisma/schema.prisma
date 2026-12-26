@@ -705,18 +705,31 @@ model AssignmentSubmission {
 // ============================================
 // ENROLLMENT
 // ============================================
-model Enrollment {
-  id          String   @id @default(cuid())
-  courseId    String
-  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  userId      String
-  user        User     @relation(fields: [userId], references: [clerkId])
+enum EnrollmentStatus {
+  ACTIVE
+  CARRIED
+  COMPLETED
+  DROPPED
+}
 
-  progress    Int      @default(0)
-  enrolledAt  DateTime @default(now())
+model Enrollment {
+  id          String           @id @default(cuid())
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User             @relation(fields: [userId], references: [clerkId])
+
+  status      EnrollmentStatus @default(ACTIVE)
+  source      String           @default("MANUAL") // MANUAL | BACKFILL | ADMIN_CARRIED | SELF_ENROL
+  notes       String?
+  enrolledBy  String?
+
+  progress    Int              @default(0)
+  enrolledAt  DateTime         @default(now())
 
   @@unique([courseId, userId])
   @@index([userId])
+  @@index([userId, status])
   @@index([courseId])
   @@index([enrolledAt])
 }
@@ -1132,6 +1145,7 @@ model Assessment {
   attempts      AssessmentAttempt[]
   formResponses FormResponse[]
   overrides     AttemptOverride[]
+  retakeWindows RetakeWindow[]
   items         AssessmentItem[]
 
   createdAt DateTime @default(now())
@@ -1256,6 +1270,24 @@ model AttemptOverride {
   createdAt     DateTime   @default(now())
 
   @@unique([assessmentId, userId])
+}
+
+model RetakeWindow {
+  id               String     @id @default(cuid())
+  assessmentId     String
+  assessment       Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  title            String     @default("Retake window")
+  openAt           DateTime
+  closeAt          DateTime
+  extraAttempts    Int        @default(1)
+  studentIds       String[]   @default([]) // User.clerkId values
+  appliesToCarried Boolean    @default(false)
+  reason           String?
+  createdBy        String
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([assessmentId, openAt, closeAt])
 }
 
 // ============================================
