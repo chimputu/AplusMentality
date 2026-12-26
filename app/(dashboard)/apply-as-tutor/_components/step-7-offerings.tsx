@@ -1,5 +1,5 @@
 'use client';
-import type { TutorApplicationFormData } from './tutor-application-wizard';
+import type { TutorApplicationFormData, TeachableCourse } from './tutor-application-wizard';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
@@ -9,13 +9,23 @@ import { Textarea } from '@/components/ui/textarea';
 interface Props {
   formData: TutorApplicationFormData;
   updateField: (field: string, value: unknown) => void;
+  courses?: TeachableCourse[];
 }
 
 const TEACHING_MODES = ['ONLINE', 'HYBRID', 'PHYSICAL'] as const;
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
 
-export default function Step7Offerings({ formData, updateField }: Props) {
+export default function Step7Offerings({ formData, updateField, courses = [] }: Props) {
   const offerings = formData.offerings || [];
+  const availableCourses = courses.filter(
+    (c) => !formData.institutionId || !c.institutionId || c.institutionId === formData.institutionId,
+  );
+  const pickCourse = (index: number, courseId: string) => {
+    const course = availableCourses.find((c) => c.id === courseId);
+    const next = [...offerings];
+    next[index] = { ...next[index], courseId, title: course ? `${course.code} - ${course.title}` : '' };
+    updateField('offerings', next);
+  };
 
   const addOffering = () => {
     if (offerings.length >= 20) return;
@@ -84,7 +94,7 @@ export default function Step7Offerings({ formData, updateField }: Props) {
     <div className="space-y-6">
       <div>
         <p className="text-sm text-muted-foreground mb-4">
-          List the courses you teach with pricing and details. Add at least 1 course.
+          Choose the courses you want to teach from the available courses at your university, with pricing and details. Add at least 1 course.
         </p>
         <div className="flex items-center justify-between mb-4">
           <span className="text-sm text-muted-foreground">
@@ -118,9 +128,20 @@ export default function Step7Offerings({ formData, updateField }: Props) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">
-                Course Title <span className="text-destructive">*</span>
+                Course you want to teach <span className="text-destructive">*</span>
               </label>
-              <Input className="w-full" type="text" value={off.title || ''} onChange={(e) => updateOffering(index, 'title', e.target.value)} placeholder="Introduction to Calculus" />
+              <select
+                value={off.courseId || ''}
+                onChange={(e) => pickCourse(index, e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-control-border dark:border-gray-600 bg-white dark:bg-card text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                <option value="">Select a course…</option>
+                {availableCourses
+                  .filter((c) => c.id === off.courseId || !offerings.some((o, i) => i !== index && o.courseId === c.id))
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>{c.code} - {c.title}</option>
+                  ))}
+              </select>
             </div>
 
             <div>

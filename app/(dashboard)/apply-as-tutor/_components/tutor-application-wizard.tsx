@@ -101,7 +101,14 @@ export interface TutorApplicationFormData {
   isReadyToTeach: boolean;
 }
 
-export default function TutorApplicationWizard() {
+export interface TeachableCourse {
+  id: string;
+  code: string;
+  title: string;
+  institutionId: string | null;
+}
+
+export default function TutorApplicationWizard({ courses = [] }: { courses?: TeachableCourse[] }) {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -213,6 +220,7 @@ export default function TutorApplicationWizard() {
           offs.length >= 1 &&
           offs.every(
             (o) =>
+              !!o.courseId &&
               o.title.trim().length >= 3 &&
               (o.modes || []).length >= 1 &&
               (!o.description || o.description.trim().length === 0 || o.description.trim().length >= 20),
@@ -373,7 +381,7 @@ export default function TutorApplicationWizard() {
           <Step6References formData={formData} updateField={updateField} />
         )}
         {currentStep === 7 && (
-          <Step7Offerings formData={formData} updateField={updateField} />
+          <Step7Offerings formData={formData} updateField={updateField} courses={courses} />
         )}
         {currentStep === 8 && (
           <Step8Teaching formData={formData} updateField={updateField} />

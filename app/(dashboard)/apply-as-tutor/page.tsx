@@ -56,9 +56,25 @@ export default async function ApplyAsTutorPage() {
     console.error('[ApplyAsTutor] Failed to check existing application');
   }
 
+  // Published courses the applicant can choose to teach (filtered by institution in the wizard)
+  const courseRows = await prisma.course
+    .findMany({
+      where: { isPublished: true, tutorId: null },
+      select: { id: true, code: true, title: true, programme: { select: { institutionId: true } } },
+      orderBy: { code: 'asc' },
+      take: 1500,
+    })
+    .catch(() => []);
+  const courses = courseRows.map((c) => ({
+    id: c.id,
+    code: c.code,
+    title: c.title,
+    institutionId: c.programme?.institutionId ?? null,
+  }));
+
   return (
     <div className="p-4 md:p-8">
-      <TutorApplicationWizard />
+      <TutorApplicationWizard courses={courses} />
     </div>
   );
 }
