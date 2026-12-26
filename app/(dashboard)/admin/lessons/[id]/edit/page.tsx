@@ -80,6 +80,7 @@ export default async function AdminLessonEditPage({ params }: PageProps) {
             videoId: lesson.videoId,
             slidesId: lesson.slidesId,
             quizId: lesson.quizId,
+            meetingUrl: lesson.meetingUrl,
           }}
         />
       </div>

@@ -78,6 +78,7 @@ export default async function TutorLessonEditPage({ params }: PageProps) {
             videoId: lesson.videoId,
             slidesId: lesson.slidesId,
             quizId: lesson.quizId,
+            meetingUrl: lesson.meetingUrl,
           }}
           isEditing
         />

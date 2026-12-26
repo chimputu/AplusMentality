@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Eye,
   Download,
+  ExternalLink,
   X,
 } from 'lucide-react';
 import { VideoPlayerModal, type CourseVideo } from '@/components/course-videos/video-player-modal';
@@ -25,6 +26,7 @@ interface Lesson {
   title: string;
   description: string | null;
   order: number;
+  meetingUrl?: string | null;
   video: Record<string, unknown> | null;
   slides: Record<string, unknown> | null;
   quiz: Record<string, unknown> | null;
@@ -303,7 +305,18 @@ export default function ModuleList({ modules, courseId, isAdmin = true, basePath
                                 {quizLabel ?? (isAdmin ? 'Quiz' : 'Attempt Quiz')}
                               </Link>
                             )}
-                            {!lesson.video && !lesson.slides && !lesson.quiz && (
+                            {lesson.meetingUrl && (
+                              <a
+                                href={lesson.meetingUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary transition hover:bg-primary/10"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                Join Meet
+                              </a>
+                            )}
+                            {!lesson.video && !lesson.slides && !lesson.quiz && !lesson.meetingUrl && (
                               <span className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                                 <Presentation className="h-3 w-3" aria-hidden="true" />
                                 Empty

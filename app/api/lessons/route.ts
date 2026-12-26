@@ -5,6 +5,22 @@ import { prisma } from '@/lib/prisma';
 import { checkModuleManageAccess, checkLessonManageAccess } from '@/lib/auth/course-access';
 import { recordActivityLog } from '@/lib/audit-logger';
 
+function normalizeMeetingUrl(raw: unknown): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) return { ok: true, value: null };
+  if (typeof raw !== 'string') return { ok: false, error: 'Meeting URL must be a string' };
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: true, value: null };
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return { ok: false, error: 'Meeting URL must start with https:// or http://' };
+    }
+    return { ok: true, value: parsed.toString() };
+  } catch {
+    return { ok: false, error: 'Please enter a valid meeting URL (e.g. https://meet.google.com/...)' };
+  }
+}
+
 // GET - List lessons (all, or filtered by module)
 export async function GET(req: NextRequest) {
   try {
@@ -91,6 +107,7 @@ export async function POST(req: NextRequest) {
       videoId,
       slidesId,
       quizId,
+      meetingUrl,
     } = body;
 
     if (!title || !moduleId) {
@@ -98,6 +115,11 @@ export async function POST(req: NextRequest) {
         { error: 'Title and module ID are required' },
         { status: 400 }
       );
+    }
+
+    const normalizedMeetingUrl = normalizeMeetingUrl(meetingUrl);
+    if (!normalizedMeetingUrl.ok) {
+      return NextResponse.json({ error: normalizedMeetingUrl.error }, { status: 400 });
     }
 
     const access = await checkModuleManageAccess(auth, moduleId);
@@ -122,6 +144,7 @@ export async function POST(req: NextRequest) {
         videoId: videoId || null,
         slidesId: slidesId || null,
         quizId: quizId || null,
+        meetingUrl: normalizedMeetingUrl.value,
       },
       include: {
         video: true,
@@ -169,6 +192,7 @@ export async function PUT(req: NextRequest) {
       videoId,
       slidesId,
       quizId,
+      meetingUrl,
     } = body;
 
     if (!id) {
@@ -176,6 +200,11 @@ export async function PUT(req: NextRequest) {
         { error: 'Lesson ID is required' },
         { status: 400 }
       );
+    }
+
+    const normalizedMeetingUrl = normalizeMeetingUrl(meetingUrl);
+    if (!normalizedMeetingUrl.ok) {
+      return NextResponse.json({ error: normalizedMeetingUrl.error }, { status: 400 });
     }
 
     const access = await checkLessonManageAccess(auth, id);
@@ -200,6 +229,7 @@ export async function PUT(req: NextRequest) {
         videoId: videoId || null,
         slidesId: slidesId || null,
         quizId: quizId || null,
+        ...(meetingUrl !== undefined ? { meetingUrl: normalizedMeetingUrl.value } : {}),
       },
       include: {
         video: true,
