@@ -710,7 +710,7 @@ export async function approveTutorApplication(rawInput: unknown) {
           // Course.tutorId references Tutor.id — not User.id.
           const courseIds = validOfferings.map((o) => o.courseId!);
           await tx.course.updateMany({
-            where: { id: { in: courseIds } },
+            where: { id: { in: courseIds }, tutorId: null },
             data: { tutorId: createdTutor.id },
           });
         }
