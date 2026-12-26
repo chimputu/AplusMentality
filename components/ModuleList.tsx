@@ -42,6 +42,9 @@ interface ModuleListProps {
   modules: Module[];
   courseId: string;
   isAdmin?: boolean;
+  /** Override quiz link target (e.g. tutors preview quizzes) */
+  quizBasePath?: string;
+  quizLabel?: string;
 }
 
 function asString(value: unknown): string | null {
@@ -70,7 +73,7 @@ function getSlidePreviewUrl(slides: Record<string, unknown>): string | null {
   return null;
 }
 
-export default function ModuleList({ modules, courseId, isAdmin = true }: ModuleListProps) {
+export default function ModuleList({ modules, courseId, isAdmin = true, quizBasePath, quizLabel }: ModuleListProps) {
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Module | null>(null);
@@ -291,11 +294,11 @@ export default function ModuleList({ modules, courseId, isAdmin = true }: Module
                             )}
                             {lesson.quiz && quizId && (
                               <Link
-                                href={isAdmin ? `/admin/quizzes/${quizId}/submissions` : `/student/quizzes/${quizId}`}
+                                href={quizBasePath ? `${quizBasePath}${quizId}` : isAdmin ? `/admin/quizzes/${quizId}/submissions` : `/student/quizzes/${quizId}`}
                                 className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:border-primary/40 hover:text-primary"
                               >
                                 <FileQuestion className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                                {isAdmin ? 'Quiz' : 'Attempt Quiz'}
+                                {quizLabel ?? (isAdmin ? 'Quiz' : 'Attempt Quiz')}
                               </Link>
                             )}
                             {!lesson.video && !lesson.slides && !lesson.quiz && (
