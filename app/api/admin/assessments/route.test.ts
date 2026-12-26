@@ -70,7 +70,13 @@ describe('POST /api/admin/assessments MU pass mark lock', () => {
     expect(mocks.assessmentCreate).not.toHaveBeenCalled();
   });
 
-  it('allows admins to override MU_PASS_MARK with explicit passMarkOverride: true', async () => {
+  it('allows SUPER_ADMIN to override MU_PASS_MARK with explicit passMarkOverride: true', async () => {
+    mocks.getAuthUser.mockResolvedValueOnce({
+      userId: 'super-clerk',
+      role: 'SUPER_ADMIN',
+      user: { id: 'super-db', institutionId: null },
+    });
+
     const req = new NextRequest('http://localhost/api/admin/assessments', {
       method: 'POST',
       body: JSON.stringify({
@@ -91,6 +97,24 @@ describe('POST /api/admin/assessments MU pass mark lock', () => {
         passMarkOverride: true,
       }),
     }));
+  });
+
+  it('forbids ADMIN from setting passMarkOverride: true', async () => {
+    const req = new NextRequest('http://localhost/api/admin/assessments', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Honours Exam',
+        type: 'TEST',
+        mode: 'NATIVE',
+        courseId: 'course-1',
+        passingScore: 60,
+        passMarkOverride: true,
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+    expect(mocks.assessmentCreate).not.toHaveBeenCalled();
   });
 
   it('forbids tutors/lecturers from setting passMarkOverride: true', async () => {

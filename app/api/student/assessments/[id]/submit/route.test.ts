@@ -446,4 +446,71 @@ describe('POST /api/student/assessments/[id]/submit', () => {
       }),
     });
   });
+
+  it('on late submit after grace period, ignores new answers, grades saved Answer rows, and sets autoSubmitted: true', async () => {
+    const startedAt = new Date(Date.now() - 40 * 60_000); // 40m ago
+    mocks.attemptFindUnique.mockResolvedValueOnce({
+      id: 'late-attempt-id',
+      assessmentId: 'route-assessment-id',
+      userId: 'clerk-student-id',
+      startedAt,
+      submittedAt: null,
+      autoSubmitted: false,
+    });
+    mocks.assessmentFindUnique.mockResolvedValueOnce({
+      id: 'route-assessment-id',
+      mode: 'NATIVE',
+      timeLimit: 30, // expired 10m ago (past 60s grace)
+      passingScore: 50,
+      passMarkOverride: false,
+      allowPartialSubmission: false,
+      keepBestScore: false,
+      questions: [{ id: 'q1', type: 'MULTIPLE_CHOICE', points: 2, isRequired: true }],
+    });
+    mocks.tx.answer.findMany.mockResolvedValueOnce([
+      {
+        questionId: 'q1',
+        selectedOptionId: 'saved-opt',
+        textAnswer: null,
+        numericAnswer: null,
+        matchingAnswer: null,
+      },
+    ]);
+    mocks.gradeAssessment.mockReturnValueOnce({
+      score: 2,
+      totalPoints: 2,
+      percentage: 100,
+      passed: true,
+      gradeLetter: 'A+',
+      gradePoints: 5,
+      graderVersion: 'mu-v1',
+      needsManualGrading: false,
+      breakdown: [{ questionId: 'q1', points: 2, earned: 2, isCorrect: true, needsManualGrading: false }],
+    });
+
+    const request = new NextRequest('http://localhost/api/student/assessments/route-assessment-id/submit', {
+      method: 'POST',
+      body: JSON.stringify({
+        attemptId: 'late-attempt-id',
+        answers: [{ questionId: 'q1', selectedOptionId: 'tampered-late-opt' }],
+      }),
+    });
+
+    const response = await POST(request, {
+      params: Promise.resolve({ id: 'route-assessment-id' }),
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.autoSubmitted).toBe(true);
+    expect(body.lateFinalized).toBe(true);
+    expect(body.ignoredNewAnswers).toBe(true);
+    expect(mocks.tx.answer.upsert).not.toHaveBeenCalled();
+    expect(mocks.gradeAssessment).toHaveBeenCalledWith(expect.objectContaining({
+      answers: [expect.objectContaining({ questionId: 'q1', selectedOptionId: 'saved-opt' })],
+    }));
+    expect(mocks.tx.assessmentAttempt.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ autoSubmitted: true }),
+    }));
+  });
 });

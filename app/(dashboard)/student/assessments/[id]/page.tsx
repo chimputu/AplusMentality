@@ -21,6 +21,7 @@ export default async function AssessmentRunnerPage({
       assessment={data.assessment}
       attemptId={data.currentAttemptId}
       initialAnswers={data.initialAnswers}
+      initialRemainingSeconds={data.remainingSeconds}
       timeLimit={data.assessment.timeLimit}
     />
   );

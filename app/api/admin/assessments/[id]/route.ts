@@ -92,21 +92,43 @@ export async function PUT(
 
     const { questions, ...updateData } = body;
 
-    // MU policy: passingScore is locked to MU_PASS_MARK (50%) unless passMarkOverride is explicitly true.
+    // MU policy: passingScore is locked to MU_PASS_MARK (50%) unless a SUPER_ADMIN
+    // explicitly sets passMarkOverride: true.
+    const isSuperAdmin = auth.role === 'SUPER_ADMIN';
+    const currentOverride = Boolean(assessment.passMarkOverride);
     const nextOverride =
       updateData.passMarkOverride !== undefined
         ? Boolean(updateData.passMarkOverride)
-        : Boolean(assessment.passMarkOverride);
+        : currentOverride;
+
+    if (
+      updateData.passMarkOverride !== undefined &&
+      nextOverride !== currentOverride &&
+      !isSuperAdmin
+    ) {
+      return NextResponse.json(
+        { error: 'Only SUPER_ADMIN may override the official MU pass mark.' },
+        { status: 403 }
+      );
+    }
+
     if (updateData.passingScore !== undefined && updateData.passingScore !== null) {
-      if (Number(updateData.passingScore) !== MU_PASS_MARK && !nextOverride) {
+      const nextScore = Number(updateData.passingScore);
+      if (nextScore !== MU_PASS_MARK && !nextOverride) {
         return NextResponse.json(
           {
-            error: `Pass mark is locked to ${MU_PASS_MARK}% (MU scale). Set passMarkOverride: true to override.`,
+            error: `Pass mark is locked to ${MU_PASS_MARK}% (MU scale). Only SUPER_ADMIN may set passMarkOverride: true.`,
           },
           { status: 400 }
         );
       }
-      updateData.passingScore = Number(updateData.passingScore);
+      if (nextOverride && nextScore !== assessment.passingScore && !isSuperAdmin) {
+        return NextResponse.json(
+          { error: 'Only SUPER_ADMIN may change an overridden pass mark.' },
+          { status: 403 }
+        );
+      }
+      updateData.passingScore = nextScore;
     } else if (updateData.passMarkOverride === false) {
       updateData.passingScore = MU_PASS_MARK;
     }

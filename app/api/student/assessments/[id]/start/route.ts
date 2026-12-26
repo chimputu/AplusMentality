@@ -5,7 +5,11 @@ import { prisma } from '@/lib/prisma';
 import { computeAttemptPolicy } from '@/lib/attempt-policy';
 import { stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
-import { checkAssessmentWindow } from '@/lib/assessment/window';
+import {
+  checkAssessmentWindow,
+  computeEffectiveDeadline,
+  computeRemainingSeconds,
+} from '@/lib/assessment/window';
 
 // POST — start or resume an assessment attempt
 export async function POST(
@@ -142,9 +146,11 @@ export async function POST(
     );
 
     if (activeAttempt) {
-      // Resume existing attempt
+      // Resume existing attempt with server-computed remaining time
       return NextResponse.json({
         attempt: activeAttempt,
+        remainingSeconds: computeRemainingSeconds(assessment, now, activeAttempt.startedAt),
+        effectiveDeadline: computeEffectiveDeadline(assessment, activeAttempt.startedAt)?.toISOString() ?? null,
         assessment: {
           ...assessmentWithoutOverrides,
           questions: safeQuestions,
@@ -172,6 +178,8 @@ export async function POST(
 
     return NextResponse.json({
       attempt,
+      remainingSeconds: computeRemainingSeconds(assessment, now, attempt.startedAt),
+      effectiveDeadline: computeEffectiveDeadline(assessment, attempt.startedAt)?.toISOString() ?? null,
       assessment: {
         ...assessmentWithoutOverrides,
         questions,

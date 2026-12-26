@@ -142,13 +142,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // MU policy: passingScore is locked to MU_PASS_MARK (50%) unless an admin
+    // MU policy: passingScore is locked to MU_PASS_MARK (50%) unless a SUPER_ADMIN
     // explicitly sets passMarkOverride: true.
-    const isAdmin = auth.role === 'ADMIN' || auth.role === 'SUPER_ADMIN';
+    const isSuperAdmin = auth.role === 'SUPER_ADMIN';
     const overrideEnabled = Boolean(passMarkOverride);
-    if (overrideEnabled && !isAdmin) {
+    if (overrideEnabled && !isSuperAdmin) {
       return NextResponse.json(
-        { error: 'Only admins may override the official MU pass mark.' },
+        { error: 'Only SUPER_ADMIN may override the official MU pass mark.' },
         { status: 403 }
       );
     }
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
     ) {
       return NextResponse.json(
         {
-          error: `Pass mark is locked to ${MU_PASS_MARK}% (MU scale). Set passMarkOverride: true as an admin to override.`,
+          error: `Pass mark is locked to ${MU_PASS_MARK}% (MU scale). Only SUPER_ADMIN may set passMarkOverride: true.`,
         },
         { status: 400 }
       );

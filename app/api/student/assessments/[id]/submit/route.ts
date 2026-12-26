@@ -129,23 +129,30 @@ export async function POST(
       'submit',
       attempt.startedAt ? new Date(attempt.startedAt) : null,
     );
-    if (!windowCheck.allowed) {
+    if (!windowCheck.allowed && !windowCheck.expired) {
       return NextResponse.json({ error: windowCheck.reason }, { status: 403 });
     }
+    const isLateExpired = !windowCheck.allowed && Boolean(windowCheck.expired);
 
     // Compute authoritative server-side elapsed time instead of trusting client timeSpent
     const serverTimeSpent = attempt.startedAt
       ? Math.max(0, Math.floor((submittedAt.getTime() - new Date(attempt.startedAt).getTime()) / 1000))
       : timeSpent;
 
-    const rawAnswers: RawAnswerInput[] = answers === undefined || answers === null ? [] : answers;
+    // After the grace period expires, ignore any new answers in the request body and
+    // grade ONLY what was already persisted before the deadline.
+    const rawAnswers: RawAnswerInput[] = isLateExpired
+      ? []
+      : answers === undefined || answers === null
+        ? []
+        : answers;
     if (!Array.isArray(rawAnswers)) {
       return NextResponse.json({ error: 'Answers must be an array' }, { status: 400 });
     }
 
     const isGoogleForm = assessment.mode === 'GOOGLE_FORM';
 
-    if (!isGoogleForm) {
+    if (!isGoogleForm && !isLateExpired) {
       const validQuestionIds = new Set(assessment.questions.map((q) => q.id));
       const seenQuestionIds = new Set<string>();
 
@@ -233,6 +240,7 @@ export async function POST(
         },
         data: {
           submittedAt,
+          ...(isLateExpired ? { autoSubmitted: true } : {}),
           timeSpent: serverTimeSpent,
           tabSwitches: tabSwitches ?? 0,
           fullscreenExits: fullscreenExits ?? 0,
@@ -323,7 +331,7 @@ export async function POST(
         where: { attemptId },
       });
 
-      const answersForGrader = storedRows.map((row) => ({
+      const answersFromRows = storedRows.map((row) => ({
         questionId: row.questionId,
         selectedOptionId: row.selectedOptionId,
         textAnswer: row.textAnswer,
@@ -332,6 +340,49 @@ export async function POST(
           ? (row.matchingAnswer as Array<{ left: string; right: string }>)
           : null,
       }));
+
+      // Fallback to answers saved in `attempt.answers` JSON (e.g. via saveAnswer action)
+      // if no normalised Answer rows exist yet.
+      let answersForGrader = answersFromRows;
+      if (answersForGrader.length === 0 && attempt.answers && typeof attempt.answers === 'object') {
+        if (Array.isArray(attempt.answers)) {
+          answersForGrader = (attempt.answers as RawAnswerInput[])
+            .filter((item): item is RawAnswerInput & { questionId: string } => typeof item?.questionId === 'string')
+            .map((raw) => ({
+              questionId: raw.questionId,
+              selectedOptionId:
+                typeof raw.selectedOptionId === 'string'
+                  ? raw.selectedOptionId
+                  : typeof raw.selectedId === 'string'
+                    ? raw.selectedId
+                    : null,
+              textAnswer:
+                typeof raw.textAnswer === 'string'
+                  ? raw.textAnswer
+                  : typeof raw.text === 'string'
+                    ? raw.text
+                    : null,
+              numericAnswer:
+                typeof raw.numericAnswer === 'number' && Number.isFinite(raw.numericAnswer)
+                  ? raw.numericAnswer
+                  : null,
+              matchingAnswer: Array.isArray(raw.matchingAnswer)
+                ? (raw.matchingAnswer as Array<{ left: string; right: string }>)
+                : null,
+            }));
+        } else {
+          const map = attempt.answers as Record<string, Record<string, unknown>>;
+          answersForGrader = Object.entries(map).map(([questionId, value]) => ({
+            questionId,
+            selectedOptionId: typeof value?.selectedOptionId === 'string' ? value.selectedOptionId : null,
+            textAnswer: typeof value?.textAnswer === 'string' ? value.textAnswer : null,
+            numericAnswer: typeof value?.numericAnswer === 'number' ? value.numericAnswer : null,
+            matchingAnswer: Array.isArray(value?.matchingAnswer)
+              ? (value.matchingAnswer as Array<{ left: string; right: string }>)
+              : null,
+          }));
+        }
+      }
 
       const gradeResult = gradeAssessment({
         questions: assessment.questions,
@@ -363,7 +414,7 @@ export async function POST(
       const updatedAttempt = await transaction.assessmentAttempt.update({
         where: { id: attemptId },
         data: {
-          answers: rawAnswers as unknown as Prisma.InputJsonValue,
+          ...(isLateExpired ? {} : { answers: rawAnswers as unknown as Prisma.InputJsonValue }),
           score: gradeResult.needsManualGrading ? null : gradeResult.score,
           totalPoints: gradeResult.totalPoints,
           percentage: gradeResult.needsManualGrading ? null : gradeResult.percentage,
@@ -426,12 +477,17 @@ export async function POST(
         formResponse: submission.formResponse,
         grade: null,
         status: 'PENDING',
+        autoSubmitted: isLateExpired,
+        lateFinalized: isLateExpired,
       });
     }
 
     return NextResponse.json({
       attempt: submission.updatedAttempt,
       grade: submission.gradeResult,
+      autoSubmitted: isLateExpired,
+      lateFinalized: isLateExpired,
+      ignoredNewAnswers: isLateExpired,
     });
   } catch (error: unknown) {
     if (error instanceof TenantScopeError) {

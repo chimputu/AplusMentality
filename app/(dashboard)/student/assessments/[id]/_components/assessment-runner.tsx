@@ -44,6 +44,7 @@ interface AssessmentRunnerProps {
   assessment: Assessment;
   attemptId: string | null;
   initialAnswers?: Record<string, Record<string, unknown>>;
+  initialRemainingSeconds?: number | null;
   timeLimit: number | null;
 }
 
@@ -94,6 +95,7 @@ export default function AssessmentRunner({
   assessment,
   attemptId: initialAttemptId,
   initialAnswers,
+  initialRemainingSeconds,
   timeLimit,
 }: AssessmentRunnerProps) {
   const router = useRouter();
@@ -103,7 +105,13 @@ export default function AssessmentRunner({
   const [direction, setDirection] = useState(1);
   const [answers, setAnswers] = useState<Record<string, Record<string, unknown>>>(initialAnswers ?? {});
   const [flagged, setFlagged] = useState<Set<string>>(() => new Set());
-  const [secondsLeft, setSecondsLeft] = useState(timeLimit ? timeLimit * 60 : null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(
+    initialRemainingSeconds !== undefined
+      ? initialRemainingSeconds
+      : timeLimit
+        ? timeLimit * 60
+        : null,
+  );
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
@@ -138,7 +146,12 @@ export default function AssessmentRunner({
   useEffect(() => {
     if (!attemptId) {
       startAttempt(assessment.id)
-        .then((res) => setAttemptId(res.attemptId))
+        .then((res) => {
+          setAttemptId(res.attemptId);
+          if (res.remainingSeconds !== undefined) {
+            setSecondsLeft(res.remainingSeconds);
+          }
+        })
         .catch(() => toast.error('Could not start assessment'));
     }
   }, [attemptId, assessment.id]);
