@@ -42,6 +42,8 @@ interface ModuleListProps {
   modules: Module[];
   courseId: string;
   isAdmin?: boolean;
+  /** Route prefix for module/lesson create & edit links (default '/admin') */
+  basePath?: string;
   /** Override quiz link target (e.g. tutors preview quizzes) */
   quizBasePath?: string;
   quizLabel?: string;
@@ -73,7 +75,7 @@ function getSlidePreviewUrl(slides: Record<string, unknown>): string | null {
   return null;
 }
 
-export default function ModuleList({ modules, courseId, isAdmin = true, quizBasePath, quizLabel }: ModuleListProps) {
+export default function ModuleList({ modules, courseId, isAdmin = true, basePath = '/admin', quizBasePath, quizLabel }: ModuleListProps) {
   const router = useRouter();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Module | null>(null);
@@ -149,7 +151,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true, quizBase
         </p>
         {isAdmin && (
           <Link
-            href={`/admin/courses/${courseId}/modules/create`}
+            href={`${basePath}/courses/${courseId}/modules/create`}
             className="inline-block mt-4 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-hover transition"
           >
             Add Module
@@ -199,7 +201,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true, quizBase
               {isAdmin && (
                 <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   <Link
-                    href={`/admin/courses/${courseId}/modules/${module.id}/edit`}
+                    href={`${basePath}/courses/${courseId}/modules/${module.id}/edit`}
                     className="p-1.5 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 rounded-lg hover:bg-primary-light dark:hover:bg-blue-900/30 transition"
                     title="Edit Module"
                   >
@@ -232,7 +234,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true, quizBase
                     No lessons yet
                     {isAdmin && (
                       <Link
-                        href={`/admin/courses/${courseId}/modules/${module.id}/lessons/create`}
+                        href={`${basePath}/courses/${courseId}/modules/${module.id}/lessons/create`}
                         className="ml-2 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300"
                       >
                         Add Lesson →
@@ -310,7 +312,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true, quizBase
                             {isAdmin && (
                               <div className="flex items-center gap-0.5 pl-1 border-l border-border">
                                 <Link
-                                  href={`/admin/lessons/${lesson.id}/edit`}
+                                  href={`${basePath}/lessons/${lesson.id}/edit`}
                                   className="rounded-lg p-1.5 text-primary transition hover:bg-primary/10"
                                   title="Edit Lesson"
                                   aria-label={`Edit ${lesson.title}`}
@@ -340,7 +342,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true, quizBase
                 {isAdmin && (
                   <div className="p-3 border-t border-border">
                     <Link
-                      href={`/admin/courses/${courseId}/modules/${module.id}/lessons/create`}
+                      href={`${basePath}/courses/${courseId}/modules/${module.id}/lessons/create`}
                       className="inline-flex items-center gap-1 text-sm text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 transition"
                     >
                       <Plus className="w-4 h-4" />
@@ -358,7 +360,7 @@ export default function ModuleList({ modules, courseId, isAdmin = true, quizBase
       {isAdmin && (
         <div className="text-center pt-2">
           <Link
-            href={`/admin/courses/${courseId}/modules/create`}
+            href={`${basePath}/courses/${courseId}/modules/create`}
             className="inline-flex items-center gap-2 text-primary hover:text-primary dark:text-primary dark:hover:text-blue-300 font-medium transition"
           >
             <Plus className="w-4 h-4" />

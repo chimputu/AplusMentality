@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkModuleManageAccess, checkLessonManageAccess } from '@/lib/auth/course-access';
+import { recordActivityLog } from '@/lib/audit-logger';
 
 // GET - List lessons (all, or filtered by module)
 export async function GET(req: NextRequest) {
@@ -75,7 +77,7 @@ export async function GET(req: NextRequest) {
 // POST - Create a new lesson
 export async function POST(req: NextRequest) {
   try {
-    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER']);
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -98,6 +100,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const access = await checkModuleManageAccess(auth, moduleId);
+    if (!access.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            access.reason === 'not_found'
+              ? 'Module not found'
+              : 'You can only add lessons to courses you manage',
+        },
+        { status: access.reason === 'not_found' ? 404 : 403 }
+      );
+    }
+
     const lesson = await prisma.lesson.create({
       data: {
         title,
@@ -115,6 +130,18 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    void recordActivityLog({
+      userId: auth.user.id,
+      universityId: access.institutionId,
+      userRole: auth.role,
+      category: 'CONTENT_UPLOAD',
+      action: `Created lesson "${lesson.title}"`,
+      request: req,
+      resourceType: 'Lesson',
+      resourceId: lesson.id,
+      metadata: { courseId: access.courseId, moduleId },
+    });
+
     return NextResponse.json(lesson, { status: 201 });
   } catch (error: unknown) {
     console.error('[lessons POST] Error:', error);
@@ -128,7 +155,7 @@ export async function POST(req: NextRequest) {
 // PUT - Update a lesson
 export async function PUT(req: NextRequest) {
   try {
-    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER']);
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -151,6 +178,19 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const access = await checkLessonManageAccess(auth, id);
+    if (!access.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            access.reason === 'not_found'
+              ? 'Lesson not found'
+              : 'You can only edit lessons in courses you manage',
+        },
+        { status: access.reason === 'not_found' ? 404 : 403 }
+      );
+    }
+
     const lesson = await prisma.lesson.update({
       where: { id },
       data: {
@@ -166,6 +206,18 @@ export async function PUT(req: NextRequest) {
         slides: true,
         quiz: true,
       },
+    });
+
+    void recordActivityLog({
+      userId: auth.user.id,
+      universityId: access.institutionId,
+      userRole: auth.role,
+      category: 'CONTENT_UPLOAD',
+      action: `Updated lesson "${lesson.title}"`,
+      request: req,
+      resourceType: 'Lesson',
+      resourceId: lesson.id,
+      metadata: { courseId: access.courseId },
     });
 
     return NextResponse.json(lesson);
@@ -186,7 +238,7 @@ export async function PUT(req: NextRequest) {
 // DELETE - Delete a lesson
 export async function DELETE(req: NextRequest) {
   try {
-    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER']);
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -201,8 +253,33 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    const access = await checkLessonManageAccess(auth, id);
+    if (!access.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            access.reason === 'not_found'
+              ? 'Lesson not found'
+              : 'You can only delete lessons in courses you manage',
+        },
+        { status: access.reason === 'not_found' ? 404 : 403 }
+      );
+    }
+
     await prisma.lesson.delete({
       where: { id },
+    });
+
+    void recordActivityLog({
+      userId: auth.user.id,
+      universityId: access.institutionId,
+      userRole: auth.role,
+      category: 'CONTENT_UPLOAD',
+      action: `Deleted lesson ${id}`,
+      request: req,
+      resourceType: 'Lesson',
+      resourceId: id,
+      metadata: { courseId: access.courseId },
     });
 
     return NextResponse.json({ message: 'Lesson deleted successfully' });

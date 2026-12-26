@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { checkCourseManageAccess, checkModuleManageAccess } from '@/lib/auth/course-access';
+import { recordActivityLog } from '@/lib/audit-logger';
+
+const MANAGE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER'];
 
 // GET - List all modules for a course
 export async function GET(req: NextRequest) {
   try {
-    await requireAuth(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(MANAGE_ROLES);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(req.url);
     const courseId = searchParams.get('courseId');
 
@@ -13,6 +21,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         { error: 'Course ID is required' },
         { status: 400 }
+      );
+    }
+
+    const access = await checkCourseManageAccess(auth, courseId);
+    if (!access.allowed) {
+      return NextResponse.json(
+        { error: access.reason === 'not_found' ? 'Course not found' : 'Forbidden' },
+        { status: access.reason === 'not_found' ? 404 : 403 }
       );
     }
 
@@ -44,7 +60,11 @@ export async function GET(req: NextRequest) {
 // POST - Create a new module
 export async function POST(req: NextRequest) {
   try {
-    const { userId } = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(MANAGE_ROLES);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await req.json();
     const { title, description, order, courseId } = body;
 
@@ -55,16 +75,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check if user owns the course
-    const course = await prisma.course.findUnique({
-      where: { id: courseId },
-      select: { createdBy: true },
-    });
-
-    if (!course || course.createdBy !== userId) {
+    const access = await checkCourseManageAccess(auth, courseId);
+    if (!access.allowed) {
       return NextResponse.json(
-        { error: 'You can only add modules to your own courses' },
-        { status: 403 }
+        {
+          error:
+            access.reason === 'not_found'
+              ? 'Course not found'
+              : 'You can only add modules to courses you manage',
+        },
+        { status: access.reason === 'not_found' ? 404 : 403 }
       );
     }
 
@@ -91,6 +111,18 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    void recordActivityLog({
+      userId: auth.user.id,
+      universityId: access.institutionId,
+      userRole: auth.role,
+      category: 'CONTENT_UPLOAD',
+      action: `Created module "${mod.title}" in ${mod.course.title}`,
+      request: req,
+      resourceType: 'Module',
+      resourceId: mod.id,
+      metadata: { courseId },
+    });
+
     return NextResponse.json(mod, { status: 201 });
   } catch (error: unknown) {
     console.error('Error creating module:', error);
@@ -104,7 +136,11 @@ export async function POST(req: NextRequest) {
 // PUT - Update a module
 export async function PUT(req: NextRequest) {
   try {
-    await requireAuth(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(MANAGE_ROLES);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await req.json();
     const { id, title, description, order } = body;
 
@@ -112,6 +148,19 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json(
         { error: 'Module ID is required' },
         { status: 400 }
+      );
+    }
+
+    const access = await checkModuleManageAccess(auth, id);
+    if (!access.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            access.reason === 'not_found'
+              ? 'Module not found'
+              : 'You can only edit modules in courses you manage',
+        },
+        { status: access.reason === 'not_found' ? 404 : 403 }
       );
     }
 
@@ -140,6 +189,18 @@ export async function PUT(req: NextRequest) {
       },
     });
 
+    void recordActivityLog({
+      userId: auth.user.id,
+      universityId: access.institutionId,
+      userRole: auth.role,
+      category: 'CONTENT_UPLOAD',
+      action: `Updated module "${mod.title}" in ${mod.course.title}`,
+      request: req,
+      resourceType: 'Module',
+      resourceId: mod.id,
+      metadata: { courseId: access.courseId },
+    });
+
     return NextResponse.json(mod);
   } catch (error: unknown) {
     console.error('Error updating module:', error);
@@ -161,7 +222,11 @@ export async function PUT(req: NextRequest) {
 // DELETE - Delete a module
 export async function DELETE(req: NextRequest) {
   try {
-    await requireAuth(['ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(MANAGE_ROLES);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
 
@@ -172,8 +237,33 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    const access = await checkModuleManageAccess(auth, id);
+    if (!access.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            access.reason === 'not_found'
+              ? 'Module not found'
+              : 'You can only delete modules in courses you manage',
+        },
+        { status: access.reason === 'not_found' ? 404 : 403 }
+      );
+    }
+
     await prisma.module.delete({
       where: { id },
+    });
+
+    void recordActivityLog({
+      userId: auth.user.id,
+      universityId: access.institutionId,
+      userRole: auth.role,
+      category: 'CONTENT_UPLOAD',
+      action: `Deleted module ${id}`,
+      request: req,
+      resourceType: 'Module',
+      resourceId: id,
+      metadata: { courseId: access.courseId },
     });
 
     return NextResponse.json({ message: 'Module deleted successfully' });

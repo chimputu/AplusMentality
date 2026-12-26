@@ -37,6 +37,8 @@ interface CreateLessonFormProps {
   year?: number | null;
   period?: string | null;
   lessonId?: string;
+  /** Route prefix to redirect back to after saving/deleting (default '/admin') */
+  basePath?: string;
   initialData?: {
     title: string;
     description: string | null;
@@ -60,6 +62,7 @@ export default function CreateLessonForm({
   year,
   period,
   lessonId,
+  basePath = '/admin',
   initialData,
   isEditing = false,
 }: CreateLessonFormProps) {
@@ -156,7 +159,7 @@ export default function CreateLessonForm({
           const courseIdx = parts.indexOf('courses');
           return courseIdx >= 0 ? parts[courseIdx + 1] : '';
         })();
-        router.push(targetCourseId ? `/admin/courses/${targetCourseId}` : '/admin/courses');
+        router.push(targetCourseId ? `${basePath}/courses/${targetCourseId}` : `${basePath}/courses`);
         router.refresh();
       } else {
         const error = await res.json();
@@ -185,7 +188,7 @@ export default function CreateLessonForm({
           const courseIdx = parts.indexOf('courses');
           return courseIdx >= 0 ? parts[courseIdx + 1] : '';
         })();
-        router.push(targetCourseId ? `/admin/courses/${targetCourseId}` : '/admin/courses');
+        router.push(targetCourseId ? `${basePath}/courses/${targetCourseId}` : `${basePath}/courses`);
         router.refresh();
       } else {
         const error = await res.json();
