@@ -217,10 +217,9 @@ export default function TutorApplicationWizard({ courses = [] }: { courses?: Tea
       case 7: {
         const offs = formData.offerings || [];
         return (
-          offs.length >= 1 &&
+          offs.length === 0 ||
           offs.every(
             (o) =>
-              !!o.courseId &&
               o.title.trim().length >= 3 &&
               (o.modes || []).length >= 1 &&
               (!o.description || o.description.trim().length === 0 || o.description.trim().length >= 20),
