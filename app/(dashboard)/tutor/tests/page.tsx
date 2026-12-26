@@ -4,7 +4,8 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getScopeContext, buildCourseResourceScopeWhere } from '@/lib/auth/scope';
-import { FileText, Calendar, Users, Clock } from 'lucide-react';
+import Link from 'next/link';
+import { FileText, Calendar, Users, Clock, Plus } from 'lucide-react';
 
 export default async function TutorTestsPage() {
   await requireAuth(['TUTOR', 'LECTURER']);
@@ -40,7 +41,16 @@ export default async function TutorTestsPage() {
 
   return (
     <div className="max-w-page mx-auto">
-      <PageHeader title={<>Tests</>} description={<>View published tests you can help students with</>} className="mb-6" />
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <PageHeader title={<>Tests</>} description={<>Create and view tests for your courses</>} />
+        <Link
+          href="/tutor/tests/create"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Create Test
+        </Link>
+      </div>
 
       {tests.length === 0 ? (
         <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-12 text-center">
