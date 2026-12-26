@@ -53,13 +53,8 @@ export function gradeAssessment({ questions, answers, passingScore }: GradeInput
     switch (question.type) {
       case 'MULTIPLE_CHOICE':
       case 'IMAGE_CHOICE':
-        if (answer?.selectedId === question.correctId) {
-          earned = question.points;
-        }
-        break;
-
       case 'TRUE_FALSE':
-        if (answer?.selectedId === question.correctId) {
+        if (answer?.selectedId && question.correctId && answer.selectedId === question.correctId) {
           earned = question.points;
         }
         break;

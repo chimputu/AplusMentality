@@ -2,19 +2,33 @@
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
-// Client-side assessment runner with timer, auto-save, and question navigation
-import { useState, useEffect, useCallback, useRef } from 'react';
+// Client-side assessment runner with timer, auto-save, real option rendering, and Motion animations
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { startAttempt, saveAnswer, submitAttempt } from '@/lib/actions/attempts';
 import { toast } from 'sonner';
 import { Clock, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import ConfirmModal from '@/components/ui/confirm-modal';
 
+interface RawOption {
+  id?: unknown;
+  text?: unknown;
+  label?: unknown;
+}
+
+interface ParsedOption {
+  id: string;
+  text: string;
+}
+
 interface Question {
   id: string;
   type: string;
   prompt: string;
+  imageUrl?: string | null;
+  options?: unknown;
   points: number;
   order: number;
 }
@@ -32,23 +46,90 @@ interface AssessmentRunnerProps {
   timeLimit: number | null;
 }
 
+function parseOptions(question: Question): ParsedOption[] {
+  if (Array.isArray(question.options)) {
+    const parsed = question.options
+      .map((item, idx) => {
+        if (typeof item === 'string') {
+          return { id: `opt-${idx}`, text: item };
+        }
+        if (item && typeof item === 'object') {
+          const obj = item as RawOption;
+          const id = typeof obj.id === 'string' && obj.id.trim() ? obj.id : `opt-${idx}`;
+          const text =
+            typeof obj.text === 'string'
+              ? obj.text
+              : typeof obj.label === 'string'
+                ? obj.label
+                : `Option ${String.fromCharCode(65 + idx)}`;
+          return { id, text };
+        }
+        return null;
+      })
+      .filter((opt): opt is ParsedOption => opt !== null);
+
+    if (parsed.length > 0) return parsed;
+  }
+
+  if (question.type === 'TRUE_FALSE') {
+    return [
+      { id: 'true', text: 'True' },
+      { id: 'false', text: 'False' },
+    ];
+  }
+
+  return [];
+}
+
+function isAnswerFilled(answer: Record<string, unknown> | undefined): boolean {
+  if (!answer) return false;
+  if (typeof answer.selectedOptionId === 'string' && answer.selectedOptionId.trim() !== '') return true;
+  if (typeof answer.textAnswer === 'string' && answer.textAnswer.trim() !== '') return true;
+  if (typeof answer.numericAnswer === 'number' && !Number.isNaN(answer.numericAnswer)) return true;
+  return false;
+}
+
 export default function AssessmentRunner({
   assessment,
   attemptId: initialAttemptId,
   timeLimit,
 }: AssessmentRunnerProps) {
   const router = useRouter();
+  const shouldReduceMotion = useReducedMotion();
   const [attemptId, setAttemptId] = useState<string | null>(initialAttemptId);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [answers, setAnswers] = useState<Record<string, Record<string, unknown>>>({});
   const [secondsLeft, setSecondsLeft] = useState(timeLimit ? timeLimit * 60 : null);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasTimer = secondsLeft !== null && secondsLeft > 0;
 
-  const questions = assessment.questions.sort((a, b) => a.order - b.order);
+  const questions = useMemo(
+    () => [...assessment.questions].sort((a, b) => a.order - b.order),
+    [assessment.questions],
+  );
   const currentQuestion = questions[currentIndex];
+  const currentOptions = useMemo(
+    () => (currentQuestion ? parseOptions(currentQuestion) : []),
+    [currentQuestion],
+  );
+  const answeredCount = useMemo(
+    () => questions.filter((q) => isAnswerFilled(answers[q.id])).length,
+    [questions, answers],
+  );
+
+  const goToIndex = useCallback(
+    (nextIndex: number) => {
+      const clamped = Math.max(0, Math.min(questions.length - 1, nextIndex));
+      if (clamped === currentIndex) return;
+      setDirection(clamped > currentIndex ? 1 : -1);
+      setCurrentIndex(clamped);
+    },
+    [currentIndex, questions.length],
+  );
 
   // ── Start attempt if needed ──
   useEffect(() => {
@@ -59,9 +140,9 @@ export default function AssessmentRunner({
     }
   }, [attemptId, assessment.id]);
 
-  // ── Timer countdown ──
+  // ── Timer countdown (interval runs once per active timer instead of recreating every tick) ──
   useEffect(() => {
-    if (secondsLeft === null || secondsLeft <= 0) return;
+    if (!hasTimer) return;
 
     const interval = setInterval(() => {
       setSecondsLeft((prev) => {
@@ -74,7 +155,7 @@ export default function AssessmentRunner({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [secondsLeft]);
+  }, [hasTimer]);
 
   // ── Leave protection ──
   useEffect(() => {
@@ -87,6 +168,13 @@ export default function AssessmentRunner({
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [attemptId, submitting]);
+
+  // ── Cleanup pending save timeout on unmount ──
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    };
+  }, []);
 
   // ── Auto-save with debounce ──
   const debouncedSave = useCallback(
@@ -103,9 +191,9 @@ export default function AssessmentRunner({
         } finally {
           setSaving(null);
         }
-      }, 1000);
+      }, 600);
     },
-    [attemptId]
+    [attemptId],
   );
 
   // ── Handle answer change ──
@@ -117,18 +205,26 @@ export default function AssessmentRunner({
   };
 
   // ── Submit ──
-  // Manual submits confirm first (see Submit button/modal below);
-  // the timer-expiry auto-submit calls this directly.
   const performSubmit = async () => {
     if (!attemptId || submitting) return;
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
 
     setSubmitting(true);
     try {
+      // Flush current question answer before grading so recent changes are never dropped
+      if (currentQuestion && answers[currentQuestion.id]) {
+        await saveAnswer({ attemptId, questionId: currentQuestion.id, ...answers[currentQuestion.id] }).catch(() => {
+          // Proceed with submission using previously saved answers if network flakes
+        });
+      }
       const result = await submitAttempt(attemptId);
       toast.success(
-        `Assessment submitted! Score: ${result.score}/${result.totalPoints} (${result.percentage.toFixed(1)}%)`
+        `Assessment submitted! Score: ${result.score}/${result.totalPoints} (${result.percentage.toFixed(1)}%)`,
       );
-      router.push(`/assessments/${assessment.id}/result?attemptId=${result.attemptId}`);
+      router.push(`/student/assessments/${assessment.id}/result?attemptId=${result.attemptId}`);
     } catch (err: unknown) {
       toast.error((err instanceof Error ? err.message : String(err)) || 'Failed to submit');
       setSubmitting(false);
@@ -136,15 +232,15 @@ export default function AssessmentRunner({
   };
 
   // ── Auto-submit when time runs out ──
-  // Submits directly (no confirmation prompt): at expiry there is no
-  // "are you sure?" decision left to make.
   useEffect(() => {
     if (secondsLeft === 0 && attemptId) {
-      queueMicrotask(() => { void performSubmit(); });
+      queueMicrotask(() => {
+        void performSubmit();
+      });
     }
-  }, [secondsLeft]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsLeft, attemptId]);
 
-  // ── Format time ──
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
@@ -162,6 +258,7 @@ export default function AssessmentRunner({
 
   const progress = ((currentIndex + 1) / questions.length) * 100;
   const isLast = currentIndex === questions.length - 1;
+  const unansweredCount = questions.length - answeredCount;
 
   return (
     <div className="max-w-narrow mx-auto pb-4">
@@ -171,9 +268,14 @@ export default function AssessmentRunner({
         className="sticky top-16 z-20 -mx-4 sm:mx-0 sm:rounded-xl bg-white/95 dark:bg-card/95 border-b sm:border border-border px-4 py-3 mb-4 shadow-xs"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold text-foreground text-sm sm:text-base truncate">
-            {assessment.title}
-          </h2>
+          <div className="min-w-0">
+            <h2 className="font-semibold text-foreground text-sm sm:text-base truncate">
+              {assessment.title}
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {answeredCount} of {questions.length} answered
+            </p>
+          </div>
           {secondsLeft !== null && (
             <div
               role="timer"
@@ -186,16 +288,18 @@ export default function AssessmentRunner({
                     : 'bg-muted text-gray-800 dark:bg-card dark:text-gray-200'
               }`}
             >
-              <Clock className="w-4 h-4" />
+              <Clock className="w-4 h-4" aria-hidden="true" />
               {formatTime(secondsLeft)}
             </div>
           )}
         </div>
-        {/* Progress bar */}
+        {/* Animated progress bar */}
         <div className="mt-2.5 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-primary rounded-full transition-all"
-            style={{ width: `${progress}%` }}
+          <motion.div
+            className="h-full bg-primary rounded-full"
+            initial={false}
+            animate={{ width: `${progress}%` }}
+            transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
           />
         </div>
       </div>
@@ -206,93 +310,158 @@ export default function AssessmentRunner({
         aria-label="Question navigator"
         className="flex gap-2 overflow-x-auto pb-2 mb-4"
       >
-        {questions.map((q, i) => (
-          <button
-            key={q.id}
-            type="button"
-            onClick={() => setCurrentIndex(i)}
-            aria-label={`Question ${i + 1}`}
-            aria-current={i === currentIndex ? 'step' : undefined}
-            className={`min-h-11 min-w-11 shrink-0 px-3 rounded-xl text-sm font-semibold transition ${
-              i === currentIndex
-                ? 'bg-primary text-white shadow-xs'
-                : answers[q.id]
-                  ? 'bg-success-bg dark:bg-success-bg text-success dark:text-green-300 border border-success/40 dark:border-success/30'
-                  : 'bg-muted dark:bg-card text-foreground hover:bg-muted dark:hover:bg-card-hover'
-            }`}
+        {questions.map((q, i) => {
+          const answered = isAnswerFilled(answers[q.id]);
+          return (
+            <motion.button
+              key={q.id}
+              type="button"
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+              onClick={() => goToIndex(i)}
+              aria-label={`Question ${i + 1}${answered ? ' (answered)' : ''}`}
+              aria-current={i === currentIndex ? 'step' : undefined}
+              className={`min-h-11 min-w-11 shrink-0 px-3 rounded-xl text-sm font-semibold transition ${
+                i === currentIndex
+                  ? 'bg-primary text-white shadow-xs'
+                  : answered
+                    ? 'bg-success-bg dark:bg-success-bg text-success dark:text-green-300 border border-success/40 dark:border-success/30'
+                    : 'bg-muted dark:bg-card text-foreground hover:bg-muted dark:hover:bg-card-hover'
+              }`}
+            >
+              {i + 1}
+            </motion.button>
+          );
+        })}
+      </div>
+
+      {/* Animated Question Card */}
+      <div className="overflow-hidden mb-6">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={currentQuestion.id}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: direction * -24 }}
+            transition={shouldReduceMotion ? { duration: 0.1 } : { duration: 0.22, ease: 'easeOut' }}
+            className="bg-card rounded-xl border border-border p-6"
           >
-            {i + 1}
-          </button>
-        ))}
-      </div>
-
-      {/* Question card */}
-      <div className="bg-card rounded-xl border border-border p-6 mb-6">
-        <div className="flex items-center gap-2 mb-4">
-          <span className="text-xs font-medium text-muted-foreground">
-            Question {currentIndex + 1} of {questions.length}
-          </span>
-          <span className="text-xs text-muted-foreground">•</span>
-          <span className="text-xs text-muted-foreground">
-            {currentQuestion.points} point{currentQuestion.points > 1 ? 's' : ''}
-          </span>
-        </div>
-
-        <h3 className="text-lg font-medium text-foreground mb-6">
-          {currentQuestion.prompt}
-        </h3>
-
-        {/* Render answer input based on type */}
-        <div className="space-y-3">
-          {(currentQuestion.type === 'MULTIPLE_CHOICE' || currentQuestion.type === 'TRUE_FALSE') && (
-            <div className="space-y-2.5">
-              {['A', 'B', 'C', 'D', 'E', 'F'].map((label, i) => (
-                <label
-                  key={i}
-                  className={`flex min-h-12 items-center gap-3.5 p-3.5 rounded-xl border cursor-pointer transition ${
-                    answers[currentQuestion.id]?.selectedOptionId === `opt-${i}`
-                      ? 'border-primary bg-primary-light'
-                      : 'border-border hover:bg-muted dark:hover:bg-card-hover/50'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`answer-${currentQuestion.id}`}
-                    checked={answers[currentQuestion.id]?.selectedOptionId === `opt-${i}`}
-                    onChange={() => handleAnswer('selectedOptionId', `opt-${i}`)}
-                    className="h-5 w-5 shrink-0 text-primary"
-                  />
-                  <span className="text-sm sm:text-base text-foreground">
-                    {label}. (Option {label})
-                  </span>
-                </label>
-              ))}
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-xs font-medium text-muted-foreground">
+                Question {currentIndex + 1} of {questions.length}
+              </span>
+              <span className="text-xs text-muted-foreground">•</span>
+              <span className="text-xs text-muted-foreground">
+                {currentQuestion.points} point{currentQuestion.points > 1 ? 's' : ''}
+              </span>
             </div>
-          )}
 
-          {(currentQuestion.type === 'FILL_IN_BLANK' ||
-            currentQuestion.type === 'SHORT_ANSWER' ||
-            currentQuestion.type === 'ESSAY') && (
-            <Textarea className="w-full scroll-mb-32 sm:text-sm" value={String(answers[currentQuestion.id]?.textAnswer ?? '')} onChange={(e) => handleAnswer('textAnswer', e.target.value)} rows={currentQuestion.type === 'ESSAY' ? 6 : 3} placeholder="Type your answer..." />
-          )}
+            <h3 className="text-lg font-medium text-foreground mb-4">
+              {currentQuestion.prompt}
+            </h3>
 
-          {currentQuestion.type === 'NUMERIC' && (
-            <Input className="min-h-12 w-full scroll-mb-32 text-base sm:text-sm" type="number" inputMode="decimal" step="any" value={answers[currentQuestion.id]?.numericAnswer != null ? String(answers[currentQuestion.id]?.numericAnswer) : ''} onChange={(e) => handleAnswer('numericAnswer', parseFloat(e.target.value))} placeholder="Enter a number..." />
-          )}
+            {currentQuestion.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={currentQuestion.imageUrl}
+                alt={`Illustration for question ${currentIndex + 1}`}
+                className="mb-5 max-h-72 w-auto rounded-lg border border-border object-contain"
+              />
+            )}
 
-          {saving === currentQuestion.id && (
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <div className="w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
-              Saving...
-            </p>
-          )}
-        </div>
+            {/* Render answer input based on type */}
+            <div className="space-y-3">
+              {(currentQuestion.type === 'MULTIPLE_CHOICE' || currentQuestion.type === 'TRUE_FALSE') && (
+                currentOptions.length > 0 ? (
+                  <div className="space-y-2.5">
+                    {currentOptions.map((option, i) => {
+                      const selected = answers[currentQuestion.id]?.selectedOptionId === option.id;
+                      const letter = String.fromCharCode(65 + i);
+                      return (
+                        <motion.label
+                          key={option.id}
+                          whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
+                          className={`flex min-h-12 items-center gap-3.5 p-3.5 rounded-xl border cursor-pointer transition ${
+                            selected
+                              ? 'border-primary bg-primary-light'
+                              : 'border-border hover:bg-muted dark:hover:bg-card-hover/50'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`answer-${currentQuestion.id}`}
+                            checked={selected}
+                            onChange={() => handleAnswer('selectedOptionId', option.id)}
+                            className="h-5 w-5 shrink-0 text-primary"
+                          />
+                          <span className="text-sm sm:text-base text-foreground">
+                            <span className="font-semibold mr-1.5">{letter}.</span>
+                            {option.text}
+                          </span>
+                        </motion.label>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    No options are configured for this question yet.
+                  </p>
+                )
+              )}
+
+              {(currentQuestion.type === 'FILL_IN_BLANK' ||
+                currentQuestion.type === 'SHORT_ANSWER' ||
+                currentQuestion.type === 'ESSAY') && (
+                <Textarea
+                  className="w-full scroll-mb-32 sm:text-sm"
+                  value={String(answers[currentQuestion.id]?.textAnswer ?? '')}
+                  onChange={(e) => handleAnswer('textAnswer', e.target.value)}
+                  rows={currentQuestion.type === 'ESSAY' ? 6 : 3}
+                  placeholder="Type your answer..."
+                />
+              )}
+
+              {currentQuestion.type === 'NUMERIC' && (
+                <Input
+                  className="min-h-12 w-full scroll-mb-32 text-base sm:text-sm"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  value={
+                    answers[currentQuestion.id]?.numericAnswer != null
+                      ? String(answers[currentQuestion.id]?.numericAnswer)
+                      : ''
+                  }
+                  onChange={(e) =>
+                    handleAnswer(
+                      'numericAnswer',
+                      e.target.value === '' ? undefined : parseFloat(e.target.value),
+                    )
+                  }
+                  placeholder="Enter a number..."
+                />
+              )}
+
+              {saving === currentQuestion.id && (
+                <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <span className="inline-block w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                  <span>Saving...</span>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {/* Sticky One-Handed Navigation Bar (remains visible above mobile keyboard) */}
+      {/* Sticky One-Handed Navigation Bar */}
       <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-between gap-3 border-t border-border bg-white/95 px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 dark:border-border dark:bg-card/95">
-        <Button variant="ghost" className="gap-1.5" type="button" onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))} disabled={currentIndex === 0}>
-          <ChevronLeft className="w-4 h-4" />
+        <Button
+          variant="ghost"
+          className="gap-1.5"
+          type="button"
+          onClick={() => goToIndex(currentIndex - 1)}
+          disabled={currentIndex === 0}
+        >
+          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           Previous
         </Button>
 
@@ -303,13 +472,18 @@ export default function AssessmentRunner({
             disabled={submitting}
             className="inline-flex min-h-12 items-center justify-center gap-2 px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-semibold transition disabled:opacity-50"
           >
-            <CheckCircle className="w-4 h-4" />
+            <CheckCircle className="w-4 h-4" aria-hidden="true" />
             {submitting ? 'Submitting...' : 'Submit'}
           </button>
         ) : (
-          <Button variant="default" className="min-h-12 gap-1.5" type="button" onClick={() => setCurrentIndex((i) => Math.min(questions.length - 1, i + 1))}>
+          <Button
+            variant="default"
+            className="min-h-12 gap-1.5"
+            type="button"
+            onClick={() => goToIndex(currentIndex + 1)}
+          >
             Next
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </Button>
         )}
       </div>
@@ -317,7 +491,11 @@ export default function AssessmentRunner({
         open={showSubmitConfirm}
         onOpenChange={setShowSubmitConfirm}
         title="Submit assessment?"
-        description="Are you sure you want to submit? Your answers cannot be changed after submitting."
+        description={
+          unansweredCount > 0
+            ? `You still have ${unansweredCount} unanswered question${unansweredCount === 1 ? '' : 's'}. Are you sure you want to submit? Your answers cannot be changed after submitting.`
+            : 'Are you sure you want to submit? Your answers cannot be changed after submitting.'
+        }
         confirmLabel="Submit"
         variant="default"
         onConfirm={performSubmit}

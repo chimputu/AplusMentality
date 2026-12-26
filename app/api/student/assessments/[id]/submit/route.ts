@@ -153,23 +153,35 @@ export async function POST(
         throw new Error('Submitted attempt could not be loaded');
       }
 
-      if (assessment.keepBestScore) {
-        await transaction.assessmentAttempt.updateMany({
+      if (assessment.keepBestScore && !gradeResult.needsManualGrading) {
+        const gradedAttempts = await transaction.assessmentAttempt.findMany({
           where: {
             assessmentId: id,
             userId: student.clerkId,
-            isBest: true,
+            submittedAt: { not: null },
+            percentage: { not: null },
           },
-          data: { isBest: false },
+          select: { id: true, percentage: true, submittedAt: true },
+          orderBy: [{ percentage: 'desc' }, { submittedAt: 'desc' }],
+          take: 1,
         });
 
-        if (!gradeResult.needsManualGrading) {
+        const bestAttemptId = gradedAttempts[0]?.id;
+        if (bestAttemptId) {
           await transaction.assessmentAttempt.updateMany({
             where: {
-              id: attemptId,
               assessmentId: id,
               userId: student.clerkId,
-              submittedAt,
+              isBest: true,
+              id: { not: bestAttemptId },
+            },
+            data: { isBest: false },
+          });
+          await transaction.assessmentAttempt.updateMany({
+            where: {
+              id: bestAttemptId,
+              assessmentId: id,
+              userId: student.clerkId,
             },
             data: { isBest: true },
           });
