@@ -16,6 +16,8 @@ interface CreateModuleFormProps {
     order: number;
   };
   isEditing?: boolean;
+  /** Route prefix to redirect back to after saving (default '/admin') */
+  basePath?: string;
 }
 
 export default function CreateModuleForm({
@@ -23,6 +25,7 @@ export default function CreateModuleForm({
   moduleId,
   initialData,
   isEditing = false,
+  basePath = '/admin',
 }: CreateModuleFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -51,7 +54,7 @@ export default function CreateModuleForm({
       });
 
       if (res.ok) {
-        router.push(`/admin/courses/${courseId}`);
+        router.push(`${basePath}/courses/${courseId}`);
         router.refresh();
       } else {
         const error = await res.json();
