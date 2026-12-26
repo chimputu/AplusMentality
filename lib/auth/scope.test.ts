@@ -90,17 +90,40 @@ describe('student all-years resource scope', () => {
     expect(buildCourseScopeWhere(studentScope)).toEqual({
       isPublished: true,
       programme: { institutionId: 'institution-a' },
+      enrollments: {
+        some: {
+          userId: studentScope.userId,
+          status: { in: ['ACTIVE', 'CARRIED'] },
+        },
+      },
     });
     expect(buildCourseResourceScopeWhere(studentScope)).toEqual({
-      course: { programme: { institutionId: 'institution-a' } },
+      course: {
+        programme: { institutionId: 'institution-a' },
+        enrollments: {
+          some: {
+            userId: studentScope.userId,
+            status: { in: ['ACTIVE', 'CARRIED'] },
+          },
+        },
+      },
     });
     expect(buildCourseResourceScopeWhereFromUser({
+      clerkId: 'clerk-student-a',
       role: 'STUDENT',
       institutionId: 'institution-a',
       year: 2,
       period: 'semester-2',
     })).toEqual({
-      course: { programme: { institutionId: 'institution-a' } },
+      course: {
+        programme: { institutionId: 'institution-a' },
+        enrollments: {
+          some: {
+            userId: 'clerk-student-a',
+            status: { in: ['ACTIVE', 'CARRIED'] },
+          },
+        },
+      },
     });
   });
 

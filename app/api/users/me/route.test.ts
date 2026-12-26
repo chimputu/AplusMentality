@@ -61,4 +61,14 @@ describe('PATCH /api/users/me onboarding state', () => {
     expect(response.status).toBe(403);
     expect(mocks.userUpdate).not.toHaveBeenCalled();
   });
+
+  it('blocks onboarded students from changing their own year or period', async () => {
+    const yearRes = await PATCH(makeRequest({ year: 3 }));
+    expect(yearRes.status).toBe(403);
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+
+    const periodRes = await PATCH(makeRequest({ period: '2' }));
+    expect(periodRes.status).toBe(403);
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
+  });
 });
