@@ -16,7 +16,7 @@ export interface AssignedCourseOption {
 }
 
 interface TutorAssessmentFormProps {
-  kind: 'quiz' | 'assignment';
+  kind: 'quiz' | 'assignment' | 'test';
   courses: AssignedCourseOption[];
   defaultCourseId?: string;
 }
@@ -28,9 +28,12 @@ export function TutorAssessmentForm({
 }: TutorAssessmentFormProps) {
   const router = useRouter();
   const isAssignment = kind === 'assignment';
-  const endpoint = isAssignment ? '/api/assignments' : '/api/quizzes';
-  const backHref = isAssignment ? '/tutor/assignments' : '/tutor/quizzes';
-  const label = isAssignment ? 'Assignment' : 'Quiz';
+  const isTest = kind === 'test';
+  const hasMaxScore = isAssignment || isTest;
+  const endpoint = isAssignment ? '/api/assignments' : isTest ? '/api/tests' : '/api/quizzes';
+  const backHref = isAssignment ? '/tutor/assignments' : isTest ? '/tutor/tests' : '/tutor/quizzes';
+  const label = isAssignment ? 'Assignment' : isTest ? 'Test' : 'Quiz';
+  const pluralLabel = isAssignment ? 'assignments' : isTest ? 'tests' : 'quizzes';
 
   const initialCourse = courses.some((c) => c.id === defaultCourseId)
     ? defaultCourseId
@@ -51,7 +54,7 @@ export function TutorAssessmentForm({
         <BookOpen className="mx-auto mb-3 h-10 w-10 text-muted-foreground" aria-hidden="true" />
         <h3 className="text-base font-semibold text-foreground">No assigned courses yet</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          You can create {isAssignment ? 'assignments' : 'quizzes'} once an admin approves you to teach a course.
+          You can create {pluralLabel} once an admin approves you to teach a course.
         </p>
         <Link
           href="/tutor/teaching"
@@ -85,7 +88,7 @@ export function TutorAssessmentForm({
         dueDate: dueDate || null,
         contentType: 'google_form',
       };
-      if (isAssignment && maxScore.trim()) {
+      if (hasMaxScore && maxScore.trim()) {
         payload.maxScore = parseInt(maxScore, 10);
       }
 
@@ -137,7 +140,13 @@ export function TutorAssessmentForm({
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={isAssignment ? 'e.g., Week 3 Problem Set' : 'e.g., Chapter 2 Check-in Quiz'}
+          placeholder={
+            isAssignment
+              ? 'e.g., Week 3 Problem Set'
+              : isTest
+                ? 'e.g., Mid-Semester Revision Test'
+                : 'e.g., Chapter 2 Check-in Quiz'
+          }
           required
         />
       </div>
@@ -190,7 +199,7 @@ export function TutorAssessmentForm({
             onChange={(e) => setDueDate(e.target.value)}
           />
         </div>
-        {isAssignment && (
+        {hasMaxScore && (
           <div>
             <label className="mb-1 block text-sm font-medium text-foreground">
               Max Score (optional)

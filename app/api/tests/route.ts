@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth, getAuthUser } from '@/lib/auth';
+import { getAuthUser } from '@/lib/auth';
 import { buildCourseResourceScopeWhereFromUser, isUserAuthorizedForCourse } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 
@@ -172,7 +172,10 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    await requireAuth(['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const body = await req.json();
 
     const {
@@ -191,6 +194,38 @@ export async function PUT(req: NextRequest) {
 
     if (!id) {
       return NextResponse.json({ error: 'Test ID is required' }, { status: 400 });
+    }
+
+    const existing = await prisma.test.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        course: {
+          select: { id: true, year: true, period: true, tutorId: true, createdBy: true, programme: { select: { institutionId: true } } },
+        },
+      },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: 'Test not found' }, { status: 404 });
+    }
+    if (!existing.course) {
+      if (auth.role !== 'SUPER_ADMIN') {
+        return NextResponse.json({ error: 'You are not authorized to edit this test' }, { status: 403 });
+      }
+    } else if (!await isUserAuthorizedForCourse(auth.user, existing.course)) {
+      return NextResponse.json({ error: 'You are not authorized to edit this test' }, { status: 403 });
+    }
+    if (courseId && courseId !== existing.course?.id) {
+      const targetCourse = await prisma.course.findUnique({
+        where: { id: courseId },
+        select: { id: true, year: true, period: true, tutorId: true, createdBy: true, programme: { select: { institutionId: true } } },
+      });
+      if (!targetCourse) {
+        return NextResponse.json({ error: 'Target course not found' }, { status: 404 });
+      }
+      if (!await isUserAuthorizedForCourse(auth.user, targetCourse)) {
+        return NextResponse.json({ error: 'You are not authorized to move this test to that course' }, { status: 403 });
+      }
     }
 
     const test = await prisma.test.update({
@@ -226,13 +261,36 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    await requireAuth(['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
+    const auth = await getAuthUser(['TUTOR', 'LECTURER', 'ADMIN', 'SUPER_ADMIN']);
+    if (!auth) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
 
     if (!id) {
       return NextResponse.json({ error: 'Test ID is required' }, { status: 400 });
+    }
+
+    const existing = await prisma.test.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        course: {
+          select: { id: true, year: true, period: true, tutorId: true, createdBy: true, programme: { select: { institutionId: true } } },
+        },
+      },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: 'Test not found' }, { status: 404 });
+    }
+    if (!existing.course) {
+      if (auth.role !== 'SUPER_ADMIN') {
+        return NextResponse.json({ error: 'You are not authorized to delete this test' }, { status: 403 });
+      }
+    } else if (!await isUserAuthorizedForCourse(auth.user, existing.course)) {
+      return NextResponse.json({ error: 'You are not authorized to delete this test' }, { status: 403 });
     }
 
     await prisma.test.delete({ where: { id } });
