@@ -480,6 +480,9 @@ model Lesson {
   quizId      String?
   quiz        Quiz?    @relation(fields: [quizId], references: [id])
 
+  // Optional online meeting link (e.g. Google Meet) for live classes
+  meetingUrl  String?
+
   completions LessonCompletion[]
 
   createdAt   DateTime @default(now())

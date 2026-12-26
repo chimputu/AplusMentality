@@ -209,6 +209,27 @@ export default async function StudentLessonPage({ params }: PageProps) {
 
       {/* Lesson Content */}
       <div className="bg-card rounded-xl shadow-sm border border-border dark:border-border p-6">
+        {/* ============ ONLINE MEETING (GOOGLE MEET) ============ */}
+        {lesson.meetingUrl && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">Live Online Class</p>
+              <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                Join the live session for this lesson via online meeting link.
+              </p>
+            </div>
+            <a
+              href={lesson.meetingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover"
+            >
+              <Video className="h-4 w-4" aria-hidden="true" />
+              Join Online Class
+            </a>
+          </div>
+        )}
+
         {/* ============ VIDEO ============ */}
         {lesson.video && (
           <div id="lesson-video" className="mb-6 scroll-mt-20">

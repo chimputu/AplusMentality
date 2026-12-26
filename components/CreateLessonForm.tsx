@@ -46,6 +46,7 @@ interface CreateLessonFormProps {
     videoId?: string | null;
     slidesId?: string | null;
     quizId?: string | null;
+    meetingUrl?: string | null;
   };
   isEditing?: boolean;
 }
@@ -78,6 +79,7 @@ export default function CreateLessonForm({
     videoId: initialData?.videoId || '',
     slidesId: initialData?.slidesId || '',
     quizId: initialData?.quizId || '',
+    meetingUrl: initialData?.meetingUrl || '',
   });
 
   // Fetch available content (scoped to course when courseId is provided)
@@ -266,6 +268,23 @@ export default function CreateLessonForm({
         />
         <p className="text-xs text-muted-foreground mt-1">
           Lessons are displayed in ascending order (0, 1, 2, ...)
+        </p>
+      </div>
+
+      {/* Online Meeting Link (Google Meet / Zoom) */}
+      <div>
+        <label className="block text-sm font-medium text-foreground mb-1">
+          Online Meeting Link (optional)
+        </label>
+        <Input
+          className="w-full"
+          type="url"
+          placeholder="https://meet.google.com/abc-defg-hij"
+          value={formData.meetingUrl}
+          onChange={(e) => setFormData({ ...formData, meetingUrl: e.target.value })}
+        />
+        <p className="text-xs text-muted-foreground mt-1">
+          Add a Google Meet or Zoom link if you are teaching this lesson live online. Students will see a Join button.
         </p>
       </div>
 
