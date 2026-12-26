@@ -4,6 +4,8 @@ import { getAuthUser } from '@/lib/auth';
 import { assertPermission, PermissionError } from '@/lib/auth/permissions';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
+import { MU_PASS_MARK } from '@/lib/grading/mu-scale';
+import { extractGoogleFormId, extractPrefillEntryId } from '@/lib/integrations/google-forms';
 
 // GET — single assessment (admin only, tenant-scoped)
 export async function GET(
@@ -90,8 +92,74 @@ export async function PUT(
 
     const { questions, ...updateData } = body;
 
+    // MU policy: passingScore is locked to MU_PASS_MARK (50%) unless a SUPER_ADMIN
+    // explicitly sets passMarkOverride: true.
+    const isSuperAdmin = auth.role === 'SUPER_ADMIN';
+    const currentOverride = Boolean(assessment.passMarkOverride);
+    const nextOverride =
+      updateData.passMarkOverride !== undefined
+        ? Boolean(updateData.passMarkOverride)
+        : currentOverride;
+
+    if (
+      updateData.passMarkOverride !== undefined &&
+      nextOverride !== currentOverride &&
+      !isSuperAdmin
+    ) {
+      return NextResponse.json(
+        { error: 'Only SUPER_ADMIN may override the official MU pass mark.' },
+        { status: 403 }
+      );
+    }
+
+    if (updateData.passingScore !== undefined && updateData.passingScore !== null) {
+      const nextScore = Number(updateData.passingScore);
+      if (nextScore !== MU_PASS_MARK && !nextOverride) {
+        return NextResponse.json(
+          {
+            error: `Pass mark is locked to ${MU_PASS_MARK}% (MU scale). Only SUPER_ADMIN may set passMarkOverride: true.`,
+          },
+          { status: 400 }
+        );
+      }
+      if (nextOverride && nextScore !== assessment.passingScore && !isSuperAdmin) {
+        return NextResponse.json(
+          { error: 'Only SUPER_ADMIN may change an overridden pass mark.' },
+          { status: 403 }
+        );
+      }
+      updateData.passingScore = nextScore;
+    } else if (updateData.passMarkOverride === false) {
+      updateData.passingScore = MU_PASS_MARK;
+    }
+
     // Build update data with proper date parsing
     const data: Record<string, unknown> = { ...updateData };
+    const prefillUrlInput = data.googleFormPrefillUrl as string | undefined;
+    delete data.googleFormPrefillUrl;
+
+    if (
+      data.googleFormId !== undefined ||
+      data.googleFormEditUrl !== undefined ||
+      data.formUrl !== undefined
+    ) {
+      const extractedId =
+        extractGoogleFormId(data.googleFormId as string | undefined) ??
+        extractGoogleFormId(data.googleFormEditUrl as string | undefined) ??
+        extractGoogleFormId(data.formUrl as string | undefined);
+      if (extractedId) {
+        data.googleFormId = extractedId;
+      }
+    }
+    if (data.googleFormPrefillEntryId !== undefined || prefillUrlInput !== undefined) {
+      const extractedEntry =
+        extractPrefillEntryId(data.googleFormPrefillEntryId as string | undefined) ??
+        extractPrefillEntryId(prefillUrlInput);
+      if (extractedEntry) {
+        data.googleFormPrefillEntryId = extractedEntry;
+      }
+    }
+
     if (data.openAt) data.openAt = new Date(data.openAt as string);
     if (data.closeAt) data.closeAt = new Date(data.closeAt as string);
     if (data.dueDate) data.dueDate = new Date(data.dueDate as string);

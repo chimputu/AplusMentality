@@ -5,7 +5,13 @@ import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { gradeAttempt, type AnswerInput } from '@/lib/assessment/grader';
+import { type AnswerInput } from '@/lib/assessment/grader';
+import { gradeAssessment } from '@/lib/grade-assessment';
+import {
+  checkAssessmentWindow,
+  computeEffectiveDeadline,
+  computeRemainingSeconds,
+} from '@/lib/assessment/window';
 
 type StoredAnswer = Partial<AnswerInput> & { answeredAt?: string };
 import { canRevealAnswers, sanitizeOptionsJson, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
@@ -97,14 +103,26 @@ export async function getAssessmentForStudent(assessmentId: string) {
   if (!assessment) throw new Error('Assessment not found');
   assertAssessmentAccessible(user, assessment);
 
+  const now = new Date();
+
   // Check if user already has an in-progress attempt
-  const existingAttempt = await prisma.assessmentAttempt.findFirst({
+  let existingAttempt = await prisma.assessmentAttempt.findFirst({
     where: {
       assessmentId,
       userId: user.clerkId,
       submittedAt: null,
+      autoSubmitted: false,
     },
   });
+
+  // Finalise abandoned expired attempts using already-saved answers instead of leaving them open
+  if (existingAttempt) {
+    const windowCheck = checkAssessmentWindow(assessment, now, 'submit', existingAttempt.startedAt);
+    if (!windowCheck.allowed && windowCheck.expired) {
+      await finalizeSavedAttempt(existingAttempt.id, user.clerkId, now);
+      existingAttempt = null;
+    }
+  }
 
   // Check attempt count
   const completedCount = await prisma.assessmentAttempt.count({
@@ -131,6 +149,9 @@ export async function getAssessmentForStudent(assessmentId: string) {
       ? (rawSaved as Record<string, Record<string, unknown>>)
       : {};
 
+  const effectiveDeadline = computeEffectiveDeadline(assessment, existingAttempt?.startedAt ?? null);
+  const remainingSeconds = computeRemainingSeconds(assessment, now, existingAttempt?.startedAt ?? null);
+
   return {
     assessment: {
       ...assessment,
@@ -138,9 +159,70 @@ export async function getAssessmentForStudent(assessmentId: string) {
     },
     currentAttemptId: existingAttempt?.id || null,
     initialAnswers,
+    remainingSeconds,
+    effectiveDeadline: effectiveDeadline?.toISOString() ?? null,
     attemptsUsed: completedCount,
     maxAttempts: assessment.attemptsMax,
   };
+}
+
+/**
+ * Atomically finalises an unsubmitted attempt using ONLY its already-saved answers.
+ * Used for both late submits (after grace period) and abandoned expired attempts.
+ */
+async function finalizeSavedAttempt(attemptId: string, clerkUserId: string, submittedAt: Date) {
+  const attempt = await prisma.assessmentAttempt.findFirst({
+    where: { id: attemptId, userId: clerkUserId },
+    include: {
+      assessment: {
+        include: {
+          questions: {
+            orderBy: { order: 'asc' },
+            include: {
+              questionOptions: { orderBy: { order: 'asc' } },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!attempt || attempt.submittedAt) return attempt;
+
+  const answersMap = (attempt.answers as Record<string, StoredAnswer> | null) || {};
+  const timeSpent = Math.max(0, Math.floor((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000));
+  const answerList = Object.entries(answersMap).map(([questionId, value]) => ({
+    questionId,
+    selectedOptionId: value.selectedOptionId,
+    textAnswer: value.textAnswer,
+    numericAnswer: value.numericAnswer,
+    matchingAnswer: value.matchingAnswer,
+  }));
+
+  const result = gradeAssessment({
+    questions: attempt.assessment.questions,
+    answers: answerList,
+    passingScore: attempt.assessment.passingScore,
+    passMarkOverride: attempt.assessment.passMarkOverride,
+  });
+
+  await prisma.assessmentAttempt.updateMany({
+    where: { id: attemptId, userId: clerkUserId, submittedAt: null, autoSubmitted: false },
+    data: {
+      submittedAt,
+      autoSubmitted: true,
+      timeSpent,
+      score: result.needsManualGrading ? null : result.score,
+      totalPoints: result.totalPoints,
+      percentage: result.needsManualGrading ? null : result.percentage,
+      passed: result.needsManualGrading ? null : result.passed,
+      gradeLetter: result.needsManualGrading ? null : result.gradeLetter,
+      gradePoints: result.needsManualGrading ? null : result.gradePoints,
+      graderVersion: result.graderVersion,
+      gradedAt: result.needsManualGrading ? null : submittedAt,
+    },
+  });
+
+  return prisma.assessmentAttempt.findUnique({ where: { id: attemptId } });
 }
 
 export async function startAttempt(assessmentId: string) {
@@ -153,31 +235,61 @@ export async function startAttempt(assessmentId: string) {
   if (!assessment) throw new Error('Assessment not found');
   assertAssessmentAccessible(user, assessment);
 
+  const now = new Date();
+
+  // Finalise any abandoned expired attempt first so attemptsMax is accurate
+  const openAttempt = await prisma.assessmentAttempt.findFirst({
+    where: { assessmentId, userId: user.clerkId, submittedAt: null, autoSubmitted: false },
+  });
+  if (openAttempt) {
+    const windowCheck = checkAssessmentWindow(assessment, now, 'submit', openAttempt.startedAt);
+    if (!windowCheck.allowed && windowCheck.expired) {
+      await finalizeSavedAttempt(openAttempt.id, user.clerkId, now);
+    }
+  }
+
   // Count-check + create inside a Serializable transaction so concurrent calls
   // cannot both pass the attemptsMax check and exceed it.
   try {
-    return await prisma.$transaction(async (tx) => {
+    const attempt = await prisma.$transaction(async (tx) => {
       const completedCount = await tx.assessmentAttempt.count({
         where: { assessmentId, userId: user.clerkId, submittedAt: { not: null } },
       });
+      const existingAttempt = await tx.assessmentAttempt.findFirst({
+        where: { assessmentId, userId: user.clerkId, submittedAt: null, autoSubmitted: false },
+      });
+      if (existingAttempt) return existingAttempt;
       if (completedCount >= assessment.attemptsMax) {
         throw new Error('Maximum attempts reached');
       }
-      const existingAttempt = await tx.assessmentAttempt.findFirst({
-        where: { assessmentId, userId: user.clerkId, submittedAt: null },
-      });
-      if (existingAttempt) return { attemptId: existingAttempt.id };
-      const attempt = await tx.assessmentAttempt.create({
+      const startCheck = checkAssessmentWindow(assessment, now, 'start');
+      if (!startCheck.allowed) {
+        throw new Error(startCheck.reason);
+      }
+      return tx.assessmentAttempt.create({
         data: { assessmentId, userId: user.clerkId },
       });
-      return { attemptId: attempt.id };
     }, { isolationLevel: 'Serializable' });
+
+    return {
+      attemptId: attempt.id,
+      startedAt: attempt.startedAt.toISOString(),
+      remainingSeconds: computeRemainingSeconds(assessment, now, attempt.startedAt),
+      effectiveDeadline: computeEffectiveDeadline(assessment, attempt.startedAt)?.toISOString() ?? null,
+    };
   } catch (err) {
     // Serialization failure: a concurrent transaction won — return its in-progress attempt if any.
     const existingAttempt = await prisma.assessmentAttempt.findFirst({
-      where: { assessmentId, userId: user.clerkId, submittedAt: null },
+      where: { assessmentId, userId: user.clerkId, submittedAt: null, autoSubmitted: false },
     });
-    if (existingAttempt) return { attemptId: existingAttempt.id };
+    if (existingAttempt) {
+      return {
+        attemptId: existingAttempt.id,
+        startedAt: existingAttempt.startedAt.toISOString(),
+        remainingSeconds: computeRemainingSeconds(assessment, now, existingAttempt.startedAt),
+        effectiveDeadline: computeEffectiveDeadline(assessment, existingAttempt.startedAt)?.toISOString() ?? null,
+      };
+    }
     throw err;
   }
 }
@@ -186,15 +298,31 @@ export async function saveAnswer(rawInput: unknown) {
   const user = await requireUser();
   const input = saveAnswerSchema.parse(rawInput);
 
-  // Verify ownership
+  // Verify ownership and load assessment window so late writes cannot overwrite saved work
   const attempt = await prisma.assessmentAttempt.findFirst({
     where: {
       id: input.attemptId,
       userId: user.clerkId,
     },
+    include: {
+      assessment: {
+        select: {
+          openAt: true,
+          closeAt: true,
+          dueDate: true,
+          timeLimit: true,
+        },
+      },
+    },
   });
   if (!attempt) throw new Error('Attempt not found');
-  if (attempt.submittedAt) throw new Error('Attempt already submitted');
+  if (attempt.submittedAt || attempt.autoSubmitted) throw new Error('Attempt already submitted');
+
+  const now = new Date();
+  const windowCheck = checkAssessmentWindow(attempt.assessment, now, 'submit', attempt.startedAt);
+  if (!windowCheck.allowed) {
+    throw new Error(windowCheck.reason);
+  }
 
   // Store answer in the attempt's JSON answers field
   const currentAnswers = (attempt.answers as Record<string, StoredAnswer> | null) || {};
@@ -203,7 +331,7 @@ export async function saveAnswer(rawInput: unknown) {
     textAnswer: input.textAnswer,
     numericAnswer: input.numericAnswer,
     matchingAnswer: input.matchingAnswer,
-    answeredAt: new Date().toISOString(),
+    answeredAt: now.toISOString(),
   };
 
   await prisma.assessmentAttempt.update({
@@ -211,7 +339,7 @@ export async function saveAnswer(rawInput: unknown) {
     data: { answers: currentAnswers },
   });
 
-  return { success: true, savedAt: new Date().toISOString() };
+  return { success: true, savedAt: now.toISOString() };
 }
 
 export async function submitAttempt(attemptId: string) {
@@ -237,36 +365,49 @@ export async function submitAttempt(attemptId: string) {
     },
   });
   if (!attempt) throw new Error('Attempt not found');
-  if (attempt.submittedAt) throw new Error('Attempt already submitted');
+  if (attempt.submittedAt || attempt.autoSubmitted) throw new Error('Attempt already submitted');
 
-  const answers = (attempt.answers as Record<string, StoredAnswer> | null) || {};
-  const timeSpent = Math.floor((Date.now() - attempt.startedAt.getTime()) / 1000);
+  const answersMap = (attempt.answers as Record<string, StoredAnswer> | null) || {};
+  const submittedAt = new Date();
+  const timeSpent = Math.max(0, Math.floor((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000));
 
-  // Grade the attempt using the grading engine
-  const items = attempt.assessment.questions.map((q) => ({
-    question: {
-      type: q.type,
-      points: q.points,
-      explanation: q.explanation ?? undefined,
-      correctOptionId: q.correctId ?? undefined,
-      acceptedAnswers: q.correctText ? [q.correctText] : undefined,
-      options: q.questionOptions,
-    },
-    answer: answers[q.id] || {},
+  const windowCheck = checkAssessmentWindow(attempt.assessment, submittedAt, 'submit', attempt.startedAt);
+  if (!windowCheck.allowed && !windowCheck.expired) {
+    throw new Error(windowCheck.reason);
+  }
+  const isLateFinalization = !windowCheck.allowed && Boolean(windowCheck.expired);
+
+  const answerList = Object.entries(answersMap).map(([questionId, value]) => ({
+    questionId,
+    selectedOptionId: value.selectedOptionId,
+    textAnswer: value.textAnswer,
+    numericAnswer: value.numericAnswer,
+    matchingAnswer: value.matchingAnswer,
   }));
 
-  const result = gradeAttempt(items);
+  // Grade the attempt using the shared grading adapter (MU scale, all question types)
+  const result = gradeAssessment({
+    questions: attempt.assessment.questions,
+    answers: answerList,
+    passingScore: attempt.assessment.passingScore,
+    passMarkOverride: attempt.assessment.passMarkOverride,
+  });
 
   // Atomic claim: only the first concurrent submit transitions submittedAt null -> set.
   const claim = await prisma.assessmentAttempt.updateMany({
-    where: { id: attemptId, userId: user.clerkId, submittedAt: null },
+    where: { id: attemptId, userId: user.clerkId, submittedAt: null, autoSubmitted: false },
     data: {
-      submittedAt: new Date(),
+      submittedAt,
+      ...(isLateFinalization ? { autoSubmitted: true } : {}),
       timeSpent,
-      score: result.score,
+      score: result.needsManualGrading ? null : result.score,
       totalPoints: result.totalPoints,
-      percentage: result.percentage,
-      passed: result.percentage >= (attempt.assessment.passingScore || 50),
+      percentage: result.needsManualGrading ? null : result.percentage,
+      passed: result.needsManualGrading ? null : result.passed,
+      gradeLetter: result.needsManualGrading ? null : result.gradeLetter,
+      gradePoints: result.needsManualGrading ? null : result.gradePoints,
+      graderVersion: result.graderVersion,
+      gradedAt: result.needsManualGrading ? null : submittedAt,
     },
   });
   if (claim.count === 0) throw new Error('Attempt already submitted');
@@ -275,10 +416,15 @@ export async function submitAttempt(attemptId: string) {
   revalidatePath('/assessments');
   return {
     attemptId,
-    score: result.score,
-    totalPoints: result.totalPoints,
-    percentage: result.percentage,
+    score: updatedAttempt.score,
+    totalPoints: updatedAttempt.totalPoints,
+    percentage: updatedAttempt.percentage,
+    gradeLetter: updatedAttempt.gradeLetter,
+    gradePoints: updatedAttempt.gradePoints,
+    graderVersion: updatedAttempt.graderVersion,
     needsManualGrading: result.needsManualGrading,
+    autoSubmitted: updatedAttempt.autoSubmitted,
+    lateFinalized: isLateFinalization,
     passed: updatedAttempt.passed,
   };
 }

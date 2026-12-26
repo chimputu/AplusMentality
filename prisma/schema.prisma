@@ -1093,10 +1093,14 @@ model Assessment {
   course      Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   // GOOGLE_FORM fields
-  embedUrl    String?
-  formUrl     String?
-  fileUrl     String?
-  contentType String?
+  embedUrl                 String?
+  formUrl                  String?
+  googleFormId             String?
+  googleFormEditUrl        String?
+  googleFormPrefillEntryId String?
+  googleFormLastSyncedAt   DateTime?
+  fileUrl                  String?
+  contentType              String?
 
   // NATIVE fields
   timeLimit   Int?
@@ -1104,6 +1108,8 @@ model Assessment {
   closeAt     DateTime?
   maxGrade    Int @default(100)
   passingScore Int @default(50)
+  passMarkOverride Boolean @default(false)
+  allowPartialSubmission Boolean @default(false)
   attemptsMax Int     @default(1)
   attemptCooldownHrs Int @default(0)
   keepBestScore Boolean @default(true)
@@ -1132,6 +1138,7 @@ model Assessment {
   updatedAt DateTime @updatedAt
 
   @@index([courseId, type, mode, isPublished])
+  @@index([googleFormId])
 }
 
 model Question {
@@ -1190,6 +1197,9 @@ model AssessmentAttempt {
   totalPoints   Int?
   percentage    Int?
   passed        Boolean?
+  gradeLetter   String?
+  gradePoints   Float?
+  graderVersion String?
   gradedAt      DateTime?
   gradedBy      String?
   feedback      String?
@@ -1207,21 +1217,31 @@ model AssessmentAttempt {
 }
 
 model FormResponse {
-  id           String     @id @default(cuid())
-  assessmentId String
-  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  userId       String
-  user         User       @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
-  responseId   String?
-  score        Int?
-  total        Int?
-  feedback     String?
-  status       String       @default("PENDING")
-  submittedAt  DateTime     @default(now())
-  gradedAt     DateTime?
-  gradedBy     String?
+  id            String     @id @default(cuid())
+  assessmentId  String
+  assessment    Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?      @relation(fields: [userId], references: [clerkId], onDelete: SetNull)
+  responseId    String?    @unique
+  email         String?
+  score         Int?
+  total         Int?
+  percentage    Int?
+  passed        Boolean?
+  gradeLetter   String?
+  gradePoints   Float?
+  graderVersion String?
+  hasManual     Boolean    @default(false)
+  matchReason   String?
+  feedback      String?
+  status        String     @default("PENDING") // PENDING | GRADED | PROVISIONAL | UNMATCHED
+  submittedAt   DateTime   @default(now())
+  syncedAt      DateTime?
+  gradedAt      DateTime?
+  gradedBy      String?
 
   @@index([assessmentId, userId])
+  @@index([assessmentId, status])
 }
 
 model AttemptOverride {

@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { checkCourseManageAccess } from '@/lib/auth/course-access';
+import { MU_PASS_MARK } from '@/lib/grading/mu-scale';
+import { extractGoogleFormId, extractPrefillEntryId } from '@/lib/integrations/google-forms';
 
 const MANAGE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER'];
 
@@ -92,6 +94,10 @@ export async function POST(req: NextRequest) {
       courseId,
       embedUrl,
       formUrl,
+      googleFormId,
+      googleFormEditUrl,
+      googleFormPrefillUrl,
+      googleFormPrefillEntryId,
       fileUrl,
       contentType,
       timeLimit,
@@ -99,6 +105,8 @@ export async function POST(req: NextRequest) {
       closeAt,
       maxGrade,
       passingScore,
+      passMarkOverride,
+      allowPartialSubmission,
       attemptsMax,
       attemptCooldownHrs,
       keepBestScore,
@@ -134,6 +142,41 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // MU policy: passingScore is locked to MU_PASS_MARK (50%) unless a SUPER_ADMIN
+    // explicitly sets passMarkOverride: true.
+    const isSuperAdmin = auth.role === 'SUPER_ADMIN';
+    const overrideEnabled = Boolean(passMarkOverride);
+    if (overrideEnabled && !isSuperAdmin) {
+      return NextResponse.json(
+        { error: 'Only SUPER_ADMIN may override the official MU pass mark.' },
+        { status: 403 }
+      );
+    }
+    if (
+      passingScore !== undefined &&
+      passingScore !== null &&
+      Number(passingScore) !== MU_PASS_MARK &&
+      !overrideEnabled
+    ) {
+      return NextResponse.json(
+        {
+          error: `Pass mark is locked to ${MU_PASS_MARK}% (MU scale). Only SUPER_ADMIN may set passMarkOverride: true.`,
+        },
+        { status: 400 }
+      );
+    }
+    const effectivePassingScore = overrideEnabled && passingScore !== undefined && passingScore !== null
+      ? Number(passingScore)
+      : MU_PASS_MARK;
+
+    const resolvedGoogleFormId =
+      extractGoogleFormId(googleFormId) ??
+      extractGoogleFormId(googleFormEditUrl) ??
+      extractGoogleFormId(formUrl);
+    const resolvedPrefillEntryId =
+      extractPrefillEntryId(googleFormPrefillEntryId) ??
+      extractPrefillEntryId(googleFormPrefillUrl);
+
     const assessment = await prisma.assessment.create({
       data: {
         title,
@@ -143,13 +186,18 @@ export async function POST(req: NextRequest) {
         courseId,
         embedUrl,
         formUrl,
+        googleFormId: resolvedGoogleFormId,
+        googleFormEditUrl: googleFormEditUrl ?? null,
+        googleFormPrefillEntryId: resolvedPrefillEntryId,
         fileUrl,
         contentType,
         timeLimit,
         openAt: openAt ? new Date(openAt) : null,
         closeAt: closeAt ? new Date(closeAt) : null,
         maxGrade: maxGrade ?? 100,
-        passingScore: passingScore ?? 50,
+        passingScore: effectivePassingScore,
+        passMarkOverride: overrideEnabled,
+        allowPartialSubmission: Boolean(allowPartialSubmission),
         attemptsMax: attemptsMax ?? 1,
         attemptCooldownHrs: attemptCooldownHrs ?? 0,
         keepBestScore: keepBestScore ?? true,
