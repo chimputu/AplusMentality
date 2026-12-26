@@ -43,6 +43,7 @@ export default async function StudentCoursesPage({
             creator: {
               select: { name: true },
             },
+            tutor: { select: { fullName: true } },
             programme: {
               select: { institution: { select: { id: true, name: true } } },
             },
@@ -100,6 +101,7 @@ export default async function StudentCoursesPage({
       creator: {
         select: { name: true },
       },
+      tutor: { select: { fullName: true } },
       programme: {
         select: { institution: { select: { id: true, name: true, slug: true } } },
       },
@@ -206,6 +208,7 @@ export default async function StudentCoursesPage({
                   image={course.thumbnail}
                   imageAlt={course.title}
                   priceLabel="Enrolled"
+                  tutorName={course.tutor?.fullName}
                   href={`/student/courses/${course.id}`}
                 >
                   <div className="space-y-3">
@@ -301,6 +304,7 @@ export default async function StudentCoursesPage({
                   image={course.thumbnail}
                   imageAlt={course.title}
                   priceLabel="Free"
+                  tutorName={course.tutor?.fullName}
                   href={exploreHref}
                 >
                   <div className="space-y-3">

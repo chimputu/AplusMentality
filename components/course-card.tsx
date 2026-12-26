@@ -13,6 +13,8 @@ export interface CourseCardProps {
   imageAlt?: string;
   category?: string | null;
   priceLabel?: string;
+  /** Name of the approved tutor in charge of the course, shown as "Tutored by". */
+  tutorName?: string | null;
   href: string;
   linkLabel?: string;
   /** Optional status pill rendered over the top-left of the cover image. */
@@ -44,6 +46,7 @@ export function CourseCard({
   imageAlt,
   category,
   priceLabel,
+  tutorName,
   href,
   linkLabel = 'Explore',
   statusBadge,
@@ -98,6 +101,10 @@ export function CourseCard({
         <h3 className="mt-1.5 line-clamp-2 text-base leading-snug font-bold text-[#0F172A]">
           {title}
         </h3>
+
+        {tutorName ? (
+          <p className="mt-1 truncate text-[11px] font-medium text-[#2563EB]">Tutored by {tutorName}</p>
+        ) : null}
 
         {description ? (
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#475569]">

@@ -25,6 +25,7 @@ export default async function TutorCoursesPage() {
         creator: {
           select: { name: true },
         },
+        tutor: { select: { fullName: true } },
         _count: {
           select: { enrollments: true },
         },
@@ -80,6 +81,7 @@ export default async function TutorCoursesPage() {
                 description={course.description}
                 image={course.thumbnail}
                 imageAlt={course.title}
+                tutorName={course.tutor?.fullName}
                 href={`/tutor/courses/${course.id}`}
               >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#64748B]">
