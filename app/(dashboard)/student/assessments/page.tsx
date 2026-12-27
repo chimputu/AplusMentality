@@ -57,6 +57,19 @@ interface Assessment {
     isBest: boolean;
     submittedAt: string | null;
   }>;
+  latestFormResponse?: {
+    id: string;
+    status: string;
+    score: number | null;
+    total: number | null;
+    percentage: number | null;
+    passed: boolean | null;
+    gradeLetter: string | null;
+    gradePoints: number | null;
+    hasManual: boolean;
+    submittedAt: string;
+    syncedAt: string | null;
+  } | null;
 }
 
 const typeIcons: Record<AssessmentType, React.ComponentType<{ className?: string }>> = {
@@ -77,6 +90,7 @@ export default function StudentAssessmentsPage() {
   const router = useRouter();
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [launchingId, setLaunchingId] = useState<string | null>(null);
 
   async function fetchAssessments() {
     const res = await fetch('/api/student/assessments');
@@ -95,8 +109,23 @@ export default function StudentAssessmentsPage() {
     router.push(`/assessments/${assessmentId}`);
   }
 
-  function handleOpenForm(formUrl: string) {
-    window.open(formUrl, '_blank');
+  async function handleOpenForm(assessment: Assessment) {
+    setLaunchingId(assessment.id);
+    try {
+      const res = await fetch(`/api/student/assessments/${assessment.id}/google-form-url`);
+      if (res.ok) {
+        const data = (await res.json()) as { url?: string };
+        if (data.url) {
+          window.open(data.url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+      }
+      if (assessment.formUrl) {
+        window.open(assessment.formUrl, '_blank', 'noopener,noreferrer');
+      }
+    } finally {
+      setLaunchingId(null);
+    }
   }
 
   function getBestAttempt(assessment: Assessment) {
@@ -135,6 +164,7 @@ export default function StudentAssessmentsPage() {
           {assessments.map(assessment => {
             const TypeIcon = typeIcons[assessment.type] || FileCheck;
             const bestAttempt = getBestAttempt(assessment);
+            const formResp = assessment.latestFormResponse ?? null;
 
             return (
               <div
@@ -154,8 +184,12 @@ export default function StudentAssessmentsPage() {
                         <span>{typeLabels[assessment.type]}</span>
                         <span>·</span>
                         <span>{assessment.course?.code} {assessment.course?.title}</span>
-                        <span>·</span>
-                        <span>{assessment._count.questions} questions</span>
+                        {assessment.mode === 'NATIVE' && (
+                          <>
+                            <span>·</span>
+                            <span>{assessment._count.questions} questions</span>
+                          </>
+                        )}
                       </div>
 
                       {/* Meta info */}
@@ -176,7 +210,7 @@ export default function StudentAssessmentsPage() {
 
                   {/* Action Button */}
                   <div className="flex items-center space-x-2">
-                    {bestAttempt?.submittedAt && (
+                    {assessment.mode === 'NATIVE' && bestAttempt?.submittedAt && (
                       <div className="text-right mr-3">
                         {bestAttempt.percentage !== null && (
                           <div className="flex items-center space-x-1 text-sm">
@@ -190,7 +224,37 @@ export default function StudentAssessmentsPage() {
                             </span>
                           </div>
                         )}
-                        <span className="text-xs text-muted-foreground">Best score</span>
+                        <span className="text-xs text-muted-foreground">
+                          {assessment.keepBestScore === false ? 'Latest score' : 'Best score'}
+                        </span>
+                      </div>
+                    )}
+
+                    {assessment.mode === 'GOOGLE_FORM' && formResp && (
+                      <div className="text-right mr-3">
+                        {formResp.status === 'PENDING' || formResp.percentage === null ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                            <Clock className="w-3.5 h-3.5" /> Pending
+                          </span>
+                        ) : formResp.status === 'PROVISIONAL' ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-info-bg text-primary">
+                            {formResp.percentage}% · Provisional
+                          </span>
+                        ) : (
+                          <div>
+                            <div className="flex items-center justify-end space-x-1 text-sm">
+                              <Award className="w-4 h-4 text-primary" />
+                              <span className={`font-semibold ${
+                                formResp.passed ? 'text-success' : 'text-destructive'
+                              }`}>
+                                {formResp.percentage}%{formResp.gradeLetter ? ` (${formResp.gradeLetter})` : ''}
+                              </span>
+                            </div>
+                            <span className="text-xs text-muted-foreground">
+                              {formResp.passed ? 'Passed' : 'Not reached'}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -213,9 +277,14 @@ export default function StudentAssessmentsPage() {
                       </button>
                     ) : (
                       assessment.formUrl && (
-                        <Button variant="ghost" className="space-x-2" onClick={() => handleOpenForm(assessment.formUrl!)}>
+                        <Button
+                          variant="outline"
+                          className="space-x-2"
+                          disabled={launchingId === assessment.id}
+                          onClick={() => { void handleOpenForm(assessment); }}
+                        >
                           <ExternalLink className="w-4 h-4" />
-                          <span>Open Form</span>
+                          <span>{launchingId === assessment.id ? 'Opening…' : 'Open Form'}</span>
                         </Button>
                       )
                     )}

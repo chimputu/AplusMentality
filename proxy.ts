@@ -32,6 +32,8 @@ const isPublicRouteMatcher = createRouteMatcher([
   '/api/webhooks(.*)',
   // Scheduled cron endpoint — authenticated via CRON_SECRET Bearer token in handler
   '/api/cron/finalize-expired-attempts',
+  // Google Forms Apps Script sync endpoints — authenticated via HMAC x-signature + fresh sentAt timestamp
+  '/api/integrations/google-forms(.*)',
   '/api/health(.*)',
   '/api/institutions(.*)',
   '/api/user/role(.*)',

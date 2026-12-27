@@ -84,11 +84,29 @@ export async function GET(req: NextRequest) {
           where: { userId: student.clerkId },
           orderBy: { startedAt: 'desc' },
         },
+        formResponses: {
+          where: { userId: student.clerkId },
+          orderBy: { submittedAt: 'desc' },
+          take: 5,
+          select: {
+            id: true,
+            status: true,
+            score: true,
+            total: true,
+            percentage: true,
+            passed: true,
+            gradeLetter: true,
+            gradePoints: true,
+            hasManual: true,
+            submittedAt: true,
+            syncedAt: true,
+          },
+        },
       },
     });
 
     const now = new Date();
-    const payload = assessments.map(({ retakeWindows, ...a }) => {
+    const payload = assessments.map(({ retakeWindows, formResponses, ...a }) => {
       const enrollmentStatus = statusByCourse.get(a.courseId) ?? null;
       const activeRetakeWindow = findActiveRetakeWindow(retakeWindows, {
         clerkUserId: student.clerkId,
@@ -96,9 +114,13 @@ export async function GET(req: NextRequest) {
         now,
       });
       const countingAttempt = pickCountingAttemptForStudent(a.attempts, a.keepBestScore);
+      const safeFormResponses = formResponses ?? [];
+      const latestFormResponse = safeFormResponses[0] ?? null;
       return {
         ...a,
         countingAttempt,
+        formResponses: safeFormResponses,
+        latestFormResponse,
         enrollmentStatus,
         activeRetakeWindow: activeRetakeWindow
           ? {
