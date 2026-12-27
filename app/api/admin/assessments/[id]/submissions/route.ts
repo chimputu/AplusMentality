@@ -156,8 +156,28 @@ export async function PUT(
     let updated;
 
     if (effectiveMode === 'NATIVE') {
-      const hasTotal = typeof total === 'number' && total > 0;
-      const percentage = hasTotal ? toPercent(score, total) : null;
+      const existingAttempt = await prisma.assessmentAttempt.findFirst({
+        where: { id: submissionId, assessmentId: id },
+        select: { id: true, totalPoints: true },
+      });
+      if (!existingAttempt) {
+        return NextResponse.json({ error: 'Submission not found for this assessment' }, { status: 404 });
+      }
+
+      const effectiveTotal =
+        typeof total === 'number' && total > 0
+          ? total
+          : existingAttempt.totalPoints;
+
+      if (typeof effectiveTotal === 'number' && effectiveTotal > 0 && score > effectiveTotal) {
+        return NextResponse.json(
+          { error: `Score (${score}) cannot exceed total marks (${effectiveTotal})` },
+          { status: 400 },
+        );
+      }
+
+      const hasTotal = typeof effectiveTotal === 'number' && effectiveTotal > 0;
+      const percentage = hasTotal ? toPercent(score, effectiveTotal) : null;
       const band = percentage !== null ? gradeForPercent(percentage) : null;
       const passed =
         percentage !== null
@@ -170,7 +190,7 @@ export async function PUT(
         where: { id: submissionId },
         data: {
           score,
-          totalPoints: total ?? null,
+          totalPoints: effectiveTotal ?? null,
           percentage,
           passed,
           gradeLetter: band?.grade ?? null,
@@ -182,11 +202,45 @@ export async function PUT(
         },
       });
     } else {
+      const existingResponse = await prisma.formResponse.findFirst({
+        where: { id: submissionId, assessmentId: id },
+        select: { id: true, total: true },
+      });
+      if (!existingResponse) {
+        return NextResponse.json({ error: 'Submission not found for this assessment' }, { status: 404 });
+      }
+
+      const effectiveTotal =
+        typeof total === 'number' && total > 0
+          ? total
+          : existingResponse.total;
+
+      if (typeof effectiveTotal === 'number' && effectiveTotal > 0 && score > effectiveTotal) {
+        return NextResponse.json(
+          { error: `Score (${score}) cannot exceed total marks (${effectiveTotal})` },
+          { status: 400 },
+        );
+      }
+
+      const hasTotal = typeof effectiveTotal === 'number' && effectiveTotal > 0;
+      const percentage = hasTotal ? toPercent(score, effectiveTotal) : null;
+      const band = percentage !== null ? gradeForPercent(percentage) : null;
+      const passed =
+        percentage !== null
+          ? assessment.passMarkOverride
+            ? percentage >= assessment.passingScore
+            : isPass(percentage)
+          : null;
+
       updated = await prisma.formResponse.update({
         where: { id: submissionId },
         data: {
           score,
-          total,
+          total: effectiveTotal ?? null,
+          percentage,
+          passed,
+          gradeLetter: band?.grade ?? null,
+          gradePoints: band?.points ?? null,
           feedback,
           status: 'GRADED',
           gradedAt: new Date(),

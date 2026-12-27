@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
+import { checkCourseManageAccess } from '@/lib/auth/course-access';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
@@ -11,7 +12,7 @@ export default async function AnalyticsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAuth(['ADMIN', 'SUPER_ADMIN']);
+  const auth = await requireAuth(['ADMIN', 'SUPER_ADMIN']);
 
   const { id } = await params;
 
@@ -46,7 +47,15 @@ export default async function AnalyticsPage({
   });
 
   if (!assessment) notFound();
-  const a = assessment!;
+
+  if (assessment.courseId) {
+    const access = await checkCourseManageAccess(auth, assessment.courseId);
+    if (!access.allowed) notFound();
+  } else if (auth.role !== 'SUPER_ADMIN') {
+    notFound();
+  }
+
+  const a = assessment;
 
   const attempts = a.attempts;
   const totalAttempts = attempts.length;
