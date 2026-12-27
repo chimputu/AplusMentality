@@ -5,6 +5,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  PutObjectCommand,
   S3Client,
   UploadPartCommand,
   type CompletedPart,
@@ -158,6 +159,24 @@ export async function abortPrivateMultipartUpload(objectKey: string, uploadId: s
     if (name === 'NoSuchUpload' || status === 404) return;
     throw error;
   }
+}
+
+export async function putPrivateObject(
+  objectKey: string,
+  body: Buffer,
+  mimeType: string,
+  purpose = 'uploaded-paper-assessment',
+): Promise<void> {
+  const config = getR2Config();
+  const client = getR2Client(config);
+  await client.send(new PutObjectCommand({
+    Bucket: config.bucket,
+    Key: objectKey,
+    Body: body,
+    ContentType: mimeType,
+    CacheControl: 'private, no-store, max-age=0',
+    Metadata: { 'upload-purpose': purpose },
+  }));
 }
 
 export async function deletePrivateObject(objectKey: string): Promise<void> {

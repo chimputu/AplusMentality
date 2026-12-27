@@ -52,12 +52,18 @@ export type SecurityAuditAction =
   | 'material.category.deleted'
   | 'account.anonymized'
   | 'export.students'
-  | 'export.tutors';
+  | 'export.tutors'
+  | 'assessment.paper.uploaded'
+  | 'assessment.paper.submitted'
+  | 'assessment.paper.marked'
+  | 'assessment.paper.released';
 
 export type SecurityAuditEntityType =
   | 'user'
   | 'assignment'
   | 'assignment_submission'
+  | 'assessment'
+  | 'paper_submission'
   | 'tutor'
   | 'tutor_application'
   | 'institution_change'

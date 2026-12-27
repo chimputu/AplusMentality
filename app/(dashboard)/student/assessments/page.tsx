@@ -16,7 +16,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 
-type AssessmentMode = 'GOOGLE_FORM' | 'NATIVE';
+type AssessmentMode = 'GOOGLE_FORM' | 'NATIVE' | 'UPLOADED_PAPER';
 type AssessmentType = 'QUIZ' | 'TEST' | 'EXAM' | 'ASSIGNMENT';
 
 interface Assessment {
@@ -275,6 +275,15 @@ export default function StudentAssessmentsPage() {
                           </>
                         )}
                       </button>
+                    ) : assessment.mode === 'UPLOADED_PAPER' ? (
+                      <Button
+                        variant="outline"
+                        className="space-x-2"
+                        onClick={() => router.push(`/student/assessments/${assessment.id}/paper`)}
+                      >
+                        <FileCheck className="w-4 h-4" />
+                        <span>Open Paper</span>
+                      </Button>
                     ) : (
                       assessment.formUrl && (
                         <Button
@@ -296,9 +305,15 @@ export default function StudentAssessmentsPage() {
                   <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
                     assessment.mode === 'NATIVE'
                       ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
+                      : assessment.mode === 'UPLOADED_PAPER'
+                      ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
                       : 'bg-success-bg dark:bg-success-bg text-success dark:text-success'
                   }`}>
-                    {assessment.mode === 'NATIVE' ? 'Native' : 'Google Form'}
+                    {assessment.mode === 'NATIVE'
+                      ? 'Native'
+                      : assessment.mode === 'UPLOADED_PAPER'
+                      ? 'Uploaded Paper'
+                      : 'Google Form'}
                   </span>
                 </div>
               </div>

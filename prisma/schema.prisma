@@ -147,6 +147,7 @@ enum AssessmentType {
 enum AssessmentMode {
   GOOGLE_FORM
   NATIVE
+  UPLOADED_PAPER
 }
 
 enum LiveStatus {
@@ -286,6 +287,7 @@ model User {
   assessments        Assessment[]        @relation("AssessmentCreator")
   assessmentAttempts AssessmentAttempt[]
   formResponses      FormResponse[]
+  paperSubmissions   PaperSubmission[]
 
   // Chat persistence relations
   chatConversations  ChatConversation[]
@@ -1115,6 +1117,14 @@ model Assessment {
   fileUrl                  String?
   contentType              String?
 
+  // UPLOADED_PAPER fields (private R2 storage keys, never public URLs)
+  paperObjectKey           String?
+  paperFileName            String?
+  paperMimeType            String?
+  paperSizeBytes           Int?
+  allowedFileTypes         String[] @default(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"])
+  maxFileSizeMb            Int      @default(15)
+
   // NATIVE fields
   timeLimit   Int?
   openAt      DateTime?
@@ -1141,18 +1151,58 @@ model Assessment {
   createdBy String
   creator   User     @relation("AssessmentCreator", fields: [createdBy], references: [clerkId])
 
-  questions     Question[]
-  attempts      AssessmentAttempt[]
-  formResponses FormResponse[]
-  overrides     AttemptOverride[]
-  retakeWindows RetakeWindow[]
-  items         AssessmentItem[]
+  questions        Question[]
+  attempts         AssessmentAttempt[]
+  formResponses    FormResponse[]
+  paperSubmissions PaperSubmission[]
+  overrides        AttemptOverride[]
+  retakeWindows    RetakeWindow[]
+  items            AssessmentItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([courseId, type, mode, isPublished])
   @@index([googleFormId])
+}
+
+model PaperSubmission {
+  id            String                @id @default(cuid())
+  assessmentId  String
+  assessment    Assessment            @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User                  @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
+  attemptNumber Int                   @default(1)
+  status        String                @default("PENDING") // PENDING | DRAFT | RELEASED
+  score         Float?
+  total         Float?
+  percentage    Float?
+  passed        Boolean?
+  gradeLetter   String?
+  gradePoints   Float?
+  feedback      String?
+  markedBy      String?
+  markedAt      DateTime?
+  releasedAt    DateTime?
+  submittedAt   DateTime              @default(now())
+  files         PaperSubmissionFile[]
+
+  @@index([assessmentId, userId, attemptNumber])
+  @@index([assessmentId, status])
+}
+
+model PaperSubmissionFile {
+  id           String          @id @default(cuid())
+  submissionId String
+  submission   PaperSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  objectKey    String          @unique
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  scanState    String          @default("PENDING") // PENDING | CLEAN | INFECTED | ERROR
+  uploadedAt   DateTime        @default(now())
+
+  @@index([submissionId])
 }
 
 model Question {
