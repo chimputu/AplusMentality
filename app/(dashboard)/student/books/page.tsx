@@ -3,9 +3,10 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { BookOpen, BookMarked } from 'lucide-react';
+import { BookOpen, BookMarked, GraduationCap, Search } from 'lucide-react';
 import BookSearchBar from '@/components/books/BookSearchBar';
 import BookGrid from '@/components/books/BookGrid';
+import TextbooksTab from '@/components/books/TextbooksTab';
 import { type Book } from '@/components/books/BookCard';
 import { toast } from 'sonner';
 
@@ -22,6 +23,7 @@ const FEATURED = [
 ];
 
 export default function StudentBooksPage() {
+  const [activeTab, setActiveTab] = useState<'textbooks' | 'search'>('textbooks');
   const [query, setQuery] = useState('');
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
@@ -47,7 +49,7 @@ export default function StudentBooksPage() {
   useEffect(() => {
     if (query.length < 2) {
       queueMicrotask(() => { void setBooks([]); });
-    queueMicrotask(() => setError(null));
+      queueMicrotask(() => setError(null));
       return;
     }
 
@@ -105,71 +107,118 @@ export default function StudentBooksPage() {
     }
   }, []);
 
+  const markSaved = useCallback((key: string) => {
+    setSavedIds((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+  }, []);
+
   const showFeatured = query.length < 2;
 
   return (
-    <div className="max-w-wide mx-auto space-y-6">
+    <div className="max-w-wide mx-auto space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <BookOpen className="w-6 h-6 text-primary" />
+          <h1 className="text-xl sm:text-2xl font-semibold text-foreground flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-primary" />
             Book Library
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Free educational books from Project Gutenberg and Open Library.
+          <p className="text-[13px] text-muted-foreground mt-0.5">
+            Free, legal university textbooks from OpenStax &amp; Open Textbook Library, plus Project Gutenberg and Open Library.
           </p>
         </div>
         <Link
           href="/student/books/saved"
-          className="inline-flex items-center gap-2 bg-primary-light dark:bg-info-bg hover:bg-info-bg dark:hover:bg-blue-900/50 text-primary dark:text-primary px-4 py-2 rounded-lg text-sm font-medium transition"
+          className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 bg-primary-light dark:bg-info-bg hover:bg-info-bg dark:hover:bg-blue-900/50 text-primary px-3.5 py-1.5 rounded-lg text-xs font-medium transition"
         >
           <BookMarked className="w-4 h-4" />
           My Library
         </Link>
       </div>
 
-      {/* Search */}
-      <BookSearchBar value={query} onChange={setQuery} />
+      {/* Tabs */}
+      <div className="flex gap-1 rounded-lg border border-border bg-muted/50 p-1 w-full sm:w-fit" role="tablist" aria-label="Book library tabs">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'textbooks'}
+          onClick={() => setActiveTab('textbooks')}
+          className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition ${
+            activeTab === 'textbooks'
+              ? 'bg-card text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          Textbooks
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'search'}
+          onClick={() => setActiveTab('search')}
+          className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition ${
+            activeTab === 'search'
+              ? 'bg-card text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          Gutenberg &amp; Open Library
+        </button>
+      </div>
 
-      {/* Content */}
-      {showFeatured ? (
-        <div className="bg-card rounded-xl border border-border p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <BookMarked className="w-5 h-5 text-primary" />
-            <h2 className="font-semibold text-foreground">
-              Featured Subjects
-            </h2>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {FEATURED.map((topic) => (
-              <button
-                key={topic}
-                onClick={() => setQuery(topic)}
-                className="px-3 py-1.5 text-sm rounded-full bg-muted dark:bg-gray-700 hover:bg-info-bg dark:hover:bg-blue-900/30 hover:text-primary dark:hover:text-primary text-foreground transition"
-              >
-                {topic}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : error ? (
-        <div className="text-center py-12 bg-destructive/10 border border-destructive/30 dark:border-destructive/30 rounded-xl">
-          <p className="text-red-700 dark:text-destructive">{error}</p>
-        </div>
+      {activeTab === 'textbooks' ? (
+        <TextbooksTab savedIds={savedIds} onSaved={markSaved} />
       ) : (
         <>
-          {!loading && books.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              Found {books.length} book{books.length !== 1 ? 's' : ''}
-            </p>
+          {/* Search */}
+          <BookSearchBar value={query} onChange={setQuery} />
+
+          {/* Content */}
+          {showFeatured ? (
+            <div className="bg-card rounded-xl border border-border p-5">
+              <div className="flex items-center gap-2 mb-3">
+                <BookMarked className="w-4 h-4 text-primary" />
+                <h2 className="text-sm font-semibold text-foreground">
+                  Featured Subjects
+                </h2>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {FEATURED.map((topic) => (
+                  <button
+                    key={topic}
+                    type="button"
+                    onClick={() => setQuery(topic)}
+                    className="px-3 py-1.5 text-xs font-medium rounded-full bg-muted hover:bg-info-bg hover:text-primary text-foreground transition"
+                  >
+                    {topic}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : error ? (
+            <div className="text-center py-12 bg-destructive/10 border border-destructive/30 rounded-xl">
+              <p className="text-destructive text-sm">{error}</p>
+            </div>
+          ) : (
+            <>
+              {!loading && books.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Found {books.length} book{books.length !== 1 ? 's' : ''}
+                </p>
+              )}
+              <BookGrid
+                books={books}
+                loading={loading}
+                onSave={handleSave}
+                savedIds={savedIds}
+              />
+            </>
           )}
-          <BookGrid
-            books={books}
-            loading={loading}
-            onSave={handleSave}
-            savedIds={savedIds}
-          />
         </>
       )}
     </div>

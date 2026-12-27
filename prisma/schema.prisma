@@ -836,9 +836,13 @@ model Book {
   description     String?
   subjects        String?
   language        String?
-  readUrl         String?  // online reader
-  downloadPdfUrl  String?  // legal PDF download
+  readUrl         String?  // online reader / official page
+  downloadPdfUrl  String?  // official legal PDF download (null if not offered)
   downloadEpubUrl String?  // legal EPUB download
+  license         String?  // e.g. 'CC BY-NC-SA 4.0', 'CC BY 4.0', 'CC BY-SA'
+  attribution     String?  // required publisher/author attribution line
+  isHidden        Boolean  @default(false)
+  isCurated       Boolean  @default(false)
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -849,6 +853,7 @@ model Book {
   @@index([title])
   @@index([authors])
   @@index([source])
+  @@index([isCurated, isHidden])
   @@index([createdAt])
 }
 

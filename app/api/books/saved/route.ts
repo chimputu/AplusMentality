@@ -71,6 +71,9 @@ export async function POST(req: NextRequest) {
       readUrl,
       downloadPdfUrl,
       downloadEpubUrl,
+      license,
+      attribution,
+      isCurated,
     } = body;
 
     // Validate required fields
@@ -81,7 +84,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!['gutenberg', 'openlibrary'].includes(source)) {
+    if (!['gutenberg', 'openlibrary', 'openstax', 'open_textbook_library'].includes(source)) {
       return NextResponse.json(
         { error: 'Invalid source' },
         { status: 400 }
@@ -106,6 +109,9 @@ export async function POST(req: NextRequest) {
         readUrl: readUrl || null,
         downloadPdfUrl: downloadPdfUrl || null,
         downloadEpubUrl: downloadEpubUrl || null,
+        license: license || null,
+        attribution: attribution || null,
+        isCurated: Boolean(isCurated),
       },
       update: {
         // Refresh metadata on save
@@ -119,6 +125,8 @@ export async function POST(req: NextRequest) {
         readUrl: readUrl || null,
         downloadPdfUrl: downloadPdfUrl || null,
         downloadEpubUrl: downloadEpubUrl || null,
+        ...(license ? { license } : {}),
+        ...(attribution ? { attribution } : {}),
       },
     });
 
