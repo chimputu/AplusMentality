@@ -224,6 +224,16 @@
        Previously Arial here silently overrode the --font-sans token. */
     font-family: 'Inter', Arial, Helvetica, sans-serif;
   }
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+  /* Consistent refined monoline icon weight across the entire app */
+  svg.lucide {
+    stroke-width: 1.6;
+  }
 }
 
 @layer base {

@@ -98,7 +98,7 @@ export function CourseCard({
           ) : null}
         </div>
 
-        <h3 className="mt-1.5 line-clamp-2 text-base leading-snug font-bold text-[#0F172A]">
+        <h3 className="mt-1.5 line-clamp-2 text-[15px] leading-snug font-semibold text-[#0F172A]">
           {title}
         </h3>
 
@@ -131,7 +131,7 @@ export function CourseCard({
               onClick={(event) => {
                 if (onClick) event.stopPropagation();
               }}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-sm text-xs font-semibold text-[#2563EB] transition-colors hover:text-[#1D4ED8] hover:underline focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-sm text-xs font-medium text-[#2563EB] transition-colors hover:text-[#1D4ED8] hover:underline focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               {linkLabel}
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />

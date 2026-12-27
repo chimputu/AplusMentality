@@ -1,13 +1,52 @@
 'use client';
 
 import { useState } from 'react';
-import { BookOpen, FileText, Presentation } from 'lucide-react';
+import {
+  Atom,
+  BarChart3,
+  BookOpen,
+  Brain,
+  Compass,
+  Dna,
+  FilePenLine,
+  FileText,
+  FlaskConical,
+  Globe,
+  GraduationCap,
+  Landmark,
+  Laptop,
+  Library,
+  Lightbulb,
+  type LucideIcon,
+  Microscope,
+  Presentation,
+  Settings,
+} from 'lucide-react';
 import {
   parseAvatarValue,
   parseCoverVisual,
   type CoverAvatarStyle,
   type CoverStickerKey,
 } from '@/lib/cover-visual';
+
+const EMOJI_TO_LUCIDE_ICON: Record<string, LucideIcon> = {
+  '📚': Library,
+  '💻': Laptop,
+  '🧪': FlaskConical,
+  '🧬': Dna,
+  '⚛️': Atom,
+  '📐': Compass,
+  '🔬': Microscope,
+  '📊': BarChart3,
+  '📝': FilePenLine,
+  '🎓': GraduationCap,
+  '💡': Lightbulb,
+  '🧠': Brain,
+  '⚙️': Settings,
+  '🌍': Globe,
+  '📖': BookOpen,
+  '🏛️': Landmark,
+};
 
 export type CoverFallbackKind = 'course' | 'slides' | 'paper';
 
@@ -243,15 +282,24 @@ export function MaterialCoverDisplay({
   }
 
   if (visual.coverType === 'emoji') {
+    const MappedIcon =
+      EMOJI_TO_LUCIDE_ICON[visual.coverValue] ??
+      (fallbackKind === 'slides'
+        ? Presentation
+        : fallbackKind === 'paper'
+          ? FileText
+          : BookOpen);
     return (
       <div
-        className="flex h-full w-full items-center justify-center bg-blue-50/70 select-none"
+        className="flex h-full w-full items-center justify-center bg-blue-50/70 text-primary/80 select-none"
         style={SUBTLE_GRID_STYLE}
         aria-hidden="true"
       >
-        <span className={compact ? 'text-4xl leading-none' : 'text-5xl leading-none'}>
-          {visual.coverValue}
-        </span>
+        <MappedIcon
+          className={compact ? 'h-9 w-9' : 'h-11 w-11'}
+          strokeWidth={1.4}
+          aria-hidden="true"
+        />
       </div>
     );
   }

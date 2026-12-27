@@ -261,33 +261,33 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
       ) : null}
 
       {/* ── Hero ─────────────────────────────────────────── */}
-      <section className={`${cardCls} p-5 sm:p-6`}>
+      <section className={`${cardCls} p-4 sm:p-5`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               {greetingName && greetingName !== 'there' ? `Welcome back, ${greetingName}` : 'Welcome back!'}
             </h1>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                   isPlatformAdmin || isAdmin
                     ? 'bg-foreground text-background'
                     : 'border border-border bg-muted text-foreground'
                 }`}
               >
-                {isPlatformAdmin ? <Box className="h-3.5 w-3.5" aria-hidden="true" /> : isAdmin ? <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                {isPlatformAdmin ? <Box className="h-3 w-3" aria-hidden="true" /> : isAdmin ? <Building2 className="h-3 w-3" aria-hidden="true" /> : null}
                 {user.roleLabel}
               </span>
-              <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-foreground">
+              <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium text-foreground">
                 {user.scopeLabel}
               </span>
               {user.institutionVerified ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-success">
-                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Verified
+                <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-success">
+                  <BadgeCheck className="h-3 w-3" aria-hidden="true" /> Verified
                 </span>
               ) : null}
             </div>
-            <p className="mt-2.5 max-w-xl text-sm text-muted-foreground">{subtitle}</p>
+            <p className="mt-2 max-w-xl text-[13px] text-muted-foreground">{subtitle}</p>
           </div>
 
           <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap lg:justify-end">
@@ -330,19 +330,19 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
       </section>
 
       {/* ── KPI row ──────────────────────────────────────── */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key metrics">
+      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key metrics">
         {data.kpis.map((kpi) => {
           const { Icon, tint } = KPI_ICONS[kpi.icon];
           return (
             <div key={kpi.label} className={`${cardCls} p-4`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-muted-foreground">{kpi.label}</p>
-                  <p className="mt-1 text-3xl font-bold tracking-tight text-foreground tabular-nums">{kpi.value.toLocaleString()}</p>
+                  <p className="text-[13px] font-medium text-muted-foreground">{kpi.label}</p>
+                  <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">{kpi.value.toLocaleString()}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{kpi.subLabel}</p>
                 </div>
-                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tint}`}>
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tint}`}>
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>
             </div>
