@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { checkCourseManageAccess } from '@/lib/auth/course-access';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { GRADER_VERSION } from '@/lib/assessment/grader';
+import { buildMergedGradingAnswers } from '@/lib/assessment/auto-subtotal';
 import { gradeForPercent, isPass, toPercent } from '@/lib/grading/mu-scale';
 
 const GRADE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR'];
@@ -135,7 +136,23 @@ export async function PUT(
       where: { id },
       include: {
         course: { select: { id: true, programme: { select: { institutionId: true } } } },
-        questions: { select: { id: true, type: true, points: true } },
+        questions: {
+          select: {
+            id: true,
+            order: true,
+            type: true,
+            prompt: true,
+            points: true,
+            options: true,
+            correctId: true,
+            correctText: true,
+            acceptedAnswers: true,
+            correctNumber: true,
+            tolerance: true,
+            matchingPairs: true,
+            explanation: true,
+          },
+        },
       },
     });
     if (!assessment) {
@@ -176,8 +193,16 @@ export async function PUT(
         select: {
           id: true,
           totalPoints: true,
+          answers: true,
           normalizedAnswers: {
-            select: { questionId: true, pointsEarned: true, feedback: true },
+            select: {
+              questionId: true,
+              selectedOptionId: true,
+              textAnswer: true,
+              numericAnswer: true,
+              pointsEarned: true,
+              feedback: true,
+            },
           },
         },
       });
@@ -215,7 +240,12 @@ export async function PUT(
           });
         }
 
-        const existingByQ = new Map(existingAttempt.normalizedAnswers.map((a) => [a.questionId, a]));
+        const mergedAnswers = buildMergedGradingAnswers(
+          assessment.questions,
+          existingAttempt.normalizedAnswers,
+          existingAttempt.answers,
+        );
+        const existingByQ = new Map(mergedAnswers.map((a) => [a.questionId, a]));
         let totalRaw = 0;
         for (const q of assessment.questions) {
           const submitted = submittedMap.get(q.id);

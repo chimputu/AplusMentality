@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth';
 import { checkCourseManageAccess } from '@/lib/auth/course-access';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
+import { buildMergedGradingAnswers, isManualQuestionType } from '@/lib/assessment/auto-subtotal';
 import { AssessmentGradingClient } from '@/components/assessment/AssessmentGradingClient';
 
 export default async function GradingPage({
@@ -19,7 +20,21 @@ export default async function GradingPage({
     include: {
       questions: {
         orderBy: { order: 'asc' },
-        select: { id: true, order: true, type: true, prompt: true, points: true },
+        select: {
+          id: true,
+          order: true,
+          type: true,
+          prompt: true,
+          points: true,
+          options: true,
+          correctId: true,
+          correctText: true,
+          acceptedAnswers: true,
+          correctNumber: true,
+          tolerance: true,
+          matchingPairs: true,
+          explanation: true,
+        },
       },
       attempts: {
         where: { submittedAt: { not: null } },
@@ -50,9 +65,16 @@ export default async function GradingPage({
     notFound();
   }
 
-  const manualQuestions = assessment.questions.filter(
-    (q) => q.type === 'ESSAY' || q.type === 'FILE_UPLOAD',
-  );
+  const manualQuestions = assessment.questions
+    .filter((q) => isManualQuestionType(q.type))
+    .map(({ id: qId, order, type, prompt, points }) => ({ id: qId, order, type, prompt, points }));
+  const allQuestions = assessment.questions.map(({ id: qId, order, type, prompt, points }) => ({
+    id: qId,
+    order,
+    type,
+    prompt,
+    points,
+  }));
   const totalMarks = assessment.questions.reduce((sum, q) => sum + q.points, 0);
 
   return (
@@ -63,7 +85,7 @@ export default async function GradingPage({
       backLabel="Back to Assessment"
       totalMarks={totalMarks}
       manualQuestions={manualQuestions}
-      allQuestions={assessment.questions}
+      allQuestions={allQuestions}
       initialAttempts={assessment.attempts.map((att) => ({
         id: att.id,
         attemptNumber: att.attemptNumber,
@@ -78,7 +100,7 @@ export default async function GradingPage({
         feedback: att.feedback,
         submittedAt: att.submittedAt ? att.submittedAt.toISOString() : null,
         gradedAt: att.gradedAt ? att.gradedAt.toISOString() : null,
-        answers: att.normalizedAnswers,
+        answers: buildMergedGradingAnswers(assessment.questions, att.normalizedAnswers, att.answers),
       }))}
     />
   );

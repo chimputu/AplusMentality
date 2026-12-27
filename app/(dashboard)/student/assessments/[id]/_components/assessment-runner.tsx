@@ -513,13 +513,18 @@ export default function AssessmentRunner({
 
               {(currentQuestion.type === 'FILL_IN_BLANK' ||
                 currentQuestion.type === 'SHORT_ANSWER' ||
-                currentQuestion.type === 'ESSAY') && (
+                currentQuestion.type === 'ESSAY' ||
+                currentQuestion.type === 'FILE_UPLOAD') && (
                 <Textarea
                   className="w-full scroll-mb-32 sm:text-sm"
                   value={String(answers[currentQuestion.id]?.textAnswer ?? '')}
                   onChange={(e) => handleAnswer('textAnswer', e.target.value)}
                   rows={currentQuestion.type === 'ESSAY' ? 6 : 3}
-                  placeholder="Type your answer..."
+                  placeholder={
+                    currentQuestion.type === 'FILE_UPLOAD'
+                      ? 'Enter your submitted file link or reference...'
+                      : 'Type your answer...'
+                  }
                 />
               )}
 
