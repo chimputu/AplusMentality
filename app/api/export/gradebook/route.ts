@@ -89,6 +89,7 @@ export async function GET(request: Request) {
         defaultTotal,
         assessment.passMarkOverride,
         assessment.passingScore,
+        assessment.keepBestScore,
       );
 
       const courseCode = assessment.course?.code || 'UNK';
@@ -131,7 +132,11 @@ export async function GET(request: Request) {
       doc.text(`A+ Mentality — ${courseName}`, 14, 15);
       doc.setFontSize(12);
       doc.setTextColor(200, 200, 200);
-      doc.text(`${assessment.title} — Gradebook (Best Graded Attempt)`, 14, 23);
+      doc.text(
+        `${assessment.title} — Gradebook (${assessment.keepBestScore ? 'Best Graded Attempt' : 'Latest Graded Attempt'})`,
+        14,
+        23,
+      );
       doc.setFontSize(10);
       doc.setTextColor(150, 150, 150);
       const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });

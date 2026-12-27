@@ -82,6 +82,7 @@ export function AssessmentGradingClient({
   const [draftScore, setDraftScore] = useState<string>('');
   const [draftFeedback, setDraftFeedback] = useState<string>('');
   const [questionMarks, setQuestionMarks] = useState<Record<string, string>>({});
+  const [questionFeedback, setQuestionFeedback] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
   const activeAttempt = attempts.find((a) => a.id === activeAttemptId) ?? null;
@@ -102,14 +103,17 @@ export function AssessmentGradingClient({
     setDraftScore(attempt.score !== null ? String(attempt.score) : '');
     setDraftFeedback(attempt.feedback ?? '');
     const initialQMarks: Record<string, string> = {};
+    const initialQFeedback: Record<string, string> = {};
     for (const q of manualQuestions) {
       const existing = attempt.answers.find((ans) => ans.questionId === q.id);
       initialQMarks[q.id] =
         existing?.pointsEarned !== null && existing?.pointsEarned !== undefined
           ? String(existing.pointsEarned)
           : '';
+      initialQFeedback[q.id] = existing?.feedback ?? '';
     }
     setQuestionMarks(initialQMarks);
+    setQuestionFeedback(initialQFeedback);
   };
 
   const getAutoGradedSubtotal = (attempt: GradingAttempt): number => {
@@ -128,7 +132,7 @@ export function AssessmentGradingClient({
         manualSum += val;
       }
     }
-    const sum = Math.round((autoSubtotal + manualSum) * 100) / 100;
+    const sum = Math.floor(autoSubtotal + manualSum + 0.5);
     setDraftScore(String(sum));
   };
 
@@ -139,7 +143,37 @@ export function AssessmentGradingClient({
     const total = activeAttempt.totalPoints && activeAttempt.totalPoints > 0
       ? activeAttempt.totalPoints
       : totalMarks;
-    const numericScore = parseFloat(draftScore);
+
+    const hasManual = manualQuestions.length > 0;
+    const questionMarksPayload: Array<{ questionId: string; pointsEarned: number; feedback: string | null }> = [];
+
+    if (hasManual) {
+      for (const q of manualQuestions) {
+        const raw = questionMarks[q.id];
+        if (raw === undefined || raw.trim() === '') {
+          toast.error(`Enter a mark (0–${q.points}) for Q${q.order + 1}.`);
+          return;
+        }
+        const qVal = parseFloat(raw);
+        if (!Number.isFinite(qVal) || qVal < 0 || qVal > q.points) {
+          toast.error(`Marks for "${q.prompt.slice(0, 40)}" must be between 0 and ${q.points}.`);
+          return;
+        }
+        questionMarksPayload.push({
+          questionId: q.id,
+          pointsEarned: qVal,
+          feedback: (questionFeedback[q.id] ?? '').trim() || null,
+        });
+      }
+    }
+
+    const numericScore = hasManual
+      ? Math.floor(
+          getAutoGradedSubtotal(activeAttempt) +
+            questionMarksPayload.reduce((sum, item) => sum + item.pointsEarned, 0) +
+            0.5,
+        )
+      : parseFloat(draftScore);
 
     if (!Number.isFinite(numericScore) || numericScore < 0) {
       toast.error('Score must be 0 or greater.');
@@ -150,17 +184,6 @@ export function AssessmentGradingClient({
       return;
     }
 
-    for (const q of manualQuestions) {
-      const raw = questionMarks[q.id];
-      if (raw !== undefined && raw !== '') {
-        const qVal = parseFloat(raw);
-        if (!Number.isFinite(qVal) || qVal < 0 || qVal > q.points) {
-          toast.error(`Marks for "${q.prompt.slice(0, 40)}" must be between 0 and ${q.points}.`);
-          return;
-        }
-      }
-    }
-
     setSaving(true);
     try {
       const res = await fetch(`/api/admin/assessments/${encodeURIComponent(assessmentId)}/submissions`, {
@@ -168,8 +191,7 @@ export function AssessmentGradingClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           submissionId: activeAttempt.id,
-          score: numericScore,
-          total,
+          ...(hasManual ? { questionMarks: questionMarksPayload } : { score: numericScore, total }),
           feedback: draftFeedback.trim() || null,
           mode: 'NATIVE',
         }),
@@ -179,22 +201,44 @@ export function AssessmentGradingClient({
         throw new Error(data.error || 'Failed to save grade');
       }
 
+      const savedScore = data.score ?? numericScore;
+      const savedTotal = data.totalPoints ?? total;
+      const savedPct = data.percentage ?? toPercent(savedScore, savedTotal);
+      const savedBand = gradeForPercent(savedPct);
+
       setAttempts((prev) =>
-        prev.map((a) =>
-          a.id === activeAttempt.id
-            ? {
-                ...a,
-                score: data.score ?? numericScore,
-                totalPoints: data.totalPoints ?? total,
-                percentage: data.percentage ?? toPercent(numericScore, total),
-                gradeLetter: data.gradeLetter ?? gradeForPercent(toPercent(numericScore, total)).grade,
-                gradePoints: data.gradePoints ?? gradeForPercent(toPercent(numericScore, total)).points,
-                passed: data.passed ?? null,
-                feedback: data.feedback ?? (draftFeedback.trim() || null),
-                gradedAt: data.gradedAt ?? new Date().toISOString(),
-              }
-            : a,
-        ),
+        prev.map((a) => {
+          if (a.id !== activeAttempt.id) return a;
+          const updatedAnswers = hasManual
+            ? [
+                ...a.answers.filter((ans) => !questionMarksPayload.some((qm) => qm.questionId === ans.questionId)),
+                ...questionMarksPayload.map((qm) => {
+                  const prevAns = a.answers.find((ans) => ans.questionId === qm.questionId);
+                  return {
+                    questionId: qm.questionId,
+                    selectedOptionId: prevAns?.selectedOptionId ?? null,
+                    textAnswer: prevAns?.textAnswer ?? null,
+                    numericAnswer: prevAns?.numericAnswer ?? null,
+                    pointsEarned: qm.pointsEarned,
+                    feedback: qm.feedback,
+                  };
+                }),
+              ]
+            : a.answers;
+
+          return {
+            ...a,
+            score: savedScore,
+            totalPoints: savedTotal,
+            percentage: savedPct,
+            gradeLetter: data.gradeLetter ?? savedBand.grade,
+            gradePoints: data.gradePoints ?? savedBand.points,
+            passed: data.passed ?? null,
+            feedback: data.feedback ?? (draftFeedback.trim() || null),
+            gradedAt: data.gradedAt ?? new Date().toISOString(),
+            answers: updatedAnswers,
+          };
+        }),
       );
       toast.success('Grade saved and updated everywhere.');
       setActiveAttemptId(null);
@@ -427,6 +471,19 @@ export function AssessmentGradingClient({
                     <div className="rounded-md border border-border bg-background p-3 text-sm text-foreground whitespace-pre-wrap">
                       {ans?.textAnswer ? ans.textAnswer : <span className="text-muted-foreground italic">No response submitted.</span>}
                     </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+                        Feedback for Q{q.order + 1} (optional)
+                      </label>
+                      <Textarea
+                        value={questionFeedback[q.id] ?? ''}
+                        onChange={(e) =>
+                          setQuestionFeedback((prev) => ({ ...prev, [q.id]: e.target.value }))
+                        }
+                        placeholder="Add specific feedback for this response…"
+                        rows={2}
+                      />
+                    </div>
                   </div>
                 );
               })}
@@ -436,7 +493,9 @@ export function AssessmentGradingClient({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                Final Total Score (0 – {activeAttempt.totalPoints ?? totalMarks})
+                {manualQuestions.length > 0
+                  ? `Calculated Total Score (auto-summed, max ${activeAttempt.totalPoints ?? totalMarks})`
+                  : `Final Total Score (0 – ${activeAttempt.totalPoints ?? totalMarks})`}
               </label>
               <Input
                 type="number"
@@ -445,6 +504,8 @@ export function AssessmentGradingClient({
                 max={activeAttempt.totalPoints ?? totalMarks}
                 value={draftScore}
                 onChange={(e) => setDraftScore(e.target.value)}
+                readOnly={manualQuestions.length > 0}
+                className={manualQuestions.length > 0 ? 'bg-muted font-semibold cursor-not-allowed' : ''}
                 required
               />
             </div>

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { findActiveRetakeWindow } from '@/lib/auth/enrollment';
+import { pickCountingAttemptForStudent } from '@/lib/grading/gradebook';
 
 // GET — list assessments for courses the student is enrolled in (ACTIVE or CARRIED),
 // strictly scoped to the student's own institution.
@@ -82,7 +83,6 @@ export async function GET(req: NextRequest) {
         attempts: {
           where: { userId: student.clerkId },
           orderBy: { startedAt: 'desc' },
-          take: 1,
         },
       },
     });
@@ -95,8 +95,10 @@ export async function GET(req: NextRequest) {
         enrollmentStatus,
         now,
       });
+      const countingAttempt = pickCountingAttemptForStudent(a.attempts, a.keepBestScore);
       return {
         ...a,
+        countingAttempt,
         enrollmentStatus,
         activeRetakeWindow: activeRetakeWindow
           ? {

@@ -14,11 +14,57 @@ export interface CountingAttemptRow {
   statusLabel: 'Passed' | 'Failed' | 'Pending review';
 }
 
+export interface AttemptSortable {
+  score: number | null;
+  totalPoints?: number | null;
+  percentage: number | null;
+  passed: boolean | null;
+  submittedAt: Date | string | null;
+}
+
+function getSubmittedTime(value: Date | string | null | undefined): number {
+  if (!value) return 0;
+  const ms = value instanceof Date ? value.getTime() : new Date(value).getTime();
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
 /**
- * Selects the single attempt that counts per student:
+ * Picks the single attempt that counts for a student given `keepBestScore`:
  * - Prefers graded attempts (`passed !== null && score !== null`)
- * - Among graded attempts, highest percentage wins (tie-break: highest score, then latest submittedAt)
- * - If a student only has submitted attempts awaiting manual review, returns the latest pending attempt
+ * - If `keepBestScore` is true: highest percentage wins (tie-break: highest score, then latest submittedAt)
+ * - If `keepBestScore` is false: latest graded attempt (`submittedAt` desc) wins
+ * - If no graded attempt exists yet, returns the most recently submitted attempt
+ */
+export function pickCountingAttemptForStudent<T extends AttemptSortable>(
+  attempts: T[],
+  keepBestScore: boolean,
+  defaultTotal = 0,
+): T | null {
+  if (attempts.length === 0) return null;
+
+  const graded = attempts.filter((a) => a.passed !== null && a.score !== null);
+  if (graded.length === 0) {
+    return [...attempts].sort((a, b) => getSubmittedTime(b.submittedAt) - getSubmittedTime(a.submittedAt))[0];
+  }
+
+  if (!keepBestScore) {
+    return [...graded].sort((a, b) => getSubmittedTime(b.submittedAt) - getSubmittedTime(a.submittedAt))[0];
+  }
+
+  return [...graded].sort((a, b) => {
+    const aTotal = a.totalPoints && a.totalPoints > 0 ? a.totalPoints : defaultTotal;
+    const bTotal = b.totalPoints && b.totalPoints > 0 ? b.totalPoints : defaultTotal;
+    const aPct = aTotal > 0 ? toPercent(a.score ?? 0, aTotal) : Math.floor((a.percentage ?? 0) + 0.5);
+    const bPct = bTotal > 0 ? toPercent(b.score ?? 0, bTotal) : Math.floor((b.percentage ?? 0) + 0.5);
+    if (bPct !== aPct) return bPct - aPct;
+    if ((b.score ?? 0) !== (a.score ?? 0)) return (b.score ?? 0) - (a.score ?? 0);
+    return getSubmittedTime(b.submittedAt) - getSubmittedTime(a.submittedAt);
+  })[0];
+}
+
+/**
+ * Selects the single attempt that counts per student for gradebook export,
+ * following the assessment's `keepBestScore` setting.
  */
 export function selectCountingAttempts<
   T extends {
@@ -33,7 +79,13 @@ export function selectCountingAttempts<
     submittedAt: Date | null;
     user: { name: string | null; firstName?: string | null; email: string };
   },
->(attempts: T[], defaultTotal: number, passMarkOverride: boolean, passingScore: number): CountingAttemptRow[] {
+>(
+  attempts: T[],
+  defaultTotal: number,
+  passMarkOverride: boolean,
+  passingScore: number,
+  keepBestScore = true,
+): CountingAttemptRow[] {
   const byUser = new Map<string, T[]>();
   for (const att of attempts) {
     const list = byUser.get(att.userId) ?? [];
@@ -43,23 +95,7 @@ export function selectCountingAttempts<
 
   const rows: CountingAttemptRow[] = [];
   for (const [userId, userAttempts] of byUser.entries()) {
-    const graded = userAttempts.filter((a) => a.passed !== null && a.score !== null);
-    let chosen: T;
-    if (graded.length > 0) {
-      chosen = graded.sort((a, b) => {
-        const aTotal = a.totalPoints && a.totalPoints > 0 ? a.totalPoints : defaultTotal;
-        const bTotal = b.totalPoints && b.totalPoints > 0 ? b.totalPoints : defaultTotal;
-        const aPct = aTotal > 0 ? toPercent(a.score ?? 0, aTotal) : Math.floor((a.percentage ?? 0) + 0.5);
-        const bPct = bTotal > 0 ? toPercent(b.score ?? 0, bTotal) : Math.floor((b.percentage ?? 0) + 0.5);
-        if (bPct !== aPct) return bPct - aPct;
-        if ((b.score ?? 0) !== (a.score ?? 0)) return (b.score ?? 0) - (a.score ?? 0);
-        return (b.submittedAt?.getTime() ?? 0) - (a.submittedAt?.getTime() ?? 0);
-      })[0];
-    } else {
-      chosen = userAttempts.sort(
-        (a, b) => (b.submittedAt?.getTime() ?? 0) - (a.submittedAt?.getTime() ?? 0),
-      )[0];
-    }
+    const chosen = pickCountingAttemptForStudent(userAttempts, keepBestScore, defaultTotal)!;
 
     const total = chosen.totalPoints && chosen.totalPoints > 0 ? chosen.totalPoints : defaultTotal;
     const isGraded = chosen.passed !== null && chosen.score !== null && total > 0;

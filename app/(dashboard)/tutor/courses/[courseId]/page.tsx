@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, BookOpen, PlayCircle, Users, ShieldCheck, Eye } from 'lucide-react';
+import { ArrowLeft, BookOpen, PlayCircle, Users, ShieldCheck, Eye, PenLine, ClipboardList } from 'lucide-react';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getScopeContext, buildCourseScopeWhere } from '@/lib/auth/scope';
@@ -31,6 +31,19 @@ export default async function TutorCourseWorkspacePage({ params }: PageProps) {
             lessons: {
               orderBy: { order: 'asc' },
               include: { video: true, slides: true, quiz: true },
+            },
+          },
+        },
+        assessments: {
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            title: true,
+            type: true,
+            isPublished: true,
+            attempts: {
+              where: { submittedAt: { not: null } },
+              select: { id: true, passed: true },
             },
           },
         },
@@ -112,6 +125,42 @@ export default async function TutorCourseWorkspacePage({ params }: PageProps) {
           )}
         </div>
       </div>
+
+      {canEdit && (
+        <div className="bg-card rounded-xl border border-border p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <ClipboardList className="h-4 w-4 text-primary" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-foreground">Assessments &amp; Marking</h2>
+          </div>
+          {cd.assessments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No assessments created for this course yet.</p>
+          ) : (
+            <div className="divide-y divide-border">
+              {cd.assessments.map((assessment) => {
+                const pendingCount = assessment.attempts.filter((a) => a.passed === null).length;
+                return (
+                  <div key={assessment.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{assessment.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {assessment.type} · {assessment.attempts.length} submission{assessment.attempts.length === 1 ? '' : 's'}
+                        {pendingCount > 0 ? ` · ${pendingCount} pending review` : ''}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/tutor/assessments/${assessment.id}/grading`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition"
+                    >
+                      <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
+                      Mark Submissions
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       <ModuleList
         modules={modules}

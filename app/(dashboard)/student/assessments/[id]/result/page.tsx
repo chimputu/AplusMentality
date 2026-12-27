@@ -91,7 +91,7 @@ export default async function AssessmentResultPage({
   const data = await getAttemptResult(attemptId).catch((): null => null);
   if (!data) notFound();
 
-  const { attempt, assessment, answers, showAnswers } = data;
+  const { attempt, assessment, answers, normalizedByQuestion, showAnswers } = data;
   const questions = [...assessment.questions].sort((a, b) => a.order - b.order);
 
   const isPending = attempt.passed === null;
@@ -129,6 +129,7 @@ export default async function AssessmentResultPage({
   // Pre-compute per-question breakdown so we can also list topics to revise in the fail banner
   const breakdown = questions.map((q) => {
     const answer = answers[q.id];
+    const manualRecord = normalizedByQuestion?.[q.id];
     const options = resolveOptionList(q);
     const qRecord = q as unknown as Record<string, unknown>;
     const correctId = typeof qRecord.correctId === 'string' ? qRecord.correctId : undefined;
@@ -190,6 +191,8 @@ export default async function AssessmentResultPage({
       q,
       isManualType,
       grade,
+      manualPointsEarned: manualRecord?.pointsEarned ?? null,
+      manualFeedback: manualRecord?.feedback ?? null,
       explanation,
       correctOptionText,
       studentAnswerText,
@@ -373,7 +376,7 @@ export default async function AssessmentResultPage({
       {/* Per-question revision breakdown */}
       <div className="space-y-4">
         <h2 className="font-semibold text-foreground">Question Breakdown</h2>
-        {breakdown.map(({ q, isManualType, grade, explanation, correctOptionText, studentAnswerText }, i) => (
+        {breakdown.map(({ q, isManualType, grade, manualPointsEarned, manualFeedback, explanation, correctOptionText, studentAnswerText }, i) => (
           <div
             key={q.id}
             className={`bg-card rounded-xl border p-5 ${
@@ -393,9 +396,11 @@ export default async function AssessmentResultPage({
                   <p className="text-sm font-medium text-foreground">{q.prompt}</p>
                   <p className="text-xs text-muted-foreground mt-1">
                     {q.type.replace(/_/g, ' ')} •{' '}
-                    {showAnswers && grade !== null
-                      ? `${formatMarks(grade.pointsEarned)}/${formatMarks(q.points)} mark${q.points === 1 ? '' : 's'}`
-                      : `${formatMarks(q.points)} mark${q.points === 1 ? '' : 's'}`}
+                    {isManualType && !isPending && manualPointsEarned !== null
+                      ? `${formatMarks(manualPointsEarned)}/${formatMarks(q.points)} mark${q.points === 1 ? '' : 's'}`
+                      : showAnswers && grade !== null
+                        ? `${formatMarks(grade.pointsEarned)}/${formatMarks(q.points)} mark${q.points === 1 ? '' : 's'}`
+                        : `${formatMarks(q.points)} mark${q.points === 1 ? '' : 's'}`}
                   </p>
                 </div>
               </div>
@@ -439,6 +444,12 @@ export default async function AssessmentResultPage({
                 <div className="text-sm">
                   <span className="text-muted-foreground">Correct answer: </span>
                   <span className="text-success font-medium">{correctOptionText}</span>
+                </div>
+              )}
+              {manualFeedback && !isPending && (
+                <div className="mt-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
+                  <span className="font-semibold">Marker feedback: </span>
+                  <span className="whitespace-pre-wrap">{manualFeedback}</span>
                 </div>
               )}
               {showAnswers && explanation && (

@@ -1,5 +1,7 @@
 'use server';
 
+import { pickCountingAttemptForStudent } from '@/lib/grading/gradebook';
+
 // Attempt server actions — for students to take assessments
 import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
@@ -558,6 +560,14 @@ export async function getAttemptResult(attemptId: string) {
       userId: user.clerkId,
     },
     include: {
+      normalizedAnswers: {
+        select: {
+          questionId: true,
+          pointsEarned: true,
+          isCorrect: true,
+          feedback: true,
+        },
+      },
       assessment: {
         include: {
           questions: {
@@ -583,6 +593,18 @@ export async function getAttemptResult(attemptId: string) {
           ) as unknown as typeof q
       );
 
+  const normalizedByQuestion: Record<
+    string,
+    { pointsEarned: number | null; isCorrect: boolean | null; feedback: string | null }
+  > = {};
+  for (const ans of attempt.normalizedAnswers ?? []) {
+    normalizedByQuestion[ans.questionId] = {
+      pointsEarned: ans.pointsEarned,
+      isCorrect: ans.isCorrect,
+      feedback: ans.feedback,
+    };
+  }
+
   return {
     attempt: {
       id: attempt.id,
@@ -601,6 +623,7 @@ export async function getAttemptResult(attemptId: string) {
       questions,
     },
     answers: (attempt.answers as Record<string, StoredAnswer> | null) || {},
+    normalizedByQuestion,
     showAnswers,
   };
 }
@@ -618,25 +641,31 @@ export async function getStudentAssessments() {
       questions: { select: { id: true, points: true } },
       attempts: {
         where: { userId: user.clerkId },
-        select: { id: true, score: true, percentage: true, submittedAt: true, passed: true },
+        select: { id: true, score: true, totalPoints: true, percentage: true, submittedAt: true, passed: true },
         orderBy: { submittedAt: 'desc' },
       },
       course: { select: { code: true, title: true } },
     },
   });
 
-  return assessments.map((a) => ({
-    id: a.id,
-    title: a.title,
-    description: a.description,
-    type: a.type,
-    mode: a.mode,
-    timeLimit: a.timeLimit,
-    attemptsMax: a.attemptsMax,
-    attemptsUsed: a.attempts.length,
-    lastAttempt: a.attempts[0] || null,
-    course: a.course,
-    totalQuestions: a.questions.length,
-    totalPoints: a.questions.reduce((sum, q) => sum + q.points, 0),
-  }));
+  return assessments.map((a) => {
+    const totalPoints = a.questions.reduce((sum, q) => sum + q.points, 0);
+    const countingAttempt = pickCountingAttemptForStudent(a.attempts, a.keepBestScore, totalPoints);
+    return {
+      id: a.id,
+      title: a.title,
+      description: a.description,
+      type: a.type,
+      mode: a.mode,
+      timeLimit: a.timeLimit,
+      attemptsMax: a.attemptsMax,
+      keepBestScore: a.keepBestScore,
+      attemptsUsed: a.attempts.length,
+      lastAttempt: a.attempts[0] || null,
+      countingAttempt,
+      course: a.course,
+      totalQuestions: a.questions.length,
+      totalPoints,
+    };
+  });
 }

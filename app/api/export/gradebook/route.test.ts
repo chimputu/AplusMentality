@@ -21,7 +21,7 @@ vi.mock('@/lib/prisma', () => ({
 }));
 
 import { GET } from './route';
-import { selectCountingAttempts } from '@/lib/grading/gradebook';
+import { pickCountingAttemptForStudent, selectCountingAttempts } from '@/lib/grading/gradebook';
 
 describe('gradebook export (assessments + MU scale)', () => {
   beforeEach(() => {
@@ -195,5 +195,47 @@ describe('gradebook export (assessments + MU scale)', () => {
 
     const res = await GET(new Request('http://localhost/api/export/gradebook?assessmentId=assess-1&format=csv'));
     expect(res.status).toBe(403);
+  });
+
+  it('selects latest graded attempt when keepBestScore is false and best when true', () => {
+    const attempts = [
+      {
+        userId: 's1',
+        attemptNumber: 1,
+        score: 85,
+        totalPoints: 100,
+        percentage: 85,
+        gradeLetter: 'A',
+        gradePoints: 2,
+        passed: true,
+        submittedAt: new Date('2026-01-01T10:00:00Z'),
+        user: { name: 'Alice', email: 'alice@test.edu' },
+      },
+      {
+        userId: 's1',
+        attemptNumber: 2,
+        score: 50,
+        totalPoints: 100,
+        percentage: 50,
+        gradeLetter: 'C',
+        gradePoints: 0.25,
+        passed: true,
+        submittedAt: new Date('2026-01-02T10:00:00Z'),
+        user: { name: 'Alice', email: 'alice@test.edu' },
+      },
+    ];
+
+    const bestRows = selectCountingAttempts(attempts, 100, false, 50, true);
+    expect(bestRows[0].attemptNumber).toBe(1);
+    expect(bestRows[0].percentage).toBe(85);
+    expect(bestRows[0].gradeLetter).toBe('A');
+
+    const latestRows = selectCountingAttempts(attempts, 100, false, 50, false);
+    expect(latestRows[0].attemptNumber).toBe(2);
+    expect(latestRows[0].percentage).toBe(50);
+    expect(latestRows[0].gradeLetter).toBe('C');
+
+    expect(pickCountingAttemptForStudent(attempts, true, 100)?.attemptNumber).toBe(1);
+    expect(pickCountingAttemptForStudent(attempts, false, 100)?.attemptNumber).toBe(2);
   });
 });

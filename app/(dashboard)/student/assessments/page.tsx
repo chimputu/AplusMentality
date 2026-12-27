@@ -27,6 +27,7 @@ interface Assessment {
   isPublished: boolean;
   formUrl: string | null;
   attemptsMax: number;
+  keepBestScore?: boolean;
   passingScore: number;
   timeLimit: number | null;
   dueDate: string | null;
@@ -40,6 +41,14 @@ interface Assessment {
     questions: number;
     attempts: number;
   };
+  countingAttempt?: {
+    id: string;
+    score: number | null;
+    percentage: number | null;
+    passed: boolean | null;
+    isBest: boolean;
+    submittedAt: string | null;
+  } | null;
   attempts: Array<{
     id: string;
     score: number | null;
@@ -91,6 +100,10 @@ export default function StudentAssessmentsPage() {
   }
 
   function getBestAttempt(assessment: Assessment) {
+    if (assessment.countingAttempt) return assessment.countingAttempt;
+    if (assessment.keepBestScore === false) {
+      return assessment.attempts[0] || null;
+    }
     return assessment.attempts.find(a => a.isBest) || assessment.attempts[0] || null;
   }
 
