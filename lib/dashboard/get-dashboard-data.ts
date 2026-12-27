@@ -134,8 +134,8 @@ interface ChangeRequestRow {
   newInstitution: { name: string } | null;
 }
 
-function displayName(u: { firstName?: string | null; name?: string | null; email?: string | null }): string {
-  const candidates = [u.firstName, u.name?.split(' ')[0], u.email?.split('@')[0]];
+function displayName(u: { firstName?: string | null; name?: string | null }): string {
+  const candidates = [u.firstName, u.name?.split(' ')[0]];
   for (const candidate of candidates) {
     const trimmed = candidate?.trim();
     if (trimmed && !isPlaceholderName(trimmed)) return trimmed;
@@ -661,15 +661,29 @@ export async function getDashboardData(): Promise<DashboardData> {
       )
     : [];
 
+  const resolvedUserNames = {
+    firstName: !isPlaceholderName(me?.firstName)
+      ? me?.firstName
+      : !isPlaceholderName(auth.user.firstName)
+        ? auth.user.firstName
+        : me?.firstName ?? auth.user.firstName,
+    name: !isPlaceholderName(me?.name)
+      ? me?.name
+      : !isPlaceholderName(auth.user.name)
+        ? auth.user.name
+        : me?.name ?? auth.user.name,
+    email: me?.email ?? auth.user.email,
+  };
+
   return {
     user: {
-      firstName: displayName(me ?? auth.user),
+      firstName: displayName(resolvedUserNames),
       role,
       roleLabel: ROLE_LABELS[role] ?? role,
       scopeLabel: isPlatformAdmin ? 'All Institutions' : institutionName ?? 'No institution assigned',
       institutionName,
       institutionVerified: me?.institution?.isVerified ?? null,
-      needsNameUpdate: needsRealName(me ?? auth.user),
+      needsNameUpdate: needsRealName(resolvedUserNames),
     },
     isPlatformAdmin,
     isAdmin,
