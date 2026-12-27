@@ -243,6 +243,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
     NUMERIC: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
     MATCHING: 'bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-300',
     ESSAY: 'bg-muted text-gray-800 dark:bg-input/30 dark:text-foreground',
+    FILE_UPLOAD: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   };
 
   return (
