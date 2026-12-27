@@ -17,6 +17,11 @@ import {
   validatePaperUpload,
 } from '@/lib/assessment/uploaded-paper';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
+import {
+  needsRealName,
+  REAL_NAME_ASSESSMENT_MESSAGE,
+  REAL_NAME_REQUIRED_CODE,
+} from '@/lib/auth/profile-name';
 
 // GET — list the current student's own paper submissions (never another student's)
 export async function GET(
@@ -97,6 +102,13 @@ export async function POST(
     const auth = await getAuthUser(['STUDENT']);
     if (!auth) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (needsRealName(auth.user)) {
+      return NextResponse.json(
+        { error: REAL_NAME_ASSESSMENT_MESSAGE, code: REAL_NAME_REQUIRED_CODE },
+        { status: 400 },
+      );
     }
 
     const { id } = await params;

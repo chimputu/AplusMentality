@@ -18,6 +18,7 @@ import {
   getStudentCourseEnrollment,
   resolveEffectiveAssessmentWindow,
 } from '@/lib/auth/enrollment';
+import { needsRealName, REAL_NAME_ASSESSMENT_MESSAGE } from '@/lib/auth/profile-name';
 
 type StoredAnswer = Partial<AnswerInput> & { answeredAt?: string };
 import { canRevealAnswers, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
@@ -286,6 +287,9 @@ export async function finalizeSavedAttempt(attemptId: string, clerkUserId: strin
 
 export async function startAttempt(assessmentId: string) {
   const user = await requireStudent();
+  if (needsRealName(user)) {
+    throw new Error(REAL_NAME_ASSESSMENT_MESSAGE);
+  }
 
   const assessment = await prisma.assessment.findUnique({
     where: { id: assessmentId },

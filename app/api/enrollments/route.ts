@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import {
+  needsRealName,
+  REAL_NAME_ENROLL_MESSAGE,
+  REAL_NAME_REQUIRED_CODE,
+} from '@/lib/auth/profile-name';
 
 // GET – Get user's enrollments
 export async function GET(req: NextRequest) {
@@ -39,6 +44,14 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const { userId, user } = await requireAuth(['STUDENT']);
+
+    // Require a real name before enrolling (blocks auto-generated names like user_1793666163753)
+    if (needsRealName(user)) {
+      return NextResponse.json(
+        { error: REAL_NAME_ENROLL_MESSAGE, code: REAL_NAME_REQUIRED_CODE },
+        { status: 400 }
+      );
+    }
 
     // ✅ Detect content type and parse accordingly
     let courseId: string;

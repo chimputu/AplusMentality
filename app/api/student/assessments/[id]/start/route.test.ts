@@ -27,6 +27,8 @@ describe('POST /api/student/assessments/[id]/start', () => {
     mocks.userFindUnique.mockReset().mockResolvedValue({
       id: 'database-student-id',
       clerkId: 'clerk-student-id',
+      name: 'Alice Banda',
+      firstName: 'Alice',
     });
     mocks.assessmentFindUnique.mockReset().mockResolvedValue({
       id: 'assessment-id',
