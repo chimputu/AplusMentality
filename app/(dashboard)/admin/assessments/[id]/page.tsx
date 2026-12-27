@@ -51,6 +51,7 @@ interface AssessmentEditData {
   openAt: string;
   closeAt: string;
   attemptsMax: number;
+  keepBestScore: boolean;
   shuffleQs: boolean;
   showAnswersAfter: Assessment['showAnswersAfter'];
 }
@@ -81,6 +82,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
     openAt: '',
     closeAt: '',
     attemptsMax: 1,
+    keepBestScore: true,
     shuffleQs: false,
     showAnswersAfter: 'IMMEDIATELY',
   });
@@ -104,6 +106,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
         openAt: data.openAt ? new Date(data.openAt).toISOString().slice(0, 16) : '',
         closeAt: data.closeAt ? new Date(data.closeAt).toISOString().slice(0, 16) : '',
         attemptsMax: data.attemptsMax,
+        keepBestScore: data.keepBestScore ?? true,
         shuffleQs: data.shuffleQs,
         showAnswersAfter: data.showAnswersAfter,
       });
@@ -139,6 +142,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
         openAt: editData.openAt ? new Date(editData.openAt) : undefined,
         closeAt: editData.closeAt ? new Date(editData.closeAt) : undefined,
         attemptsMax: editData.attemptsMax,
+        keepBestScore: editData.keepBestScore,
         shuffleQs: editData.shuffleQs,
         showAnswersAfter: editData.showAnswersAfter,
       });
@@ -477,6 +481,24 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                 </label>
               </div>
 
+              <div className="max-w-sm">
+                <label
+                  htmlFor="editKeepBestScore"
+                  className="block text-sm font-medium text-foreground mb-1"
+                >
+                  Scoring Policy (Multiple Attempts)
+                </label>
+                <select
+                  id="editKeepBestScore"
+                  value={editData.keepBestScore ? 'BEST' : 'LATEST'}
+                  onChange={(e) => setEditData({ ...editData, keepBestScore: e.target.value === 'BEST' })}
+                  className="w-full px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                >
+                  <option value="BEST">Keep best score</option>
+                  <option value="LATEST">Keep latest attempt</option>
+                </select>
+              </div>
+
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleSave}
@@ -507,6 +529,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                 { label: 'Status', value: assessment.liveStatus },
                 { label: 'Time Limit', value: assessment.timeLimit ? `${assessment.timeLimit} min` : 'No limit' },
                 { label: 'Max Attempts', value: assessment.attemptsMax },
+                { label: 'Scoring Policy', value: assessment.keepBestScore ? 'Keep best score' : 'Keep latest attempt' },
                 { label: 'Shuffle', value: assessment.shuffleQs ? 'Yes' : 'No' },
                 { label: 'Show Answers', value: assessment.showAnswersAfter.replace(/_/g, ' ') },
                 { label: 'Open At', value: assessment.openAt ? formatDateTime(assessment.openAt) : 'Immediately' },

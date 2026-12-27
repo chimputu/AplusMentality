@@ -355,8 +355,14 @@ export async function startAttempt(assessmentId: string) {
       if (!startCheck.allowed) {
         throw new Error(startCheck.reason);
       }
+      const maxAttempt = await tx.assessmentAttempt.findFirst({
+        where: { assessmentId, userId: user.clerkId },
+        orderBy: { attemptNumber: 'desc' },
+        select: { attemptNumber: true },
+      });
+      const attemptNumber = (maxAttempt?.attemptNumber ?? 0) + 1;
       return tx.assessmentAttempt.create({
-        data: { assessmentId, userId: user.clerkId },
+        data: { assessmentId, userId: user.clerkId, attemptNumber },
       });
     }, { isolationLevel: 'Serializable' });
 

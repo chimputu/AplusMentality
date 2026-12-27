@@ -205,8 +205,12 @@ export async function POST(
       });
     }
 
-    // Create new attempt
-    const attemptNumber = assessment.attempts.length + 1;
+    // Create new attempt using highest existing attemptNumber + 1
+    const maxAttemptNumber = assessment.attempts.reduce(
+      (max, a) => Math.max(max, a.attemptNumber ?? 0),
+      0
+    );
+    const attemptNumber = maxAttemptNumber + 1;
 
     const attempt = await prisma.assessmentAttempt.create({
       data: {

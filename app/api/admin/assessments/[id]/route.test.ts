@@ -120,4 +120,37 @@ describe('PUT /api/admin/assessments/[id] SUPER_ADMIN passMarkOverride lock', ()
     expect(res.status).toBe(400);
     expect(mocks.assessmentUpdate).not.toHaveBeenCalled();
   });
+
+  it('strips protected and unknown fields such as courseId, createdBy, and id', async () => {
+    const req = new NextRequest('http://localhost/api/admin/assessments/a-1', {
+      method: 'PUT',
+      body: JSON.stringify({
+        id: 'hacked-id',
+        courseId: 'other-course',
+        createdBy: 'other-user',
+        createdAt: '2020-01-01T00:00:00.000Z',
+        updatedAt: '2020-01-01T00:00:00.000Z',
+        googleFormLastSyncedAt: '2020-01-01T00:00:00.000Z',
+        unknownField: 'should-be-ignored',
+        title: 'Updated Title',
+        keepBestScore: false,
+      }),
+    });
+
+    const res = await PUT(req, { params: Promise.resolve({ id: 'a-1' }) });
+    expect(res.status).toBe(200);
+    expect(mocks.assessmentUpdate).toHaveBeenCalledTimes(1);
+    const updateArg = mocks.assessmentUpdate.mock.calls[0][0].data;
+    expect(updateArg).toEqual({
+      title: 'Updated Title',
+      keepBestScore: false,
+    });
+    expect(updateArg).not.toHaveProperty('id');
+    expect(updateArg).not.toHaveProperty('courseId');
+    expect(updateArg).not.toHaveProperty('createdBy');
+    expect(updateArg).not.toHaveProperty('createdAt');
+    expect(updateArg).not.toHaveProperty('updatedAt');
+    expect(updateArg).not.toHaveProperty('googleFormLastSyncedAt');
+    expect(updateArg).not.toHaveProperty('unknownField');
+  });
 });

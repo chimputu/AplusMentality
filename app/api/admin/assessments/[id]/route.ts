@@ -133,10 +133,49 @@ export async function PUT(
       updateData.passingScore = MU_PASS_MARK;
     }
 
-    // Build update data with proper date parsing
-    const data: Record<string, unknown> = { ...updateData };
-    const prefillUrlInput = data.googleFormPrefillUrl as string | undefined;
-    delete data.googleFormPrefillUrl;
+    const ALLOWED_UPDATE_FIELDS = new Set([
+      'title',
+      'description',
+      'type',
+      'mode',
+      'liveStatus',
+      'embedUrl',
+      'formUrl',
+      'googleFormId',
+      'googleFormEditUrl',
+      'googleFormPrefillEntryId',
+      'fileUrl',
+      'contentType',
+      'timeLimit',
+      'openAt',
+      'closeAt',
+      'maxGrade',
+      'passingScore',
+      'passMarkOverride',
+      'allowPartialSubmission',
+      'attemptsMax',
+      'attemptCooldownHrs',
+      'keepBestScore',
+      'shuffleQs',
+      'showAnswersAfter',
+      'resultsReleasedAt',
+      'proctored',
+      'maxTabSwitches',
+      'requireFullscreen',
+      'disableCopyPaste',
+      'requireCamera',
+      'dueDate',
+      'isPublished',
+    ]);
+
+    // Build update data strictly from allowlisted fields (blocks courseId, createdBy, id, etc.)
+    const data: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(updateData)) {
+      if (ALLOWED_UPDATE_FIELDS.has(key) && value !== undefined) {
+        data[key] = value;
+      }
+    }
+    const prefillUrlInput = updateData.googleFormPrefillUrl as string | undefined;
 
     if (
       data.googleFormId !== undefined ||

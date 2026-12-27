@@ -65,6 +65,7 @@ interface Step2Data {
   openAt: string;
   closeAt: string;
   attemptsMax: string;
+  keepBestScore: boolean;
   shuffleQs: boolean;
   showAnswersAfter: 'IMMEDIATELY' | 'AFTER_DEADLINE' | 'MANUALLY';
 }
@@ -109,6 +110,7 @@ export default function NewAssessmentPage() {
     openAt: '',
     closeAt: '',
     attemptsMax: '1',
+    keepBestScore: true,
     shuffleQs: true,
     showAnswersAfter: 'IMMEDIATELY',
   });
@@ -236,6 +238,7 @@ export default function NewAssessmentPage() {
         openAt: step2.openAt ? new Date(step2.openAt) : undefined,
         closeAt: step2.closeAt ? new Date(step2.closeAt) : undefined,
         attemptsMax: parseInt(step2.attemptsMax) || 1,
+        keepBestScore: step2.keepBestScore,
         shuffleQs: step2.shuffleQs,
         showAnswersAfter: step2.showAnswersAfter,
         isPublished: false,
@@ -534,6 +537,26 @@ export default function NewAssessmentPage() {
                 Shuffle questions for each student
               </label>
             </div>
+
+            <div className="max-w-sm">
+              <label
+                htmlFor="keepBestScore"
+                className="block text-sm font-medium text-foreground mb-1"
+              >
+                Scoring Policy (Multiple Attempts)
+              </label>
+              <select
+                id="keepBestScore"
+                value={step2.keepBestScore ? 'BEST' : 'LATEST'}
+                onChange={(e) =>
+                  setStep2({ ...step2, keepBestScore: e.target.value === 'BEST' })
+                }
+                className="w-full px-4 py-2 border border-control-border dark:border-border rounded-lg bg-white dark:bg-muted text-foreground text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                <option value="BEST">Keep best score</option>
+                <option value="LATEST">Keep latest attempt</option>
+              </select>
+            </div>
           </div>
         </div>
       )}
@@ -730,6 +753,14 @@ export default function NewAssessmentPage() {
                 </dt>
                 <dd className="text-foreground mt-1">
                   {step2.shuffleQs ? 'Yes' : 'No'}
+                </dd>
+              </div>
+              <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
+                <dt className="text-xs font-medium text-muted-foreground uppercase">
+                  Scoring Policy
+                </dt>
+                <dd className="text-foreground mt-1">
+                  {step2.keepBestScore ? 'Keep best score' : 'Keep latest attempt'}
                 </dd>
               </div>
             </div>
