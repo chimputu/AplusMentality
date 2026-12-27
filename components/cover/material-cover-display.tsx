@@ -291,7 +291,7 @@ export function MaterialCoverDisplay({
           : BookOpen);
     return (
       <div
-        className="flex h-full w-full items-center justify-center bg-blue-50/70 text-primary/80 select-none"
+        className="flex h-full w-full items-center justify-center bg-blue-50/70 text-primary/80 dark:bg-slate-900/70 dark:text-blue-400 select-none"
         style={SUBTLE_GRID_STYLE}
         aria-hidden="true"
       >
