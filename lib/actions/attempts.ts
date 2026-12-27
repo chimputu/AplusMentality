@@ -1,5 +1,7 @@
 'use server';
 
+import { pickCountingAttemptForStudent } from '@/lib/grading/gradebook';
+
 // Attempt server actions — for students to take assessments
 import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
@@ -18,7 +20,7 @@ import {
 } from '@/lib/auth/enrollment';
 
 type StoredAnswer = Partial<AnswerInput> & { answeredAt?: string };
-import { canRevealAnswers, sanitizeOptionsJson, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
+import { canRevealAnswers, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
 
 // ============================================
 // Internal Helpers
@@ -96,6 +98,7 @@ export async function getAssessmentForStudent(assessmentId: string) {
           prompt: true,
           imageUrl: true,
           options: true,
+          matchingPairs: true,
           points: true,
           order: true,
         },
@@ -162,11 +165,13 @@ export async function getAssessmentForStudent(assessmentId: string) {
     throw new Error('Maximum attempts reached');
   }
 
-  // Sanitize questions — strip answer markers (`isCorrect`) while keeping option text & IDs
-  const sanitizedQuestions = assessment.questions.map((q) => ({
-    ...q,
-    options: sanitizeOptionsJson(q.options),
-  }));
+  // Sanitize questions — strip all answer-key fields; for MATCHING expose only matchingLeft + shuffled matchingRight
+  const sanitizedQuestions = assessment.questions.map((q) =>
+    stripQuestionAnswerKey(q as unknown as Record<string, unknown>) as unknown as typeof q & {
+      matchingLeft?: string[];
+      matchingRight?: string[];
+    },
+  );
 
   const rawSaved = existingAttempt?.answers;
   const initialAnswers =
@@ -350,8 +355,14 @@ export async function startAttempt(assessmentId: string) {
       if (!startCheck.allowed) {
         throw new Error(startCheck.reason);
       }
+      const maxAttempt = await tx.assessmentAttempt.findFirst({
+        where: { assessmentId, userId: user.clerkId },
+        orderBy: { attemptNumber: 'desc' },
+        select: { attemptNumber: true },
+      });
+      const attemptNumber = (maxAttempt?.attemptNumber ?? 0) + 1;
       return tx.assessmentAttempt.create({
-        data: { assessmentId, userId: user.clerkId },
+        data: { assessmentId, userId: user.clerkId, attemptNumber },
       });
     }, { isolationLevel: 'Serializable' });
 
@@ -558,6 +569,14 @@ export async function getAttemptResult(attemptId: string) {
       userId: user.clerkId,
     },
     include: {
+      normalizedAnswers: {
+        select: {
+          questionId: true,
+          pointsEarned: true,
+          isCorrect: true,
+          feedback: true,
+        },
+      },
       assessment: {
         include: {
           questions: {
@@ -583,6 +602,18 @@ export async function getAttemptResult(attemptId: string) {
           ) as unknown as typeof q
       );
 
+  const normalizedByQuestion: Record<
+    string,
+    { pointsEarned: number | null; isCorrect: boolean | null; feedback: string | null }
+  > = {};
+  for (const ans of attempt.normalizedAnswers ?? []) {
+    normalizedByQuestion[ans.questionId] = {
+      pointsEarned: ans.pointsEarned,
+      isCorrect: ans.isCorrect,
+      feedback: ans.feedback,
+    };
+  }
+
   return {
     attempt: {
       id: attempt.id,
@@ -590,6 +621,9 @@ export async function getAttemptResult(attemptId: string) {
       totalPoints: attempt.totalPoints,
       percentage: attempt.percentage,
       passed: attempt.passed,
+      gradeLetter: attempt.gradeLetter,
+      gradePoints: attempt.gradePoints,
+      feedback: attempt.feedback,
       timeSpent: attempt.timeSpent,
       submittedAt: attempt.submittedAt,
     },
@@ -598,6 +632,7 @@ export async function getAttemptResult(attemptId: string) {
       questions,
     },
     answers: (attempt.answers as Record<string, StoredAnswer> | null) || {},
+    normalizedByQuestion,
     showAnswers,
   };
 }
@@ -615,25 +650,31 @@ export async function getStudentAssessments() {
       questions: { select: { id: true, points: true } },
       attempts: {
         where: { userId: user.clerkId },
-        select: { id: true, score: true, percentage: true, submittedAt: true, passed: true },
+        select: { id: true, score: true, totalPoints: true, percentage: true, submittedAt: true, passed: true },
         orderBy: { submittedAt: 'desc' },
       },
       course: { select: { code: true, title: true } },
     },
   });
 
-  return assessments.map((a) => ({
-    id: a.id,
-    title: a.title,
-    description: a.description,
-    type: a.type,
-    mode: a.mode,
-    timeLimit: a.timeLimit,
-    attemptsMax: a.attemptsMax,
-    attemptsUsed: a.attempts.length,
-    lastAttempt: a.attempts[0] || null,
-    course: a.course,
-    totalQuestions: a.questions.length,
-    totalPoints: a.questions.reduce((sum, q) => sum + q.points, 0),
-  }));
+  return assessments.map((a) => {
+    const totalPoints = a.questions.reduce((sum, q) => sum + q.points, 0);
+    const countingAttempt = pickCountingAttemptForStudent(a.attempts, a.keepBestScore, totalPoints);
+    return {
+      id: a.id,
+      title: a.title,
+      description: a.description,
+      type: a.type,
+      mode: a.mode,
+      timeLimit: a.timeLimit,
+      attemptsMax: a.attemptsMax,
+      keepBestScore: a.keepBestScore,
+      attemptsUsed: a.attempts.length,
+      lastAttempt: a.attempts[0] || null,
+      countingAttempt,
+      course: a.course,
+      totalQuestions: a.questions.length,
+      totalPoints,
+    };
+  });
 }

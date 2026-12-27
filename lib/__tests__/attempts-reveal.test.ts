@@ -124,4 +124,25 @@ describe('C3 answer-key reveal gating', () => {
     expect(q.correctText).toBe('Lusaka');
     expect(q.explanation).toBe('Lusaka is the capital city.');
   });
+
+  it('exposes matchingLeft and shuffled matchingRight without leaking matchingPairs', async () => {
+    const { stripQuestionAnswerKey } = await import('@/lib/assessment/reveal-policy');
+    const safe = stripQuestionAnswerKey({
+      id: 'q-match',
+      type: 'MATCHING',
+      prompt: 'Match protocols',
+      points: 4,
+      matchingPairs: [
+        { left: 'HTTP', right: '80' },
+        { left: 'HTTPS', right: '443' },
+        { left: 'SSH', right: '22' },
+      ],
+      explanation: 'Standard ports',
+    });
+
+    expect((safe as Record<string, unknown>).matchingPairs).toBeUndefined();
+    expect((safe as Record<string, unknown>).explanation).toBeUndefined();
+    expect(safe.matchingLeft).toEqual(['HTTP', 'HTTPS', 'SSH']);
+    expect([...(safe.matchingRight ?? [])].sort()).toEqual(['22', '443', '80']);
+  });
 });

@@ -29,6 +29,8 @@ interface Question {
   prompt: string;
   imageUrl?: string | null;
   options?: unknown;
+  matchingLeft?: string[];
+  matchingRight?: string[];
   points: number;
   order: number;
 }
@@ -521,6 +523,67 @@ export default function AssessmentRunner({
                   rows={currentQuestion.type === 'ESSAY' ? 6 : 3}
                   placeholder="Type your answer..."
                 />
+              )}
+
+              {currentQuestion.type === 'FILE_UPLOAD' && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  File uploads are temporarily disabled until private file upload support is enabled.
+                </div>
+              )}
+
+              {currentQuestion.type === 'MATCHING' && (
+                Array.isArray(currentQuestion.matchingLeft) &&
+                currentQuestion.matchingLeft.length > 0 &&
+                Array.isArray(currentQuestion.matchingRight) &&
+                currentQuestion.matchingRight.length > 0 ? (
+                  <div className="space-y-3" role="group" aria-label="Matching pairs">
+                    {currentQuestion.matchingLeft.map((leftItem, idx) => {
+                      const existingPairs = Array.isArray(answers[currentQuestion.id]?.matchingAnswer)
+                        ? (answers[currentQuestion.id]?.matchingAnswer as Array<{ left: string; right: string }>)
+                        : [];
+                      const selectedRight =
+                        existingPairs.find((p) => p.left === leftItem)?.right ?? '';
+
+                      return (
+                        <div
+                          key={`${leftItem}-${idx}`}
+                          className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                        >
+                          <label
+                            htmlFor={`match-${currentQuestion.id}-${idx}`}
+                            className="text-sm font-medium text-foreground sm:flex-1"
+                          >
+                            {leftItem}
+                          </label>
+                          <select
+                            id={`match-${currentQuestion.id}-${idx}`}
+                            className="min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary sm:w-64"
+                            value={selectedRight}
+                            onChange={(e) => {
+                              const nextRight = e.target.value;
+                              const withoutCurrent = existingPairs.filter((p) => p.left !== leftItem);
+                              const nextPairs = nextRight
+                                ? [...withoutCurrent, { left: leftItem, right: nextRight }]
+                                : withoutCurrent;
+                              handleAnswer('matchingAnswer', nextPairs);
+                            }}
+                          >
+                            <option value="">Select a match…</option>
+                            {currentQuestion.matchingRight!.map((rightOpt, rIdx) => (
+                              <option key={`${rightOpt}-${rIdx}`} value={rightOpt}>
+                                {rightOpt}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                    No matching pairs are configured for this question yet.
+                  </p>
+                )
               )}
 
               {currentQuestion.type === 'NUMERIC' && (

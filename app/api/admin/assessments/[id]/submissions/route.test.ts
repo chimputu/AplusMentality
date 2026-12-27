@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   formResponseFindMany: vi.fn(),
   formResponseFindFirst: vi.fn(),
   formResponseUpdate: vi.fn(),
+  answerUpsert: vi.fn(),
+  transaction: vi.fn(),
   checkCourseManageAccess: vi.fn(),
 }));
 
@@ -25,11 +27,15 @@ vi.mock('@/lib/prisma', () => ({
       findFirst: mocks.attemptFindFirst,
       update: mocks.attemptUpdate,
     },
+    answer: {
+      upsert: mocks.answerUpsert,
+    },
     formResponse: {
       findMany: mocks.formResponseFindMany,
       findFirst: mocks.formResponseFindFirst,
       update: mocks.formResponseUpdate,
     },
+    $transaction: mocks.transaction,
   },
 }));
 
@@ -202,5 +208,102 @@ describe('/api/admin/assessments/[id]/submissions', () => {
       expect(body.passed).toBe(c.passed);
       expect(body.gradedBy).toBe('clerk-admin-a');
     }
+  });
+
+  it('marks each essay and upload separately with feedback and calculates total automatically', async () => {
+    mocks.getAuthUser.mockResolvedValue({
+      userId: 'clerk-tutor-a',
+      role: 'TUTOR',
+      user: { id: 'db-tutor-a', role: 'TUTOR', institutionId: 'inst-a' },
+    });
+    mocks.assessmentFindUnique.mockResolvedValue({
+      ...assessmentInstA,
+      questions: [
+        { id: 'q-mcq', type: 'MULTIPLE_CHOICE', points: 4 },
+        { id: 'q-essay', type: 'ESSAY', points: 4 },
+        { id: 'q-file', type: 'FILE_UPLOAD', points: 2 },
+      ],
+    });
+    mocks.attemptFindFirst.mockResolvedValue({
+      id: 'att-1',
+      totalPoints: 10,
+      normalizedAnswers: [
+        { questionId: 'q-mcq', pointsEarned: 4, feedback: null },
+      ],
+    });
+    mocks.answerUpsert.mockResolvedValue({});
+    mocks.transaction.mockImplementation(async (cb) =>
+      cb({
+        answer: { upsert: mocks.answerUpsert },
+        assessmentAttempt: { update: mocks.attemptUpdate },
+      }),
+    );
+
+    const req = new NextRequest('http://localhost/api/admin/assessments/assess-1/submissions', {
+      method: 'PUT',
+      body: JSON.stringify({
+        submissionId: 'att-1',
+        questionMarks: [
+          { questionId: 'q-essay', pointsEarned: 3, feedback: 'Clear Big-O explanation.' },
+          { questionId: 'q-file', pointsEarned: 2, feedback: 'Clean ER diagram.' },
+        ],
+        mode: 'NATIVE',
+      }),
+    });
+
+    const res = await PUT(req, { params });
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    // Auto subtotal (4) + Essay (3) + File Upload (2) = 9 / 10 = 90% (A+, 2.5, passed)
+    expect(body.score).toBe(9);
+    expect(body.totalPoints).toBe(10);
+    expect(body.percentage).toBe(90);
+    expect(body.gradeLetter).toBe('A+');
+    expect(body.gradePoints).toBe(2.5);
+    expect(body.passed).toBe(true);
+    expect(mocks.answerUpsert).toHaveBeenCalledTimes(2);
+    expect(mocks.answerUpsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({
+        questionId: 'q-essay',
+        pointsEarned: 3,
+        feedback: 'Clear Big-O explanation.',
+      }),
+    }));
+    expect(mocks.answerUpsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({
+        questionId: 'q-file',
+        pointsEarned: 2,
+        feedback: 'Clean ER diagram.',
+      }),
+    }));
+  });
+
+  it('rejects per-question mark exceeding that question max points (400)', async () => {
+    mocks.getAuthUser.mockResolvedValue({
+      userId: 'clerk-admin-a',
+      role: 'ADMIN',
+      user: { id: 'db-admin-a', role: 'ADMIN', institutionId: 'inst-a' },
+    });
+    mocks.assessmentFindUnique.mockResolvedValue({
+      ...assessmentInstA,
+      questions: [{ id: 'q-essay', type: 'ESSAY', points: 4 }],
+    });
+    mocks.attemptFindFirst.mockResolvedValue({
+      id: 'att-1',
+      totalPoints: 4,
+      normalizedAnswers: [],
+    });
+
+    const req = new NextRequest('http://localhost/api/admin/assessments/assess-1/submissions', {
+      method: 'PUT',
+      body: JSON.stringify({
+        submissionId: 'att-1',
+        questionMarks: [{ questionId: 'q-essay', pointsEarned: 5 }],
+        mode: 'NATIVE',
+      }),
+    });
+    const res = await PUT(req, { params });
+    expect(res.status).toBe(400);
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 });

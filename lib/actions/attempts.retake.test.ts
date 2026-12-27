@@ -200,5 +200,78 @@ describe('full retake flow on a closed assessment', () => {
     expect(submitted.percentage).toBe(100);
     expect(submitted.passed).toBe(true);
     expect(submitted.gradeLetter).toBe('A+');
+    expect(mocks.attemptCreate).toHaveBeenCalledWith({
+      data: {
+        assessmentId: 'a-closed',
+        userId: 'clerk-carried',
+        attemptNumber: 1,
+      },
+    });
+  });
+
+  it('sets attemptNumber to highest existing attemptNumber + 1 on retake', async () => {
+    mocks.attemptCount.mockResolvedValueOnce(1);
+    // First call: openAttempt check (none); second call inside tx: existingAttempt check (none);
+    // third call inside tx: maxAttempt lookup (returns 3)
+    mocks.attemptFindFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ attemptNumber: 3 });
+    mocks.attemptCreate.mockResolvedValueOnce({ ...storedAttempt, id: 'att-4', attemptNumber: 4 });
+
+    const started = await startAttempt('a-closed');
+    expect(started.attemptId).toBe('att-4');
+    expect(mocks.attemptCreate).toHaveBeenCalledWith({
+      data: {
+        assessmentId: 'a-closed',
+        userId: 'clerk-carried',
+        attemptNumber: 4,
+      },
+    });
+  });
+
+  it('handles two simultaneous startAttempt calls without duplicate attemptNumbers', async () => {
+    const winningAttempt = { ...storedAttempt, id: 'att-win', attemptNumber: 2 };
+    let txCalls = 0;
+
+    mocks.transaction.mockImplementation(async (cb) => {
+      txCalls += 1;
+      if (txCalls === 1) {
+        return cb({
+          assessmentAttempt: {
+            count: vi.fn().mockResolvedValue(1),
+            findFirst: vi
+              .fn()
+              .mockResolvedValueOnce(null) // no existing open attempt
+              .mockResolvedValueOnce({ attemptNumber: 1 }), // max attemptNumber = 1
+            create: mocks.attemptCreate.mockResolvedValueOnce(winningAttempt),
+          },
+        });
+      }
+      // Second concurrent call hits a Serializable conflict, then falls back to winner
+      throw new Error('P2034: Transaction failed due to a write conflict or a deadlock');
+    });
+
+    // openAttempt checks before tx (none for both), then fallback check after P2034 returns winningAttempt
+    mocks.attemptFindFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(winningAttempt);
+
+    const [first, second] = await Promise.all([
+      startAttempt('a-closed'),
+      startAttempt('a-closed'),
+    ]);
+
+    expect(first.attemptId).toBe('att-win');
+    expect(second.attemptId).toBe('att-win');
+    expect(mocks.attemptCreate).toHaveBeenCalledTimes(1);
+    expect(mocks.attemptCreate).toHaveBeenCalledWith({
+      data: {
+        assessmentId: 'a-closed',
+        userId: 'clerk-carried',
+        attemptNumber: 2,
+      },
+    });
   });
 });

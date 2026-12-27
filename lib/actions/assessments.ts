@@ -114,6 +114,7 @@ const assessmentSchema = z.object({
   openAt: z.coerce.date().optional().nullable(),
   closeAt: z.coerce.date().optional().nullable(),
   attemptsMax: z.number().int().min(1).default(1),
+  keepBestScore: z.boolean().default(true),
   shuffleQs: z.boolean().default(false),
   showAnswersAfter: z.nativeEnum(ResultReveal).default('IMMEDIATELY'),
   isPublished: z.boolean().default(false),
@@ -231,6 +232,7 @@ export async function createAssessment(rawInput: unknown) {
       openAt: input.openAt,
       closeAt: input.closeAt,
       attemptsMax: input.attemptsMax,
+      keepBestScore: input.keepBestScore,
       shuffleQs: input.shuffleQs,
       showAnswersAfter: input.showAnswersAfter,
       isPublished: input.isPublished,
@@ -292,6 +294,7 @@ export async function updateAssessment(id: string, rawInput: unknown) {
       openAt: input.openAt,
       closeAt: input.closeAt,
       attemptsMax: input.attemptsMax,
+      keepBestScore: input.keepBestScore,
       shuffleQs: input.shuffleQs,
       showAnswersAfter: input.showAnswersAfter,
       isPublished: input.isPublished,
@@ -358,6 +361,9 @@ export async function addQuestionToAssessment(assessmentId: string, questionId: 
     where: { id: questionId },
   });
   if (!bankQuestion) throw new Error('Question not found');
+  if (bankQuestion.type === 'FILE_UPLOAD') {
+    throw new Error('File upload questions are temporarily disabled until private file uploads are enabled.');
+  }
 
   await prisma.question.create({
     data: {
@@ -369,6 +375,10 @@ export async function addQuestionToAssessment(assessmentId: string, questionId: 
       options: bankQuestion.options || undefined,
       correctId: bankQuestion.correctId,
       correctText: bankQuestion.correctText,
+      acceptedAnswers: bankQuestion.acceptedAnswers ?? undefined,
+      correctNumber: bankQuestion.correctNumber,
+      tolerance: bankQuestion.tolerance,
+      matchingPairs: bankQuestion.matchingPairs ?? undefined,
       points: bankQuestion.points,
       explanation: bankQuestion.explanation,
     },
