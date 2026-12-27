@@ -78,6 +78,14 @@ export async function PATCH(req: Request) {
 
     // Build DB-owned update data (role + academic profile live in Postgres)
     const data: Record<string, unknown> = {};
+    if (identityPatch.firstName !== undefined || identityPatch.lastName !== undefined) {
+      const nextFirst = (identityPatch.firstName ?? user.firstName ?? '').trim();
+      const nextLast = (identityPatch.lastName ?? user.lastName ?? '').trim();
+      if (identityPatch.firstName !== undefined) data.firstName = nextFirst || null;
+      if (identityPatch.lastName !== undefined) data.lastName = nextLast || null;
+      const combined = [nextFirst, nextLast].filter(Boolean).join(' ').trim();
+      if (combined) data.name = combined;
+    }
     if (body.institutionId !== undefined) data.institutionId = body.institutionId || null;
     if (body.programmeId !== undefined) data.programmeId = body.programmeId || null;
     if (body.branchId !== undefined) data.branchId = body.branchId || null;

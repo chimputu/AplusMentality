@@ -562,67 +562,71 @@ export async function getDashboardData(): Promise<DashboardData> {
     };
   }
 
-  // ── Recent activity (real events only) ──
-  const [actCourses, actVideos, actSlides, actPapers, actAnnouncements, actSignups, actAssignmentSubs, actAttempts] =
-    await Promise.all([
-      safe([] as { id: string; code: string; title: string; createdAt: Date }[], () =>
-        prisma.course.findMany({ where: courseWhere, take: 2, orderBy: { createdAt: 'desc' }, select: { id: true, code: true, title: true, createdAt: true } }),
-      ),
-      safe([] as { id: string; title: string; createdAt: Date; course: { code: string } | null }[], () =>
-        prisma.video.findMany({ where: resourceWhere, take: 2, orderBy: { createdAt: 'desc' }, select: { id: true, title: true, createdAt: true, course: { select: { code: true } } } }),
-      ),
-      safe([] as { id: string; title: string; createdAt: Date }[], () =>
-        prisma.lectureSlide.findMany({ where: resourceWhere, take: 2, orderBy: { createdAt: 'desc' }, select: { id: true, title: true, createdAt: true } }),
-      ),
-      safe([] as { id: string; title: string; createdAt: Date }[], () =>
-        prisma.pastPaper.findMany({ where: resourceWhere, take: 1, orderBy: { createdAt: 'desc' }, select: { id: true, title: true, createdAt: true } }),
-      ),
-      safe([] as { id: string; title: string; createdAt: Date }[], () =>
-        prisma.announcement.findMany({
-          where: isPlatformAdmin ? {} : { OR: [{ institutionId: institutionId ?? undefined }, { institutionId: null }] },
-          take: 2,
-          orderBy: { createdAt: 'desc' },
-          select: { id: true, title: true, createdAt: true },
-        }),
-      ),
-      safe([] as { id: string; name: string | null; email: string; createdAt: Date }[], () =>
-        prisma.user.findMany({
-          where: { role: 'STUDENT', ...(isPlatformAdmin ? {} : institutionId ? { institutionId } : { id: { in: [] } }) },
-          take: 2,
-          orderBy: { createdAt: 'desc' },
-          select: { id: true, name: true, email: true, createdAt: true },
-        }),
-      ),
-      safe([] as { id: string; submittedAt: Date; assignment: { title: string } }[], () =>
-        prisma.assignmentSubmission.findMany({
-          where: { assignment: { course: courseWhere } },
-          take: 2,
-          orderBy: { submittedAt: 'desc' },
-          select: { id: true, submittedAt: true, assignment: { select: { title: true } } },
-        }),
-      ),
-      safe([] as { id: string; startedAt: Date; assessment: { title: string } }[], () =>
-        prisma.assessmentAttempt.findMany({
-          where: { assessment: { course: courseWhere } },
-          take: 2,
-          orderBy: { startedAt: 'desc' },
-          select: { id: true, startedAt: true, assessment: { select: { title: true } } },
-        }),
-      ),
-    ]);
+  // ── Recent activity (real events only — staff/admins only; never expose admin or peer activity to students) ──
+  const activity: DashboardActivityItem[] = role === 'STUDENT'
+    ? []
+    : await (async () => {
+        const [actCourses, actVideos, actSlides, actPapers, actAnnouncements, actSignups, actAssignmentSubs, actAttempts] =
+          await Promise.all([
+            safe([] as { id: string; code: string; title: string; createdAt: Date }[], () =>
+              prisma.course.findMany({ where: courseWhere, take: 2, orderBy: { createdAt: 'desc' }, select: { id: true, code: true, title: true, createdAt: true } }),
+            ),
+            safe([] as { id: string; title: string; createdAt: Date; course: { code: string } | null }[], () =>
+              prisma.video.findMany({ where: resourceWhere, take: 2, orderBy: { createdAt: 'desc' }, select: { id: true, title: true, createdAt: true, course: { select: { code: true } } } }),
+            ),
+            safe([] as { id: string; title: string; createdAt: Date }[], () =>
+              prisma.lectureSlide.findMany({ where: resourceWhere, take: 2, orderBy: { createdAt: 'desc' }, select: { id: true, title: true, createdAt: true } }),
+            ),
+            safe([] as { id: string; title: string; createdAt: Date }[], () =>
+              prisma.pastPaper.findMany({ where: resourceWhere, take: 1, orderBy: { createdAt: 'desc' }, select: { id: true, title: true, createdAt: true } }),
+            ),
+            safe([] as { id: string; title: string; createdAt: Date }[], () =>
+              prisma.announcement.findMany({
+                where: isPlatformAdmin ? {} : { OR: [{ institutionId: institutionId ?? undefined }, { institutionId: null }] },
+                take: 2,
+                orderBy: { createdAt: 'desc' },
+                select: { id: true, title: true, createdAt: true },
+              }),
+            ),
+            safe([] as { id: string; name: string | null; email: string; createdAt: Date }[], () =>
+              prisma.user.findMany({
+                where: { role: 'STUDENT', ...(isPlatformAdmin ? {} : institutionId ? { institutionId } : { id: { in: [] } }) },
+                take: 2,
+                orderBy: { createdAt: 'desc' },
+                select: { id: true, name: true, email: true, createdAt: true },
+              }),
+            ),
+            safe([] as { id: string; submittedAt: Date; assignment: { title: string } }[], () =>
+              prisma.assignmentSubmission.findMany({
+                where: { assignment: { course: courseWhere } },
+                take: 2,
+                orderBy: { submittedAt: 'desc' },
+                select: { id: true, submittedAt: true, assignment: { select: { title: true } } },
+              }),
+            ),
+            safe([] as { id: string; startedAt: Date; assessment: { title: string } }[], () =>
+              prisma.assessmentAttempt.findMany({
+                where: { assessment: { course: courseWhere } },
+                take: 2,
+                orderBy: { startedAt: 'desc' },
+                select: { id: true, startedAt: true, assessment: { select: { title: true } } },
+              }),
+            ),
+          ]);
 
-  const activity: DashboardActivityItem[] = [
-    ...actCourses.map((c) => ({ id: `c-${c.id}`, kind: 'course' as const, label: `New course ${c.code}`, detail: c.title, at: c.createdAt.toISOString() })),
-    ...actVideos.map((v) => ({ id: `v-${v.id}`, kind: 'video' as const, label: 'Video uploaded', detail: `${v.title}${v.course?.code ? ` · ${v.course.code}` : ''}`, at: v.createdAt.toISOString() })),
-    ...actSlides.map((s) => ({ id: `s-${s.id}`, kind: 'slide' as const, label: 'Lecture slides added', detail: s.title, at: s.createdAt.toISOString() })),
-    ...actPapers.map((p) => ({ id: `p-${p.id}`, kind: 'pastPaper' as const, label: 'Past paper added', detail: p.title, at: p.createdAt.toISOString() })),
-    ...actAnnouncements.map((a) => ({ id: `a-${a.id}`, kind: 'announcement' as const, label: 'Announcement posted', detail: a.title, at: a.createdAt.toISOString() })),
-    ...actSignups.map((u) => ({ id: `u-${u.id}`, kind: 'signup' as const, label: 'New student signup', detail: u.name || u.email, at: u.createdAt.toISOString() })),
-    ...actAssignmentSubs.map((s) => ({ id: `as-${s.id}`, kind: 'submission' as const, label: 'Assignment submitted', detail: s.assignment.title, at: s.submittedAt.toISOString() })),
-    ...actAttempts.map((a) => ({ id: `at-${a.id}`, kind: 'submission' as const, label: 'Assessment attempt started', detail: a.assessment.title, at: a.startedAt.toISOString() })),
-  ]
-    .sort((a, b) => +new Date(b.at) - +new Date(a.at))
-    .slice(0, 8);
+        return [
+          ...actCourses.map((c) => ({ id: `c-${c.id}`, kind: 'course' as const, label: `New course ${c.code}`, detail: c.title, at: c.createdAt.toISOString() })),
+          ...actVideos.map((v) => ({ id: `v-${v.id}`, kind: 'video' as const, label: 'Video uploaded', detail: `${v.title}${v.course?.code ? ` · ${v.course.code}` : ''}`, at: v.createdAt.toISOString() })),
+          ...actSlides.map((s) => ({ id: `s-${s.id}`, kind: 'slide' as const, label: 'Lecture slides added', detail: s.title, at: s.createdAt.toISOString() })),
+          ...actPapers.map((p) => ({ id: `p-${p.id}`, kind: 'pastPaper' as const, label: 'Past paper added', detail: p.title, at: p.createdAt.toISOString() })),
+          ...actAnnouncements.map((a) => ({ id: `a-${a.id}`, kind: 'announcement' as const, label: 'Announcement posted', detail: a.title, at: a.createdAt.toISOString() })),
+          ...actSignups.map((u) => ({ id: `u-${u.id}`, kind: 'signup' as const, label: 'New student signup', detail: u.name || u.email, at: u.createdAt.toISOString() })),
+          ...actAssignmentSubs.map((s) => ({ id: `as-${s.id}`, kind: 'submission' as const, label: 'Assignment submitted', detail: s.assignment.title, at: s.submittedAt.toISOString() })),
+          ...actAttempts.map((a) => ({ id: `at-${a.id}`, kind: 'submission' as const, label: 'Assessment attempt started', detail: a.assessment.title, at: a.startedAt.toISOString() })),
+        ]
+          .sort((a, b) => +new Date(b.at) - +new Date(a.at))
+          .slice(0, 8);
+      })();
 
   // ── Tutor extras (keeps application/request status visible without the old tutor home) ──
   let tutorInfo: DashboardData['tutorInfo'] = null;

@@ -16,6 +16,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@clerk/nextjs', () => ({
   useClerk: () => ({ signOut: signOutMock }),
+  useUser: () => ({ user: { reload: vi.fn(async () => undefined) } }),
 }));
 
 vi.mock('next-themes', () => ({
