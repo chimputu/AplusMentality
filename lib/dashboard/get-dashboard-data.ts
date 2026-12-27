@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { buildCourseScopeWhere, type ScopeContext } from '@/lib/auth/scope';
 import { getDashboardProgressForCourses, type DashboardCourseProgress } from '@/lib/progress';
+import { isPlaceholderName, needsRealName } from '@/lib/auth/profile-name';
 import type { Prisma } from '@/generated/prisma/client';
 
 export interface DashboardCourse {
@@ -47,6 +48,7 @@ export interface DashboardData {
     scopeLabel: string;
     institutionName: string | null;
     institutionVerified: boolean | null;
+    needsNameUpdate?: boolean;
   };
   isPlatformAdmin: boolean;
   isAdmin: boolean;
@@ -132,8 +134,13 @@ interface ChangeRequestRow {
   newInstitution: { name: string } | null;
 }
 
-function displayName(u: { firstName?: string | null; name?: string | null; email?: string | null }): string {
-  return u.firstName || u.name?.split(' ')[0] || u.email?.split('@')[0] || 'there';
+function displayName(u: { firstName?: string | null; name?: string | null }): string {
+  const candidates = [u.firstName, u.name?.split(' ')[0]];
+  for (const candidate of candidates) {
+    const trimmed = candidate?.trim();
+    if (trimmed && !isPlaceholderName(trimmed)) return trimmed;
+  }
+  return 'there';
 }
 
 export async function getDashboardData(): Promise<DashboardData> {
@@ -654,14 +661,29 @@ export async function getDashboardData(): Promise<DashboardData> {
       )
     : [];
 
+  const resolvedUserNames = {
+    firstName: !isPlaceholderName(me?.firstName)
+      ? me?.firstName
+      : !isPlaceholderName(auth.user.firstName)
+        ? auth.user.firstName
+        : me?.firstName ?? auth.user.firstName,
+    name: !isPlaceholderName(me?.name)
+      ? me?.name
+      : !isPlaceholderName(auth.user.name)
+        ? auth.user.name
+        : me?.name ?? auth.user.name,
+    email: me?.email ?? auth.user.email,
+  };
+
   return {
     user: {
-      firstName: displayName(me ?? auth.user),
+      firstName: displayName(resolvedUserNames),
       role,
       roleLabel: ROLE_LABELS[role] ?? role,
       scopeLabel: isPlatformAdmin ? 'All Institutions' : institutionName ?? 'No institution assigned',
       institutionName,
       institutionVerified: me?.institution?.isVerified ?? null,
+      needsNameUpdate: needsRealName(resolvedUserNames),
     },
     isPlatformAdmin,
     isAdmin,

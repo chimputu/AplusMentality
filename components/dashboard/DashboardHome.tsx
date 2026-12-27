@@ -31,6 +31,7 @@ import {
 import type { DashboardData, DashboardCourse } from '@/lib/dashboard/get-dashboard-data';
 import { CourseCard } from '@/components/course-card';
 import { CreateCourseModal, AddVideoModal, CreateAnnouncementModal } from './DashboardModals';
+import { UpdateRealNameModal } from './UpdateRealNameModal';
 
 const cardCls = 'rounded-2xl border border-border bg-card shadow-xs';
 const primaryBtn =
@@ -202,6 +203,9 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
   const [modal, setModal] = useState<null | 'course' | 'video' | 'announcement'>(null);
 
   const { user, isPlatformAdmin, isAdmin } = data;
+  const [namePending, setNamePending] = useState(Boolean(user.needsNameUpdate));
+  const [nameModalOpen, setNameModalOpen] = useState(Boolean(user.needsNameUpdate));
+  const [greetingName, setGreetingName] = useState(user.firstName);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -235,7 +239,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
 
   return (
     <div className="mx-auto w-full max-w-wide space-y-5 bg-background px-3 py-4 sm:px-4 lg:px-6">
-      {user.role === 'STUDENT' && /^user_[a-z0-9]{5,}$/i.test(user.firstName.trim()) ? (
+      {namePending ? (
         <div
           role="alert"
           className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
@@ -243,15 +247,16 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
           <div className="min-w-0">
             <p className="text-sm font-semibold">Please update your real name</p>
             <p className="mt-0.5 text-xs opacity-90">
-              Your profile currently shows a temporary name ({user.firstName}). Update your real name before enrolling in courses or taking assessments.
+              Your account does not have your real name yet. Update it now before enrolling in courses or taking assessments.
             </p>
           </div>
-          <Link
-            href="/profile"
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
+          <button
+            type="button"
+            onClick={() => setNameModalOpen(true)}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
           >
-            Update Profile <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+            Update Name <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
       ) : null}
 
@@ -259,7 +264,9 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
       <section className={`${cardCls} p-5 sm:p-6`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Welcome back, {user.firstName}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              {greetingName && greetingName !== 'there' ? `Welcome back, ${greetingName}` : 'Welcome back!'}
+            </h1>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
@@ -642,6 +649,14 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
           onClose={() => setModal(null)}
         />
       ) : null}
+      <UpdateRealNameModal
+        open={nameModalOpen}
+        onClose={() => setNameModalOpen(false)}
+        onUpdated={(first) => {
+          setGreetingName(first);
+          setNamePending(false);
+        }}
+      />
     </div>
   );
 }
