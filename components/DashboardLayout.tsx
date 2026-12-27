@@ -1120,6 +1120,7 @@ export default function DashboardLayout({
         isAssistantPage={isAssistantPage}
         onToggleCollapsed={() => setIsCollapsed((collapsed) => !collapsed)}
         userName={userName}
+        institutionName={institutionName}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -1701,6 +1702,7 @@ export default function DashboardLayout({
             isAssistantPage={isAssistantPage}
             onClose={() => setIsMobileMenuOpen(false)}
             userName={userName}
+            institutionName={institutionName}
           />
         </>
       )}
@@ -1717,6 +1719,7 @@ interface DashboardSidebarProps {
   /** Render the focused AI Assistant sidebar instead of dashboard sections/org switcher. */
   isAssistantPage?: boolean;
   userName: string;
+  institutionName?: string | null;
   onToggleCollapsed?: () => void;
   onClose?: () => void;
 }
@@ -1729,6 +1732,7 @@ function DashboardSidebar({
   mobile = false,
   isAssistantPage = false,
   userName,
+  institutionName,
   onToggleCollapsed,
   onClose,
 }: DashboardSidebarProps) {
@@ -1775,7 +1779,26 @@ function DashboardSidebar({
         )}
       </div>
 
-      {!isAssistantPage && role !== 'SUPER_ADMIN' && (expanded ? (
+      {!isAssistantPage && role !== 'SUPER_ADMIN' && (role === 'STUDENT' ? (
+        institutionName ? (
+          expanded ? (
+            <div className="shrink-0 border-b border-border px-3 py-2.5">
+              <p className="mb-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">University</p>
+              <div className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-muted/50 px-2.5 py-2">
+                <Building2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="truncate text-sm font-medium text-foreground">{institutionName}</span>
+              </div>
+            </div>
+          ) : (
+            <div
+              className="flex shrink-0 justify-center border-b border-border py-2.5"
+              title={institutionName}
+            >
+              <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
+            </div>
+          )
+        ) : null
+      ) : expanded ? (
         <div className="shrink-0 border-b border-border px-3 py-2.5">
           <p className="mb-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">Organization</p>
           <div className="min-w-0 overflow-hidden">

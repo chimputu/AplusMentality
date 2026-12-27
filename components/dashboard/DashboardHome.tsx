@@ -579,32 +579,34 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
             </section>
           ) : null}
 
-          <section className={`${cardCls} p-5`} aria-label="Recent activity">
-            <h2 className="text-base font-bold text-foreground">Recent Activity</h2>
-            {data.activity.length === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">No activity in scope yet — the latest courses, uploads, submissions and signups will stream here.</p>
-            ) : (
-              <ol className="mt-3 space-y-3">
-                {data.activity.map((a) => (
-                  <li key={a.id} className="flex gap-3">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                      {a.kind === 'course' ? <BookOpen className="h-4 w-4" aria-hidden="true" />
-                        : a.kind === 'video' ? <Video className="h-4 w-4" aria-hidden="true" />
-                        : a.kind === 'signup' ? <Users className="h-4 w-4" aria-hidden="true" />
-                        : a.kind === 'announcement' ? <Megaphone className="h-4 w-4" aria-hidden="true" />
-                        : a.kind === 'submission' ? <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                        : <FileText className="h-4 w-4" aria-hidden="true" />}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-foreground">{a.label}</p>
-                      <p className="truncate text-xs text-muted-foreground">{a.detail}</p>
-                      <p className="text-xs text-muted-foreground">{relativeTime(a.at)}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
+          {user.role !== 'STUDENT' ? (
+            <section className={`${cardCls} p-5`} aria-label="Recent activity">
+              <h2 className="text-base font-bold text-foreground">Recent Activity</h2>
+              {data.activity.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">No activity in scope yet — the latest courses, uploads, submissions and signups will stream here.</p>
+              ) : (
+                <ol className="mt-3 space-y-3">
+                  {data.activity.map((a) => (
+                    <li key={a.id} className="flex gap-3">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                        {a.kind === 'course' ? <BookOpen className="h-4 w-4" aria-hidden="true" />
+                          : a.kind === 'video' ? <Video className="h-4 w-4" aria-hidden="true" />
+                          : a.kind === 'signup' ? <Users className="h-4 w-4" aria-hidden="true" />
+                          : a.kind === 'announcement' ? <Megaphone className="h-4 w-4" aria-hidden="true" />
+                          : a.kind === 'submission' ? <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                          : <FileText className="h-4 w-4" aria-hidden="true" />}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-foreground">{a.label}</p>
+                        <p className="truncate text-xs text-muted-foreground">{a.detail}</p>
+                        <p className="text-xs text-muted-foreground">{relativeTime(a.at)}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          ) : null}
         </div>
       </div>
 

@@ -7,7 +7,7 @@
 import { useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useClerk } from '@clerk/nextjs';
+import { useClerk, useUser } from '@clerk/nextjs';
 import { useTheme } from 'next-themes';
 import {
   Check,
@@ -107,6 +107,7 @@ export function ProfileView({
 }: ProfileViewProps) {
   const router = useRouter();
   const { signOut } = useClerk();
+  const { user: clerkUser } = useUser();
   const { theme, setTheme, systemTheme } = useTheme();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('personal');
@@ -156,6 +157,7 @@ export function ProfileView({
       setEditing(false);
       setSaved(true);
       toast.success('Profile updated successfully');
+      await clerkUser?.reload().catch(() => {});
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to update profile';
