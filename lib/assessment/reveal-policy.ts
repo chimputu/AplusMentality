@@ -55,9 +55,21 @@ export function sanitizeOptionsJson(options: unknown): unknown {
   });
 }
 
+function shuffleStrings(items: string[]): string[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 /**
  * Strip all answer-key fields from a question object before sending it to a
  * student during an active attempt or before results are allowed to be revealed.
+ *
+ * For MATCHING questions, exposes `matchingLeft` and shuffled `matchingRight`
+ * arrays only — never the paired answers (`matchingPairs`).
  */
 export function stripQuestionAnswerKey<T extends Record<string, unknown>>(question: T): Omit<
   T,
@@ -68,8 +80,27 @@ export function stripQuestionAnswerKey<T extends Record<string, unknown>>(questi
   | 'tolerance'
   | 'matchingPairs'
   | 'explanation'
-> {
+> & { matchingLeft?: string[]; matchingRight?: string[] } {
   const safe: Record<string, unknown> = { ...question };
+
+  if (safe.type === 'MATCHING' && Array.isArray(safe.matchingPairs)) {
+    const left: string[] = [];
+    const right: string[] = [];
+    for (const pair of safe.matchingPairs) {
+      if (pair && typeof pair === 'object') {
+        const p = pair as Record<string, unknown>;
+        if (typeof p.left === 'string' && typeof p.right === 'string') {
+          left.push(p.left);
+          right.push(p.right);
+        }
+      }
+    }
+    if (left.length > 0 && right.length > 0) {
+      safe.matchingLeft = left;
+      safe.matchingRight = shuffleStrings(right);
+    }
+  }
+
   delete safe.correctId;
   delete safe.correctText;
   delete safe.acceptedAnswers;
@@ -102,5 +133,5 @@ export function stripQuestionAnswerKey<T extends Record<string, unknown>>(questi
     | 'tolerance'
     | 'matchingPairs'
     | 'explanation'
-  >;
+  > & { matchingLeft?: string[]; matchingRight?: string[] };
 }

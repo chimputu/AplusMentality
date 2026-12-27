@@ -20,7 +20,7 @@ import {
 } from '@/lib/auth/enrollment';
 
 type StoredAnswer = Partial<AnswerInput> & { answeredAt?: string };
-import { canRevealAnswers, sanitizeOptionsJson, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
+import { canRevealAnswers, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
 
 // ============================================
 // Internal Helpers
@@ -98,6 +98,7 @@ export async function getAssessmentForStudent(assessmentId: string) {
           prompt: true,
           imageUrl: true,
           options: true,
+          matchingPairs: true,
           points: true,
           order: true,
         },
@@ -164,11 +165,13 @@ export async function getAssessmentForStudent(assessmentId: string) {
     throw new Error('Maximum attempts reached');
   }
 
-  // Sanitize questions — strip answer markers (`isCorrect`) while keeping option text & IDs
-  const sanitizedQuestions = assessment.questions.map((q) => ({
-    ...q,
-    options: sanitizeOptionsJson(q.options),
-  }));
+  // Sanitize questions — strip all answer-key fields; for MATCHING expose only matchingLeft + shuffled matchingRight
+  const sanitizedQuestions = assessment.questions.map((q) =>
+    stripQuestionAnswerKey(q as unknown as Record<string, unknown>) as unknown as typeof q & {
+      matchingLeft?: string[];
+      matchingRight?: string[];
+    },
+  );
 
   const rawSaved = existingAttempt?.answers;
   const initialAnswers =

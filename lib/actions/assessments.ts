@@ -358,6 +358,9 @@ export async function addQuestionToAssessment(assessmentId: string, questionId: 
     where: { id: questionId },
   });
   if (!bankQuestion) throw new Error('Question not found');
+  if (bankQuestion.type === 'FILE_UPLOAD') {
+    throw new Error('File upload questions are temporarily disabled until private file uploads are enabled.');
+  }
 
   await prisma.question.create({
     data: {
@@ -369,6 +372,10 @@ export async function addQuestionToAssessment(assessmentId: string, questionId: 
       options: bankQuestion.options || undefined,
       correctId: bankQuestion.correctId,
       correctText: bankQuestion.correctText,
+      acceptedAnswers: bankQuestion.acceptedAnswers ?? undefined,
+      correctNumber: bankQuestion.correctNumber,
+      tolerance: bankQuestion.tolerance,
+      matchingPairs: bankQuestion.matchingPairs ?? undefined,
       points: bankQuestion.points,
       explanation: bankQuestion.explanation,
     },

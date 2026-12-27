@@ -179,6 +179,7 @@ export default function NewAssessmentPage() {
   }, [step2.courseId]);
 
   const filteredQuestions = bankQuestions.filter((q) => {
+    if (q.type === 'FILE_UPLOAD') return false;
     const matchesSearch =
       !questionSearch ||
       q.prompt.toLowerCase().includes(questionSearch.toLowerCase());

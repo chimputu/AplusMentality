@@ -265,6 +265,11 @@ export async function createQuestion(rawInput: unknown) {
     }
   }
 
+  // FILE_UPLOAD is disabled until PR C implements private file upload, scanning & storage
+  if (input.type === 'FILE_UPLOAD') {
+    throw new Error('File upload questions are temporarily disabled until private file uploads are enabled.');
+  }
+
   // Validate: Fill-in-blank/short answer must have accepted answers
   if (input.type === 'FILL_IN_BLANK' || input.type === 'SHORT_ANSWER') {
     if (!input.acceptedAnswers?.length) {
@@ -290,14 +295,28 @@ export async function createQuestion(rawInput: unknown) {
       explanation: input.explanation,
       imageUrl: input.imageUrl,
       points: input.points,
-      // Store type-specific data in the correct fields
+      // Store type-specific data in top-level grading columns
       ...(input.type === 'MULTIPLE_CHOICE' || input.type === 'TRUE_FALSE'
         ? {
             correctId: input.options?.find((o) => o.isCorrect)?.id || undefined,
           }
         : {}),
       ...(input.type === 'FILL_IN_BLANK' || input.type === 'SHORT_ANSWER'
-        ? { correctText: input.acceptedAnswers?.[0] || undefined }
+        ? {
+            correctText: input.acceptedAnswers?.[0] || undefined,
+            acceptedAnswers: input.acceptedAnswers ?? undefined,
+          }
+        : {}),
+      ...(input.type === 'NUMERIC'
+        ? {
+            correctNumber: input.correctNumber,
+            tolerance: input.tolerance ?? 0,
+          }
+        : {}),
+      ...(input.type === 'MATCHING'
+        ? {
+            matchingPairs: input.matchingPairs,
+          }
         : {}),
       // Store additional data in JSON options field for future use
       options: {

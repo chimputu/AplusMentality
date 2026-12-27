@@ -123,7 +123,9 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
   }, [showAddDialog, assessment]);
 
   const filteredBankQuestions = bankQuestions.filter(
-    (q) => !questionSearch || q.prompt.toLowerCase().includes(questionSearch.toLowerCase())
+    (q) =>
+      q.type !== 'FILE_UPLOAD' &&
+      (!questionSearch || q.prompt.toLowerCase().includes(questionSearch.toLowerCase()))
   );
 
   async function handleSave() {
