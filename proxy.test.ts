@@ -134,6 +134,9 @@ describe('proxy authorization bypass protection', () => {
     expect(reportOnlyPolicy?.match(/script-src[^;]*/)?.[0]).not.toContain('unsafe-eval');
     // CARTO basemap tiles for the /universities Leaflet map load as <img>.
     expect(reportOnlyPolicy?.match(/img-src[^;]*/)?.[0]).toContain('https://*.basemaps.cartocdn.com');
+    expect(reportOnlyPolicy?.match(/media-src[^;]*/)?.[0]).toContain('data:');
+    expect(reportOnlyPolicy?.match(/script-src[^;]*/)?.[0]).toContain("'sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo='");
+    expect(reportOnlyPolicy?.match(/script-src[^;]*/)?.[0]).toContain("'sha256-6BdoC6ieNoQEulVXr54wdlnDkQbmWX5Mk6Lce/KrQfs='");
     expect(config.matcher[1]).not.toContain('|sign-in');
     expect(config.matcher[1]).not.toContain('|sign-up');
     expect(config.matcher[1]).not.toContain('|onboarding');

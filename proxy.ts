@@ -142,17 +142,18 @@ function createPageResponse(request: NextRequest): NextResponse {
   // NOTE: no 'strict-dynamic' — it makes browsers ignore 'self'/host allowlists, which
   // breaks scripts that cannot carry the per-request nonce: ClerkProvider's
   // clerk.browser.js (no nonce support), static/error shells prerendered at build
-  // time, and HTML served from the service-worker/CDN cache. The sha256 hash
-  // covers next-themes' inline bootstrap script (app/providers.tsx props);
-  // recompute it after next-themes upgrades or ThemeProvider prop changes.
+  // time, and HTML served from the service-worker/CDN cache.
+  // The sha256 hashes cover next-themes' inline bootstrap script (app/providers.tsx props)
+  // and Next.js/Vercel inline bootstrap scripts observed in Report-Only checks;
+  // recompute after framework/next-themes upgrades or ThemeProvider prop changes.
   const baseCspDirectives = [
     "default-src 'self'",
     "manifest-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'sha256-n46vPwSWuMC0W703pBofImv82Z26xo4LXymv0E9caPk='${isDev ? " 'unsafe-eval'" : ''} ${clerkHosts}https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://va.vercel-scripts.com`,
+    `script-src 'self' 'nonce-${nonce}' 'sha256-n46vPwSWuMC0W703pBofImv82Z26xo4LXymv0E9caPk=' 'sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=' 'sha256-6BdoC6ieNoQEulVXr54wdlnDkQbmWX5Mk6Lce/KrQfs='${isDev ? " 'unsafe-eval'" : ''} ${clerkHosts}https://clerk.com https://*.clerk.accounts.dev https://cdn.protect.clerk.com https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://va.vercel-scripts.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https://res.cloudinary.com https://api.cloudinary.com https://img.clerk.com https://*.r2.cloudflarestorage.com https://images.unsplash.com https://img.youtube.com https://covers.openlibrary.org https://encrypted-tbn0.gstatic.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.basemaps.cartocdn.com data: blob:",
     "font-src 'self' data:",
-    "media-src 'self' https://res.cloudinary.com https://*.r2.cloudflarestorage.com https://www.youtube.com https://youtube.com blob:",
+    "media-src 'self' https://res.cloudinary.com https://*.r2.cloudflarestorage.com https://www.youtube.com https://youtube.com data: blob:",
     `connect-src 'self' ${clerkHosts}https://clerk.com https://*.clerk.com https://*.clerk.accounts.dev https://clerk-telemetry.com https://cdn.protect.clerk.com https://challenges.cloudflare.com https://api.cloudinary.com https://*.r2.cloudflarestorage.com https://*.sentry.io https://*.ingest.sentry.io https://docs.google.com https://vitals.vercel-insights.com https://router.project-osrm.org https://img.youtube.com`,
     `frame-src 'self' ${clerkHosts}https://*.clerk.accounts.dev https://challenges.cloudflare.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://docs.google.com`,
     "worker-src 'self' blob:",

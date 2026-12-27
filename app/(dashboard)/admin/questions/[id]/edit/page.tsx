@@ -24,12 +24,9 @@ export default async function EditQuestionPage({
       <QuestionForm
         question={question}
         onSubmit={async (data: Record<string, unknown>) => {
-          try {
-            await updateQuestion(id, data);
-            redirect('/admin/questions');
-          } catch (err: unknown) {
-            throw err;
-          }
+          'use server';
+          await updateQuestion(id, data);
+          redirect('/admin/questions');
         }}
       />
     </div>
