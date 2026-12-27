@@ -33,6 +33,7 @@ vi.mock('@/lib/auth', () => ({ getAuthUser: mocks.getAuthUser }));
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     user: { findUnique: mocks.userFindUnique },
+    enrollment: { findFirst: vi.fn().mockResolvedValue({ id: 'enr-1', status: 'ACTIVE' }) },
     assessmentAttempt: {
       findUnique: mocks.attemptFindUnique,
       findFirst: mocks.attemptFindFirst,

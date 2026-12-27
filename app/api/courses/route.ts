@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, getAuthUser } from '@/lib/auth';
-import { getScopeContext, buildCourseScopeWhere } from '@/lib/auth/scope';
+import { getScopeContext, buildCourseCatalogueScopeWhere } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
+import { autoEnrollStudentsInCourse } from '@/lib/auth/enrollment';
 
 export const dynamic = 'force-dynamic';
 
@@ -104,10 +105,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ data: courses, count: courses.length });
     }
 
-    // SECURITY: Scope the query to the user's university, year, and semester
-    // so students only see their own courses, not all published courses
+    // SECURITY: Catalogue browsing is scoped to the student's institution & programme
+    // (staff/admin retain their own scope). Content access still requires Enrollment.
     const scope = await getScopeContext();
-    const scopeWhere = buildCourseScopeWhere(scope);
+    const scopeWhere = buildCourseCatalogueScopeWhere(scope);
 
     const courses = await prisma.course.findMany({
       where: { ...where, ...scopeWhere },
@@ -270,6 +271,16 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    await autoEnrollStudentsInCourse({
+      id: course.id,
+      isPublished: course.isPublished,
+      programmeId: course.programmeId,
+      year: course.year,
+      period: course.period,
+    }).catch((err: unknown) => {
+      console.error('[courses POST] Auto-enrol failed:', err);
+    });
+
     return NextResponse.json(course, { status: 201 });
   } catch (error: unknown) {
     console.error('Error creating course:', error);
@@ -387,6 +398,18 @@ export async function PUT(req: NextRequest) {
         period,
       },
     });
+
+    if (course.isPublished) {
+      await autoEnrollStudentsInCourse({
+        id: course.id,
+        isPublished: course.isPublished,
+        programmeId: course.programmeId,
+        year: course.year,
+        period: course.period,
+      }).catch((err: unknown) => {
+        console.error('[courses PUT] Auto-enrol failed:', err);
+      });
+    }
 
     return NextResponse.json(course);
   } catch (error: unknown) {

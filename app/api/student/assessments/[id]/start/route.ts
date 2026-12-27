@@ -10,6 +10,10 @@ import {
   computeEffectiveDeadline,
   computeRemainingSeconds,
 } from '@/lib/assessment/window';
+import {
+  getStudentCourseEnrollment,
+  resolveEffectiveAssessmentWindow,
+} from '@/lib/auth/enrollment';
 
 // POST — start or resume an assessment attempt
 export async function POST(
@@ -72,6 +76,17 @@ export async function POST(
         overrides: {
           where: { userId: { in: [student.clerkId, student.id] } },
         },
+        retakeWindows: {
+          select: {
+            id: true,
+            title: true,
+            openAt: true,
+            closeAt: true,
+            extraAttempts: true,
+            studentIds: true,
+            appliesToCarried: true,
+          },
+        },
       },
     });
 
@@ -98,15 +113,48 @@ export async function POST(
       );
     }
 
-    // Check if assessment is open (strict 0s grace on start; see lib/assessment/window.ts)
+    // Enrollment-based access (ACTIVE or CARRIED) when assessment belongs to a course
+    let enrollmentStatus: 'ACTIVE' | 'CARRIED' | 'COMPLETED' | 'DROPPED' | null = null;
+    if (assessment.course?.id) {
+      const enrollment = await getStudentCourseEnrollment(student.clerkId, assessment.course.id);
+      if (!enrollment) {
+        return NextResponse.json(
+          { error: 'You must be enrolled in this course to start this assessment.' },
+          { status: 403 }
+        );
+      }
+      enrollmentStatus = enrollment.status;
+    }
+
+    // Check effective window (active group RetakeWindow overrides assessment dates)
     const now = new Date();
-    const windowCheck = checkAssessmentWindow(assessment, now, 'start');
+    const { window: effectiveWindow, extraAttempts: retakeExtraAttempts } =
+      resolveEffectiveAssessmentWindow(assessment, assessment.retakeWindows, {
+        clerkUserId: student.clerkId,
+        enrollmentStatus,
+        now,
+      });
+
+    const windowCheck = checkAssessmentWindow(effectiveWindow, now, 'start');
     if (!windowCheck.allowed) {
       return NextResponse.json(
         { error: windowCheck.reason },
         { status: 403 }
       );
     }
+
+    const baseOverride =
+      assessment.overrides.find((item) => item.userId === student.clerkId) ??
+      assessment.overrides.find((item) => item.userId === student.id) ??
+      null;
+    const effectiveOverride =
+      retakeExtraAttempts > 0
+        ? {
+            userId: baseOverride?.userId ?? student.clerkId,
+            extraAttempts: (baseOverride?.extraAttempts ?? 0) + retakeExtraAttempts,
+            waiveCooldown: baseOverride?.waiveCooldown ?? false,
+          }
+        : baseOverride;
 
     // Check attempt policy
     const policy = computeAttemptPolicy({
@@ -119,10 +167,7 @@ export async function POST(
       })),
       attemptsMax: assessment.attemptsMax,
       cooldownHrs: assessment.attemptCooldownHrs,
-      override:
-        assessment.overrides.find((item) => item.userId === student.clerkId) ??
-        assessment.overrides.find((item) => item.userId === student.id) ??
-        null,
+      override: effectiveOverride,
       now,
     });
 
@@ -133,9 +178,10 @@ export async function POST(
       );
     }
 
-    // Strip any answer-key metadata (defense-in-depth) and omit internal overrides from client payload
-    const { overrides: _overrides, ...assessmentWithoutOverrides } = assessment;
+    // Strip any answer-key metadata (defense-in-depth) and omit internal overrides/retakeWindows
+    const { overrides: _overrides, retakeWindows: _retakeWindows, ...assessmentWithoutOverrides } = assessment;
     void _overrides;
+    void _retakeWindows;
     const safeQuestions = assessment.questions.map((q) =>
       stripQuestionAnswerKey(q as unknown as Record<string, unknown>)
     );
@@ -149,8 +195,8 @@ export async function POST(
       // Resume existing attempt with server-computed remaining time
       return NextResponse.json({
         attempt: activeAttempt,
-        remainingSeconds: computeRemainingSeconds(assessment, now, activeAttempt.startedAt),
-        effectiveDeadline: computeEffectiveDeadline(assessment, activeAttempt.startedAt)?.toISOString() ?? null,
+        remainingSeconds: computeRemainingSeconds(effectiveWindow, now, activeAttempt.startedAt),
+        effectiveDeadline: computeEffectiveDeadline(effectiveWindow, activeAttempt.startedAt)?.toISOString() ?? null,
         assessment: {
           ...assessmentWithoutOverrides,
           questions: safeQuestions,

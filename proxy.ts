@@ -30,6 +30,8 @@ const isPublicRouteMatcher = createRouteMatcher([
   '/api/chat(.*)',
   '/api/subscribe(.*)',
   '/api/webhooks(.*)',
+  // Scheduled cron endpoint — authenticated via CRON_SECRET Bearer token in handler
+  '/api/cron/finalize-expired-attempts',
   '/api/health(.*)',
   '/api/institutions(.*)',
   '/api/user/role(.*)',

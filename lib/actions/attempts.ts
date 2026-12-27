@@ -12,6 +12,10 @@ import {
   computeEffectiveDeadline,
   computeRemainingSeconds,
 } from '@/lib/assessment/window';
+import {
+  getStudentCourseEnrollment,
+  resolveEffectiveAssessmentWindow,
+} from '@/lib/auth/enrollment';
 
 type StoredAnswer = Partial<AnswerInput> & { answeredAt?: string };
 import { canRevealAnswers, sanitizeOptionsJson, stripQuestionAnswerKey } from '@/lib/assessment/reveal-policy';
@@ -96,14 +100,34 @@ export async function getAssessmentForStudent(assessmentId: string) {
           order: true,
         },
       },
-      course: { select: { code: true, title: true, programme: { select: { institutionId: true } } } },
+      course: { select: { id: true, code: true, title: true, programme: { select: { institutionId: true } } } },
+      retakeWindows: {
+        select: {
+          id: true,
+          title: true,
+          openAt: true,
+          closeAt: true,
+          extraAttempts: true,
+          studentIds: true,
+          appliesToCarried: true,
+        },
+      },
     },
   });
 
   if (!assessment) throw new Error('Assessment not found');
-  assertAssessmentAccessible(user, assessment);
-
   const now = new Date();
+  const enrollment = await getStudentCourseEnrollment(user.clerkId, assessment.courseId);
+  if (!enrollment) {
+    throw new Error('You must be enrolled in this course to access this assessment.');
+  }
+
+  const { window: effectiveWindow, extraAttempts } = resolveEffectiveAssessmentWindow(
+    assessment,
+    assessment.retakeWindows,
+    { clerkUserId: user.clerkId, enrollmentStatus: enrollment.status, now },
+  );
+  assertAssessmentAccessible(user, { ...assessment, openAt: effectiveWindow.openAt ?? null, closeAt: effectiveWindow.closeAt ?? null });
 
   // Check if user already has an in-progress attempt
   let existingAttempt = await prisma.assessmentAttempt.findFirst({
@@ -117,7 +141,7 @@ export async function getAssessmentForStudent(assessmentId: string) {
 
   // Finalise abandoned expired attempts using already-saved answers instead of leaving them open
   if (existingAttempt) {
-    const windowCheck = checkAssessmentWindow(assessment, now, 'submit', existingAttempt.startedAt);
+    const windowCheck = checkAssessmentWindow(effectiveWindow, now, 'submit', existingAttempt.startedAt);
     if (!windowCheck.allowed && windowCheck.expired) {
       await finalizeSavedAttempt(existingAttempt.id, user.clerkId, now);
       existingAttempt = null;
@@ -133,7 +157,8 @@ export async function getAssessmentForStudent(assessmentId: string) {
     },
   });
 
-  if (completedCount >= assessment.attemptsMax && !existingAttempt) {
+  const effectiveAttemptsMax = assessment.attemptsMax + extraAttempts;
+  if (completedCount >= effectiveAttemptsMax && !existingAttempt) {
     throw new Error('Maximum attempts reached');
   }
 
@@ -149,8 +174,8 @@ export async function getAssessmentForStudent(assessmentId: string) {
       ? (rawSaved as Record<string, Record<string, unknown>>)
       : {};
 
-  const effectiveDeadline = computeEffectiveDeadline(assessment, existingAttempt?.startedAt ?? null);
-  const remainingSeconds = computeRemainingSeconds(assessment, now, existingAttempt?.startedAt ?? null);
+  const effectiveDeadline = computeEffectiveDeadline(effectiveWindow, existingAttempt?.startedAt ?? null);
+  const remainingSeconds = computeRemainingSeconds(effectiveWindow, now, existingAttempt?.startedAt ?? null);
 
   return {
     assessment: {
@@ -161,16 +186,18 @@ export async function getAssessmentForStudent(assessmentId: string) {
     initialAnswers,
     remainingSeconds,
     effectiveDeadline: effectiveDeadline?.toISOString() ?? null,
+    enrollmentStatus: enrollment.status,
     attemptsUsed: completedCount,
-    maxAttempts: assessment.attemptsMax,
+    maxAttempts: effectiveAttemptsMax,
   };
 }
 
 /**
  * Atomically finalises an unsubmitted attempt using ONLY its already-saved answers.
- * Used for both late submits (after grace period) and abandoned expired attempts.
+ * Used for late submits (after grace period), abandoned expired attempts, and the
+ * scheduled expiry cron job.
  */
-async function finalizeSavedAttempt(attemptId: string, clerkUserId: string, submittedAt: Date) {
+export async function finalizeSavedAttempt(attemptId: string, clerkUserId: string, submittedAt: Date) {
   const attempt = await prisma.assessmentAttempt.findFirst({
     where: { id: attemptId, userId: clerkUserId },
     include: {
@@ -182,11 +209,38 @@ async function finalizeSavedAttempt(attemptId: string, clerkUserId: string, subm
               questionOptions: { orderBy: { order: 'asc' } },
             },
           },
+          retakeWindows: {
+            select: {
+              id: true,
+              title: true,
+              openAt: true,
+              closeAt: true,
+              extraAttempts: true,
+              studentIds: true,
+              appliesToCarried: true,
+            },
+          },
         },
       },
     },
   });
   if (!attempt || attempt.submittedAt) return attempt;
+
+  // Guard: never prematurely finalise an attempt that still has an active retake window
+  const enrollment = await getStudentCourseEnrollment(clerkUserId, attempt.assessment.courseId);
+  const { window: effectiveWindow } = resolveEffectiveAssessmentWindow(
+    attempt.assessment,
+    attempt.assessment.retakeWindows,
+    {
+      clerkUserId,
+      enrollmentStatus: enrollment?.status ?? null,
+      now: submittedAt,
+    },
+  );
+  const windowCheck = checkAssessmentWindow(effectiveWindow, submittedAt, 'submit', attempt.startedAt);
+  if (windowCheck.allowed) {
+    return attempt;
+  }
 
   const answersMap = (attempt.answers as Record<string, StoredAnswer> | null) || {};
   const timeSpent = Math.max(0, Math.floor((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000));
@@ -230,23 +284,53 @@ export async function startAttempt(assessmentId: string) {
 
   const assessment = await prisma.assessment.findUnique({
     where: { id: assessmentId },
-    include: { course: { select: { programme: { select: { institutionId: true } } } } },
+    include: {
+      course: { select: { id: true, programme: { select: { institutionId: true } } } },
+      retakeWindows: {
+        select: {
+          id: true,
+          title: true,
+          openAt: true,
+          closeAt: true,
+          extraAttempts: true,
+          studentIds: true,
+          appliesToCarried: true,
+        },
+      },
+    },
   });
   if (!assessment) throw new Error('Assessment not found');
-  assertAssessmentAccessible(user, assessment);
+
+  const enrollment = await getStudentCourseEnrollment(user.clerkId, assessment.courseId);
+  if (!enrollment) {
+    throw new Error('You must be enrolled in this course to start this assessment.');
+  }
 
   const now = new Date();
+  const { window: effectiveWindow, extraAttempts } = resolveEffectiveAssessmentWindow(
+    assessment,
+    assessment.retakeWindows,
+    { clerkUserId: user.clerkId, enrollmentStatus: enrollment.status, now },
+  );
+
+  assertAssessmentAccessible(user, {
+    ...assessment,
+    openAt: effectiveWindow.openAt ?? null,
+    closeAt: effectiveWindow.closeAt ?? null,
+  });
 
   // Finalise any abandoned expired attempt first so attemptsMax is accurate
   const openAttempt = await prisma.assessmentAttempt.findFirst({
     where: { assessmentId, userId: user.clerkId, submittedAt: null, autoSubmitted: false },
   });
   if (openAttempt) {
-    const windowCheck = checkAssessmentWindow(assessment, now, 'submit', openAttempt.startedAt);
+    const windowCheck = checkAssessmentWindow(effectiveWindow, now, 'submit', openAttempt.startedAt);
     if (!windowCheck.allowed && windowCheck.expired) {
       await finalizeSavedAttempt(openAttempt.id, user.clerkId, now);
     }
   }
+
+  const effectiveAttemptsMax = assessment.attemptsMax + extraAttempts;
 
   // Count-check + create inside a Serializable transaction so concurrent calls
   // cannot both pass the attemptsMax check and exceed it.
@@ -259,10 +343,10 @@ export async function startAttempt(assessmentId: string) {
         where: { assessmentId, userId: user.clerkId, submittedAt: null, autoSubmitted: false },
       });
       if (existingAttempt) return existingAttempt;
-      if (completedCount >= assessment.attemptsMax) {
+      if (completedCount >= effectiveAttemptsMax) {
         throw new Error('Maximum attempts reached');
       }
-      const startCheck = checkAssessmentWindow(assessment, now, 'start');
+      const startCheck = checkAssessmentWindow(effectiveWindow, now, 'start');
       if (!startCheck.allowed) {
         throw new Error(startCheck.reason);
       }
@@ -274,8 +358,8 @@ export async function startAttempt(assessmentId: string) {
     return {
       attemptId: attempt.id,
       startedAt: attempt.startedAt.toISOString(),
-      remainingSeconds: computeRemainingSeconds(assessment, now, attempt.startedAt),
-      effectiveDeadline: computeEffectiveDeadline(assessment, attempt.startedAt)?.toISOString() ?? null,
+      remainingSeconds: computeRemainingSeconds(effectiveWindow, now, attempt.startedAt),
+      effectiveDeadline: computeEffectiveDeadline(effectiveWindow, attempt.startedAt)?.toISOString() ?? null,
     };
   } catch (err) {
     // Serialization failure: a concurrent transaction won — return its in-progress attempt if any.
@@ -286,8 +370,8 @@ export async function startAttempt(assessmentId: string) {
       return {
         attemptId: existingAttempt.id,
         startedAt: existingAttempt.startedAt.toISOString(),
-        remainingSeconds: computeRemainingSeconds(assessment, now, existingAttempt.startedAt),
-        effectiveDeadline: computeEffectiveDeadline(assessment, existingAttempt.startedAt)?.toISOString() ?? null,
+        remainingSeconds: computeRemainingSeconds(effectiveWindow, now, existingAttempt.startedAt),
+        effectiveDeadline: computeEffectiveDeadline(effectiveWindow, existingAttempt.startedAt)?.toISOString() ?? null,
       };
     }
     throw err;
@@ -298,7 +382,7 @@ export async function saveAnswer(rawInput: unknown) {
   const user = await requireUser();
   const input = saveAnswerSchema.parse(rawInput);
 
-  // Verify ownership and load assessment window so late writes cannot overwrite saved work
+  // Verify ownership and load assessment window + retake windows so late writes cannot overwrite saved work
   const attempt = await prisma.assessmentAttempt.findFirst({
     where: {
       id: input.attemptId,
@@ -307,10 +391,22 @@ export async function saveAnswer(rawInput: unknown) {
     include: {
       assessment: {
         select: {
+          courseId: true,
           openAt: true,
           closeAt: true,
           dueDate: true,
           timeLimit: true,
+          retakeWindows: {
+            select: {
+              id: true,
+              title: true,
+              openAt: true,
+              closeAt: true,
+              extraAttempts: true,
+              studentIds: true,
+              appliesToCarried: true,
+            },
+          },
         },
       },
     },
@@ -319,7 +415,13 @@ export async function saveAnswer(rawInput: unknown) {
   if (attempt.submittedAt || attempt.autoSubmitted) throw new Error('Attempt already submitted');
 
   const now = new Date();
-  const windowCheck = checkAssessmentWindow(attempt.assessment, now, 'submit', attempt.startedAt);
+  const enrollment = await getStudentCourseEnrollment(user.clerkId, attempt.assessment.courseId);
+  const { window: effectiveWindow } = resolveEffectiveAssessmentWindow(
+    attempt.assessment,
+    attempt.assessment.retakeWindows,
+    { clerkUserId: user.clerkId, enrollmentStatus: enrollment?.status ?? null, now },
+  );
+  const windowCheck = checkAssessmentWindow(effectiveWindow, now, 'submit', attempt.startedAt);
   if (!windowCheck.allowed) {
     throw new Error(windowCheck.reason);
   }
@@ -360,6 +462,17 @@ export async function submitAttempt(attemptId: string) {
               questionOptions: { orderBy: { order: 'asc' } },
             },
           },
+          retakeWindows: {
+            select: {
+              id: true,
+              title: true,
+              openAt: true,
+              closeAt: true,
+              extraAttempts: true,
+              studentIds: true,
+              appliesToCarried: true,
+            },
+          },
         },
       },
     },
@@ -371,7 +484,14 @@ export async function submitAttempt(attemptId: string) {
   const submittedAt = new Date();
   const timeSpent = Math.max(0, Math.floor((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000));
 
-  const windowCheck = checkAssessmentWindow(attempt.assessment, submittedAt, 'submit', attempt.startedAt);
+  const enrollment = await getStudentCourseEnrollment(user.clerkId, attempt.assessment.courseId);
+  const { window: effectiveWindow } = resolveEffectiveAssessmentWindow(
+    attempt.assessment,
+    attempt.assessment.retakeWindows,
+    { clerkUserId: user.clerkId, enrollmentStatus: enrollment?.status ?? null, now: submittedAt },
+  );
+
+  const windowCheck = checkAssessmentWindow(effectiveWindow, submittedAt, 'submit', attempt.startedAt);
   if (!windowCheck.allowed && !windowCheck.expired) {
     throw new Error(windowCheck.reason);
   }

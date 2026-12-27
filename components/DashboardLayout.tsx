@@ -303,6 +303,7 @@ function buildNavSections(items: NavItem[]): NavSectionDef[] {
     byHref('/admin/tutor-applications'),
     byHref('/admin/tutor-requests'),
     byHref('/admin/course-teaching'),
+    byHref('/admin/enrollments'),
     byHref('/tutor/requests'),
     byHref('/tutor/teaching'),
     byHref('/tutor/sessions'),
@@ -909,6 +910,12 @@ export default function DashboardLayout({
       href: '/admin/course-teaching', 
       label: 'Teaching Requests', 
       icon: BookOpen,
+      section: 'Management'
+    },
+    { 
+      href: '/admin/enrollments', 
+      label: 'Enrollments & Retakes', 
+      icon: Users,
       section: 'Management'
     },
     { 

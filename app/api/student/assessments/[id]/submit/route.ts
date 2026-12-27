@@ -5,6 +5,10 @@ import { prisma } from '@/lib/prisma';
 import { gradeAssessment } from '@/lib/grade-assessment';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { checkAssessmentWindow } from '@/lib/assessment/window';
+import {
+  getStudentCourseEnrollment,
+  resolveEffectiveAssessmentWindow,
+} from '@/lib/auth/enrollment';
 import type { Prisma } from '../../../../../../generated/prisma/client';
 
 interface RawAnswerInput {
@@ -110,6 +114,17 @@ export async function POST(
           orderBy: { order: 'asc' },
           include: { questionOptions: { orderBy: { order: 'asc' } } },
         },
+        retakeWindows: {
+          select: {
+            id: true,
+            title: true,
+            openAt: true,
+            closeAt: true,
+            extraAttempts: true,
+            studentIds: true,
+            appliesToCarried: true,
+          },
+        },
       },
     });
 
@@ -123,8 +138,21 @@ export async function POST(
     }
 
     const submittedAt = new Date();
-    const windowCheck = checkAssessmentWindow(
+    const enrollment = assessment.course?.id
+      ? await getStudentCourseEnrollment(student.clerkId, assessment.course.id)
+      : null;
+    const { window: effectiveWindow } = resolveEffectiveAssessmentWindow(
       assessment,
+      assessment.retakeWindows,
+      {
+        clerkUserId: student.clerkId,
+        enrollmentStatus: enrollment?.status ?? null,
+        now: submittedAt,
+      },
+    );
+
+    const windowCheck = checkAssessmentWindow(
+      effectiveWindow,
       submittedAt,
       'submit',
       attempt.startedAt ? new Date(attempt.startedAt) : null,
@@ -176,13 +204,13 @@ export async function POST(
       }
 
       const isTimeLimitExpired =
-        Boolean(assessment.timeLimit && assessment.timeLimit > 0 && attempt.startedAt) &&
+        Boolean(effectiveWindow.timeLimit && effectiveWindow.timeLimit > 0 && attempt.startedAt) &&
         typeof serverTimeSpent === 'number' &&
-        serverTimeSpent >= (assessment.timeLimit ?? 0) * 60;
+        serverTimeSpent >= (effectiveWindow.timeLimit ?? 0) * 60;
       const isCloseAtReached =
-        Boolean(assessment.closeAt) && submittedAt.getTime() >= assessment.closeAt!.getTime();
+        Boolean(effectiveWindow.closeAt) && submittedAt.getTime() >= effectiveWindow.closeAt!.getTime();
       const isDueDateReached =
-        Boolean(assessment.dueDate) && submittedAt.getTime() >= assessment.dueDate!.getTime();
+        Boolean(effectiveWindow.dueDate) && submittedAt.getTime() >= effectiveWindow.dueDate!.getTime();
       const isExpiredAutoSubmit = isTimeLimitExpired || isCloseAtReached || isDueDateReached;
 
       if (!assessment.allowPartialSubmission && !isExpiredAutoSubmit) {
