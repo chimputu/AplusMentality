@@ -2,6 +2,8 @@ import { prisma } from '@/lib/prisma';
 import type { EnrollmentStatus } from '@/generated/prisma/enums';
 import type { AssessmentWindow } from '@/lib/assessment/window';
 
+export type AutoEnrollDbClient = Pick<typeof prisma, 'course' | 'enrollment'>;
+
 export const ACCESSIBLE_ENROLLMENT_STATUSES: readonly EnrollmentStatus[] = ['ACTIVE', 'CARRIED'];
 
 export interface RetakeWindowLike {
@@ -101,17 +103,23 @@ export async function getStudentCourseEnrollment(clerkUserId: string, courseId: 
 /**
  * Automatically enrols a student into published courses matching their current
  * institution, programme, year, and period. Safe/idempotent (`skipDuplicates: true`).
+ * Pass `tx` to run inside an existing `prisma.$transaction` for atomic updates.
  */
-export async function autoEnrollStudentInCurrentCourses(student: {
-  clerkId: string;
-  institutionId: string | null;
-  programmeId: string | null;
-  year: number | null;
-  period: string | null;
-}): Promise<number> {
+export async function autoEnrollStudentInCurrentCourses(
+  student: {
+    clerkId: string;
+    institutionId: string | null;
+    programmeId: string | null;
+    year: number | null;
+    period: string | null;
+  },
+  tx?: AutoEnrollDbClient,
+): Promise<number> {
   if (!student.institutionId || !student.programmeId) return 0;
 
-  const courses = await prisma.course.findMany({
+  const db = tx ?? prisma;
+
+  const courses = await db.course.findMany({
     where: {
       isPublished: true,
       programmeId: student.programmeId,
@@ -124,7 +132,7 @@ export async function autoEnrollStudentInCurrentCourses(student: {
 
   if (courses.length === 0) return 0;
 
-  const res = await prisma.enrollment.createMany({
+  const res = await db.enrollment.createMany({
     data: courses.map((course) => ({
       courseId: course.id,
       userId: student.clerkId,

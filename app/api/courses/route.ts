@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth, getAuthUser } from '@/lib/auth';
-import { getScopeContext, buildCourseScopeWhere } from '@/lib/auth/scope';
+import { getScopeContext, buildCourseCatalogueScopeWhere } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import { autoEnrollStudentsInCourse } from '@/lib/auth/enrollment';
 
@@ -105,10 +105,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ data: courses, count: courses.length });
     }
 
-    // SECURITY: Scope the query to the user's university, year, and semester
-    // so students only see their own courses, not all published courses
+    // SECURITY: Catalogue browsing is scoped to the student's institution & programme
+    // (staff/admin retain their own scope). Content access still requires Enrollment.
     const scope = await getScopeContext();
-    const scopeWhere = buildCourseScopeWhere(scope);
+    const scopeWhere = buildCourseCatalogueScopeWhere(scope);
 
     const courses = await prisma.course.findMany({
       where: { ...where, ...scopeWhere },

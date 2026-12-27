@@ -13,8 +13,10 @@ import { prisma } from '@/lib/prisma';
  */
 export interface ScopeContext {
   userId: string;
+  clerkId?: string | null;
   role: string;
   institutionId: string | null;
+  programmeId?: string | null;
   year: number | null;
   period: string | null;
   mode: 'OWN' | 'EXPLORING' | 'ADMIN';
@@ -77,8 +79,10 @@ export async function getScopeContext(): Promise<ScopeContext> {
   if (!clerkId) {
     return {
       userId: '',
+      clerkId: null,
       role: 'GUEST',
       institutionId: null,
+      programmeId: null,
       year: null,
       period: null,
       mode: 'OWN',
@@ -91,8 +95,10 @@ export async function getScopeContext(): Promise<ScopeContext> {
   if (!user) {
     return {
       userId: '',
+      clerkId: null,
       role: 'GUEST',
       institutionId: null,
+      programmeId: null,
       year: null,
       period: null,
       mode: 'OWN',
@@ -104,8 +110,10 @@ export async function getScopeContext(): Promise<ScopeContext> {
 
   return {
     userId: user.id,
+    clerkId: user.clerkId,
     role: user.role,
     institutionId: user.institutionId,
+    programmeId: user.programmeId,
     year: user.year,
     period: user.period,
     mode: isAdmin ? 'ADMIN' : 'OWN',
@@ -114,12 +122,52 @@ export async function getScopeContext(): Promise<ScopeContext> {
 }
 
 /**
+ * Build a Prisma `where` clause for browsing the course catalogue (e.g.
+ * discovering published courses available to self-enrol in).
+ *
+ * - SUPER_ADMIN: all courses.
+ * - ADMIN: all courses in their institution.
+ * - STUDENT: published courses in their own institution AND programme
+ *   (fails closed if either is missing). Does NOT require an Enrollment.
+ * - Other staff: delegates to `buildCourseScopeWhere`.
+ */
+export function buildCourseCatalogueScopeWhere(scope: ScopeContext): Prisma.CourseWhereInput {
+  if (scope.role === 'SUPER_ADMIN') {
+    return {};
+  }
+
+  // SECURITY: Fail closed — every non-SUPER_ADMIN role must belong to an institution
+  if (!scope.institutionId) {
+    return { id: { in: [] } };
+  }
+
+  if (scope.role === 'ADMIN') {
+    return { programme: { institutionId: scope.institutionId } };
+  }
+
+  if (scope.role === 'STUDENT') {
+    if (!scope.programmeId) {
+      return { id: { in: [] } };
+    }
+    return {
+      isPublished: true,
+      programmeId: scope.programmeId,
+      programme: {
+        institutionId: scope.institutionId,
+      },
+    };
+  }
+
+  return buildCourseScopeWhere(scope);
+}
+
+/**
  * Build a Prisma `where` clause for Course queries scoped to the user's
  * academic context.
  *
  * Super admins get an empty where clause; institution admins are filtered by institution.
- * Students are scoped strictly to their institution (all years/periods accessible so
- * promoted students can always revise previous and other years' materials).
+ * Students are scoped strictly to courses with an ACTIVE or CARRIED enrollment inside
+ * their institution. Use `buildCourseCatalogueScopeWhere` for catalogue browsing.
  */
 export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereInput {
   if (scope.role === 'SUPER_ADMIN') {
@@ -142,14 +190,26 @@ export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereIn
     },
   };
 
-  if (scope.role !== 'STUDENT') {
-    if (scope.year !== null && scope.year !== undefined) {
-      where.year = scope.year;
+  if (scope.role === 'STUDENT') {
+    const enrollmentUserId = scope.clerkId ?? scope.userId;
+    if (!enrollmentUserId) {
+      return { id: { in: [] } };
     }
+    where.enrollments = {
+      some: {
+        userId: enrollmentUserId,
+        status: { in: ['ACTIVE', 'CARRIED'] },
+      },
+    };
+    return where;
+  }
 
-    if (scope.period !== null && scope.period !== undefined) {
-      where.period = scope.period;
-    }
+  if (scope.year !== null && scope.year !== undefined) {
+    where.year = scope.year;
+  }
+
+  if (scope.period !== null && scope.period !== undefined) {
+    where.period = scope.period;
   }
 
   return where;
@@ -159,9 +219,8 @@ export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereIn
  * Build a Prisma `where` clause for any resource that belongs to a Course
  * (LectureSlide, Quiz, Test, Assignment, PastPaper, Video).
  *
- * Filters by the course's programme → institution. Students can access
- * resources across all years and periods within their own institution so
- * promoted students retain access to previous materials.
+ * Filters by the course's programme → institution. Students are scoped to
+ * courses where they have an ACTIVE or CARRIED enrollment inside their institution.
  */
 export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResourceWhere {
   if (scope.role === 'SUPER_ADMIN') {
@@ -185,20 +244,35 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResour
     },
   };
 
-  if (scope.role !== 'STUDENT') {
-    if (scope.year !== null && scope.year !== undefined) {
-      where.course = {
-        ...where.course,
-        year: scope.year,
-      };
+  if (scope.role === 'STUDENT') {
+    const enrollmentUserId = scope.clerkId ?? scope.userId;
+    if (!enrollmentUserId) {
+      return { course: { id: { in: [] } } };
     }
+    where.course = {
+      ...where.course,
+      enrollments: {
+        some: {
+          userId: enrollmentUserId,
+          status: { in: ['ACTIVE', 'CARRIED'] },
+        },
+      },
+    };
+    return where;
+  }
 
-    if (scope.period !== null && scope.period !== undefined) {
-      where.course = {
-        ...where.course,
-        period: scope.period,
-      };
-    }
+  if (scope.year !== null && scope.year !== undefined) {
+    where.course = {
+      ...where.course,
+      year: scope.year,
+    };
+  }
+
+  if (scope.period !== null && scope.period !== undefined) {
+    where.course = {
+      ...where.course,
+      period: scope.period,
+    };
   }
 
   return where;
@@ -210,10 +284,10 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResour
  * the user object already contains institutionId, year, and period.
  *
  * Super admins get no filter; all other roles fail closed when institutionId is null.
- * Students can access all years and periods within their own institution.
+ * Students are scoped to ACTIVE or CARRIED enrollments inside their institution.
  */
 export function buildCourseResourceScopeWhereFromUser(
-  user: { role?: string; institutionId?: string | null; year?: number | null; period?: string | null } | null
+  user: { clerkId?: string; role?: string; institutionId?: string | null; year?: number | null; period?: string | null } | null
 ): CourseResourceWhere {
   if (!user) {
     return { course: { programme: { institutionId: { in: [] } } } };
@@ -239,20 +313,34 @@ export function buildCourseResourceScopeWhereFromUser(
     },
   };
 
-  if (user.role !== 'STUDENT') {
-    if (user.year !== null && user.year !== undefined) {
-      where.course = {
-        ...where.course,
-        year: user.year,
-      };
+  if (user.role === 'STUDENT') {
+    if (!user.clerkId) {
+      return { course: { id: { in: [] } } };
     }
+    where.course = {
+      ...where.course,
+      enrollments: {
+        some: {
+          userId: user.clerkId,
+          status: { in: ['ACTIVE', 'CARRIED'] },
+        },
+      },
+    };
+    return where;
+  }
 
-    if (user.period !== null && user.period !== undefined) {
-      where.course = {
-        ...where.course,
-        period: user.period,
-      };
-    }
+  if (user.year !== null && user.year !== undefined) {
+    where.course = {
+      ...where.course,
+      year: user.year,
+    };
+  }
+
+  if (user.period !== null && user.period !== undefined) {
+    where.course = {
+      ...where.course,
+      period: user.period,
+    };
   }
 
   return where;
@@ -369,7 +457,21 @@ export async function isUserAuthorizedForCourse(
   if (!user.institutionId || course.programme?.institutionId !== user.institutionId) return false;
   if (user.role === 'ADMIN') return true;
 
-  // Check year/period scope for non-admin roles
+  // For STUDENT: access depends on an ACTIVE or CARRIED enrollment inside their institution
+  if (user.role === 'STUDENT') {
+    if (!user.clerkId || !course.id) return false;
+    const enrollment = await prisma.enrollment.findFirst({
+      where: {
+        userId: user.clerkId,
+        courseId: course.id,
+        status: { in: ['ACTIVE', 'CARRIED'] },
+      },
+      select: { id: true },
+    });
+    return Boolean(enrollment);
+  }
+
+  // Check year/period scope for non-admin staff roles
   if (user.year !== null && user.year !== undefined && course.year !== user.year) return false;
   if (user.period !== null && user.period !== undefined && course.period !== user.period) return false;
 

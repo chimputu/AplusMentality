@@ -38,13 +38,17 @@ export async function PATCH(req: Request) {
       );
     }
 
-    // SECURITY (C4): Lock tenant/academic affiliation post-onboarding for all non-SUPER_ADMIN roles
+    // SECURITY (C4): Lock tenant/academic affiliation post-onboarding for non-SUPER_ADMIN,
+    // and lock academic progression (year/period) for non-ADMIN/non-SUPER_ADMIN.
     if (user.onboarded && user.role !== 'SUPER_ADMIN') {
-      const blockedFields = ['institutionId', 'programmeId', 'branchId'];
+      const blockedFields =
+        user.role === 'ADMIN'
+          ? ['institutionId', 'programmeId', 'branchId']
+          : ['institutionId', 'programmeId', 'branchId', 'year', 'period'];
       for (const field of blockedFields) {
         if (body[field] !== undefined) {
           return NextResponse.json(
-            { error: `Cannot change ${field} after onboarding. Contact an admin to update your institution.` },
+            { error: `Cannot change ${field} after onboarding. Contact an admin to update your academic profile.` },
             { status: 403 }
           );
         }
