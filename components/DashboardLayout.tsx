@@ -98,7 +98,7 @@ interface DashboardLayoutProps {
 interface NavItem {
   href: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   section: string;
   roles?: string[];
   badge?: string;
@@ -1782,25 +1782,25 @@ function DashboardSidebar({
       {!isAssistantPage && role !== 'SUPER_ADMIN' && (role === 'STUDENT' ? (
         institutionName ? (
           expanded ? (
-            <div className="shrink-0 border-b border-border px-3 py-2.5">
-              <p className="mb-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">University</p>
-              <div className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-muted/50 px-2.5 py-2">
-                <Building2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span className="truncate text-sm font-medium text-foreground">{institutionName}</span>
+            <div className="shrink-0 border-b border-border px-2.5 py-2">
+              <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80">University</p>
+              <div className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-muted/50 px-2.5 py-1.5">
+                <Building2 className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.6} aria-hidden="true" />
+                <span className="truncate text-[13px] font-medium leading-5 text-foreground">{institutionName}</span>
               </div>
             </div>
           ) : (
             <div
-              className="flex shrink-0 justify-center border-b border-border py-2.5"
+              className="flex shrink-0 justify-center border-b border-border py-2"
               title={institutionName}
             >
-              <Building2 className="h-5 w-5 text-primary" aria-hidden="true" />
+              <Building2 className="h-4 w-4 text-primary" strokeWidth={1.6} aria-hidden="true" />
             </div>
           )
         ) : null
       ) : expanded ? (
-        <div className="shrink-0 border-b border-border px-3 py-2.5">
-          <p className="mb-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">Organization</p>
+        <div className="shrink-0 border-b border-border px-2.5 py-2">
+          <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80">Organization</p>
           <div className="min-w-0 overflow-hidden">
             {clerkMounted ? (
               <OrganizationSwitcher
@@ -1809,25 +1809,25 @@ function DashboardSidebar({
                 appearance={{
                   elements: {
                     OrganizationSwitcherTrigger: 'w-full min-w-0',
-                    OrganizationSwitcherOrganizationIcon: 'h-6 w-6 shrink-0',
-                    organizationPreviewText: 'min-w-0 truncate',
-                    organizationPreviewMainIdentifier: 'truncate',
+                    OrganizationSwitcherOrganizationIcon: 'h-5 w-5 shrink-0',
+                    organizationPreviewText: 'min-w-0 truncate text-[13px]',
+                    organizationPreviewMainIdentifier: 'truncate text-[13px]',
                     'organizationSwitcherPopoverActionButton__createOrganization': { display: 'none' },
                     'organizationSwitcherPopoverActionButton__createOrganization__iconBox': { display: 'none' },
                   },
                 }}
               />
             ) : (
-              <div aria-hidden="true" className="h-8 w-full rounded-md bg-muted" />
+              <div aria-hidden="true" className="h-7 w-full rounded-md bg-muted" />
             )}
           </div>
         </div>
       ) : (
         <div
-          className="flex shrink-0 justify-center border-b border-border py-2.5"
+          className="flex shrink-0 justify-center border-b border-border py-2"
           title="Organization"
         >
-          <Building2 className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <Building2 className="h-4 w-4 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
         </div>
       ))}
 
@@ -1838,29 +1838,29 @@ function DashboardSidebar({
           userRole={role}
         />
       ) : (
-        <nav className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4" aria-label="Dashboard sections">
+        <nav className="flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-2.5 py-3" aria-label="Dashboard sections">
           {navSections.map((section) => (
             <div key={section.title}>
               {expanded && (
-                <p className="mb-1.5 px-3 text-caption font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground">
+                <p className="mb-1 px-2.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80">
                   {section.title}
                 </p>
               )}
               <div className="space-y-0.5">
                 {section.entries.map((entry) => {
                   const topLevelClass = (isActive: boolean) =>
-                    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
+                    `flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] leading-5 transition-colors ${
                       isActive
-                        ? 'bg-primary-light font-semibold text-primary dark:bg-blue-950/60 dark:text-blue-300'
-                        : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
+                        ? 'bg-primary-light font-medium text-primary dark:bg-blue-950/60 dark:text-blue-300'
+                        : 'font-normal text-muted-foreground hover:bg-muted hover:text-foreground'
                     }`;
                   const tooltip = (label: string) => (
-                    <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background opacity-0 transition-opacity group-hover:opacity-100">
+                    <span className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs text-background opacity-0 transition-opacity group-hover:opacity-100">
                       {label}
                     </span>
                   );
                   const nestedItems = (children: NavLeaf[]) => (
-                    <div className="ml-5 mt-1 space-y-0.5 border-l border-border pl-3">
+                    <div className="ml-4 mt-0.5 space-y-0.5 border-l border-border pl-2.5">
                       {children.map((child) => {
                         const childActive = isLeafActive(child.href);
                         const ChildIcon = child.icon;
@@ -1870,14 +1870,14 @@ function DashboardSidebar({
                             href={child.href}
                             onClick={mobile ? onClose : undefined}
                             aria-current={childActive ? 'page' : undefined}
-                            className={`block rounded-md px-2 py-1.5 text-xs transition-colors ${
+                            className={`block rounded-md px-2 py-1 text-xs transition-colors ${
                               childActive
-                                ? 'font-semibold text-primary dark:text-blue-300'
-                                : 'font-medium text-muted-foreground hover:text-foreground'
+                                ? 'font-medium text-primary dark:text-blue-300'
+                                : 'font-normal text-muted-foreground hover:text-foreground'
                             }`}
                           >
                             <span className="flex min-w-0 items-center gap-2">
-                              <ChildIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <ChildIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                               <span className="min-w-0 truncate">{child.label}</span>
                             </span>
                           </Link>
@@ -1897,7 +1897,8 @@ function DashboardSidebar({
                       className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
                       <ChevronDown
-                        className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                        className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                        strokeWidth={1.6}
                         aria-hidden="true"
                       />
                     </button>
@@ -1917,23 +1918,23 @@ function DashboardSidebar({
                           aria-current={isActive ? 'page' : undefined}
                           aria-label={item.label}
                           title={item.label}
-                          className={`group relative flex items-center justify-center rounded-lg px-3 py-2 text-sm transition-colors ${
+                          className={`group relative flex items-center justify-center rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
                             isActive
-                              ? 'bg-primary-light font-semibold text-primary dark:bg-blue-950/60 dark:text-blue-300'
-                              : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
+                              ? 'bg-primary-light font-medium text-primary dark:bg-blue-950/60 dark:text-blue-300'
+                              : 'font-normal text-muted-foreground hover:bg-muted hover:text-foreground'
                           }`}
                         >
-                          <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                           {tooltip(item.label)}
                         </Link>
                       );
                     }
                     const Icon = entry.icon;
                     const childActive = entry.children.some((c) => isLeafActive(c.href));
-                    const collapsedClass = `group relative flex items-center justify-center rounded-lg px-3 py-2 text-sm transition-colors ${
+                    const collapsedClass = `group relative flex items-center justify-center rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
                       childActive
-                        ? 'bg-primary-light font-semibold text-primary dark:bg-blue-950/60 dark:text-blue-300'
-                        : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground'
+                        ? 'bg-primary-light font-medium text-primary dark:bg-blue-950/60 dark:text-blue-300'
+                        : 'font-normal text-muted-foreground hover:bg-muted hover:text-foreground'
                     }`;
                     return entry.kind === 'parent' && entry.href ? (
                       <Link
@@ -1945,7 +1946,7 @@ function DashboardSidebar({
                         title={entry.label}
                         className={collapsedClass}
                       >
-                        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                         {tooltip(entry.label)}
                       </Link>
                     ) : (
@@ -1957,7 +1958,7 @@ function DashboardSidebar({
                         title={entry.label}
                         className={collapsedClass}
                       >
-                        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                         {tooltip(entry.label)}
                       </button>
                     );
@@ -1976,10 +1977,10 @@ function DashboardSidebar({
                         aria-current={isActive ? 'page' : undefined}
                         className={topLevelClass(isActive)}
                       >
-                        <Icon className={`h-5 w-5 shrink-0 ${isActive ? 'text-primary dark:text-blue-300' : ''}`} aria-hidden="true" />
+                        <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary dark:text-blue-300' : ''}`} strokeWidth={1.6} aria-hidden="true" />
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {item.badge && (
-                          <span className="ml-auto max-w-28 truncate rounded-full bg-primary-light px-2 py-0.5 text-caption font-medium text-primary dark:bg-blue-950/60 dark:text-blue-300" title={item.badge}>
+                          <span className="ml-auto max-w-28 truncate rounded-full bg-primary-light px-1.5 py-0.5 text-[10px] font-medium text-primary dark:bg-blue-950/60 dark:text-blue-300" title={item.badge}>
                             {item.badge}
                           </span>
                         )}
@@ -2002,7 +2003,7 @@ function DashboardSidebar({
                             aria-current={ownActive ? 'page' : undefined}
                             className={`${topLevelClass(ownActive || childActive)} min-w-0 flex-1`}
                           >
-                            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                            <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                             <span className="min-w-0 flex-1 truncate">{entry.label}</span>
                           </Link>
                           {entry.children.length > 0 && chevronButton(entry, isOpen)}
@@ -2021,10 +2022,11 @@ function DashboardSidebar({
                         aria-expanded={isOpen}
                         className={`${topLevelClass(childActive)} w-full`}
                       >
-                        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
                         <span className="min-w-0 flex-1 truncate text-left">{entry.label}</span>
                         <ChevronDown
-                          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                          strokeWidth={1.6}
                           aria-hidden="true"
                         />
                       </button>
@@ -2069,10 +2071,10 @@ function DashboardSidebar({
                 className="min-w-0 flex-1 rounded-md"
                 aria-label="View profile"
               >
-                <p className="truncate text-sm font-medium leading-tight text-foreground">
+                <p className="truncate text-[13px] font-medium leading-tight text-foreground">
                   {userName}
                 </p>
-                <p className="truncate text-caption font-semibold uppercase tracking-wider leading-tight text-muted-foreground">
+                <p className="truncate text-[10px] font-medium uppercase tracking-wider leading-tight text-muted-foreground/80">
                   {roleLabel(role)}
                 </p>
               </Link>
