@@ -13,12 +13,9 @@ export default async function NewQuestionPage() {
 
       <QuestionForm
         onSubmit={async (data: Record<string, unknown>) => {
-          try {
-            await createQuestion(data);
-            redirect('/admin/questions');
-          } catch (err: unknown) {
-            throw err;
-          }
+          'use server';
+          await createQuestion(data);
+          redirect('/admin/questions');
         }}
       />
     </div>
