@@ -13,8 +13,10 @@ import { prisma } from '@/lib/prisma';
  */
 export interface ScopeContext {
   userId: string;
+  clerkId?: string | null;
   role: string;
   institutionId: string | null;
+  programmeId?: string | null;
   year: number | null;
   period: string | null;
   mode: 'OWN' | 'EXPLORING' | 'ADMIN';
@@ -77,8 +79,10 @@ export async function getScopeContext(): Promise<ScopeContext> {
   if (!clerkId) {
     return {
       userId: '',
+      clerkId: null,
       role: 'GUEST',
       institutionId: null,
+      programmeId: null,
       year: null,
       period: null,
       mode: 'OWN',
@@ -91,8 +95,10 @@ export async function getScopeContext(): Promise<ScopeContext> {
   if (!user) {
     return {
       userId: '',
+      clerkId: null,
       role: 'GUEST',
       institutionId: null,
+      programmeId: null,
       year: null,
       period: null,
       mode: 'OWN',
@@ -104,8 +110,10 @@ export async function getScopeContext(): Promise<ScopeContext> {
 
   return {
     userId: user.id,
+    clerkId: user.clerkId,
     role: user.role,
     institutionId: user.institutionId,
+    programmeId: user.programmeId,
     year: user.year,
     period: user.period,
     mode: isAdmin ? 'ADMIN' : 'OWN',
@@ -114,12 +122,52 @@ export async function getScopeContext(): Promise<ScopeContext> {
 }
 
 /**
+ * Build a Prisma `where` clause for browsing the course catalogue (e.g.
+ * discovering published courses available to self-enrol in).
+ *
+ * - SUPER_ADMIN: all courses.
+ * - ADMIN: all courses in their institution.
+ * - STUDENT: published courses in their own institution AND programme
+ *   (fails closed if either is missing). Does NOT require an Enrollment.
+ * - Other staff: delegates to `buildCourseScopeWhere`.
+ */
+export function buildCourseCatalogueScopeWhere(scope: ScopeContext): Prisma.CourseWhereInput {
+  if (scope.role === 'SUPER_ADMIN') {
+    return {};
+  }
+
+  // SECURITY: Fail closed — every non-SUPER_ADMIN role must belong to an institution
+  if (!scope.institutionId) {
+    return { id: { in: [] } };
+  }
+
+  if (scope.role === 'ADMIN') {
+    return { programme: { institutionId: scope.institutionId } };
+  }
+
+  if (scope.role === 'STUDENT') {
+    if (!scope.programmeId) {
+      return { id: { in: [] } };
+    }
+    return {
+      isPublished: true,
+      programmeId: scope.programmeId,
+      programme: {
+        institutionId: scope.institutionId,
+      },
+    };
+  }
+
+  return buildCourseScopeWhere(scope);
+}
+
+/**
  * Build a Prisma `where` clause for Course queries scoped to the user's
  * academic context.
  *
  * Super admins get an empty where clause; institution admins are filtered by institution.
- * Students are scoped strictly to their institution (all years/periods accessible so
- * promoted students can always revise previous and other years' materials).
+ * Students are scoped strictly to courses with an ACTIVE or CARRIED enrollment inside
+ * their institution. Use `buildCourseCatalogueScopeWhere` for catalogue browsing.
  */
 export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereInput {
   if (scope.role === 'SUPER_ADMIN') {
@@ -143,12 +191,13 @@ export function buildCourseScopeWhere(scope: ScopeContext): Prisma.CourseWhereIn
   };
 
   if (scope.role === 'STUDENT') {
-    if (!scope.userId) {
+    const enrollmentUserId = scope.clerkId ?? scope.userId;
+    if (!enrollmentUserId) {
       return { id: { in: [] } };
     }
     where.enrollments = {
       some: {
-        userId: scope.userId,
+        userId: enrollmentUserId,
         status: { in: ['ACTIVE', 'CARRIED'] },
       },
     };
@@ -196,14 +245,15 @@ export function buildCourseResourceScopeWhere(scope: ScopeContext): CourseResour
   };
 
   if (scope.role === 'STUDENT') {
-    if (!scope.userId) {
+    const enrollmentUserId = scope.clerkId ?? scope.userId;
+    if (!enrollmentUserId) {
       return { course: { id: { in: [] } } };
     }
     where.course = {
       ...where.course,
       enrollments: {
         some: {
-          userId: scope.userId,
+          userId: enrollmentUserId,
           status: { in: ['ACTIVE', 'CARRIED'] },
         },
       },

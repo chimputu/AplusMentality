@@ -10,7 +10,9 @@ const bulkAcademicPromoteSchema = z
     userIds: z.array(z.string().trim().min(1)).min(1).max(200), // User.clerkId values
     targetYear: z.number().int().min(1).max(10),
     targetPeriod: z.string().trim().max(50).nullable().optional(),
-    carriedCourseIds: z.array(z.string().trim().min(1)).max(50).default([]),
+    carriedCoursesByStudent: z
+      .record(z.string().trim().min(1), z.array(z.string().trim().min(1)).max(50))
+      .default({}),
     dryRun: z.boolean().default(true),
     notes: z.string().trim().max(500).optional().nullable(),
   })
@@ -42,9 +44,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { userIds, targetYear, targetPeriod, carriedCourseIds, dryRun, notes } = parsed.data;
+  const { userIds, targetYear, targetPeriod, carriedCoursesByStudent, dryRun, notes } = parsed.data;
   const uniqueUserIds = Array.from(new Set(userIds));
-  const uniqueCarriedIds = Array.from(new Set(carriedCourseIds));
   const normalizedPeriod = targetPeriod && targetPeriod.trim().length > 0 ? targetPeriod.trim() : null;
 
   // Fetch only STUDENT accounts inside the admin's institution
@@ -76,12 +77,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Validate carried courses belong to the admin's institution
-  const carriedCourses =
-    uniqueCarriedIds.length > 0
+  // Validate all requested carried courses belong to the admin's institution
+  const allRequestedCarriedIds = Array.from(
+    new Set(students.flatMap((s) => carriedCoursesByStudent[s.clerkId] ?? [])),
+  );
+
+  const validCarriedCourses =
+    allRequestedCarriedIds.length > 0
       ? await prisma.course.findMany({
           where: {
-            id: { in: uniqueCarriedIds },
+            id: { in: allRequestedCarriedIds },
             ...(auth.role === 'ADMIN'
               ? { programme: { institutionId: auth.user.institutionId } }
               : {}),
@@ -90,7 +95,19 @@ export async function POST(req: NextRequest) {
         })
       : [];
 
-  // Preview target courses per student
+  const validCourseById = new Map(validCarriedCourses.map((c) => [c.id, c]));
+
+  // Resolve each student's individual carried courses
+  const studentCarriedMap = new Map<string, Array<{ id: string; code: string; title: string }>>();
+  for (const student of students) {
+    const requestedIds = Array.from(new Set(carriedCoursesByStudent[student.clerkId] ?? []));
+    const resolved = requestedIds
+      .map((id) => validCourseById.get(id))
+      .filter((c): c is { id: string; code: string; title: string } => Boolean(c));
+    studentCarriedMap.set(student.clerkId, resolved);
+  }
+
+  // Preview target courses and carried courses per student
   const preview = await Promise.all(
     students.map(async (student) => {
       const targetCourses =
@@ -107,6 +124,8 @@ export async function POST(req: NextRequest) {
             })
           : [];
 
+      const studentCarried = studentCarriedMap.get(student.clerkId) ?? [];
+
       return {
         clerkId: student.clerkId,
         name: student.name ?? student.email,
@@ -116,6 +135,7 @@ export async function POST(req: NextRequest) {
         toPeriod: normalizedPeriod,
         newCoursesCount: targetCourses.length,
         newCourses: targetCourses.map((c) => `${c.code} — ${c.title}`),
+        carriedCourses: studentCarried,
       };
     }),
   );
@@ -127,58 +147,73 @@ export async function POST(req: NextRequest) {
       skipped,
       targetYear,
       targetPeriod: normalizedPeriod,
-      carriedCourses: carriedCourses.map((c) => ({ id: c.id, code: c.code, title: c.title })),
       students: preview,
     });
   }
 
-  // Apply promotion inside a transaction: update year/period + mark carried courses
-  await prisma.$transaction(async (tx) => {
-    await tx.user.updateMany({
-      where: {
-        clerkId: { in: students.map((s) => s.clerkId) },
-        role: 'STUDENT',
-        ...(auth.role === 'ADMIN' ? { institutionId: auth.user.institutionId } : {}),
-      },
-      data: {
-        year: targetYear,
-        period: normalizedPeriod,
-      },
-    });
+  // Apply promotion atomically: year/period update + per-student carried upserts + auto-enrolment
+  const { autoEnrolledTotal, totalCarriedUpserts } = await prisma.$transaction(
+    async (tx) => {
+      await tx.user.updateMany({
+        where: {
+          clerkId: { in: students.map((s) => s.clerkId) },
+          role: 'STUDENT',
+          ...(auth.role === 'ADMIN' ? { institutionId: auth.user.institutionId } : {}),
+        },
+        data: {
+          year: targetYear,
+          period: normalizedPeriod,
+        },
+      });
 
-    for (const student of students) {
-      for (const course of carriedCourses) {
-        await tx.enrollment.upsert({
-          where: { courseId_userId: { courseId: course.id, userId: student.clerkId } },
-          create: {
-            courseId: course.id,
-            userId: student.clerkId,
-            status: 'CARRIED',
-            source: 'ADMIN_CARRIED',
-            notes: notes || `Carried during promotion to Year ${targetYear}`,
-            enrolledBy: auth.user.id,
+      let carriedCount = 0;
+      let enrolledCount = 0;
+
+      for (const student of students) {
+        const studentCarried = studentCarriedMap.get(student.clerkId) ?? [];
+        for (const course of studentCarried) {
+          await tx.enrollment.upsert({
+            where: { courseId_userId: { courseId: course.id, userId: student.clerkId } },
+            create: {
+              courseId: course.id,
+              userId: student.clerkId,
+              status: 'CARRIED',
+              source: 'ADMIN_CARRIED',
+              notes: notes || `Carried during promotion to Year ${targetYear}`,
+              enrolledBy: auth.user.id,
+            },
+            update: {
+              status: 'CARRIED',
+              source: 'ADMIN_CARRIED',
+              notes: notes || `Carried during promotion to Year ${targetYear}`,
+              enrolledBy: auth.user.id,
+            },
+          });
+          carriedCount += 1;
+        }
+
+        enrolledCount += await autoEnrollStudentInCurrentCourses(
+          {
+            clerkId: student.clerkId,
+            institutionId: student.institutionId,
+            programmeId: student.programmeId,
+            year: targetYear,
+            period: normalizedPeriod,
           },
-          update: {
-            status: 'CARRIED',
-            source: 'ADMIN_CARRIED',
-            notes: notes || `Carried during promotion to Year ${targetYear}`,
-            enrolledBy: auth.user.id,
-          },
-        });
+          tx,
+        );
       }
-    }
-  });
 
-  // Auto-enrol each promoted student into published courses for their new year/period
-  let autoEnrolledTotal = 0;
-  for (const student of students) {
-    autoEnrolledTotal += await autoEnrollStudentInCurrentCourses({
-      clerkId: student.clerkId,
-      institutionId: student.institutionId,
-      programmeId: student.programmeId,
-      year: targetYear,
-      period: normalizedPeriod,
-    });
+      return { autoEnrolledTotal: enrolledCount, totalCarriedUpserts: carriedCount };
+    },
+    { timeout: 30000 },
+  );
+
+  const loggedCarriedByStudent: Record<string, string[]> = {};
+  for (const [clerkId, list] of studentCarriedMap.entries()) {
+    if (list.length > 0) {
+      loggedCarriedByStudent[clerkId] = list.map((c) => c.id);
+    }
   }
 
   void recordActivityLog({
@@ -194,7 +229,8 @@ export async function POST(req: NextRequest) {
       skippedCount: skipped.length,
       targetYear,
       targetPeriod: normalizedPeriod,
-      carriedCourseIds: carriedCourses.map((c) => c.id),
+      carriedCoursesByStudent: loggedCarriedByStudent,
+      totalCarriedUpserts,
       autoEnrolledTotal,
       notes: notes || null,
     },
@@ -206,7 +242,8 @@ export async function POST(req: NextRequest) {
     skipped,
     targetYear,
     targetPeriod: normalizedPeriod,
-    carriedCoursesCount: carriedCourses.length,
+    carriedCoursesCount: totalCarriedUpserts,
     autoEnrolledTotal,
+    students: preview,
   });
 }

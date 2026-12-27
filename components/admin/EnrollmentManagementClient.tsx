@@ -55,13 +55,13 @@ interface PromotionPreview {
   skipped: string[];
   targetYear: number;
   targetPeriod: string | null;
-  carriedCourses: Array<{ id: string; code: string; title: string }>;
   students: Array<{
     clerkId: string;
     name: string;
     fromYear: number | null;
     fromPeriod: string | null;
     newCoursesCount: number;
+    carriedCourses: Array<{ id: string; code: string; title: string }>;
   }>;
 }
 
@@ -91,7 +91,7 @@ export function EnrollmentManagementClient({
   const [promoStudents, setPromoStudents] = useState<string[]>([]);
   const [targetYear, setTargetYear] = useState(2);
   const [targetPeriod, setTargetPeriod] = useState('');
-  const [promoCarriedCourses, setPromoCarriedCourses] = useState<string[]>([]);
+  const [promoCarriedByStudent, setPromoCarriedByStudent] = useState<Record<string, string[]>>({});
   const [promoNotes, setPromoNotes] = useState('');
   const [preview, setPreview] = useState<PromotionPreview | null>(null);
   const [busyPromo, setBusyPromo] = useState(false);
@@ -157,6 +157,37 @@ export function EnrollmentManagementClient({
     }
   };
 
+  const togglePromoStudent = (clerkId: string) => {
+    setPreview(null);
+    setPromoStudents((prev) => {
+      if (prev.includes(clerkId)) {
+        setPromoCarriedByStudent((map) => {
+          const next = { ...map };
+          delete next[clerkId];
+          return next;
+        });
+        return prev.filter((id) => id !== clerkId);
+      }
+      return [...prev, clerkId];
+    });
+  };
+
+  const toggleStudentCarried = (clerkId: string, courseId: string) => {
+    setPreview(null);
+    setPromoCarriedByStudent((prev) => {
+      const current = prev[clerkId] ?? [];
+      const nextList = current.includes(courseId)
+        ? current.filter((id) => id !== courseId)
+        : [...current, courseId];
+      if (nextList.length === 0) {
+        const next = { ...prev };
+        delete next[clerkId];
+        return next;
+      }
+      return { ...prev, [clerkId]: nextList };
+    });
+  };
+
   const runPromotion = async (dryRun: boolean) => {
     if (promoStudents.length === 0) {
       toast.error('Select at least one student to promote');
@@ -164,6 +195,14 @@ export function EnrollmentManagementClient({
     }
     setBusyPromo(true);
     try {
+      const carriedCoursesByStudent: Record<string, string[]> = {};
+      for (const clerkId of promoStudents) {
+        const list = promoCarriedByStudent[clerkId];
+        if (list && list.length > 0) {
+          carriedCoursesByStudent[clerkId] = list;
+        }
+      }
+
       const res = await fetch('/api/admin/students/promote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -171,7 +210,7 @@ export function EnrollmentManagementClient({
           userIds: promoStudents,
           targetYear,
           targetPeriod: targetPeriod.trim() || null,
-          carriedCourseIds: promoCarriedCourses,
+          carriedCoursesByStudent,
           dryRun,
           notes: promoNotes.trim() || null,
         }),
@@ -188,7 +227,7 @@ export function EnrollmentManagementClient({
         );
         setPreview(null);
         setPromoStudents([]);
-        setPromoCarriedCourses([]);
+        setPromoCarriedByStudent({});
         setPromoNotes('');
         router.refresh();
       }
@@ -403,7 +442,10 @@ export function EnrollmentManagementClient({
                   min={1}
                   max={10}
                   value={targetYear}
-                  onChange={(e) => setTargetYear(parseInt(e.target.value, 10) || 1)}
+                  onChange={(e) => {
+                    setPreview(null);
+                    setTargetYear(parseInt(e.target.value, 10) || 1);
+                  }}
                 />
               </div>
               <div>
@@ -411,7 +453,10 @@ export function EnrollmentManagementClient({
                 <Input
                   type="text"
                   value={targetPeriod}
-                  onChange={(e) => setTargetPeriod(e.target.value)}
+                  onChange={(e) => {
+                    setPreview(null);
+                    setTargetPeriod(e.target.value);
+                  }}
                   placeholder="e.g. 1 or 2"
                 />
               </div>
@@ -420,38 +465,54 @@ export function EnrollmentManagementClient({
               <label className="mb-1 block text-xs font-medium text-muted-foreground">
                 Students to promote ({promoStudents.length} selected)
               </label>
-              <div className="max-h-48 overflow-y-auto rounded-lg border border-border divide-y divide-border">
-                {students.map((s) => (
-                  <label key={s.clerkId} className="flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer hover:bg-muted/50">
-                    <input
-                      type="checkbox"
-                      checked={promoStudents.includes(s.clerkId)}
-                      onChange={() => toggleId(promoStudents, s.clerkId, setPromoStudents)}
-                    />
-                    <span className="font-medium text-foreground">{s.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      (Y{s.year ?? '?'}{s.period ? ` / ${s.period}` : ''})
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                Failed courses to mark CARRIED (optional, {promoCarriedCourses.length} selected)
-              </label>
-              <div className="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border">
-                {courses.map((c) => (
-                  <label key={c.id} className="flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer hover:bg-muted/50">
-                    <input
-                      type="checkbox"
-                      checked={promoCarriedCourses.includes(c.id)}
-                      onChange={() => toggleId(promoCarriedCourses, c.id, setPromoCarriedCourses)}
-                    />
-                    <span className="font-medium text-foreground">{c.code}</span>
-                    <span className="text-xs text-muted-foreground">{c.title}</span>
-                  </label>
-                ))}
+              <div className="max-h-96 overflow-y-auto rounded-lg border border-border divide-y divide-border">
+                {students.map((s) => {
+                  const isSelected = promoStudents.includes(s.clerkId);
+                  const studentCarried = promoCarriedByStudent[s.clerkId] ?? [];
+                  return (
+                    <div key={s.clerkId} className="px-3 py-2.5 space-y-2">
+                      <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => togglePromoStudent(s.clerkId)}
+                        />
+                        <span className="font-medium text-foreground">{s.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          (Y{s.year ?? '?'}{s.period ? ` / ${s.period}` : ''})
+                        </span>
+                        {isSelected && studentCarried.length > 0 && (
+                          <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                            {studentCarried.length} carried
+                          </span>
+                        )}
+                      </label>
+                      {isSelected && (
+                        <div className="ml-6 rounded-md border border-border/70 bg-muted/30 p-2.5 space-y-1.5">
+                          <p className="text-[11px] font-medium text-muted-foreground">
+                            Failed courses to mark CARRIED for {s.name} (optional):
+                          </p>
+                          <div className="max-h-32 overflow-y-auto grid grid-cols-1 gap-1 sm:grid-cols-2">
+                            {courses.map((c) => (
+                              <label
+                                key={`${s.clerkId}-${c.id}`}
+                                className="flex items-center gap-2 text-xs cursor-pointer hover:text-foreground text-muted-foreground"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={studentCarried.includes(c.id)}
+                                  onChange={() => toggleStudentCarried(s.clerkId, c.id)}
+                                />
+                                <span className="font-medium text-foreground">{c.code}</span>
+                                <span className="truncate">{c.title}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
             <Textarea
@@ -476,15 +537,19 @@ export function EnrollmentManagementClient({
                 Preview: {preview.studentCount} student(s) → Year {preview.targetYear}
                 {preview.targetPeriod ? ` / ${preview.targetPeriod}` : ''}
               </h3>
-              {preview.carriedCourses.length > 0 && (
-                <p className="text-xs text-muted-foreground">
-                  Marking CARRIED: {preview.carriedCourses.map((c) => c.code).join(', ')}
-                </p>
-              )}
-              <ul className="space-y-1 text-xs text-foreground">
+              <ul className="space-y-1.5 text-xs text-foreground">
                 {preview.students.map((s) => (
-                  <li key={s.clerkId}>
-                    {s.name}: Y{s.fromYear ?? '?'} → Y{preview.targetYear} ({s.newCoursesCount} new course(s))
+                  <li key={s.clerkId} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span>
+                      <span className="font-medium">{s.name}</span>: Y{s.fromYear ?? '?'} → Y{preview.targetYear} ({s.newCoursesCount} new course(s))
+                    </span>
+                    {s.carriedCourses.length > 0 ? (
+                      <span className="text-amber-700 dark:text-amber-300 font-medium">
+                        · CARRIED: {s.carriedCourses.map((c) => c.code).join(', ')}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">· No carried courses</span>
+                    )}
                   </li>
                 ))}
               </ul>

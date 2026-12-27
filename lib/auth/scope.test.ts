@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildCourseCatalogueScopeWhere,
   buildCourseResourceScopeWhere,
   buildCourseResourceScopeWhereFromUser,
   buildCourseScopeWhere,
@@ -140,5 +141,57 @@ describe('student all-years resource scope', () => {
     expect(isResourceInFullScopeFromUser(studentUser, year1Course)).toBe(true);
     expect(isResourceInFullScopeFromUser(studentUser, year3Course)).toBe(true);
     expect(isResourceInFullScopeFromUser(studentUser, otherInstitutionCourse)).toBe(false);
+  });
+
+  it('separates course catalogue browsing (institution + programme) from enrollment-gated content access', () => {
+    const catalogueStudentScope: ScopeContext = {
+      ...studentScope,
+      clerkId: 'clerk-student-a',
+      programmeId: 'prog-cs',
+    };
+
+    // Catalogue allows browsing published courses in own institution + programme without enrollment
+    expect(buildCourseCatalogueScopeWhere(catalogueStudentScope)).toEqual({
+      isPublished: true,
+      programmeId: 'prog-cs',
+      programme: { institutionId: 'institution-a' },
+    });
+
+    // Catalogue fails closed if programmeId or institutionId is missing
+    expect(buildCourseCatalogueScopeWhere({ ...catalogueStudentScope, programmeId: null })).toEqual({
+      id: { in: [] },
+    });
+    expect(buildCourseCatalogueScopeWhere({ ...catalogueStudentScope, institutionId: null })).toEqual({
+      id: { in: [] },
+    });
+
+    // Admin and SUPER_ADMIN catalogue rules
+    expect(buildCourseCatalogueScopeWhere(adminScope)).toEqual({
+      programme: { institutionId: 'institution-a' },
+    });
+    expect(buildCourseCatalogueScopeWhere({ ...adminScope, role: 'SUPER_ADMIN' })).toEqual({});
+
+    // Content access still requires ACTIVE or CARRIED enrollment using clerkId
+    expect(buildCourseScopeWhere(catalogueStudentScope)).toEqual({
+      isPublished: true,
+      programme: { institutionId: 'institution-a' },
+      enrollments: {
+        some: {
+          userId: 'clerk-student-a',
+          status: { in: ['ACTIVE', 'CARRIED'] },
+        },
+      },
+    });
+    expect(buildCourseResourceScopeWhere(catalogueStudentScope)).toEqual({
+      course: {
+        programme: { institutionId: 'institution-a' },
+        enrollments: {
+          some: {
+            userId: 'clerk-student-a',
+            status: { in: ['ACTIVE', 'CARRIED'] },
+          },
+        },
+      },
+    });
   });
 });

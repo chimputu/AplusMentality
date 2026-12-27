@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 export const dynamic = 'force-dynamic';
 
 import { requireAuth } from '@/lib/auth';
-import { getScopeContext, buildCourseScopeWhere } from '@/lib/auth/scope';
+import { getScopeContext, buildCourseCatalogueScopeWhere } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { BookOpen, GraduationCap, Users, PlayCircle, Building2, Video } from 'lucide-react';
@@ -80,17 +80,21 @@ export default async function StudentCoursesPage({
     : enrollments;
 
   // Get available courses with error handling
-  // SECURITY: Scope the query to the user's university, year, and semester
-  const scopeWhere = buildCourseScopeWhere(scope);
+  // Catalogue browsing: published courses in the student's own institution & programme
+  const scopeWhere = buildCourseCatalogueScopeWhere(scope);
   const availableCoursesData = await prisma.course.findMany({
     where: {
-      ...scopeWhere,
-      ...(universityId ? { programme: { institutionId: universityId } } : {}),
-      NOT: {
-        enrollments: {
-          some: { userId },
+      AND: [
+        scopeWhere,
+        ...(universityId ? [{ programme: { institutionId: universityId } }] : []),
+        {
+          NOT: {
+            enrollments: {
+              some: { userId },
+            },
+          },
         },
-      },
+      ],
     },
     include: {
       modules: {
