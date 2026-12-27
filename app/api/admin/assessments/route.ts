@@ -4,7 +4,11 @@ import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { checkCourseManageAccess } from '@/lib/auth/course-access';
 import { MU_PASS_MARK } from '@/lib/grading/mu-scale';
-import { extractGoogleFormId, extractPrefillEntryId } from '@/lib/integrations/google-forms';
+import {
+  extractGoogleFormEditId,
+  extractPrefillEntryId,
+  validateGoogleFormLinks,
+} from '@/lib/integrations/google-forms';
 
 const MANAGE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER'];
 
@@ -169,10 +173,28 @@ export async function POST(req: NextRequest) {
       ? Number(passingScore)
       : MU_PASS_MARK;
 
+    if (mode === 'GOOGLE_FORM') {
+      const linkCheck = validateGoogleFormLinks({
+        formUrl,
+        googleFormEditUrl,
+        googleFormPrefillUrl,
+      });
+      if (!linkCheck.valid) {
+        const firstError =
+          linkCheck.errors.googleFormEditUrl ??
+          linkCheck.errors.formUrl ??
+          linkCheck.errors.googleFormPrefillUrl ??
+          'Invalid Google Form URLs.';
+        return NextResponse.json(
+          { error: firstError, fieldErrors: linkCheck.errors },
+          { status: 400 }
+        );
+      }
+    }
+
     const resolvedGoogleFormId =
-      extractGoogleFormId(googleFormId) ??
-      extractGoogleFormId(googleFormEditUrl) ??
-      extractGoogleFormId(formUrl);
+      extractGoogleFormEditId(googleFormId) ??
+      extractGoogleFormEditId(googleFormEditUrl);
     const resolvedPrefillEntryId =
       extractPrefillEntryId(googleFormPrefillEntryId) ??
       extractPrefillEntryId(googleFormPrefillUrl);

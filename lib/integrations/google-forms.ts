@@ -60,6 +60,129 @@ export function extractGoogleFormId(input: string | null | undefined): string | 
 }
 
 /**
+ * Extract the editable Google Form ID suitable for Apps Script `FormApp.openById()`.
+ * Rejects published `/forms/d/e/1FAIpQL...` responder IDs because Apps Script cannot open them.
+ */
+export function extractGoogleFormEditId(input: string | null | undefined): string | null {
+  if (!input || typeof input !== 'string') return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  if (/\/forms\/d\/e\//.test(trimmed)) {
+    return null;
+  }
+
+  const editMatch = trimmed.match(/\/forms\/d\/([a-zA-Z0-9_-]{10,})(?:\/|$|\?)/);
+  if (editMatch && editMatch[1] !== 'e') {
+    return editMatch[1];
+  }
+
+  if (/^1FAIpQL/i.test(trimmed)) {
+    return null;
+  }
+
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  return null;
+}
+
+export interface GoogleFormLinksValidation {
+  valid: boolean;
+  errors: {
+    formUrl?: string;
+    googleFormEditUrl?: string;
+    googleFormPrefillUrl?: string;
+  };
+  editFormId: string | null;
+  prefillEntryId: string | null;
+}
+
+export function validateGoogleFormLinks(input: {
+  formUrl?: string | null;
+  googleFormEditUrl?: string | null;
+  googleFormPrefillUrl?: string | null;
+}): GoogleFormLinksValidation {
+  const errors: GoogleFormLinksValidation['errors'] = {};
+  const formUrl = input.formUrl?.trim() ?? '';
+  const editUrl = input.googleFormEditUrl?.trim() ?? '';
+  const prefillUrl = input.googleFormPrefillUrl?.trim() ?? '';
+
+  if (formUrl) {
+    try {
+      const parsed = new URL(formUrl);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        errors.formUrl = 'Student link must start with https://.';
+      } else if (
+        parsed.hostname !== 'docs.google.com' ||
+        !/\/forms\/d\/(e\/)?[a-zA-Z0-9_-]{10,}\/viewform/.test(parsed.pathname)
+      ) {
+        errors.formUrl =
+          'Use the published Google Form responder link ending in /viewform (e.g. https://docs.google.com/forms/d/e/.../viewform).';
+      }
+    } catch {
+      errors.formUrl = 'Enter a valid Student Link URL.';
+    }
+  }
+
+  let editFormId: string | null = null;
+  if (editUrl) {
+    if (/\/forms\/d\/e\//.test(editUrl) || /^1FAIpQL/i.test(editUrl)) {
+      errors.googleFormEditUrl =
+        'This looks like a published responder link (/d/e/...). Paste the edit link (/forms/d/<ID>/edit) so Apps Script can open the form.';
+    } else {
+      editFormId = extractGoogleFormEditId(editUrl);
+      if (!editFormId) {
+        errors.googleFormEditUrl =
+          'Paste the Google Form edit URL (https://docs.google.com/forms/d/<FORM_ID>/edit) or its raw edit Form ID.';
+      }
+    }
+  }
+
+  let prefillEntryId: string | null = null;
+  if (prefillUrl) {
+    prefillEntryId = extractPrefillEntryId(prefillUrl);
+    if (!prefillEntryId) {
+      errors.googleFormPrefillUrl =
+        'Prefilled link must contain an entry.<digits> parameter (or paste the entry.<digits> ID directly).';
+    }
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    editFormId,
+    prefillEntryId,
+  };
+}
+
+export function validateGoogleFormScore(
+  score: unknown,
+  total: unknown,
+): { valid: true; score: number; total: number } | { valid: false; error: string } {
+  const numericScore = typeof score === 'number' ? score : Number(score);
+  const numericTotal = typeof total === 'number' ? total : Number(total);
+
+  if (!Number.isFinite(numericTotal) || numericTotal <= 0) {
+    return { valid: false, error: 'Total marks must be greater than 0.' };
+  }
+  if (!Number.isFinite(numericScore)) {
+    return { valid: false, error: 'Score must be a valid number.' };
+  }
+  if (numericScore < 0) {
+    return { valid: false, error: 'Score cannot be below 0.' };
+  }
+  if (numericScore > numericTotal) {
+    return {
+      valid: false,
+      error: `Score (${numericScore}) cannot exceed total marks (${numericTotal}).`,
+    };
+  }
+  return { valid: true, score: numericScore, total: numericTotal };
+}
+
+/**
  * Extract the `entry.<digits>` parameter name from a Google Forms prefilled link.
  * Example:
  * - https://docs.google.com/forms/d/e/.../viewform?usp=pp_url&entry.123456789=TOKEN -> entry.123456789
