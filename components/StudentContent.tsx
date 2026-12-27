@@ -6,7 +6,6 @@ import {
   Calendar,
   Bell,
   Film,
-  Sparkles,
   User,
   ChevronRight,
   BookOpen,

@@ -13,7 +13,7 @@ import {
   Presentation,
   HelpCircle,
   Megaphone,
-  Sparkles,
+  MessageSquare,
   FileText,
   ShieldCheck,
   Building2,
@@ -311,7 +311,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
             ) : (
               <>
                 <Link href="/student/ai" className={primaryBtn}>
-                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" /> Ask AI Assistant
+                  <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" /> Ask AI Assistant
                 </Link>
                 <Link href="/student/past-papers" className={outlineBtn}>
                   <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> Browse Past Papers
