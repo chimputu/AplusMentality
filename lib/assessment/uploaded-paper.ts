@@ -113,6 +113,49 @@ export function validatePaperScore(
   return { valid: true, score: numeric };
 }
 
+export const MAX_PAPER_FILES_PER_SUBMISSION = 5;
+export const MAX_PAPER_SUBMISSIONS_PER_HOUR = 10;
+export const SCANNER_SETUP_MESSAGE =
+  'Malware scanner is not configured. Set MATERIAL_SCAN_PIPELINE_READY=true and MATERIAL_SCAN_PROVIDER (e.g. clamav or cloud-scanner) before publishing uploaded-paper assessments.';
+
+export function validatePaperUploadMeta(
+  input: { fileName: string; mimeType: string; sizeBytes: number },
+  allowedTypes: readonly string[],
+  maxSizeMb: number,
+): PaperFileValidationResult {
+  const normalizedMime = input.mimeType.trim().toLowerCase();
+  const maxBytes = Math.max(1, maxSizeMb) * 1024 * 1024;
+
+  if (!allowedTypes.includes(normalizedMime)) {
+    return {
+      valid: false,
+      error: `File type "${normalizedMime || 'unknown'}" is not allowed for this assessment.`,
+    };
+  }
+
+  const ext = getExtension(input.fileName);
+  const validExts = MIME_TO_EXTENSIONS.get(normalizedMime) ?? [];
+  if (validExts.length > 0 && (!ext || !validExts.includes(ext))) {
+    return {
+      valid: false,
+      error: `File extension "${ext || 'none'}" does not match declared type ${normalizedMime}.`,
+    };
+  }
+
+  if (!Number.isFinite(input.sizeBytes) || input.sizeBytes <= 0) {
+    return { valid: false, error: 'Uploaded file is empty.' };
+  }
+
+  if (input.sizeBytes > maxBytes) {
+    return {
+      valid: false,
+      error: `File "${input.fileName}" exceeds the maximum allowed size of ${maxSizeMb} MB.`,
+    };
+  }
+
+  return { valid: true };
+}
+
 export function isPaperScannerEnabled(): boolean {
   return (
     process.env.MATERIAL_SCAN_PIPELINE_READY === 'true' &&

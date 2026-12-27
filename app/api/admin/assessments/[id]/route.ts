@@ -6,6 +6,7 @@ import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import { MU_PASS_MARK } from '@/lib/grading/mu-scale';
 import { extractGoogleFormId, extractPrefillEntryId } from '@/lib/integrations/google-forms';
+import { isPaperScannerEnabled, SCANNER_SETUP_MESSAGE } from '@/lib/assessment/uploaded-paper';
 
 // GET — single assessment (admin only, tenant-scoped)
 export async function GET(
@@ -197,6 +198,17 @@ export async function PUT(
       if (extractedEntry) {
         data.googleFormPrefillEntryId = extractedEntry;
       }
+    }
+
+    if (
+      assessment.mode === 'UPLOADED_PAPER' &&
+      data.isPublished === true &&
+      !isPaperScannerEnabled()
+    ) {
+      return NextResponse.json(
+        { error: SCANNER_SETUP_MESSAGE, code: 'SCANNER_NOT_CONFIGURED' },
+        { status: 409 },
+      );
     }
 
     if (data.openAt) data.openAt = new Date(data.openAt as string);

@@ -104,6 +104,26 @@ export async function createPrivateDownloadUrl(
   }), { expiresIn: 5 * 60 });
 }
 
+export async function createPrivateUploadUrl(
+  objectKey: string,
+  mimeType: string,
+  contentLength: number,
+  expiresInSeconds = 300,
+): Promise<string> {
+  const config = getR2Config();
+  const client = getR2Client(config);
+  return getSignedUrl(
+    client,
+    new PutObjectCommand({
+      Bucket: config.bucket,
+      Key: objectKey,
+      ContentType: mimeType,
+      ContentLength: contentLength,
+    }),
+    { expiresIn: expiresInSeconds },
+  );
+}
+
 export async function completePrivateMultipartUpload(objectKey: string, uploadId: string, parts: CompletedPart[]) {
   const config = getR2Config();
   const client = getR2Client(config);
