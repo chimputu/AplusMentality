@@ -5,23 +5,27 @@ export const dynamic = 'force-dynamic';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
+import { getStudentCourseEnrollment } from '@/lib/auth/enrollment';
+import { checkCourseManageAccess } from '@/lib/auth/course-access';
 import Link from 'next/link';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 
 export default async function EmbedPage({ params }: { params: Promise<{ id: string }> }) {
-  const { userId } = await requireAuth();
+  const auth = await requireAuth();
   const { id } = await params;
 
   const assessment = await prisma.assessment.findUnique({
     where: { id },
     select: {
       id: true,
+      courseId: true,
       title: true,
       mode: true,
       embedUrl: true,
       formUrl: true,
       isPublished: true,
       liveStatus: true,
+      course: { select: { programme: { select: { institutionId: true } } } },
     },
   });
 
@@ -29,6 +33,22 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
 
   // Native assessments should not use the embed page
   if (assessment.mode === 'NATIVE') {
+    notFound();
+  }
+
+  // SECURITY: Enforce institution + ACTIVE/CARRIED enrollment for students,
+  // and tenant/course access for staff.
+  if (auth.role === 'STUDENT') {
+    const courseInstitutionId = assessment.course?.programme?.institutionId ?? null;
+    if (!auth.user.institutionId || courseInstitutionId !== auth.user.institutionId || !assessment.courseId) {
+      notFound();
+    }
+    const enrollment = await getStudentCourseEnrollment(auth.userId, assessment.courseId);
+    if (!enrollment) notFound();
+  } else if (assessment.courseId) {
+    const access = await checkCourseManageAccess(auth, assessment.courseId);
+    if (!access.allowed) notFound();
+  } else if (auth.role !== 'SUPER_ADMIN') {
     notFound();
   }
 
