@@ -3,8 +3,6 @@ export const dynamic = 'force-dynamic';
 
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
-import { getActiveGlobalAnnouncement } from '@/lib/actions/banner';
-import DashboardLayout from '@/components/DashboardLayout';
 import { getTutors } from '@/lib/actions/tutor-directory';
 import TutorCard from '@/components/TutorCard';
 import { Users, Globe, School } from 'lucide-react';
@@ -44,10 +42,8 @@ export default async function FindTutorPage({
 
   const result = await getTutors(filters);
   const tutors = 'tutors' in result ? (result.tutors ?? []) : [];
-  const announcement = await getActiveGlobalAnnouncement(user?.institutionId);
 
   return (
-    <DashboardLayout role={user?.role || 'STUDENT'} announcement={announcement}>
       <div className="p-4 lg:p-6 max-w-wide mx-auto">
         {/* Header */}
         <div className="mb-6">
@@ -131,6 +127,5 @@ export default async function FindTutorPage({
           </div>
         )}
       </div>
-    </DashboardLayout>
   );
 }
