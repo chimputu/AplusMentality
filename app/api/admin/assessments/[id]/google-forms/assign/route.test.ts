@@ -108,9 +108,53 @@ describe('POST /api/admin/assessments/[id]/google-forms/assign', () => {
       where: { id: 'fr-2' },
       data: expect.objectContaining({
         status: 'PROVISIONAL',
-        gradeLetter: 'C+',
-        gradePoints: 0.5,
+        passed: null,
+        gradeLetter: null,
+        gradePoints: null,
+        gradedAt: null,
       }),
     });
+  });
+
+  it('rejects assigning a response to a student from another institution', async () => {
+    mocks.userFindUnique.mockResolvedValueOnce({
+      clerkId: 'other-inst-student',
+      email: 'other@unza.zm',
+      institutionId: 'inst-2',
+    });
+
+    const res = await POST(
+      new NextRequest('http://localhost/api/admin/assessments/asm-1/google-forms/assign', {
+        method: 'POST',
+        body: JSON.stringify({ formResponseId: 'fr-1', userId: 'other-inst-student' }),
+      }),
+      { params: Promise.resolve({ id: 'asm-1' }) },
+    );
+
+    expect(res.status).toBe(403);
+    expect(mocks.formResponseUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects assigning a response whose score exceeds total', async () => {
+    mocks.formResponseFindFirst.mockResolvedValueOnce({
+      id: 'fr-bad',
+      assessmentId: 'asm-1',
+      score: 120,
+      total: 100,
+      hasManual: false,
+      email: 'student@mu.ac.zm',
+      gradedAt: null,
+    });
+
+    const res = await POST(
+      new NextRequest('http://localhost/api/admin/assessments/asm-1/google-forms/assign', {
+        method: 'POST',
+        body: JSON.stringify({ formResponseId: 'fr-bad', userId: 'clerk-student' }),
+      }),
+      { params: Promise.resolve({ id: 'asm-1' }) },
+    );
+
+    expect(res.status).toBe(400);
+    expect(mocks.formResponseUpdate).not.toHaveBeenCalled();
   });
 });

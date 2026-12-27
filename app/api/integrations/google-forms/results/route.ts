@@ -6,10 +6,13 @@ import {
   getGoogleFormsWebhookSecret,
   GOOGLE_FORMS_GRADER_VERSION,
   isRequestTimestampFresh,
+  validateGoogleFormScore,
   verifyStudentFormToken,
   verifyWebhookSignature,
 } from '@/lib/integrations/google-forms';
 import { gradeForPercent, isPass, toPercent } from '@/lib/grading/mu-scale';
+import { resolveEffectiveAssessmentWindow } from '@/lib/auth/enrollment';
+import { checkAssessmentWindow } from '@/lib/assessment/window';
 
 interface IncomingFormResult {
   responseId?: unknown;
@@ -18,6 +21,8 @@ interface IncomingFormResult {
   score?: unknown;
   total?: unknown;
   hasManual?: unknown;
+  manualGraded?: unknown;
+  isFinal?: unknown;
   submittedAt?: unknown;
 }
 
@@ -71,9 +76,23 @@ export async function POST(req: NextRequest) {
       },
       select: {
         id: true,
+        openAt: true,
+        dueDate: true,
+        closeAt: true,
         passingScore: true,
         passMarkOverride: true,
-        course: { select: { programme: { select: { institutionId: true } } } },
+        course: { select: { id: true, programme: { select: { institutionId: true } } } },
+        retakeWindows: {
+          select: {
+            id: true,
+            title: true,
+            openAt: true,
+            closeAt: true,
+            extraAttempts: true,
+            studentIds: true,
+            appliesToCarried: true,
+          },
+        },
       },
     });
 
@@ -89,6 +108,8 @@ export async function POST(req: NextRequest) {
     let unmatchedCount = 0;
     let provisionalCount = 0;
     let skippedCount = 0;
+    let lateCount = 0;
+    let invalidScoreCount = 0;
 
     for (const raw of results as IncomingFormResult[]) {
       const responseId = typeof raw?.responseId === 'string' ? raw.responseId.trim() : '';
@@ -102,11 +123,26 @@ export async function POST(req: NextRequest) {
           ? raw.email.trim().toLowerCase()
           : null;
       const tokenStr = typeof raw.token === 'string' ? raw.token.trim() : null;
-      const score =
-        typeof raw.score === 'number' && Number.isFinite(raw.score) ? raw.score : null;
-      const total =
-        typeof raw.total === 'number' && Number.isFinite(raw.total) ? raw.total : null;
+      const rawScore = raw.score;
+      const rawTotal = raw.total;
+      const hasScoreInput = rawScore !== undefined && rawScore !== null;
+      const hasTotalInput = rawTotal !== undefined && rawTotal !== null;
+
+      let score: number | null = null;
+      let total: number | null = null;
+      if (hasScoreInput || hasTotalInput) {
+        const scoreCheck = validateGoogleFormScore(rawScore, rawTotal);
+        if (!scoreCheck.valid) {
+          invalidScoreCount++;
+          skippedCount++;
+          continue;
+        }
+        score = scoreCheck.score;
+        total = scoreCheck.total;
+      }
+
       const hasManual = Boolean(raw.hasManual);
+      const manualGraded = Boolean(raw.manualGraded || raw.isFinal);
       const submittedAt =
         typeof raw.submittedAt === 'string' || typeof raw.submittedAt === 'number'
           ? new Date(raw.submittedAt)
@@ -138,12 +174,55 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Compute MU grading fields whenever score and positive total are available
+      // Check existing row so re-syncs preserve manual admin match and respect deadline
+      const existing = await prisma.formResponse.findUnique({
+        where: { responseId },
+        select: { userId: true, status: true },
+      });
+
+      const effectiveUserId = matchedUserId ?? existing?.userId ?? null;
+
+      // Enforce deadline & retake windows using the response's submittedAt timestamp
+      let enrollmentStatus: 'ACTIVE' | 'CARRIED' | 'COMPLETED' | 'DROPPED' | null = null;
+      if (effectiveUserId && assessment.course?.id) {
+        const enrollment = await prisma.enrollment.findFirst({
+          where: { userId: effectiveUserId, courseId: assessment.course.id },
+          select: { status: true },
+        });
+        if (
+          enrollment?.status === 'ACTIVE' ||
+          enrollment?.status === 'CARRIED' ||
+          enrollment?.status === 'COMPLETED' ||
+          enrollment?.status === 'DROPPED'
+        ) {
+          enrollmentStatus = enrollment.status;
+        }
+      }
+
+      const { window: effectiveWindow } = resolveEffectiveAssessmentWindow(
+        assessment,
+        assessment.retakeWindows ?? [],
+        {
+          clerkUserId: effectiveUserId ?? '__anonymous__',
+          enrollmentStatus,
+          now: safeSubmittedAt,
+        },
+      );
+      const windowCheck = checkAssessmentWindow(effectiveWindow, safeSubmittedAt, 'submit');
+      if (!windowCheck.allowed) {
+        lateCount++;
+        skippedCount++;
+        continue;
+      }
+
+      // Determine final vs provisional status
+      const isProvisional = hasManual && !manualGraded;
       const hasValidScore = score !== null && total !== null && total > 0;
-      const percentage = hasValidScore ? toPercent(score, total) : null;
-      const band = percentage !== null ? gradeForPercent(percentage) : null;
+      const percentage = hasValidScore ? toPercent(score!, total!) : null;
+      // Never compute or store pass/fail/grade while a response is provisional
+      const band = !isProvisional && percentage !== null ? gradeForPercent(percentage) : null;
       const passed =
-        percentage !== null
+        !isProvisional && percentage !== null
           ? assessment.passMarkOverride
             ? percentage >= assessment.passingScore
             : isPass(percentage)
@@ -153,7 +232,7 @@ export async function POST(req: NextRequest) {
       if (!matchedUserId) {
         status = 'UNMATCHED';
         unmatchedCount++;
-      } else if (hasManual) {
+      } else if (isProvisional) {
         status = 'PROVISIONAL';
         provisionalCount++;
         matchedCount++;
@@ -161,6 +240,12 @@ export async function POST(req: NextRequest) {
         status = 'GRADED';
         matchedCount++;
       }
+
+      const updateStatus = matchedUserId
+        ? isProvisional
+          ? 'PROVISIONAL'
+          : 'GRADED'
+        : undefined;
 
       await prisma.formResponse.upsert({
         where: { responseId },
@@ -181,7 +266,7 @@ export async function POST(req: NextRequest) {
           status,
           submittedAt: safeSubmittedAt,
           syncedAt,
-          gradedAt: hasValidScore && !hasManual ? syncedAt : null,
+          gradedAt: hasValidScore && !isProvisional ? syncedAt : null,
         },
         update: {
           email,
@@ -196,8 +281,8 @@ export async function POST(req: NextRequest) {
           syncedAt,
           // Preserve a prior manual admin match if this re-sync arrives without a token match
           ...(matchedUserId ? { userId: matchedUserId, matchReason: null } : {}),
-          status: matchedUserId ? (hasManual ? 'PROVISIONAL' : 'GRADED') : undefined,
-          gradedAt: hasValidScore && !hasManual ? syncedAt : null,
+          status: updateStatus,
+          gradedAt: hasValidScore && !isProvisional ? syncedAt : null,
         },
       });
     }
@@ -215,6 +300,8 @@ export async function POST(req: NextRequest) {
       matchedCount,
       provisionalCount,
       unmatchedCount,
+      lateCount,
+      invalidScoreCount,
       skippedCount,
     });
   } catch (error) {

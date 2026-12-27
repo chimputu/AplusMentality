@@ -5,7 +5,11 @@ import { assertPermission, PermissionError } from '@/lib/auth/permissions';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { prisma } from '@/lib/prisma';
 import { MU_PASS_MARK } from '@/lib/grading/mu-scale';
-import { extractGoogleFormId, extractPrefillEntryId } from '@/lib/integrations/google-forms';
+import {
+  extractGoogleFormEditId,
+  extractPrefillEntryId,
+  validateGoogleFormLinks,
+} from '@/lib/integrations/google-forms';
 
 // GET — single assessment (admin only, tenant-scoped)
 export async function GET(
@@ -180,12 +184,34 @@ export async function PUT(
     if (
       data.googleFormId !== undefined ||
       data.googleFormEditUrl !== undefined ||
-      data.formUrl !== undefined
+      data.formUrl !== undefined ||
+      prefillUrlInput !== undefined
+    ) {
+      const linkCheck = validateGoogleFormLinks({
+        formUrl: data.formUrl as string | undefined,
+        googleFormEditUrl: data.googleFormEditUrl as string | undefined,
+        googleFormPrefillUrl: prefillUrlInput,
+      });
+      if (!linkCheck.valid) {
+        const firstError =
+          linkCheck.errors.googleFormEditUrl ??
+          linkCheck.errors.formUrl ??
+          linkCheck.errors.googleFormPrefillUrl ??
+          'Invalid Google Form URLs.';
+        return NextResponse.json(
+          { error: firstError, fieldErrors: linkCheck.errors },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (
+      data.googleFormId !== undefined ||
+      data.googleFormEditUrl !== undefined
     ) {
       const extractedId =
-        extractGoogleFormId(data.googleFormId as string | undefined) ??
-        extractGoogleFormId(data.googleFormEditUrl as string | undefined) ??
-        extractGoogleFormId(data.formUrl as string | undefined);
+        extractGoogleFormEditId(data.googleFormId as string | undefined) ??
+        extractGoogleFormEditId(data.googleFormEditUrl as string | undefined);
       if (extractedId) {
         data.googleFormId = extractedId;
       }

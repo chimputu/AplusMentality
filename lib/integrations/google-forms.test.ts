@@ -2,10 +2,13 @@ import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   buildPrefilledFormUrl,
+  extractGoogleFormEditId,
   extractGoogleFormId,
   extractPrefillEntryId,
   isRequestTimestampFresh,
   signStudentFormToken,
+  validateGoogleFormLinks,
+  validateGoogleFormScore,
   verifyStudentFormToken,
   verifyWebhookSignature,
 } from './google-forms';
@@ -109,6 +112,54 @@ describe('google-forms helpers', () => {
       expect(isRequestTimestampFresh(new Date(now - 5 * 60_000 - 1000).toISOString(), now)).toBe(false);
       expect(isRequestTimestampFresh('invalid', now)).toBe(false);
       expect(isRequestTimestampFresh(undefined, now)).toBe(false);
+    });
+  });
+
+  describe('extractGoogleFormEditId', () => {
+    it('extracts editable form id and rejects published /d/e/ responder ids', () => {
+      expect(
+        extractGoogleFormEditId('https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOpQrSt/edit'),
+      ).toBe('1AbCdEfGhIjKlMnOpQrSt');
+      expect(
+        extractGoogleFormEditId('https://docs.google.com/forms/d/e/1FAIpQLSeXYZ123456789/viewform'),
+      ).toBeNull();
+      expect(extractGoogleFormEditId('1FAIpQLSeXYZ123456789')).toBeNull();
+    });
+  });
+
+  describe('validateGoogleFormLinks', () => {
+    it('accepts valid student, edit, and prefill links', () => {
+      const result = validateGoogleFormLinks({
+        formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSeXYZ123456789/viewform',
+        googleFormEditUrl: 'https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOpQrSt/edit',
+        googleFormPrefillUrl:
+          'https://docs.google.com/forms/d/e/1FAIpQLSeXYZ123456789/viewform?usp=pp_url&entry.123456789=TOKEN',
+      });
+      expect(result.valid).toBe(true);
+      expect(result.editFormId).toBe('1AbCdEfGhIjKlMnOpQrSt');
+      expect(result.prefillEntryId).toBe('entry.123456789');
+    });
+
+    it('rejects published responder link pasted in edit URL field and missing entry id', () => {
+      const result = validateGoogleFormLinks({
+        formUrl: 'https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOpQrSt/edit',
+        googleFormEditUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSeXYZ123456789/viewform',
+        googleFormPrefillUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSeXYZ123456789/viewform',
+      });
+      expect(result.valid).toBe(false);
+      expect(result.errors.formUrl).toBeDefined();
+      expect(result.errors.googleFormEditUrl).toContain('edit');
+      expect(result.errors.googleFormPrefillUrl).toContain('entry.');
+    });
+  });
+
+  describe('validateGoogleFormScore', () => {
+    it('accepts valid scores within 0..total and rejects out-of-range scores', () => {
+      expect(validateGoogleFormScore(0, 100)).toEqual({ valid: true, score: 0, total: 100 });
+      expect(validateGoogleFormScore(100, 100)).toEqual({ valid: true, score: 100, total: 100 });
+      expect(validateGoogleFormScore(-1, 100).valid).toBe(false);
+      expect(validateGoogleFormScore(101, 100).valid).toBe(false);
+      expect(validateGoogleFormScore(10, 0).valid).toBe(false);
     });
   });
 });

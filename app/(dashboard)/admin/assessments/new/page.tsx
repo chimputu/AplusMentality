@@ -724,7 +724,7 @@ export default function NewAssessmentPage() {
           <div className="space-y-4">
             <div>
               <label htmlFor="gfFormUrl" className="block text-sm font-medium text-foreground mb-1">
-                Form URL (Student Link)
+                Student Link (Published Form URL)
               </label>
               <Input
                 id="gfFormUrl"
@@ -734,14 +734,20 @@ export default function NewAssessmentPage() {
                 onChange={(e) => setStep3b({ ...step3b, formUrl: e.target.value })}
                 placeholder="https://docs.google.com/forms/d/e/.../viewform"
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                The published form link students open (a signed token is automatically appended when prefill is configured).
-              </p>
+              {step3b.formUrl.trim() && !/\/forms\/d\/(e\/)?[a-zA-Z0-9_-]{10,}\/viewform/.test(step3b.formUrl.trim()) ? (
+                <p className="text-xs text-destructive mt-1">
+                  Use the published responder link ending in <code>/viewform</code> (e.g. https://docs.google.com/forms/d/e/.../viewform).
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1">
+                  The published link students click to answer the quiz. Do not paste the edit link here.
+                </p>
+              )}
             </div>
 
             <div>
               <label htmlFor="gfEditUrl" className="block text-sm font-medium text-foreground mb-1">
-                Google Form Edit URL
+                Edit Link (for automatic score sync)
               </label>
               <Input
                 id="gfEditUrl"
@@ -751,14 +757,24 @@ export default function NewAssessmentPage() {
                 onChange={(e) => setStep3b({ ...step3b, googleFormEditUrl: e.target.value })}
                 placeholder="https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOp/edit"
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                Used to automatically extract the <code className="bg-muted px-1 rounded">googleFormId</code> for Apps Script result sync.
-              </p>
+              {step3b.googleFormEditUrl.trim() && (/\/forms\/d\/e\//.test(step3b.googleFormEditUrl.trim()) || /^1FAIpQL/i.test(step3b.googleFormEditUrl.trim())) ? (
+                <p className="text-xs text-destructive mt-1">
+                  This is a published responder link (<code>/d/e/...</code>). Paste the <strong>edit</strong> link (<code>/forms/d/&lt;ID&gt;/edit</code>) so Apps Script <code>FormApp.openById()</code> can open the form.
+                </p>
+              ) : step3b.googleFormEditUrl.trim() && !/\/forms\/d\/[a-zA-Z0-9_-]{10,}(?:\/|$|\?)/.test(step3b.googleFormEditUrl.trim()) && !/^[a-zA-Z0-9_-]{15,}$/.test(step3b.googleFormEditUrl.trim()) ? (
+                <p className="text-xs text-destructive mt-1">
+                  Paste the Google Form edit URL (<code>https://docs.google.com/forms/d/&lt;FORM_ID&gt;/edit</code>) or raw edit Form ID.
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Copy the URL from your browser address bar while editing the form. Extracts the editable <code className="bg-muted px-1 rounded">googleFormId</code> required by Apps Script.
+                </p>
+              )}
             </div>
 
             <div>
               <label htmlFor="gfPrefillUrl" className="block text-sm font-medium text-foreground mb-1">
-                Prefilled Link URL
+                Prefill Link (links responses to students)
               </label>
               <Input
                 id="gfPrefillUrl"
@@ -768,9 +784,15 @@ export default function NewAssessmentPage() {
                 onChange={(e) => setStep3b({ ...step3b, googleFormPrefillUrl: e.target.value })}
                 placeholder="https://docs.google.com/forms/d/e/.../viewform?usp=pp_url&entry.123456789=TOKEN"
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                In Google Forms click ⋮ → Get pre-filled link, enter a placeholder in <strong>Student token</strong>, and paste the link here to extract <code className="bg-muted px-1 rounded">entry.&lt;id&gt;</code>.
-              </p>
+              {step3b.googleFormPrefillUrl.trim() && !/(?:^|[?&])entry\.\d+(?:=|$)/.test(step3b.googleFormPrefillUrl.trim()) ? (
+                <p className="text-xs text-destructive mt-1">
+                  Prefilled link must include an <code>entry.&lt;digits&gt;</code> parameter (or paste <code>entry.&lt;digits&gt;</code> directly).
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1">
+                  In Google Forms click ⋮ → <strong>Get pre-filled link</strong>, type a placeholder in <strong>Student token</strong>, and paste it here so we can extract <code className="bg-muted px-1 rounded">entry.&lt;id&gt;</code>.
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
