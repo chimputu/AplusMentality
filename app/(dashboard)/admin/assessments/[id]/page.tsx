@@ -348,6 +348,15 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
           )}
         </button>
 
+        {assessment.mode === 'UPLOADED_PAPER' && (
+          <Link
+            href={`/admin/assessments/${id}/paper-marking`}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary border border-primary/40 bg-primary/5 rounded-lg hover:bg-primary/10 transition"
+          >
+            <GraduationCap className="w-4 h-4" /> Paper Marking Queue
+          </Link>
+        )}
+
         <Link
           href={`/admin/assessments/${id}/grading`}
           className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-foreground border border-control-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
@@ -567,6 +576,57 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                       {assessment.formUrl}
                       <ExternalLink className="w-3 h-3" />
                     </a>
+                  </dd>
+                </div>
+              )}
+              {assessment.mode === 'UPLOADED_PAPER' && (
+                <div className="md:col-span-2 p-4 bg-muted dark:bg-muted/50 rounded-lg space-y-3">
+                  <dt className="text-xs font-medium text-muted-foreground uppercase">
+                    Private Question Paper (PDF / DOCX)
+                  </dt>
+                  <dd className="space-y-3">
+                    <div className="text-sm text-foreground flex flex-wrap items-center gap-3">
+                      <span>{assessment.paperFileName ? assessment.paperFileName : 'No question paper uploaded yet.'}</span>
+                      {assessment.paperFileName && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await fetch(`/api/assessments/${id}/paper/download`);
+                            const data = (await res.json()) as { url?: string; error?: string };
+                            if (res.ok && data.url) {
+                              window.open(data.url, '_blank', 'noopener,noreferrer');
+                            } else {
+                              setError(data.error || 'Failed to download question paper');
+                            }
+                          }}
+                          className="text-xs font-medium text-primary hover:underline"
+                        >
+                          Download Paper
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="file"
+                      accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setError(null);
+                        const fd = new FormData();
+                        fd.append('file', file);
+                        const res = await fetch(`/api/admin/assessments/${id}/paper`, {
+                          method: 'POST',
+                          body: fd,
+                        });
+                        const data = (await res.json()) as { error?: string };
+                        if (!res.ok) {
+                          setError(data.error || 'Failed to upload question paper');
+                        } else {
+                          fetchAssessment();
+                        }
+                      }}
+                      className="block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary file:text-white hover:file:bg-primary-hover"
+                    />
                   </dd>
                 </div>
               )}

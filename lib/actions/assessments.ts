@@ -121,6 +121,10 @@ const assessmentSchema = z.object({
   // External form fields
   embedUrl: z.string().optional().nullable(),
   formUrl: z.string().optional().nullable(),
+  // Uploaded paper fields
+  maxGrade: z.number().positive().optional(),
+  allowedFileTypes: z.array(z.string()).optional(),
+  maxFileSizeMb: z.number().int().min(1).max(100).optional(),
   // Question IDs for native assessments
   questionIds: z.array(z.string()).optional(),
 });
@@ -231,6 +235,9 @@ export async function createAssessment(rawInput: unknown) {
       timeLimit: input.timeLimit,
       openAt: input.openAt,
       closeAt: input.closeAt,
+      maxGrade: input.maxGrade ?? 100,
+      allowedFileTypes: input.allowedFileTypes,
+      maxFileSizeMb: input.maxFileSizeMb ?? 15,
       attemptsMax: input.attemptsMax,
       keepBestScore: input.keepBestScore,
       shuffleQs: input.shuffleQs,
@@ -293,6 +300,9 @@ export async function updateAssessment(id: string, rawInput: unknown) {
       timeLimit: input.timeLimit,
       openAt: input.openAt,
       closeAt: input.closeAt,
+      maxGrade: input.maxGrade,
+      allowedFileTypes: input.allowedFileTypes,
+      maxFileSizeMb: input.maxFileSizeMb,
       attemptsMax: input.attemptsMax,
       keepBestScore: input.keepBestScore,
       shuffleQs: input.shuffleQs,

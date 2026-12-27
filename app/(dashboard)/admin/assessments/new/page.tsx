@@ -20,11 +20,12 @@ import {
   Check,
   ClipboardList,
   ExternalLink,
+  FileUp,
   Loader2,
 } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 
-type AssessmentMode = 'NATIVE' | 'GOOGLE_FORM';
+type AssessmentMode = 'NATIVE' | 'GOOGLE_FORM' | 'UPLOADED_PAPER';
 type AssessmentType = 'QUIZ' | 'TEST' | 'EXAM' | 'ASSIGNMENT' | 'PRACTICE';
 
 interface Course {
@@ -122,6 +123,20 @@ export default function NewAssessmentPage() {
   const [step3b, setStep3b] = useState<Step3bData>({
     embedUrl: '',
     formUrl: '',
+  });
+
+  // Step 3c: Uploaded Paper config
+  const [step3c, setStep3c] = useState<{
+    maxGrade: string;
+    maxFileSizeMb: string;
+    allowedFileTypes: string[];
+  }>({
+    maxGrade: '100',
+    maxFileSizeMb: '15',
+    allowedFileTypes: [
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ],
   });
 
   // Data
@@ -243,8 +258,15 @@ export default function NewAssessmentPage() {
         showAnswersAfter: step2.showAnswersAfter,
         isPublished: false,
         questionIds: isNative ? step3a.questionIds : undefined,
-        embedUrl: !isNative ? step3b.embedUrl || null : null,
-        formUrl: !isNative ? step3b.formUrl || null : null,
+        embedUrl: step1.mode === 'GOOGLE_FORM' ? step3b.embedUrl || null : null,
+        formUrl: step1.mode === 'GOOGLE_FORM' ? step3b.formUrl || null : null,
+        ...(step1.mode === 'UPLOADED_PAPER'
+          ? {
+              maxGrade: Number(step3c.maxGrade) || 100,
+              maxFileSizeMb: Number(step3c.maxFileSizeMb) || 15,
+              allowedFileTypes: step3c.allowedFileTypes,
+            }
+          : {}),
       };
 
       const result = await createAssessment(data);
@@ -360,6 +382,25 @@ export default function NewAssessmentPage() {
               <p className="text-sm text-muted-foreground">
                 Embed a Google Form, Microsoft Form, or any external assessment
                 URL.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStep1({ mode: 'UPLOADED_PAPER' })}
+              className={`p-6 rounded-xl border-2 text-left transition ${
+                step1.mode === 'UPLOADED_PAPER'
+                  ? 'border-primary bg-primary-light'
+                  : 'border-border hover:border-control-border'
+              }`}
+            >
+              <FileUp className="w-8 h-8 text-amber-600 mb-3" />
+              <h3 className="font-medium text-foreground mb-1">
+                Uploaded Paper
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Upload a PDF or DOCX question paper. Students upload answer
+                files privately for manual marking.
               </p>
             </button>
           </div>
@@ -684,6 +725,80 @@ export default function NewAssessmentPage() {
               <p className="text-xs text-muted-foreground mt-1">
                 The direct link students can open in a new tab.
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Step 3c: Uploaded Paper Config */}
+      {step === 3 && step1.mode === 'UPLOADED_PAPER' && (
+        <div className="bg-card rounded-xl border border-border p-6 space-y-5">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Uploaded Paper Configuration
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              After creating this assessment, you will upload the PDF or DOCX question paper privately on the next screen.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="paperMaxGrade" className="block text-sm font-medium text-foreground mb-1">
+                Total Marks
+              </label>
+              <Input
+                id="paperMaxGrade"
+                type="number"
+                min="1"
+                value={step3c.maxGrade}
+                onChange={(e) => setStep3c({ ...step3c, maxGrade: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="paperMaxSize" className="block text-sm font-medium text-foreground mb-1">
+                Max File Size (MB)
+              </label>
+              <Input
+                id="paperMaxSize"
+                type="number"
+                min="1"
+                max="100"
+                value={step3c.maxFileSizeMb}
+                onChange={(e) => setStep3c({ ...step3c, maxFileSizeMb: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div>
+            <p className="text-sm font-medium text-foreground mb-2">Allowed Student Answer File Types</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {[
+                { mime: 'application/pdf', label: 'PDF (.pdf)' },
+                { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', label: 'Word (.docx)' },
+                { mime: 'application/msword', label: 'Legacy Word (.doc)' },
+                { mime: 'image/png', label: 'PNG Image (.png)' },
+                { mime: 'image/jpeg', label: 'JPEG Image (.jpg, .jpeg)' },
+              ].map((opt) => {
+                const checked = step3c.allowedFileTypes.includes(opt.mime);
+                return (
+                  <label key={opt.mime} className="flex items-center gap-2 p-2.5 rounded-lg border border-border cursor-pointer text-sm">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => {
+                        const next = checked
+                          ? step3c.allowedFileTypes.filter((m) => m !== opt.mime)
+                          : [...step3c.allowedFileTypes, opt.mime];
+                        setStep3c({ ...step3c, allowedFileTypes: next });
+                      }}
+                      className="rounded border-control-border text-primary"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
+                );
+              })}
             </div>
           </div>
         </div>
