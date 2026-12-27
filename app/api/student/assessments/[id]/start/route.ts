@@ -14,6 +14,11 @@ import {
   getStudentCourseEnrollment,
   resolveEffectiveAssessmentWindow,
 } from '@/lib/auth/enrollment';
+import {
+  needsRealName,
+  REAL_NAME_ASSESSMENT_MESSAGE,
+  REAL_NAME_REQUIRED_CODE,
+} from '@/lib/auth/profile-name';
 
 // POST — start or resume an assessment attempt
 export async function POST(
@@ -35,6 +40,13 @@ export async function POST(
 
     if (!student) {
       return NextResponse.json({ error: 'User profile not found' }, { status: 404 });
+    }
+
+    if (needsRealName(student)) {
+      return NextResponse.json(
+        { error: REAL_NAME_ASSESSMENT_MESSAGE, code: REAL_NAME_REQUIRED_CODE },
+        { status: 400 }
+      );
     }
 
     // Get assessment — SECURITY: explicit select on questions to never fetch/leak answer keys

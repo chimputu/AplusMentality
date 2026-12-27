@@ -129,6 +129,8 @@ describe('full retake flow on a closed assessment', () => {
       clerkId: 'clerk-carried',
       role: 'STUDENT',
       institutionId: 'inst-1',
+      name: 'Alice Banda',
+      firstName: 'Alice',
     });
     mocks.enrollmentFindFirst.mockReset().mockResolvedValue({
       id: 'enr-1',

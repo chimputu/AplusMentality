@@ -27,6 +27,8 @@ describe('POST /api/enrollments (self-enrolment hardening)', () => {
       userId: 'clerk-student',
       user: {
         id: 'db-student',
+        name: 'Alice Banda',
+        firstName: 'Alice',
         institutionId: 'inst-1',
         programmeId: 'prog-1',
       },
@@ -38,6 +40,29 @@ describe('POST /api/enrollments (self-enrolment hardening)', () => {
     });
     mocks.enrollmentFindUnique.mockReset().mockResolvedValue(null);
     mocks.enrollmentCreate.mockReset().mockResolvedValue({});
+  });
+
+  it('blocks enrollment when the student still has a placeholder name like user_1793666163753', async () => {
+    mocks.requireAuth.mockResolvedValueOnce({
+      userId: 'clerk-temp',
+      user: {
+        id: 'db-temp',
+        name: 'user_1793666163753',
+        firstName: null,
+        institutionId: 'inst-1',
+        programmeId: 'prog-1',
+      },
+    });
+    const req = new NextRequest('http://localhost/api/enrollments', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ courseId: 'course-1' }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.code).toBe('REAL_NAME_REQUIRED');
+    expect(mocks.enrollmentCreate).not.toHaveBeenCalled();
   });
 
   it('rejects CARRIED status from students with 403', async () => {

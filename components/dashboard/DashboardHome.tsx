@@ -235,6 +235,26 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
 
   return (
     <div className="mx-auto w-full max-w-wide space-y-5 bg-background px-3 py-4 sm:px-4 lg:px-6">
+      {user.role === 'STUDENT' && /^user_[a-z0-9]{5,}$/i.test(user.firstName.trim()) ? (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">Please update your real name</p>
+            <p className="mt-0.5 text-xs opacity-90">
+              Your profile currently shows a temporary name ({user.firstName}). Update your real name before enrolling in courses or taking assessments.
+            </p>
+          </div>
+          <Link
+            href="/profile"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
+          >
+            Update Profile <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : null}
+
       {/* ── Hero ─────────────────────────────────────────── */}
       <section className={`${cardCls} p-5 sm:p-6`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
