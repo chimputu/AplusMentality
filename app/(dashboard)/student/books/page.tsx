@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { BookOpen, BookMarked, Sparkles } from 'lucide-react';
+import { BookOpen, BookMarked } from 'lucide-react';
 import BookSearchBar from '@/components/books/BookSearchBar';
 import BookGrid from '@/components/books/BookGrid';
 import { type Book } from '@/components/books/BookCard';
@@ -136,7 +136,7 @@ export default function StudentBooksPage() {
       {showFeatured ? (
         <div className="bg-card rounded-xl border border-border p-6">
           <div className="flex items-center gap-2 mb-4">
-            <Sparkles className="w-5 h-5 text-yellow-500" />
+            <BookMarked className="w-5 h-5 text-primary" />
             <h2 className="font-semibold text-foreground">
               Featured Subjects
             </h2>

@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Gift, Snowflake, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Gift, Snowflake, X } from 'lucide-react';
 
 const DISMISS_KEY = 'aplus:holiday-banner-2026-27-dismissed';
 const EMPTY_SUBSCRIBE = () => () => {};
@@ -186,7 +186,6 @@ export function FestiveHolidayBanner({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/40 bg-amber-300/20 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-amber-100 uppercase">
-                <Sparkles className="h-3 w-3 text-amber-200" aria-hidden="true" />
                 Holiday Special
               </span>
               <h2 className="text-sm font-bold tracking-tight text-white sm:text-base">

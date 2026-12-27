@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ImagePlus, Loader2, Smile, Sparkles, Type, X } from 'lucide-react';
+import { ImagePlus, Loader2, Smile, Sticker, Type, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   COVER_AVATAR_STYLES,
@@ -49,7 +49,7 @@ async function defaultUploadCoverImage(file: File): Promise<string> {
 const TABS: ReadonlyArray<{ id: PickerTab; label: string; Icon: typeof ImagePlus }> = [
   { id: 'image', label: 'Upload Image', Icon: ImagePlus },
   { id: 'emoji', label: 'Emojis', Icon: Smile },
-  { id: 'sticker', label: 'Stickers', Icon: Sparkles },
+  { id: 'sticker', label: 'Stickers', Icon: Sticker },
   { id: 'avatar', label: 'Avatars', Icon: Type },
 ];
 
