@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { AssessmentType, AssessmentMode, LiveStatus, ResultReveal } from '../../generated/prisma/client';
 import { checkCourseManageAccess } from '@/lib/auth/course-access';
+import { extractGoogleFormId, extractPrefillEntryId } from '@/lib/integrations/google-forms';
 
 // ============================================
 // Internal Helpers
@@ -121,6 +122,11 @@ const assessmentSchema = z.object({
   // External form fields
   embedUrl: z.string().optional().nullable(),
   formUrl: z.string().optional().nullable(),
+  googleFormId: z.string().optional().nullable(),
+  googleFormEditUrl: z.string().optional().nullable(),
+  googleFormPrefillUrl: z.string().optional().nullable(),
+  googleFormPrefillEntryId: z.string().optional().nullable(),
+  maxGrade: z.number().positive().optional(),
   // Question IDs for native assessments
   questionIds: z.array(z.string()).optional(),
 });
@@ -220,6 +226,14 @@ export async function createAssessment(rawInput: unknown) {
   // Enforce tenant isolation for admins and assigned-course ownership for tutors
   await assertCourseInScope(admin, input.courseId);
 
+  const resolvedGoogleFormId =
+    extractGoogleFormId(input.googleFormId) ??
+    extractGoogleFormId(input.googleFormEditUrl) ??
+    extractGoogleFormId(input.formUrl);
+  const resolvedPrefillEntryId =
+    extractPrefillEntryId(input.googleFormPrefillEntryId) ??
+    extractPrefillEntryId(input.googleFormPrefillUrl);
+
   const assessment = await prisma.assessment.create({
     data: {
       title: input.title,
@@ -231,6 +245,7 @@ export async function createAssessment(rawInput: unknown) {
       timeLimit: input.timeLimit,
       openAt: input.openAt,
       closeAt: input.closeAt,
+      maxGrade: input.maxGrade ?? 100,
       attemptsMax: input.attemptsMax,
       keepBestScore: input.keepBestScore,
       shuffleQs: input.shuffleQs,
@@ -238,6 +253,9 @@ export async function createAssessment(rawInput: unknown) {
       isPublished: input.isPublished,
       embedUrl: input.embedUrl,
       formUrl: input.formUrl,
+      googleFormId: resolvedGoogleFormId,
+      googleFormEditUrl: input.googleFormEditUrl ?? null,
+      googleFormPrefillEntryId: resolvedPrefillEntryId,
       createdBy: admin.clerkId,
     },
   });
@@ -282,6 +300,26 @@ export async function updateAssessment(id: string, rawInput: unknown) {
     await assertCourseInScope(adminUser, input.courseId);
   }
 
+  const shouldResolveFormId =
+    input.googleFormId !== undefined ||
+    input.googleFormEditUrl !== undefined ||
+    input.formUrl !== undefined;
+  const resolvedGoogleFormId = shouldResolveFormId
+    ? extractGoogleFormId(input.googleFormId) ??
+      extractGoogleFormId(input.googleFormEditUrl) ??
+      extractGoogleFormId(input.formUrl) ??
+      existing.googleFormId
+    : undefined;
+
+  const shouldResolveEntryId =
+    input.googleFormPrefillEntryId !== undefined ||
+    input.googleFormPrefillUrl !== undefined;
+  const resolvedPrefillEntryId = shouldResolveEntryId
+    ? extractPrefillEntryId(input.googleFormPrefillEntryId) ??
+      extractPrefillEntryId(input.googleFormPrefillUrl) ??
+      existing.googleFormPrefillEntryId
+    : undefined;
+
   await prisma.assessment.update({
     where: { id },
     data: {
@@ -293,6 +331,7 @@ export async function updateAssessment(id: string, rawInput: unknown) {
       timeLimit: input.timeLimit,
       openAt: input.openAt,
       closeAt: input.closeAt,
+      maxGrade: input.maxGrade,
       attemptsMax: input.attemptsMax,
       keepBestScore: input.keepBestScore,
       shuffleQs: input.shuffleQs,
@@ -300,6 +339,9 @@ export async function updateAssessment(id: string, rawInput: unknown) {
       isPublished: input.isPublished,
       embedUrl: input.embedUrl,
       formUrl: input.formUrl,
+      ...(input.googleFormEditUrl !== undefined ? { googleFormEditUrl: input.googleFormEditUrl } : {}),
+      ...(resolvedGoogleFormId !== undefined ? { googleFormId: resolvedGoogleFormId } : {}),
+      ...(resolvedPrefillEntryId !== undefined ? { googleFormPrefillEntryId: resolvedPrefillEntryId } : {}),
     },
   });
 

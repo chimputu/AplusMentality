@@ -54,6 +54,11 @@ interface AssessmentEditData {
   keepBestScore: boolean;
   shuffleQs: boolean;
   showAnswersAfter: Assessment['showAnswersAfter'];
+  formUrl: string;
+  googleFormEditUrl: string;
+  googleFormPrefillUrl: string;
+  embedUrl: string;
+  maxGrade: string | number;
 }
 
 interface BankQuestion {
@@ -85,6 +90,11 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
     keepBestScore: true,
     shuffleQs: false,
     showAnswersAfter: 'IMMEDIATELY',
+    formUrl: '',
+    googleFormEditUrl: '',
+    googleFormPrefillUrl: '',
+    embedUrl: '',
+    maxGrade: 100,
   });
   const [error, setError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -109,6 +119,11 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
         keepBestScore: data.keepBestScore ?? true,
         shuffleQs: data.shuffleQs,
         showAnswersAfter: data.showAnswersAfter,
+        formUrl: data.formUrl || '',
+        googleFormEditUrl: data.googleFormEditUrl || '',
+        googleFormPrefillUrl: data.googleFormPrefillEntryId || '',
+        embedUrl: data.embedUrl || '',
+        maxGrade: data.maxGrade ?? 100,
       });
     } catch {
       setError('Failed to load assessment');
@@ -145,6 +160,15 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
         keepBestScore: editData.keepBestScore,
         shuffleQs: editData.shuffleQs,
         showAnswersAfter: editData.showAnswersAfter,
+        ...(assessment?.mode === 'GOOGLE_FORM'
+          ? {
+              formUrl: editData.formUrl || null,
+              googleFormEditUrl: editData.googleFormEditUrl || null,
+              googleFormPrefillUrl: editData.googleFormPrefillUrl || null,
+              embedUrl: editData.embedUrl || null,
+              maxGrade: editData.maxGrade ? Number(editData.maxGrade) : 100,
+            }
+          : {}),
       });
       setEditing(false);
       fetchAssessment();
@@ -348,6 +372,15 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
           )}
         </button>
 
+        {assessment.mode === 'GOOGLE_FORM' && (
+          <Link
+            href={`/admin/assessments/${id}/google-forms`}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary border border-primary/40 bg-primary/5 rounded-lg hover:bg-primary/10 transition"
+          >
+            <ExternalLink className="w-4 h-4" /> Google Form Results
+          </Link>
+        )}
+
         <Link
           href={`/admin/assessments/${id}/grading`}
           className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-foreground border border-control-border dark:border-border rounded-lg hover:bg-muted dark:hover:bg-muted transition"
@@ -499,6 +532,78 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                 </select>
               </div>
 
+              {assessment.mode === 'GOOGLE_FORM' && (
+                <div className="space-y-4 border-t border-border pt-4">
+                  <h3 className="text-sm font-semibold text-foreground">Google Form Settings</h3>
+                  <div>
+                    <label htmlFor="editGfFormUrl" className="block text-sm font-medium text-foreground mb-1">
+                      Form URL (Student Link)
+                    </label>
+                    <Input
+                      id="editGfFormUrl"
+                      className="w-full"
+                      type="url"
+                      value={editData.formUrl}
+                      onChange={(e) => setEditData({ ...editData, formUrl: e.target.value })}
+                      placeholder="https://docs.google.com/forms/d/e/.../viewform"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="editGfEditUrl" className="block text-sm font-medium text-foreground mb-1">
+                      Google Form Edit URL
+                    </label>
+                    <Input
+                      id="editGfEditUrl"
+                      className="w-full"
+                      type="url"
+                      value={editData.googleFormEditUrl}
+                      onChange={(e) => setEditData({ ...editData, googleFormEditUrl: e.target.value })}
+                      placeholder="https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOp/edit"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="editGfPrefillUrl" className="block text-sm font-medium text-foreground mb-1">
+                      Prefilled Link URL or Entry ID
+                    </label>
+                    <Input
+                      id="editGfPrefillUrl"
+                      className="w-full"
+                      type="text"
+                      value={editData.googleFormPrefillUrl}
+                      onChange={(e) => setEditData({ ...editData, googleFormPrefillUrl: e.target.value })}
+                      placeholder="entry.123456789 or full prefilled URL"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="editGfEmbedUrl" className="block text-sm font-medium text-foreground mb-1">
+                        Embed URL (optional)
+                      </label>
+                      <Input
+                        id="editGfEmbedUrl"
+                        className="w-full"
+                        type="url"
+                        value={editData.embedUrl}
+                        onChange={(e) => setEditData({ ...editData, embedUrl: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="editGfMaxGrade" className="block text-sm font-medium text-foreground mb-1">
+                        Total Marks
+                      </label>
+                      <Input
+                        id="editGfMaxGrade"
+                        className="w-full"
+                        type="number"
+                        min="1"
+                        value={editData.maxGrade}
+                        onChange={(e) => setEditData({ ...editData, maxGrade: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleSave}
@@ -552,23 +657,59 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                   </dd>
                 </div>
               )}
-              {assessment.mode === 'GOOGLE_FORM' && assessment.formUrl && (
-                <div className="md:col-span-2 p-4 bg-muted dark:bg-muted/50 rounded-lg">
-                  <dt className="text-xs font-medium text-muted-foreground uppercase">
-                    External URL
-                  </dt>
-                  <dd className="text-foreground mt-1">
-                    <a
-                      href={assessment.formUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline flex items-center gap-1"
-                    >
-                      {assessment.formUrl}
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </dd>
-                </div>
+              {assessment.mode === 'GOOGLE_FORM' && (
+                <>
+                  <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
+                    <dt className="text-xs font-medium text-muted-foreground uppercase">
+                      Google Form ID
+                    </dt>
+                    <dd className="text-foreground mt-1 font-mono text-sm break-all">
+                      {assessment.googleFormId || 'Not detected yet'}
+                    </dd>
+                  </div>
+                  <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
+                    <dt className="text-xs font-medium text-muted-foreground uppercase">
+                      Prefill Entry ID
+                    </dt>
+                    <dd className="text-foreground mt-1 font-mono text-sm">
+                      {assessment.googleFormPrefillEntryId || 'Not configured'}
+                    </dd>
+                  </div>
+                  <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
+                    <dt className="text-xs font-medium text-muted-foreground uppercase">
+                      Total Marks
+                    </dt>
+                    <dd className="text-foreground mt-1">{assessment.maxGrade}</dd>
+                  </div>
+                  <div className="p-4 bg-muted dark:bg-muted/50 rounded-lg">
+                    <dt className="text-xs font-medium text-muted-foreground uppercase">
+                      Last Synced
+                    </dt>
+                    <dd className="text-foreground mt-1">
+                      {assessment.googleFormLastSyncedAt
+                        ? formatDateTime(assessment.googleFormLastSyncedAt)
+                        : 'Never synced yet'}
+                    </dd>
+                  </div>
+                  {assessment.formUrl && (
+                    <div className="md:col-span-2 p-4 bg-muted dark:bg-muted/50 rounded-lg">
+                      <dt className="text-xs font-medium text-muted-foreground uppercase">
+                        Student Form Link
+                      </dt>
+                      <dd className="text-foreground mt-1">
+                        <a
+                          href={assessment.formUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline flex items-center gap-1 break-all"
+                        >
+                          {assessment.formUrl}
+                          <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                        </a>
+                      </dd>
+                    </div>
+                  )}
+                </>
               )}
             </dl>
           )}

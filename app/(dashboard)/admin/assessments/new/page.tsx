@@ -77,6 +77,9 @@ interface Step3aData {
 interface Step3bData {
   embedUrl: string;
   formUrl: string;
+  googleFormEditUrl: string;
+  googleFormPrefillUrl: string;
+  maxGrade: string;
 }
 
 const ASSESSMENT_TYPES: { value: AssessmentType; label: string }[] = [
@@ -122,6 +125,9 @@ export default function NewAssessmentPage() {
   const [step3b, setStep3b] = useState<Step3bData>({
     embedUrl: '',
     formUrl: '',
+    googleFormEditUrl: '',
+    googleFormPrefillUrl: '',
+    maxGrade: '100',
   });
 
   // Data
@@ -245,6 +251,9 @@ export default function NewAssessmentPage() {
         questionIds: isNative ? step3a.questionIds : undefined,
         embedUrl: !isNative ? step3b.embedUrl || null : null,
         formUrl: !isNative ? step3b.formUrl || null : null,
+        googleFormEditUrl: !isNative ? step3b.googleFormEditUrl || null : null,
+        googleFormPrefillUrl: !isNative ? step3b.googleFormPrefillUrl || null : null,
+        maxGrade: !isNative && step3b.maxGrade ? Number(step3b.maxGrade) : undefined,
       };
 
       const result = await createAssessment(data);
@@ -660,30 +669,94 @@ export default function NewAssessmentPage() {
       {/* Step 3b: External Config */}
       {step === 3 && step1.mode === 'GOOGLE_FORM' && (
         <div className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold text-foreground mb-4">
-            External Form Configuration
+          <h2 className="text-lg font-semibold text-foreground mb-1">
+            Google Form Configuration
           </h2>
+          <p className="text-sm text-muted-foreground mb-5">
+            Add a short-answer field named <code className="bg-muted px-1.5 py-0.5 rounded">Student token</code> in your Google Form so submissions sync accurately back to each student.
+          </p>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
-                Embed URL
+              <label htmlFor="gfFormUrl" className="block text-sm font-medium text-foreground mb-1">
+                Form URL (Student Link)
               </label>
-              <Input className="w-full" type="url" value={step3b.embedUrl} onChange={(e) => setStep3b({ ...step3b, embedUrl: e.target.value }) } placeholder="https://docs.google.com/forms/d/.../viewform?embedded=true" />
+              <Input
+                id="gfFormUrl"
+                className="w-full"
+                type="url"
+                value={step3b.formUrl}
+                onChange={(e) => setStep3b({ ...step3b, formUrl: e.target.value })}
+                placeholder="https://docs.google.com/forms/d/e/.../viewform"
+              />
               <p className="text-xs text-muted-foreground mt-1">
-                The URL that will be embedded in an iframe. For Google Forms,
-                append <code className="bg-muted px-1 rounded">?embedded=true</code> to the form URL.
+                The published form link students open (a signed token is automatically appended when prefill is configured).
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
-                Form URL
+              <label htmlFor="gfEditUrl" className="block text-sm font-medium text-foreground mb-1">
+                Google Form Edit URL
               </label>
-              <Input className="w-full" type="url" value={step3b.formUrl} onChange={(e) => setStep3b({ ...step3b, formUrl: e.target.value }) } placeholder="https://forms.gle/..." />
+              <Input
+                id="gfEditUrl"
+                className="w-full"
+                type="url"
+                value={step3b.googleFormEditUrl}
+                onChange={(e) => setStep3b({ ...step3b, googleFormEditUrl: e.target.value })}
+                placeholder="https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOp/edit"
+              />
               <p className="text-xs text-muted-foreground mt-1">
-                The direct link students can open in a new tab.
+                Used to automatically extract the <code className="bg-muted px-1 rounded">googleFormId</code> for Apps Script result sync.
               </p>
+            </div>
+
+            <div>
+              <label htmlFor="gfPrefillUrl" className="block text-sm font-medium text-foreground mb-1">
+                Prefilled Link URL
+              </label>
+              <Input
+                id="gfPrefillUrl"
+                className="w-full"
+                type="url"
+                value={step3b.googleFormPrefillUrl}
+                onChange={(e) => setStep3b({ ...step3b, googleFormPrefillUrl: e.target.value })}
+                placeholder="https://docs.google.com/forms/d/e/.../viewform?usp=pp_url&entry.123456789=TOKEN"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                In Google Forms click ⋮ → Get pre-filled link, enter a placeholder in <strong>Student token</strong>, and paste the link here to extract <code className="bg-muted px-1 rounded">entry.&lt;id&gt;</code>.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="gfEmbedUrl" className="block text-sm font-medium text-foreground mb-1">
+                  Embed URL (optional)
+                </label>
+                <Input
+                  id="gfEmbedUrl"
+                  className="w-full"
+                  type="url"
+                  value={step3b.embedUrl}
+                  onChange={(e) => setStep3b({ ...step3b, embedUrl: e.target.value })}
+                  placeholder="https://docs.google.com/forms/d/e/.../viewform?embedded=true"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="gfMaxGrade" className="block text-sm font-medium text-foreground mb-1">
+                  Total Marks
+                </label>
+                <Input
+                  id="gfMaxGrade"
+                  className="w-full"
+                  type="number"
+                  min="1"
+                  value={step3b.maxGrade}
+                  onChange={(e) => setStep3b({ ...step3b, maxGrade: e.target.value })}
+                  placeholder="100"
+                />
+              </div>
             </div>
           </div>
         </div>
