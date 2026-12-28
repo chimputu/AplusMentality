@@ -33,6 +33,7 @@ const platformLinks = [
   { href: '/sign-up', label: 'Sign Up' },
   { href: '/apply-as-tutor', label: 'Become a Tutor' },
   { href: '/blog', label: 'Blog & News' },
+  { href: '/pricing', label: 'Pricing' },
 ];
 
 export default function AppFooter() {
