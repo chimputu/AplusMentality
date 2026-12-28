@@ -158,8 +158,8 @@ const plans = [
     name: '1-on-1 Tutoring',
     badge: 'Most Popular',
     badgeClass: 'bg-primary text-primary-foreground',
-    price: 'K100–K300',
-    cadence: 'per hour',
+    price: 'Coming later',
+    cadence: 'payment not available yet',
     description:
       'Pay only when you book a session with a verified tutor who knows your exact university syllabus.',
     features: [
@@ -181,8 +181,8 @@ const plans = [
     badge: 'Save up to 30%',
     badgeClass:
       'bg-muted text-foreground border border-border',
-    price: 'From K70',
-    cadence: 'per student / hr',
+    price: 'Coming later',
+    cadence: 'payment not available yet',
     description:
       'Study with classmates in small groups of 2–4 students and split the session cost evenly.',
     features: [
@@ -240,13 +240,6 @@ const modalities = [
   },
 ];
 
-const paymentMethods = [
-  'MTN Mobile Money',
-  'Airtel Money',
-  'Zamtel Kwacha',
-  'Visa & Mastercard',
-];
-
 const faqData = [
   {
     question: 'Are study materials really 100% free?',
@@ -256,22 +249,22 @@ const faqData = [
   {
     question: 'What is paid on A+ Mentality?',
     answer:
-      'Only live tutoring sessions are paid — 1-on-1 online tutoring, face-to-face campus tutoring, hybrid coaching, and group sessions. You only pay when you choose to book a session.',
+      'Study resources are available to explore. Paid tutoring and payment processing are planned for a later release and are not currently available to book or pay for.',
   },
   {
-    question: 'Why do tutor rates vary between K100 and K300 per hour?',
+    question: 'When will paid tutoring be available?',
     answer:
-      'Tutors set rates based on course level, complexity, and teaching experience. You will always see the exact hourly rate on a tutor’s profile before confirming any booking — no hidden fees or surprise charges.',
+      'We are still preparing the paid tutoring and booking experience. Rates and availability will be published when the service is ready.',
   },
   {
-    question: 'How do I pay for a tutoring session?',
+    question: 'Can I pay for tutoring on the platform now?',
     answer:
-      'We accept MTN Mobile Money, Airtel Money, Zamtel Kwacha, and debit/credit cards. After selecting a tutor and time slot, you’ll receive a secure payment link to confirm your session.',
+      'Not yet. Payment processing has not launched. Do not send money or treat any payment method shown elsewhere as active. We will announce payment options after they have been implemented and tested.',
   },
   {
-    question: 'What if I need to cancel or reschedule?',
+    question: 'Will tutoring booking and payment be added later?',
     answer:
-      'Cancel or reschedule at least 24 hours before your scheduled session for a full refund. For emergencies within 24 hours, reach out to our support team.',
+      'Yes. Booking, payment, cancellation and refund arrangements are planned for a later phase. Their terms will be published before the service launches.',
   },
   {
     question: 'Can I also earn money as a tutor?',
@@ -465,10 +458,10 @@ export default function PricingClient({ isSignedIn = false }: { isSignedIn?: boo
               All Study Materials Are Free Forever
             </div>
             <h1 className="mt-5 text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-tight text-balance">
-              Study for Free. Pay Only When You Need a Tutor.
+              Start Learning. Tutoring Payments Are Coming Later.
             </h1>
             <p className="mt-4 mx-auto max-w-2xl text-base sm:text-lg text-muted-foreground leading-relaxed">
-              No monthly subscriptions and no locked past papers. Access every course, slide deck, video, and quiz at <span className="font-semibold text-foreground">K0</span> — and pay per session only if you book live tutoring.
+              Explore available learning resources and create a free account. Paid tutoring bookings and payment processing are not available yet.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
@@ -488,15 +481,15 @@ export default function PricingClient({ isSignedIn = false }: { isSignedIn?: boo
             <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-primary" />
-                No hidden fees
+                Free account access
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-primary" />
-                Full refund 24h before session
+                Tutoring planned for a later release
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CreditCard className="w-4 h-4 text-primary" />
-                MTN MoMo, Airtel Money &amp; Card
+                Payments not yet available
               </span>
             </div>
           </div>
@@ -684,22 +677,13 @@ export default function PricingClient({ isSignedIn = false }: { isSignedIn?: boo
           <div className="mx-auto max-w-5xl rounded-2xl border border-border bg-card p-6 sm:p-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-foreground">
-                Local &amp; Convenient Payment Options
+                Tutoring and payments are coming later
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Pay securely for tutoring sessions in Zambian Kwacha (ZMW) — no international card needed.
+                We are preparing the booking and payment experience. No payment methods are active at this time.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {paymentMethods.map((method) => (
-                <span
-                  key={method}
-                  className="inline-flex items-center rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-foreground whitespace-nowrap"
-                >
-                  {method}
-                </span>
-              ))}
-            </div>
+            <span className="inline-flex w-fit items-center rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">Coming later</span>
           </div>
         </section>
 
