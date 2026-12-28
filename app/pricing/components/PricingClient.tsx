@@ -27,7 +27,7 @@ const NAV_LINKS = [
   { label: 'Explore', href: '/explore' },
   { label: 'For Students', href: '/#students' },
   { label: 'For Tutors', href: '/#tutors' },
-  { label: 'For Institutions', href: '/about#contact' },
+  { label: 'For Institutions', href: '/#institutional-enquiry' },
   { label: 'About', href: '/about' },
 ];
 
@@ -45,7 +45,7 @@ const comparisonGroups: { title: string; rows: ComparisonRow[] }[] = [
       {
         feature: 'University course catalog & modules',
         free: true,
-        paid: true,
+        paid: 'Coming later',
       },
       {
         feature: 'Lecture slides (PDF & PPTX)',
@@ -100,9 +100,9 @@ const comparisonGroups: { title: string; rows: ComparisonRow[] }[] = [
     rows: [
       {
         feature: '1-on-1 Online tutoring sessions',
-        note: 'Video + screen sharing nationwide',
+        note: 'Planned service — not available yet',
         free: false,
-        paid: 'K100–K300/hr',
+        paid: 'Coming later',
       },
       {
         feature: 'Face-to-face campus tutoring',
@@ -111,20 +111,20 @@ const comparisonGroups: { title: string; rows: ComparisonRow[] }[] = [
       },
       {
         feature: 'Hybrid exam-prep coaching',
-        note: 'Weekly in-person + online check-ins',
+        note: 'Planned service — not available yet',
         free: false,
-        paid: 'Pay per session',
+        paid: 'Coming later',
       },
       {
         feature: 'Group sessions (2–4 students)',
-        note: 'Save up to 30% per person',
+        note: 'Planned service — not available yet',
         free: false,
-        paid: 'From K70/person',
+        paid: 'Coming later',
       },
       {
         feature: 'Recorded online tutoring sessions',
         free: false,
-        paid: 'Included',
+        paid: 'Coming later',
       },
     ],
   },
@@ -155,30 +155,30 @@ const plans = [
       'border border-border bg-card text-foreground hover:bg-muted',
   },
   {
-    name: '1-on-1 Tutoring',
-    badge: 'Most Popular',
+    name: '1-on-1 Tutoring (Coming Later)',
+    badge: 'Coming Later',
     badgeClass: 'bg-primary text-primary-foreground',
     price: 'Coming later',
     cadence: 'payment not available yet',
     description:
-      'Pay only when you book a session with a verified tutor who knows your exact university syllabus.',
+      'Paid tutoring is planned for a later release. Booking and payment are not available yet.',
     features: [
       'Everything in Study Library (Free)',
-      'Dedicated 1-on-1 verified tutor',
-      'Online video + screen share or on campus',
-      'Exact rate shown upfront before confirming',
-      'Live problem-solving & exam preparation',
-      'Recorded online sessions for revision',
+      'Planned access to a dedicated tutor',
+      'Online or on-campus options planned',
+      'Rates will be published before launch',
+      'Live academic support planned',
+      'Session recordings may be introduced later',
     ],
-    cta: 'Browse Tutors',
-    href: '/student/tutors',
+    cta: 'Coming Later',
+    href: '/about#contact',
     highlighted: true,
     ctaClass:
       'bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm',
   },
   {
-    name: 'Group Tutoring',
-    badge: 'Save up to 30%',
+    name: 'Group Tutoring (Coming Later)',
+    badge: 'Coming Later',
     badgeClass:
       'bg-muted text-foreground border border-border',
     price: 'Coming later',
@@ -187,14 +187,14 @@ const plans = [
       'Study with classmates in small groups of 2–4 students and split the session cost evenly.',
     features: [
       'Everything in Study Library (Free)',
-      'Groups of 2–4 classmates per session',
-      'Up to 30% savings per student',
-      'Online or convenient campus location',
+      'Small-group learning sessions planned',
+      'Group pricing will be announced before launch',
+      'Online and campus formats planned',
       'Past paper walkthroughs & revision drills',
-      'Flexible evening & weekend scheduling',
+      'Scheduling options to be announced',
     ],
-    cta: 'Find a Group Tutor',
-    href: '/sign-up',
+    cta: 'Coming Later',
+    href: '/about#contact',
     highlighted: false,
     ctaClass:
       'border border-border bg-card text-foreground hover:bg-muted',
@@ -561,7 +561,7 @@ export default function PricingClient({ isSignedIn = false }: { isSignedIn?: boo
                 What&apos;s Free vs. What&apos;s Paid
               </h2>
               <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-xl mx-auto">
-                Total clarity before you sign up. Everything you need to self-study is free — you only pay for live human tutoring.
+                Total clarity before you sign up. Explore the learning resources available now. Paid tutoring will be introduced in a later release.
               </p>
             </div>
 
@@ -726,7 +726,7 @@ export default function PricingClient({ isSignedIn = false }: { isSignedIn?: boo
                 Start Learning Free Today
               </h2>
               <p className="mx-auto mt-3 max-w-lg text-sm sm:text-base text-muted-foreground">
-                Join students across Zambian universities accessing free courses, slides, videos, and past papers — and book a verified tutor whenever you want extra support.
+                Join students across Zambian universities accessing free courses, slides, videos, and past papers — Tutoring bookings and payments will be introduced in a later release.
               </p>
               <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <Link
@@ -740,7 +740,7 @@ export default function PricingClient({ isSignedIn = false }: { isSignedIn?: boo
                   href="/apply-as-tutor"
                   className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-border bg-card px-8 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
                 >
-                  Become a Paid Tutor
+                  Apply to Become a Tutor
                 </Link>
               </div>
             </div>
