@@ -24,9 +24,11 @@ import { ThemeToggle } from '@/components/ui/theme-toggle';
 import AppFooter from '@/components/AppFooter';
 
 const NAV_LINKS = [
-  { label: 'Pricing', href: '/pricing' },
-  { label: 'Universities', href: '/universities' },
-  { label: 'Blog', href: '/blog' },
+  { label: 'Explore', href: '/explore' },
+  { label: 'For Students', href: '/#students' },
+  { label: 'For Tutors', href: '/#tutors' },
+  { label: 'For Institutions', href: '/about#contact' },
+  { label: 'About', href: '/about' },
 ];
 
 interface ComparisonRow {
