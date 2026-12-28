@@ -11,7 +11,7 @@ const NAV_LINKS = [
   { label: "Explore", href: "/explore" },
   { label: "For Students", href: "/#students" },
   { label: "For Tutors", href: "/#tutors" },
-  { label: "For Institutions", href: "/about#contact" },
+  { label: "For Institutions", href: "/#institutional-enquiry" },
   { label: "About", href: "/about" },
 ];
 
