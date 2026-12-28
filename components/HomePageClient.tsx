@@ -362,7 +362,7 @@ export default function HomePageClient({
         whileInView="visible"
         viewport={{ once: true, amount: 0 }}
         variants={staggerContainer}
-        className="w-full py-12 bg-muted dark:bg-neutral-950 transition-colors"
+        id="features" className="w-full py-12 bg-muted dark:bg-neutral-950 transition-colors"
       >
         <div className="w-full px-3 sm:px-4">
           <motion.div variants={fadeInUp} className="text-center mb-12">
@@ -430,10 +430,10 @@ export default function HomePageClient({
       {/* ============================================================== */}
       {/* ===== COURSES BY YEAR ===== */}
       {/* ============================================================== */}
-      <CourseJourneySection courses={courseJourneyCourses} />
+      <section id="students" aria-label="For students"><CourseJourneySection courses={courseJourneyCourses} /></section>
 
       {/* ===== SIGN UP AS A TUTOR ===== */}
-      <BecomeATutorSection />
+      <div id="tutors"><BecomeATutorSection /></div>
 
       {/* ===== WHY CHOOSE A+ MENTALITY ===== */}
       <section className="py-16 md:py-24 bg-muted">
@@ -518,7 +518,7 @@ export default function HomePageClient({
         whileInView="visible"
         viewport={{ once: true, amount: 0 }}
         variants={fadeInUp}
-        className="py-10 sm:py-12 bg-muted dark:bg-neutral-950"
+        id="institutions" className="py-10 sm:py-12 bg-muted dark:bg-neutral-950"
       >
         <div className="w-full px-3 sm:px-4">
           <div className="text-center mb-10">
@@ -595,6 +595,7 @@ export default function HomePageClient({
                 <li><Link href="/about" className="inline-flex min-h-11 items-center text-neutral-400 hover:text-white transition">About Us</Link></li>
                 <li><Link href="/about#contact" className="inline-flex min-h-11 items-center text-neutral-400 hover:text-white transition">Contact</Link></li>
                 <li><Link href="/blog" className="inline-flex min-h-11 items-center text-neutral-400 hover:text-white transition">Blog &amp; News</Link></li>
+                <li><Link href="/pricing" className="inline-flex min-h-11 items-center text-neutral-400 hover:text-white transition">Pricing</Link></li>
               </ul>
             </div>
             <div>
