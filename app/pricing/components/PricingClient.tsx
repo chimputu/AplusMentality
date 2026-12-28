@@ -107,7 +107,7 @@ const comparisonGroups: { title: string; rows: ComparisonRow[] }[] = [
       {
         feature: 'Face-to-face campus tutoring',
         free: false,
-        paid: 'K100–K300/hr',
+        paid: 'Coming later',
       },
       {
         feature: 'Hybrid exam-prep coaching',
