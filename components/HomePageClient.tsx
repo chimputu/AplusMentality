@@ -435,6 +435,16 @@ export default function HomePageClient({
       {/* ===== SIGN UP AS A TUTOR ===== */}
       <div id="tutors"><BecomeATutorSection /></div>
 
+      {/* Institutional enquiries use the existing contact channel; no new backend endpoint. */}
+      <section id="institutional-enquiry" aria-labelledby="institutional-enquiry-heading" className="bg-white py-16 sm:py-20">
+        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">FOR INSTITUTIONS</p>
+          <h2 id="institutional-enquiry-heading" className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Explore how A+ Mentality can support your academic community</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">Are you a lecturer or part of a university or college administration team? Contact us to discuss the platform and possible ways to work together.</p>
+          <a href="mailto:kafiswegchimputu@gmail.com?subject=A%2B%20Mentality%20Institutional%20Enquiry" className="mt-7 inline-flex min-h-12 items-center justify-center rounded-full bg-blue-600 px-7 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">Make an institutional enquiry</a>
+        </div>
+      </section>
+
       {/* ===== WHY CHOOSE A+ MENTALITY ===== */}
       <section className="py-16 md:py-24 bg-muted">
         <div className="max-w-wide mx-auto px-4 sm:px-6 lg:px-8">
@@ -518,7 +528,7 @@ export default function HomePageClient({
         whileInView="visible"
         viewport={{ once: true, amount: 0 }}
         variants={fadeInUp}
-        id="institutions" className="py-10 sm:py-12 bg-muted dark:bg-neutral-950"
+        className="py-10 sm:py-12 bg-muted dark:bg-neutral-950"
       >
         <div className="w-full px-3 sm:px-4">
           <div className="text-center mb-10">
