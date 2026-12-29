@@ -7,13 +7,13 @@ interface UniversityPill {
 }
 
 const ZAMBIAN_UNIVERSITIES: ReadonlyArray<UniversityPill> = [
-  { name: 'University of Zambia', iconSrc: '/universities/unza.svg', initials: 'UNZA' },
-  { name: 'Copperbelt University', iconSrc: '/universities/cbu.svg', initials: 'CBU' },
-  { name: 'Mulungushi University', iconSrc: '/universities/mu.svg', initials: 'MU' },
-  { name: 'Kwame Nkrumah University', iconSrc: '/universities/knu.svg', initials: 'KNU' },
-  { name: 'Chalimbana University', iconSrc: '/universities/chau.svg', initials: 'CHAU' },
+  { name: 'University of Zambia', iconSrc: '/universities/unza.png', initials: 'UNZA' },
+  { name: 'Copperbelt University', iconSrc: '/universities/cbu.png', initials: 'CBU' },
+  { name: 'Mulungushi University', iconSrc: '/universities/mu.png', initials: 'MU' },
+  { name: 'Kwame Nkrumah University', iconSrc: '/universities/knu.png', initials: 'KNU' },
+  { name: 'Chalimbana University', iconSrc: '/universities/chau.png', initials: 'CHAU' },
   { name: 'Cavendish University Zambia', iconSrc: '/universities/cuz.svg', initials: 'CUZ' },
-  { name: 'Mukuba University', iconSrc: '/universities/muk.svg', initials: 'MUK' },
+  { name: 'Mukuba University', iconSrc: '/universities/muk.png', initials: 'MUK' },
 ];
 
 function PillContent({ uni }: { uni: UniversityPill }) {
@@ -26,7 +26,7 @@ function PillContent({ uni }: { uni: UniversityPill }) {
         aria-hidden="true"
         width={32}
         height={32}
-        className="h-8 w-8 shrink-0 rounded-lg"
+        className="h-8 w-8 shrink-0 rounded-lg bg-white object-contain p-0.5"
       />
       <span>{uni.name}</span>
     </div>
