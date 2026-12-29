@@ -15,7 +15,7 @@ import { useWindowOrigin, youtubeSrcWithOrigin } from '@/lib/youtube-embed';
 
 const YOUTUBE_VIDEO_ID = 'g6BtbIiJ_rc';
 const YOUTUBE_EMBED_BASE = `https://www.youtube.com/embed/${YOUTUBE_VIDEO_ID}?start=8&rel=0&modestbranding=1&playsinline=1&autoplay=1`;
-const YOUTUBE_THUMBNAIL = `https://i.ytimg.com/vi/${YOUTUBE_VIDEO_ID}/hqdefault.jpg`;
+const YOUTUBE_THUMBNAIL = '/photos/video-preview.jpg';
 
 function LazyYouTubeEmbed({ embedOrigin }: { embedOrigin: string }) {
   const [loaded, setLoaded] = useState(false);
@@ -40,19 +40,19 @@ function LazyYouTubeEmbed({ embedOrigin }: { embedOrigin: string }) {
       type="button"
       onClick={() => setLoaded(true)}
       aria-label="Play video: A+ Student Mentality - Best Study Motivation"
-      className="group relative block w-full aspect-video rounded-2xl overflow-hidden shadow-xl bg-gradient-to-br from-[#070b14] via-[#0f1f3d] to-[#070b14] border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="group relative block w-full aspect-video rounded-2xl overflow-hidden shadow-xl bg-black border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-cover bg-center opacity-85"
-        style={{ backgroundImage: `url(${YOUTUBE_THUMBNAIL})` }}
+      <Image
+        src={YOUTUBE_THUMBNAIL}
+        alt="A+ Mentality study motivation video preview"
+        fill
+        loading="eager"
+        sizes="(max-width: 1024px) 100vw, 560px"
+        className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/10 flex flex-col items-center justify-center gap-3 p-4">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
+      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors flex flex-col items-center justify-center gap-3 p-4">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/95 text-primary-foreground shadow-xl ring-4 ring-white/25 transition-transform duration-200 group-hover:scale-105">
           <Play className="h-7 w-7 translate-x-0.5 fill-current" aria-hidden="true" />
-        </span>
-        <span className="rounded-full bg-black/65 px-3.5 py-1 text-xs font-medium text-white backdrop-blur-xs">
-          Watch video · A+ Student Mentality
         </span>
       </div>
     </button>
