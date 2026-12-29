@@ -14,6 +14,8 @@ const ZAMBIAN_UNIVERSITIES: ReadonlyArray<UniversityPill> = [
   { name: 'Chalimbana University', iconSrc: '/universities/chau.png', initials: 'CHAU' },
   { name: 'Cavendish University Zambia', iconSrc: '/universities/cuz.svg', initials: 'CUZ' },
   { name: 'Mukuba University', iconSrc: '/universities/muk.png', initials: 'MUK' },
+  { name: 'University of Lusaka', iconSrc: '/universities/unilus.png', initials: 'UNILUS' },
+  { name: 'Palabana University', iconSrc: '/universities/palabana.png', initials: 'PU' },
 ];
 
 function PillContent({ uni }: { uni: UniversityPill }) {

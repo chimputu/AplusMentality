@@ -223,9 +223,37 @@ export default function HomePageClient({
             ))}
           </div>
 
-          <p className="mt-8 text-center text-xs sm:text-sm text-muted-foreground">
-            Courses without a workload level yet: <span className="font-medium text-foreground">K150 to K250, confirmed before you book</span>. Mobile money coming soon: Airtel, MTN and Zamtel.
-          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 text-center text-xs sm:text-sm text-muted-foreground">
+            <p>
+              Courses without a workload level yet:{' '}
+              <span className="font-medium text-foreground">K150 to K250, confirmed before you book</span>.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <span>Mobile money coming soon:</span>
+              <span className="inline-flex items-center gap-2">
+                {[
+                  { name: 'Airtel Money', src: '/payments/airtel.png' },
+                  { name: 'MTN MoMo', src: '/payments/mtn.png' },
+                  { name: 'Zamtel Kwacha', src: '/payments/zamtel.png' },
+                ].map((provider) => (
+                  <span
+                    key={provider.name}
+                    title={provider.name}
+                    className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-0.5 shadow-xs"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={provider.src}
+                      alt={provider.name}
+                      width={28}
+                      height={28}
+                      className="h-full w-full object-contain"
+                    />
+                  </span>
+                ))}
+              </span>
+            </div>
+          </div>
         </div>
       </section>
 
