@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { withRetry } from '@/lib/retry';
 import { redirect } from 'next/navigation';
 import HomePageClient from '@/components/HomePageClient';
-import type { CourseJourneyCourse } from '@/components/course-journey-section';
+import type { LandingCourse } from '@/components/landing/CourseCatalogSection';
 
 // This page conditionally redirects authenticated users — skip static generation
 export const dynamic = 'force-dynamic';
@@ -128,43 +128,7 @@ export default async function HomePage() {
     }
   }
 
-  // Latest published blog posts for the homepage "Latest News" section.
-  // Best-effort: any failure just hides the section, never the homepage.
-  let latestNews: Array<{
-    slug: string;
-    title: string;
-    summary: string;
-    category: string;
-    imageUrl: string | null;
-    sourceName: string;
-    sourceUrl: string;
-    publishedAt: string;
-  }> = [];
-  try {
-    const latestNewsRows = await prisma.blogPost.findMany({
-      where: { isPublished: true },
-      orderBy: { publishedAt: 'desc' },
-      take: 3,
-      select: {
-        slug: true,
-        title: true,
-        summary: true,
-        category: true,
-        imageUrl: true,
-        sourceName: true,
-        sourceUrl: true,
-        publishedAt: true,
-      },
-    });
-    latestNews = latestNewsRows.map((post) => ({
-      ...post,
-      publishedAt: post.publishedAt.toISOString(),
-    }));
-  } catch (err) {
-    console.error('[HomePage] Failed to fetch latest blog posts:', err);
-  }
-
-  let courseJourneyCourses: CourseJourneyCourse[] = [];
+  let courseJourneyCourses: LandingCourse[] = [];
   try {
     const courseRows = await prisma.course.findMany({
       where: { isPublished: true, programmeId: { not: null } },
@@ -184,7 +148,7 @@ export default async function HomePage() {
             name: true,
             shortName: true,
             code: true,
-            institution: { select: { slug: true } },
+            institution: { select: { name: true, slug: true } },
           },
         },
         _count: {
@@ -208,6 +172,7 @@ export default async function HomePage() {
       year: course.year,
       yearNumber: course.yearNumber,
       period: course.period,
+      institutionName: course.programme?.institution?.name ?? null,
       programmeName: course.programme?.name ?? null,
       programmeShortName: course.programme?.shortName ?? null,
       programmeCode: course.programme?.code ?? null,
@@ -224,6 +189,48 @@ export default async function HomePage() {
     }));
   } catch (err) {
     console.error('[HomePage] Failed to fetch course journey courses:', err);
+  }
+
+  let featuredTutors: Array<{
+    id: string;
+    fullName: string;
+    bio: string | null;
+    institutionName: string | null;
+  }> = [];
+  let sampleResource: { label: string; href: string } | null = null;
+  try {
+    const [tutorRows, quizSample] = await Promise.all([
+      prisma.tutor.findMany({
+        where: { isActive: true, isVerified: true },
+        orderBy: { createdAt: 'desc' },
+        take: 3,
+        select: {
+          id: true,
+          fullName: true,
+          bio: true,
+          institution: { select: { name: true } },
+        },
+      }),
+      prisma.quiz.findFirst({
+        where: { isPublished: true },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, title: true },
+      }),
+    ]);
+    featuredTutors = tutorRows.map((t) => ({
+      id: t.id,
+      fullName: t.fullName,
+      bio: t.bio,
+      institutionName: t.institution?.name ?? null,
+    }));
+    if (quizSample) {
+      sampleResource = {
+        label: quizSample.title,
+        href: `/student/quizzes/${quizSample.id}`,
+      };
+    }
+  } catch (err) {
+    console.error('[HomePage] Failed to fetch tutors/sample:', err);
   }
 
   return (
@@ -253,8 +260,9 @@ export default async function HomePage() {
           dashboard routes render their own inside the root #main-content div. */}
       <main>
         <HomePageClient
-          latestNews={latestNews}
           courseJourneyCourses={courseJourneyCourses}
+          sampleResource={sampleResource}
+          featuredTutors={featuredTutors}
           isSignedIn={Boolean(userId)}
         />
       </main>

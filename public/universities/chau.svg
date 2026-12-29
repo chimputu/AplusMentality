@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="CHAU placeholder icon">
+  <rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#0e455c" stroke="#7dd3fc" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Stacked books symbol -->
+  <rect x="15" y="12.5" width="18" height="4.2" rx="1.2" fill="none" stroke="#ffffff" stroke-width="1.7"/>
+  <rect x="17" y="17.8" width="14" height="4.2" rx="1.2" fill="none" stroke="#7dd3fc" stroke-width="1.7"/>
+  <text x="24" y="37" text-anchor="middle" fill="#ffffff" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="700" letter-spacing="0.3">CHAU</text>
+</svg>
