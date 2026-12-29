@@ -91,7 +91,7 @@ export function FeaturesAndVideoSection() {
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-muted shadow-md">
             <Image
               src="/photos/feature-past-papers.jpg"
-              alt="Focused student writing worked solutions on study papers at a desk"
+              alt="Black female student writing notes in a notebook with open textbooks and a laptop in a library"
               fill
               loading="eager"
               sizes="(max-width: 1024px) 100vw, 560px"
@@ -105,7 +105,7 @@ export function FeaturesAndVideoSection() {
           <div className="order-2 lg:order-1 relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-muted shadow-md">
             <Image
               src="/photos/feature-assessments.jpg"
-              alt="University students preparing for exams using laptops at a library table"
+              alt="Black university students collaborating over a laptop with a tutor during exam preparation in a library"
               fill
               loading="eager"
               sizes="(max-width: 1024px) 100vw, 560px"
