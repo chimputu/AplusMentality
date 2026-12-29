@@ -14,7 +14,7 @@ import {
 import { useWindowOrigin, youtubeSrcWithOrigin } from '@/lib/youtube-embed';
 
 const YOUTUBE_VIDEO_ID = 'g6BtbIiJ_rc';
-const YOUTUBE_EMBED_BASE = `https://www.youtube.com/embed/${YOUTUBE_VIDEO_ID}?start=6&rel=0&modestbranding=1&playsinline=1&autoplay=1`;
+const YOUTUBE_EMBED_BASE = `https://www.youtube.com/embed/${YOUTUBE_VIDEO_ID}?start=8&rel=0&modestbranding=1&playsinline=1&autoplay=1`;
 const YOUTUBE_THUMBNAIL = `https://i.ytimg.com/vi/${YOUTUBE_VIDEO_ID}/hqdefault.jpg`;
 
 function LazyYouTubeEmbed({ embedOrigin }: { embedOrigin: string }) {
