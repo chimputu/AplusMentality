@@ -19,6 +19,7 @@ const getCachedLandingData = unstable_cache(
       fullName: string;
       bio: string | null;
       institutionName: string | null;
+      courses: string[];
     }> = [];
     let sampleResource: { label: string; href: string } | null = null;
 
@@ -63,6 +64,14 @@ const getCachedLandingData = unstable_cache(
           fullName: true,
           bio: true,
           institution: { select: { name: true } },
+          specialties: {
+            select: {
+              course: { select: { code: true, title: true } },
+            },
+          },
+          primaryCourses: {
+            select: { code: true, title: true },
+          },
         },
       }),
       prisma.quiz.findFirst({
@@ -103,12 +112,22 @@ const getCachedLandingData = unstable_cache(
     }
 
     if (tutorsResult.status === 'fulfilled') {
-      featuredTutors = tutorsResult.value.map((t) => ({
-        id: t.id,
-        fullName: t.fullName,
-        bio: t.bio,
-        institutionName: t.institution?.name ?? null,
-      }));
+      featuredTutors = tutorsResult.value.map((t) => {
+        const courseLabels = new Set<string>();
+        for (const s of t.specialties) {
+          courseLabels.add(`${s.course.code} · ${s.course.title}`);
+        }
+        for (const c of t.primaryCourses) {
+          courseLabels.add(`${c.code} · ${c.title}`);
+        }
+        return {
+          id: t.id,
+          fullName: t.fullName,
+          bio: t.bio,
+          institutionName: t.institution?.name ?? null,
+          courses: Array.from(courseLabels).slice(0, 4),
+        };
+      });
     } else {
       console.error('[HomePage] Failed to fetch tutors:', tutorsResult.reason);
     }
