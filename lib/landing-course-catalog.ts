@@ -6,14 +6,17 @@
 // Matching rule:
 //   - If a course exists in Postgres (matched by title keywords), render its REAL
 //     code, institution, programme, year, semester, and link.
-//   - Otherwise render "Coming soon" with a "Request this course" button —
-//     never invent course codes, years, semesters, or resource counts.
+//   - Otherwise render "Coming soon" with a "Request this course" button,
+//     displaying only publicly verified Zambian university course codes and
+//     names — never invent years, semesters, or resource counts.
 
 export interface SubjectCourseItem {
   title: string;
   matchKeywords: string[];
   photo: string;
   photoAlt: string;
+  institutionName?: string;
+  suggestedCode?: string;
 }
 
 export interface SubjectTabConfig {
@@ -28,34 +31,67 @@ export const LANDING_SUBJECT_TABS: ReadonlyArray<SubjectTabConfig> = [
     label: 'Natural Sciences',
     courses: [
       {
-        title: 'Biology',
-        matchKeywords: ['biology', 'bio'],
-        photo: '/photos/course-group-study.jpg',
-        photoAlt: 'Black university students collaborating over a textbook at a study table',
+        title: 'Biomolecules and Cells (Biology)',
+        matchKeywords: ['biology', 'bio', 'biomolecules'],
+        photo: '/photos/bio111.png',
+        photoAlt: 'Biology study visual representing cellular and molecular biology',
+        institutionName: 'University of Zambia',
+        suggestedCode: 'BIO 1401',
       },
       {
-        title: 'Chemistry',
+        title: 'General Chemistry',
         matchKeywords: ['chemistry', 'chem'],
-        photo: '/photos/feature-past-papers.jpg',
-        photoAlt: 'Black female student writing notes with open textbooks and a laptop in a library',
+        photo: '/photos/chem111.png',
+        photoAlt: 'Chemistry study visual representing laboratory and reaction concepts',
+        institutionName: 'Copperbelt University',
+        suggestedCode: 'CH 110',
       },
       {
         title: 'Physics',
         matchKeywords: ['physics', 'phy'],
-        photo: '/photos/course-science.jpg',
-        photoAlt: 'Black male university student studying physics on a laptop in a library',
+        photo: '/photos/phy101.png',
+        photoAlt: 'Physics study visual representing mechanics and foundational physics',
+        institutionName: 'Mulungushi University',
+        suggestedCode: 'PHY101',
       },
       {
-        title: 'Mathematics',
+        title: 'Mathematics I',
         matchKeywords: ['mathematics', 'maths', 'calculus', 'algebra', 'mat'],
-        photo: '/photos/feature-past-papers.jpg',
-        photoAlt: 'Black female student revising mathematics notes in a library',
+        photo: '/photos/quizzes.png',
+        photoAlt: 'University mathematics study and practice visual',
+        institutionName: 'Copperbelt University',
+        suggestedCode: 'MA 110',
       },
       {
-        title: 'Statistics',
+        title: 'Statistical Analysis of Biological Data',
         matchKeywords: ['statistics', 'statistical', 'probability', 'stat'],
         photo: '/photos/feature-assessments.jpg',
-        photoAlt: 'Black students reviewing coursework together on a laptop',
+        photoAlt: 'Black university students reviewing statistical coursework on a laptop',
+        institutionName: 'University of Zambia',
+        suggestedCode: 'BIO 2002',
+      },
+      {
+        title: 'Bio-Processes & Research Techniques',
+        matchKeywords: ['bioprocess', 'bio-process', 'biochemistry'],
+        photo: '/photos/course-science.jpg',
+        photoAlt: 'Black university student studying science coursework on a laptop',
+        institutionName: 'Mulungushi University',
+        suggestedCode: 'CHE-412',
+      },
+      {
+        title: 'Animal Science & Livestock Production',
+        matchKeywords: ['animal science', 'livestock', 'agriculture', 'dairy'],
+        photo: '/photos/course-campus-trees.jpg',
+        photoAlt: 'Black female university student holding study materials near campus trees',
+        institutionName: 'Palabana University',
+      },
+      {
+        title: 'General Biology',
+        matchKeywords: ['general biology'],
+        photo: '/photos/course-group-study.jpg',
+        photoAlt: 'Black university students collaborating over biology textbooks',
+        institutionName: 'Kwame Nkrumah University',
+        suggestedCode: 'BIO 330',
       },
     ],
   },
@@ -64,40 +100,50 @@ export const LANDING_SUBJECT_TABS: ReadonlyArray<SubjectTabConfig> = [
     label: 'Computer Science',
     courses: [
       {
-        title: 'Programming',
+        title: 'Introduction to Programming',
         matchKeywords: ['programming', 'python', 'java', 'coding'],
         photo: '/photos/hero-student-library.jpg',
-        photoAlt: 'Black male student working on a laptop beside a library window',
+        photoAlt: 'Black male student coding on a laptop beside a library window',
+        institutionName: 'Copperbelt University',
+        suggestedCode: 'CS 150',
+      },
+      {
+        title: 'Introduction to Computing',
+        matchKeywords: ['computing', 'computer science', 'fundamentals'],
+        photo: '/photos/course-science.jpg',
+        photoAlt: 'Black university student studying computing concepts on a laptop',
+        institutionName: 'Copperbelt University',
+        suggestedCode: 'CS 110',
+      },
+      {
+        title: 'Databases',
+        matchKeywords: ['database', 'sql', 'dbms'],
+        photo: '/photos/databases.png',
+        photoAlt: 'Database systems study visual',
+        institutionName: 'Mukuba University',
+        suggestedCode: 'CS 310',
       },
       {
         title: 'Data Structures and Algorithms',
         matchKeywords: ['data structure', 'algorithm'],
         photo: '/photos/feature-assessments.jpg',
-        photoAlt: 'Black students studying algorithms together on a laptop',
-      },
-      {
-        title: 'Databases',
-        matchKeywords: ['database', 'sql', 'dbms'],
-        photo: '/photos/course-science.jpg',
-        photoAlt: 'Black university student studying databases on a laptop',
+        photoAlt: 'Black students collaborating over algorithms on a laptop',
+        institutionName: 'University of Zambia',
       },
       {
         title: 'Computer Networks',
         matchKeywords: ['network', 'networking'],
         photo: '/photos/hero-student-library.jpg',
         photoAlt: 'Black student working on computer networking coursework on a laptop',
-      },
-      {
-        title: 'Machine Learning',
-        matchKeywords: ['machine learning', 'artificial intelligence', 'data science'],
-        photo: '/photos/feature-assessments.jpg',
-        photoAlt: 'Black students preparing computing projects on a laptop',
+        institutionName: 'Mukuba University',
+        suggestedCode: 'DCS 110',
       },
       {
         title: 'Cybersecurity',
         matchKeywords: ['cybersecurity', 'cyber security', 'ethical hacking', 'hacking', 'security'],
-        photo: '/photos/hero-student-library.jpg',
-        photoAlt: 'Black male student studying cybersecurity on a laptop in a library',
+        photo: '/photos/databases.png',
+        photoAlt: 'Cybersecurity and systems protection study visual',
+        institutionName: 'Mulungushi University',
       },
     ],
   },
@@ -106,34 +152,49 @@ export const LANDING_SUBJECT_TABS: ReadonlyArray<SubjectTabConfig> = [
     label: 'Business',
     courses: [
       {
-        title: 'Accounting',
-        matchKeywords: ['accounting', 'bookkeeping', 'audit'],
-        photo: '/photos/feature-past-papers.jpg',
-        photoAlt: 'Black female student reviewing accounting notes at a library desk',
+        title: 'Banking and Finance',
+        matchKeywords: ['banking', 'finance', 'financial'],
+        photo: '/photos/exampapers.png',
+        photoAlt: 'Business and finance past papers and study materials visual',
+        institutionName: 'Cavendish University Zambia',
+        suggestedCode: 'BA BF',
+      },
+      {
+        title: 'Business Administration',
+        matchKeywords: ['management', 'business admin', 'leadership'],
+        photo: '/photos/dba.png',
+        photoAlt: 'Business administration and management study visual',
+        institutionName: 'Cavendish University Zambia',
+        suggestedCode: 'BBA',
       },
       {
         title: 'Economics',
         matchKeywords: ['economics', 'macroeconomics', 'microeconomics'],
         photo: '/photos/course-group-study.jpg',
         photoAlt: 'Black students discussing economics over an open textbook',
+        institutionName: 'Cavendish University Zambia',
+        suggestedCode: 'BAEcon',
       },
       {
-        title: 'Management',
-        matchKeywords: ['management', 'business admin', 'leadership'],
-        photo: '/photos/course-campus-trees.jpg',
-        photoAlt: 'Black female student holding a folder and backpack near campus trees',
+        title: 'Accounting and Finance',
+        matchKeywords: ['accounting', 'bookkeeping', 'audit'],
+        photo: '/photos/feature-past-papers.jpg',
+        photoAlt: 'Black female student reviewing accounting notes at a library desk',
+        institutionName: 'Chalimbana University',
       },
       {
         title: 'Marketing',
         matchKeywords: ['marketing', 'brand'],
-        photo: '/photos/feature-assessments.jpg',
-        photoAlt: 'Black university students collaborating on a laptop',
+        photo: '/photos/careerGuidance.png',
+        photoAlt: 'Marketing and business strategy study visual',
+        institutionName: 'University of Lusaka',
       },
       {
         title: 'Entrepreneurship',
         matchKeywords: ['entrepreneurship', 'startup', 'venture'],
-        photo: '/photos/course-group-study.jpg',
-        photoAlt: 'Black students planning a project together at a table',
+        photo: '/photos/course-campus-trees.jpg',
+        photoAlt: 'Black university student carrying study materials near campus trees',
+        institutionName: 'University of Lusaka',
       },
     ],
   },
@@ -142,34 +203,50 @@ export const LANDING_SUBJECT_TABS: ReadonlyArray<SubjectTabConfig> = [
     label: 'Health Sciences',
     courses: [
       {
-        title: 'Anatomy',
-        matchKeywords: ['anatomy'],
-        photo: '/photos/feature-past-papers.jpg',
-        photoAlt: 'Black female student revising health science notes in a library',
+        title: 'Chemistry for Medical & Health Sciences',
+        matchKeywords: ['medical chemistry', 'health chemistry', 'che 1010'],
+        photo: '/photos/chem111.png',
+        photoAlt: 'Medical and health sciences chemistry study visual',
+        institutionName: 'University of Zambia',
+        suggestedCode: 'CHE 1010',
       },
       {
-        title: 'Physiology',
-        matchKeywords: ['physiology'],
-        photo: '/photos/course-group-study.jpg',
-        photoAlt: 'Black students studying textbooks together at a desk',
+        title: 'Basic Physiology',
+        matchKeywords: ['physiology', 'anatomy'],
+        photo: '/photos/bio111.png',
+        photoAlt: 'Human physiology and life sciences study visual',
+        institutionName: 'University of Zambia',
+        suggestedCode: 'BIO 2701',
       },
       {
-        title: 'Nursing Fundamentals',
-        matchKeywords: ['nursing'],
-        photo: '/photos/course-campus-trees.jpg',
-        photoAlt: 'Black female student walking near trees with a folder and backpack',
+        title: 'Basic Microbiology',
+        matchKeywords: ['microbiology', 'bacteriology', 'virology'],
+        photo: '/photos/course-science.jpg',
+        photoAlt: 'Black student studying microbiology on a laptop',
+        institutionName: 'University of Zambia',
+        suggestedCode: 'BIO 2302',
+      },
+      {
+        title: 'Medicine and Surgery',
+        matchKeywords: ['medicine', 'surgery', 'mbchb', 'clinical'],
+        photo: '/photos/expertTutors.png',
+        photoAlt: 'Medical studies mentoring and coursework visual',
+        institutionName: 'Cavendish University Zambia',
+        suggestedCode: 'MBChB',
       },
       {
         title: 'Public Health',
         matchKeywords: ['public health', 'epidemiology'],
         photo: '/photos/feature-assessments.jpg',
-        photoAlt: 'Black students working together on health research',
+        photoAlt: 'Black students working together on public health research',
+        institutionName: 'University of Lusaka',
       },
       {
-        title: 'Pharmacology',
-        matchKeywords: ['pharmacology', 'pharmacy'],
-        photo: '/photos/course-science.jpg',
-        photoAlt: 'Black student studying science coursework on a laptop',
+        title: 'Nursing & Midwifery Sciences',
+        matchKeywords: ['nursing', 'midwifery'],
+        photo: '/photos/course-group-study.jpg',
+        photoAlt: 'Black students studying health sciences textbooks together',
+        institutionName: 'Cavendish University Zambia',
       },
     ],
   },
@@ -178,34 +255,49 @@ export const LANDING_SUBJECT_TABS: ReadonlyArray<SubjectTabConfig> = [
     label: 'Social Sciences',
     courses: [
       {
-        title: 'Psychology',
-        matchKeywords: ['psychology'],
+        title: 'Communication Skills',
+        matchKeywords: ['communication', 'journalism', 'media', 'academic writing'],
+        photo: '/photos/e-book&notes.png',
+        photoAlt: 'Communication skills and academic writing notes visual',
+        institutionName: 'Copperbelt University',
+        suggestedCode: 'LA 111',
+      },
+      {
+        title: 'Sensation and Perceptual Organization',
+        matchKeywords: ['psychology', 'perceptual', 'sensation'],
         photo: '/photos/course-campus-trees.jpg',
-        photoAlt: 'Black female student holding study notes near trees',
+        photoAlt: 'Black female student holding psychology notes near campus trees',
+        institutionName: 'Mulungushi University',
+        suggestedCode: 'PSY-242',
+      },
+      {
+        title: 'Introduction to Education',
+        matchKeywords: ['education', 'pedagogy', 'teaching'],
+        photo: '/photos/feature-past-papers.jpg',
+        photoAlt: 'Black female student studying education notes in a library',
+        institutionName: 'Kwame Nkrumah University',
+        suggestedCode: 'EDU 100',
+      },
+      {
+        title: 'Development Studies',
+        matchKeywords: ['development studies'],
+        photo: '/photos/feature-assessments.jpg',
+        photoAlt: 'Black students collaborating on development studies research',
+        institutionName: 'Cavendish University Zambia',
+      },
+      {
+        title: 'Governance and Leadership',
+        matchKeywords: ['political science', 'governance', 'leadership'],
+        photo: '/photos/careerGuidance.png',
+        photoAlt: 'Governance and leadership study visual',
+        institutionName: 'University of Lusaka',
       },
       {
         title: 'Sociology',
         matchKeywords: ['sociology'],
         photo: '/photos/course-group-study.jpg',
         photoAlt: 'Black students discussing sociology readings at a table',
-      },
-      {
-        title: 'Development Studies',
-        matchKeywords: ['development studies'],
-        photo: '/photos/feature-assessments.jpg',
-        photoAlt: 'Black students collaborating on research on a laptop',
-      },
-      {
-        title: 'Political Science',
-        matchKeywords: ['political science', 'governance'],
-        photo: '/photos/feature-past-papers.jpg',
-        photoAlt: 'Black female student taking notes with books in a library',
-      },
-      {
-        title: 'Communication',
-        matchKeywords: ['communication', 'journalism', 'media'],
-        photo: '/photos/course-group-study.jpg',
-        photoAlt: 'Black students collaborating around study materials',
+        institutionName: 'University of Zambia',
       },
     ],
   },
@@ -231,9 +323,12 @@ export function matchDbCourse(
   dbCourses: ReadonlyArray<MatchableDbCourse>,
 ): MatchableDbCourse | null {
   const lowerTitle = item.title.toLowerCase();
+  const normalizedSuggested = item.suggestedCode?.replace(/[\s-]/g, '').toLowerCase();
   for (const course of dbCourses) {
     const cTitle = course.title.toLowerCase();
     const cCode = course.code.toLowerCase();
+    const normalizedCode = cCode.replace(/[\s-]/g, '');
+    if (normalizedSuggested && normalizedCode === normalizedSuggested) return course;
     if (cTitle.includes(lowerTitle)) return course;
     if (
       item.matchKeywords.some(
