@@ -353,7 +353,6 @@ export default function HomePageClient({
                   <MapPin className="h-4 w-4 text-blue-400 shrink-0" aria-hidden="true" />
                   <span>Lusaka, Zambia</span>
                 </li>
-                <li><Link href="/docs" className="hover:text-white transition">Documentation</Link></li>
               </ul>
             </div>
           </div>
