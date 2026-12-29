@@ -289,15 +289,15 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
                 style={{ transform: 'translateZ(-24px)' }}
               />
 
-              {/* Main library illustration */}
+              {/* Real library photograph */}
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/25 bg-slate-900 shadow-2xl">
                 <Image
-                  src="/photos/hero-library-student.jpg"
-                  alt="Illustration of a student using a laptop in a sunlit library with university buildings and trees visible through the window"
+                  src="/photos/hero-student-library.jpg"
+                  alt="Student working on a laptop beside a library window with green trees visible outside"
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 560px"
-                  className="object-cover"
+                  className="object-cover object-center"
                 />
               </div>
 

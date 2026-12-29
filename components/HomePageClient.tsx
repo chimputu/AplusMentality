@@ -2,14 +2,17 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Check, GraduationCap, Mail, MapPin, Phone } from 'lucide-react';
+import { Check, Mail, MapPin, Phone } from 'lucide-react';
 import { HeroSection } from '@/components/landing/HeroSection';
-import { CourseCatalogSection } from '@/components/landing/CourseCatalogSection';
+import { UniversityMarqueeStrip } from '@/components/landing/UniversityMarqueeStrip';
+import {
+  CourseCatalogSection,
+  type LandingCourse,
+} from '@/components/landing/CourseCatalogSection';
 import { FeaturesAndVideoSection } from '@/components/landing/FeaturesAndVideoSection';
 import { FaqSection } from '@/components/landing/FaqSection';
 import { BecomeATutorSection } from '@/components/become-a-tutor-section';
 import { Logo } from '@/components/Logo';
-import type { CourseJourneyCourse } from '@/components/course-journey-section';
 
 const HomeAIAssistantWrapperLazy = dynamic(
   () =>
@@ -18,15 +21,6 @@ const HomeAIAssistantWrapperLazy = dynamic(
     })),
   { ssr: false, loading: () => null },
 );
-
-const FALLBACK_UNIVERSITIES = [
-  'University of Zambia',
-  'Copperbelt University',
-  'Mulungushi University',
-  'Kwame Nkrumah University',
-  'Chalimbana University',
-  'Christian University',
-];
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -77,11 +71,9 @@ const PLANS = [
 
 export default function HomePageClient({
   courseJourneyCourses = [],
-  universities = [],
   isSignedIn = false,
 }: {
-  courseJourneyCourses?: CourseJourneyCourse[];
-  universities?: string[];
+  courseJourneyCourses?: LandingCourse[];
   /**
    * Resolved on the server so this page never calls Clerk's useUser().
    * MATERIALS_E2E mode bypasses ClerkProvider (app/layout.tsx), and a
@@ -89,38 +81,13 @@ export default function HomePageClient({
    */
   isSignedIn?: boolean;
 }) {
-  const universityNames =
-    universities.length > 0 ? universities : FALLBACK_UNIVERSITIES;
-
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
       {/* 1. Slim dark top bar, 2. Header (with scroll-triggered slim sticky), 3. Blue Hero */}
       <HeroSection isSignedIn={isSignedIn} />
 
-      {/* 4. Universities: scrollable row of name pills (no logos, no partnership claims) */}
-      <section
-        aria-label="Universities covered"
-        className="bg-background py-6 sm:py-8"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap shrink-0">
-              <GraduationCap className="h-4 w-4 text-primary" aria-hidden="true" />
-              Universities covered
-            </span>
-            <ul className="flex items-center gap-2.5 overflow-x-auto pb-1">
-              {universityNames.map((name) => (
-                <li
-                  key={name}
-                  className="whitespace-nowrap rounded-full border border-border bg-card px-4 py-1.5 text-xs sm:text-sm font-medium text-foreground shadow-xs"
-                >
-                  {name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+      {/* 4. Scrolling university logo-style strip (original initial icons, pause on hover/focus, reduced-motion scrollable) */}
+      <UniversityMarqueeStrip />
 
       {/* 5. Grey panel: heading left, programme tabs, 3 course cards per row, Show more (real DB only) */}
       <CourseCatalogSection courses={courseJourneyCourses} />

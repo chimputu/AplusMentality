@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
-  CheckCircle2,
   ClipboardCheck,
   FileText,
   GraduationCap,
@@ -66,15 +66,15 @@ export function FeaturesAndVideoSection() {
 
   const floatA = reduceMotion
     ? undefined
-    : { y: [0, -6, 0], transition: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' as const } };
+    : { y: [0, -5, 0], transition: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' as const } };
   const floatB = reduceMotion
     ? undefined
-    : { y: [0, 6, 0], transition: { duration: 5.2, repeat: Infinity, ease: 'easeInOut' as const } };
+    : { y: [0, 5, 0], transition: { duration: 5.2, repeat: Infinity, ease: 'easeInOut' as const } };
 
   return (
     <section className="bg-background py-14 sm:py-20">
       <div className="mx-auto max-w-7xl space-y-20 px-4 sm:px-6 lg:px-8">
-        {/* Row 1: Past Papers (text left, visual right) */}
+        {/* Row 1: Past Papers (text left, photo right) */}
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="space-y-4">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
@@ -97,74 +97,64 @@ export function FeaturesAndVideoSection() {
             </Link>
           </div>
 
-          {/* Visual: structured archive preview */}
-          <div className="rounded-2xl border border-border bg-muted/60 p-5 sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
-              Example course archive
-            </p>
-            <div className="space-y-2.5">
-              {[
-                { label: 'Lecture Slides', tag: 'By week' },
-                { label: 'Past Exam Papers', tag: 'Tests & finals' },
-                { label: 'Tutorial Sheets & Labs', tag: 'Practice sets' },
-                { label: 'Open Textbooks', tag: 'Legal & free' },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 shadow-xs"
-                >
-                  <span className="flex items-center gap-2.5 text-sm font-medium text-foreground">
-                    <CheckCircle2 className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-                    {item.label}
-                  </span>
-                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    {item.tag}
-                  </span>
-                </div>
-              ))}
-            </div>
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-muted shadow-md">
+            <Image
+              src="/photos/feature-past-papers.jpg"
+              alt="Focused student writing worked solutions on study papers at a desk"
+              fill
+              loading="eager"
+              sizes="(max-width: 1024px) 100vw, 560px"
+              className="object-cover object-center"
+            />
           </div>
         </div>
 
-        {/* Row 2: Practice Assessments with floating progress cards (visual left, text right) */}
+        {/* Row 2: Practice Assessments with photo + floating progress cards (visual left, text right) */}
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <div className="order-2 lg:order-1 relative rounded-2xl border border-border bg-muted/60 p-6 sm:p-8 min-h-[260px] flex flex-col justify-center gap-4 overflow-hidden">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Preview · Assessment progress
-            </p>
-            <motion.div
-              animate={floatA}
-              className="w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-md"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <ClipboardCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-                  Topic review quiz
-                </span>
-                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                  Pass mark 50%
-                </span>
-              </div>
-              <div className="mt-3 h-2 w-full rounded-full bg-muted overflow-hidden">
-                <div className="h-full w-3/4 rounded-full bg-primary" />
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Instant feedback on objective questions and clear review banners when you need another attempt.
-              </p>
-            </motion.div>
+          <div className="order-2 lg:order-1 relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-muted shadow-md">
+            <Image
+              src="/photos/feature-assessments.jpg"
+              alt="University students preparing for exams using laptops at a library table"
+              fill
+              loading="eager"
+              sizes="(max-width: 1024px) 100vw, 560px"
+              className="object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/15 to-transparent"
+            />
 
-            <motion.div
-              animate={floatB}
-              className="w-full max-w-sm self-end rounded-xl border border-border bg-card p-4 shadow-md"
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" />
-                Track attempts &amp; retakes
-              </div>
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                Keep your history across attempts and see which topics to revise before exams.
-              </p>
-            </motion.div>
+            {/* Floating UI preview cards */}
+            <div className="absolute inset-x-4 bottom-4 flex flex-col gap-2.5 sm:inset-x-5 sm:bottom-5">
+              <motion.div
+                animate={floatA}
+                className="w-full max-w-xs rounded-xl border border-border/80 bg-card/95 backdrop-blur-xs p-3.5 shadow-lg"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <ClipboardCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    Topic review quiz
+                  </span>
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                    Pass mark 50%
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                  <div className="h-full w-3/4 rounded-full bg-primary" />
+                </div>
+              </motion.div>
+
+              <motion.div
+                animate={floatB}
+                className="hidden sm:flex w-full max-w-xs self-end items-center gap-2 rounded-xl border border-border/80 bg-card/95 backdrop-blur-xs px-3.5 py-2.5 shadow-lg"
+              >
+                <TrendingUp className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                <span className="text-xs font-medium text-foreground">
+                  Track attempts &amp; topics to revise
+                </span>
+              </motion.div>
+            </div>
           </div>
 
           <div className="order-1 lg:order-2 space-y-4">

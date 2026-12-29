@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { withRetry } from '@/lib/retry';
 import { redirect } from 'next/navigation';
 import HomePageClient from '@/components/HomePageClient';
-import type { CourseJourneyCourse } from '@/components/course-journey-section';
+import type { LandingCourse } from '@/components/landing/CourseCatalogSection';
 
 // This page conditionally redirects authenticated users — skip static generation
 export const dynamic = 'force-dynamic';
@@ -128,19 +128,7 @@ export default async function HomePage() {
     }
   }
 
-  let universityNames: string[] = [];
-  try {
-    const uniRows = await prisma.university.findMany({
-      orderBy: { name: 'asc' },
-      select: { name: true },
-      take: 30,
-    });
-    universityNames = uniRows.map((u) => u.name);
-  } catch (err) {
-    console.error('[HomePage] Failed to fetch universities:', err);
-  }
-
-  let courseJourneyCourses: CourseJourneyCourse[] = [];
+  let courseJourneyCourses: LandingCourse[] = [];
   try {
     const courseRows = await prisma.course.findMany({
       where: { isPublished: true, programmeId: { not: null } },
@@ -160,7 +148,7 @@ export default async function HomePage() {
             name: true,
             shortName: true,
             code: true,
-            institution: { select: { slug: true } },
+            institution: { select: { name: true, slug: true } },
           },
         },
         _count: {
@@ -184,6 +172,7 @@ export default async function HomePage() {
       year: course.year,
       yearNumber: course.yearNumber,
       period: course.period,
+      institutionName: course.programme?.institution?.name ?? null,
       programmeName: course.programme?.name ?? null,
       programmeShortName: course.programme?.shortName ?? null,
       programmeCode: course.programme?.code ?? null,
@@ -230,7 +219,6 @@ export default async function HomePage() {
       <main>
         <HomePageClient
           courseJourneyCourses={courseJourneyCourses}
-          universities={universityNames}
           isSignedIn={Boolean(userId)}
         />
       </main>
