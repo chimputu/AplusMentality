@@ -24,15 +24,17 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const heroVisualRef = useRef<HTMLDivElement | null>(null);
 
-  // Gentle pointer-driven 3D tilt for the hero illustration
+  // Smooth pointer-driven 3D tilt for the hero visual
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const springX = useSpring(pointerX, { stiffness: 120, damping: 20 });
-  const springY = useSpring(pointerY, { stiffness: 120, damping: 20 });
-  const rotateY = useTransform(springX, [-0.5, 0.5], reduceMotion ? [0, 0] : [-4.5, 4.5]);
-  const rotateX = useTransform(springY, [-0.5, 0.5], reduceMotion ? [0, 0] : [3.5, -3.5]);
-  const layerShiftX = useTransform(springX, [-0.5, 0.5], reduceMotion ? [0, 0] : [-10, 10]);
-  const layerShiftY = useTransform(springY, [-0.5, 0.5], reduceMotion ? [0, 0] : [-8, 8]);
+  const springX = useSpring(pointerX, { stiffness: 150, damping: 18 });
+  const springY = useSpring(pointerY, { stiffness: 150, damping: 18 });
+  const rotateY = useTransform(springX, [-0.5, 0.5], reduceMotion ? [0, 0] : [-7, 7]);
+  const rotateX = useTransform(springY, [-0.5, 0.5], reduceMotion ? [0, 0] : [5.5, -5.5]);
+  const layerShiftX = useTransform(springX, [-0.5, 0.5], reduceMotion ? [0, 0] : [-14, 14]);
+  const layerShiftY = useTransform(springY, [-0.5, 0.5], reduceMotion ? [0, 0] : [-10, 10]);
+  const oppShiftX = useTransform(layerShiftX, (v) => -v * 0.85);
+  const oppShiftY = useTransform(layerShiftY, (v) => -v * 0.85);
 
   useEffect(() => {
     const onScroll = () => {
@@ -245,36 +247,59 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
 
         <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
           {/* Left column */}
-          <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
-            <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-tight leading-[1.1] text-balance">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.55, ease: 'easeOut' }}
+            className="lg:col-span-6 space-y-5 text-center lg:text-left"
+          >
+            <motion.h1
+              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : 0.05, ease: 'easeOut' }}
+              className="text-3xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-tight leading-[1.1] text-balance"
+            >
               Your Goal. Our Tools. Your A+ Result.
-            </h1>
-            <p className="mx-auto lg:mx-0 max-w-lg text-base sm:text-lg text-blue-100 leading-relaxed">
-              Structured course materials, past exam papers, practice assessments, and tutors
-              built for university students in Zambia.
-            </p>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-2">
+            </motion.h1>
+            <motion.p
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : 0.14, ease: 'easeOut' }}
+              className="mx-auto lg:mx-0 max-w-lg text-base sm:text-lg text-blue-100 leading-relaxed"
+            >
+              Structured course materials, video lessons, past exam papers, practice assessments,
+              and tutors built for university students in Zambia.
+            </motion.p>
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.22, ease: 'easeOut' }}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-2"
+            >
               <Link
                 href="/sign-up"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-semibold text-blue-950 shadow-lg hover:bg-blue-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-blue-900"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-semibold text-blue-950 shadow-lg hover:bg-blue-50 hover:scale-[1.02] active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-blue-900"
               >
                 Get Started
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href="#courses"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/35 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/35 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20 hover:scale-[1.02] active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Explore courses
               </Link>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
 
-          {/* Right column: layered 3D illustration */}
-          <div
+          {/* Right column: layered 3D visual with Framer Motion */}
+          <motion.div
             ref={heroVisualRef}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.65, delay: reduceMotion ? 0 : 0.15, ease: 'easeOut' }}
             className="lg:col-span-6 mx-auto w-full max-w-xl"
             style={{ perspective: 1200 }}
           >
@@ -282,15 +307,23 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
               style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
               className="relative"
             >
-              {/* Soft back shadow frame */}
+              {/* Soft 3D tilted depth plate behind the photo */}
               <div
                 aria-hidden="true"
-                className="absolute -inset-3 rounded-3xl bg-white/10 blur-xl"
-                style={{ transform: 'translateZ(-24px)' }}
+                className="absolute -inset-2.5 rounded-3xl border border-white/15 bg-gradient-to-tr from-sky-400/20 via-white/10 to-indigo-300/20 backdrop-blur-xs"
+                style={{ transform: 'translateZ(-32px) rotate(-2deg)' }}
+              />
+              <div
+                aria-hidden="true"
+                className="absolute -inset-4 rounded-3xl bg-sky-300/15 blur-2xl"
+                style={{ transform: 'translateZ(-48px)' }}
               />
 
               {/* Real library photograph */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/25 bg-slate-900 shadow-2xl">
+              <div
+                className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/30 bg-slate-900 shadow-2xl"
+                style={{ transform: 'translateZ(12px)' }}
+              >
                 <Image
                   src="/photos/hero-student-library.jpg"
                   alt="Student working on a laptop beside a library window with green trees visible outside"
@@ -301,40 +334,30 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
                 />
               </div>
 
-              {/* Gentle floating depth accents (no invented stats) */}
+              {/* 3D parallax floating badges with subtle ambient motion */}
               <motion.div
                 aria-hidden="true"
-                style={{ x: layerShiftX, y: layerShiftY, transform: 'translateZ(28px)' }}
-                className="hidden sm:flex items-center gap-2 rounded-xl border border-white/60 bg-white/95 px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-lg absolute -bottom-4 -left-4"
+                style={{ x: layerShiftX, y: layerShiftY, transform: 'translateZ(42px)' }}
+                animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+                transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+                className="hidden sm:flex items-center gap-2 rounded-xl border border-white/70 bg-white/95 px-3.5 py-2.5 text-xs font-semibold text-slate-900 shadow-xl absolute -bottom-4 -left-4"
               >
                 <BookOpen className="h-4 w-4 text-primary" />
-                Past papers &amp; notes
+                Videos, past papers &amp; notes
               </motion.div>
               <motion.div
                 aria-hidden="true"
-                style={{
-                  x: useTransform(layerShiftX, (v) => -v * 0.8),
-                  y: useTransform(layerShiftY, (v) => -v * 0.8),
-                  transform: 'translateZ(36px)',
-                }}
-                className="hidden sm:flex items-center gap-2 rounded-xl border border-white/60 bg-white/95 px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-lg absolute -top-3 -right-3"
+                style={{ x: oppShiftX, y: oppShiftY, transform: 'translateZ(52px)' }}
+                animate={reduceMotion ? undefined : { y: [0, 6, 0] }}
+                transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+                className="hidden sm:flex items-center gap-2 rounded-xl border border-white/70 bg-white/95 px-3.5 py-2.5 text-xs font-semibold text-slate-900 shadow-xl absolute -top-3.5 -right-3.5"
               >
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 Practice &amp; feedback
               </motion.div>
             </motion.div>
-          </div>
+          </motion.div>
         </div>
-
-        {/* Subtle geometric accent strip inspired by Zambian textile patterns */}
-        <div
-          aria-hidden="true"
-          className="h-1 w-full opacity-80"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(90deg, #16a34a 0px, #16a34a 24px, #f59e0b 24px, #f59e0b 32px, #0f172a 32px, #0f172a 48px, #dc2626 48px, #dc2626 56px, #2563eb 56px, #2563eb 88px)',
-          }}
-        />
       </section>
     </>
   );
