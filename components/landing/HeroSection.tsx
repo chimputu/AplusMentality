@@ -27,14 +27,14 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
   // Smooth pointer-driven 3D tilt for the hero visual
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const springX = useSpring(pointerX, { stiffness: 150, damping: 18 });
-  const springY = useSpring(pointerY, { stiffness: 150, damping: 18 });
-  const rotateY = useTransform(springX, [-0.5, 0.5], reduceMotion ? [0, 0] : [-7, 7]);
-  const rotateX = useTransform(springY, [-0.5, 0.5], reduceMotion ? [0, 0] : [5.5, -5.5]);
-  const layerShiftX = useTransform(springX, [-0.5, 0.5], reduceMotion ? [0, 0] : [-14, 14]);
-  const layerShiftY = useTransform(springY, [-0.5, 0.5], reduceMotion ? [0, 0] : [-10, 10]);
-  const oppShiftX = useTransform(layerShiftX, (v) => -v * 0.85);
-  const oppShiftY = useTransform(layerShiftY, (v) => -v * 0.85);
+  const springX = useSpring(pointerX, { stiffness: 160, damping: 18 });
+  const springY = useSpring(pointerY, { stiffness: 160, damping: 18 });
+  const rotateY = useTransform(springX, [-0.5, 0.5], reduceMotion ? [0, 0] : [-10, 10]);
+  const rotateX = useTransform(springY, [-0.5, 0.5], reduceMotion ? [0, 0] : [8, -8]);
+  const layerShiftX = useTransform(springX, [-0.5, 0.5], reduceMotion ? [0, 0] : [-18, 18]);
+  const layerShiftY = useTransform(springY, [-0.5, 0.5], reduceMotion ? [0, 0] : [-12, 12]);
+  const oppShiftX = useTransform(layerShiftX, (v) => -v * 0.9);
+  const oppShiftY = useTransform(layerShiftY, (v) => -v * 0.9);
 
   useEffect(() => {
     const onScroll = () => {

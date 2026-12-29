@@ -12,6 +12,7 @@ import {
   matchDbCourse,
   type MatchableDbCourse,
 } from '@/lib/landing-course-catalog';
+import { ScrollReveal, Tilt3DCard } from '@/components/landing/MotionPrimitives';
 
 export interface LandingCourse extends CourseJourneyCourse {
   institutionName?: string | null;
@@ -180,69 +181,77 @@ export function CourseCatalogSection({
 
         {/* 3 cards per row desktop, 1 column mobile */}
         <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleCards.map(({ item, dbCourse }) => {
+          {visibleCards.map(({ item, dbCourse }, idx) => {
+            const revealDelay = Math.min((idx % 3) * 0.08, 0.24);
             if (dbCourse) {
               const photo = getRealCoursePhoto(dbCourse, item.photo, item.photoAlt);
               const meta = formatDbCourseMeta(dbCourse);
               const uniLogo = getInstitutionLogo(dbCourse.institutionName);
               return (
-                <Link
+                <ScrollReveal
                   key={`${activeTab.id}-${item.title}`}
-                  href={dbCourse.href}
-                  className="group flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs hover:shadow-md hover:border-primary/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  delay={revealDelay}
+                  className="h-full"
                 >
-                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
-                    <Image
-                      src={photo.src}
-                      alt={photo.alt}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
-                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                    <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-white backdrop-blur-xs shadow-xs">
-                      {dbCourse.code}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
-                    {dbCourse.institutionName && (
-                      <div className="flex items-center gap-2">
-                        {uniLogo && (
-                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-white p-0.5 shadow-2xs">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={uniLogo}
-                              alt=""
-                              aria-hidden="true"
-                              width={24}
-                              height={24}
-                              className="h-full w-full object-contain"
-                            />
-                          </span>
-                        )}
-                        <span className="truncate text-xs font-medium text-muted-foreground">
-                          {dbCourse.institutionName}
+                  <Tilt3DCard maxTilt={7} className="h-full">
+                    <Link
+                      href={dbCourse.href}
+                      className="group flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs hover:shadow-xl hover:border-primary/35 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
+                        <Image
+                          src={photo.src}
+                          alt={photo.alt}
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
+                          className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                        />
+                        <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-white backdrop-blur-xs shadow-xs">
+                          {dbCourse.code}
                         </span>
                       </div>
-                    )}
 
-                    <h3 className="mt-2.5 text-[15px] font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
-                      {dbCourse.title.trim()}
-                    </h3>
+                      <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
+                        {dbCourse.institutionName && (
+                          <div className="flex items-center gap-2">
+                            {uniLogo && (
+                              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-white p-0.5 shadow-2xs">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={uniLogo}
+                                  alt=""
+                                  aria-hidden="true"
+                                  width={24}
+                                  height={24}
+                                  className="h-full w-full object-contain"
+                                />
+                              </span>
+                            )}
+                            <span className="truncate text-xs font-medium text-muted-foreground">
+                              {dbCourse.institutionName}
+                            </span>
+                          </div>
+                        )}
 
-                    {meta && (
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        {meta}
-                      </p>
-                    )}
+                        <h3 className="mt-2.5 text-[15px] font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                          {dbCourse.title.trim()}
+                        </h3>
 
-                    <div className="mt-auto pt-3.5">
-                      <span className="inline-flex items-center rounded-md bg-emerald-500/12 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                        Free materials
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+                        {meta && (
+                          <p className="mt-1.5 text-xs text-muted-foreground">
+                            {meta}
+                          </p>
+                        )}
+
+                        <div className="mt-auto pt-3.5">
+                          <span className="inline-flex items-center rounded-md bg-emerald-500/12 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                            Free materials
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  </Tilt3DCard>
+                </ScrollReveal>
               );
             }
 
@@ -251,68 +260,73 @@ export function CourseCatalogSection({
             const comingSoonLogo = getInstitutionLogo(item.institutionName);
             const comingSoonLevel = deriveCatalogCourseLevel(item.suggestedCode);
             return (
-              <div
+              <ScrollReveal
                 key={`${activeTab.id}-${item.title}`}
-                className="flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs"
+                delay={revealDelay}
+                className="h-full"
               >
-                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
-                  <Image
-                    src={item.photo}
-                    alt={item.photoAlt}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
-                    className="object-cover opacity-95"
-                  />
-                  {item.suggestedCode && (
-                    <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-white backdrop-blur-xs shadow-xs">
-                      {item.suggestedCode}
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
-                  {item.institutionName && (
-                    <div className="flex items-center gap-2">
-                      {comingSoonLogo && (
-                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-white p-0.5 shadow-2xs">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={comingSoonLogo}
-                            alt=""
-                            aria-hidden="true"
-                            width={24}
-                            height={24}
-                            className="h-full w-full object-contain"
-                          />
+                <Tilt3DCard maxTilt={7} className="h-full">
+                  <div className="flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs hover:shadow-xl hover:border-primary/25 transition">
+                    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
+                      <Image
+                        src={item.photo}
+                        alt={item.photoAlt}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
+                        className="object-cover opacity-95"
+                      />
+                      {item.suggestedCode && (
+                        <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-white backdrop-blur-xs shadow-xs">
+                          {item.suggestedCode}
                         </span>
                       )}
-                      <span className="truncate text-xs font-medium text-muted-foreground">
-                        {item.institutionName}
-                      </span>
                     </div>
-                  )}
-                  <h3 className="mt-2.5 text-[15px] font-bold text-foreground leading-snug line-clamp-2">
-                    {item.title}
-                  </h3>
-                  {comingSoonLevel && (
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      {comingSoonLevel}
-                    </p>
-                  )}
-                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-3.5">
-                    <span className="inline-flex w-fit items-center rounded-md bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-                      Coming soon
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => openRequestFor(item.title)}
-                      className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/15 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      Request this course
-                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                    </button>
+                    <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
+                      {item.institutionName && (
+                        <div className="flex items-center gap-2">
+                          {comingSoonLogo && (
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-white p-0.5 shadow-2xs">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={comingSoonLogo}
+                                alt=""
+                                aria-hidden="true"
+                                width={24}
+                                height={24}
+                                className="h-full w-full object-contain"
+                              />
+                            </span>
+                          )}
+                          <span className="truncate text-xs font-medium text-muted-foreground">
+                            {item.institutionName}
+                          </span>
+                        </div>
+                      )}
+                      <h3 className="mt-2.5 text-[15px] font-bold text-foreground leading-snug line-clamp-2">
+                        {item.title}
+                      </h3>
+                      {comingSoonLevel && (
+                        <p className="mt-1.5 text-xs text-muted-foreground">
+                          {comingSoonLevel}
+                        </p>
+                      )}
+                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-3.5">
+                        <span className="inline-flex w-fit items-center rounded-md bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                          Coming soon
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openRequestFor(item.title)}
+                          className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/15 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          Request this course
+                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                </Tilt3DCard>
+              </ScrollReveal>
             );
           })}
         </div>
