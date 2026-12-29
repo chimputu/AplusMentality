@@ -309,6 +309,8 @@ export default function HomePageClient({
             <div>
               <h3 className="text-sm font-semibold text-white mb-4">Community</h3>
               <ul className="space-y-2.5 text-sm text-slate-400">
+                <li><Link href="/career-guidance" className="hover:text-white transition">Career Guidance</Link></li>
+                <li><Link href="/mental-health" className="hover:text-white transition">Student Mental Health</Link></li>
                 <li><Link href="/blog" className="hover:text-white transition">Blog &amp; News</Link></li>
                 <li><Link href="/apply-as-tutor" className="hover:text-white transition">Become a Tutor</Link></li>
                 <li><Link href="/about" className="hover:text-white transition">About Us</Link></li>
