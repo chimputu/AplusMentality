@@ -165,6 +165,7 @@ const plans = [
     features: [
       'Everything in Materials (Free)',
       'Standard K150 · Heavy K200 · Very heavy K250',
+      'Each tutoring session lasts up to 2 hours',
       'Online, Physical, or Hybrid — same price',
       'Workload level set by admins only',
       'Exact price shown & saved when you request',
@@ -188,9 +189,9 @@ const plans = [
     features: [
       'Everything in Materials (Free)',
       '2 or more students per group',
+      'Each tutoring session lasts up to 2 hours',
       'From K100 per student per course',
       'Online, Physical, or Hybrid — same price',
-      'Past paper walkthroughs & revision drills',
       'Mobile money coming soon',
     ],
     cta: 'Find a Group Tutor',

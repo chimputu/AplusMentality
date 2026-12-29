@@ -3,260 +3,176 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileText } from 'lucide-react';
 import type { CourseJourneyCourse } from '@/components/course-journey-section';
+import {
+  LANDING_SUBJECT_TABS,
+  formatDbCourseMeta,
+  matchDbCourse,
+  type MatchableDbCourse,
+} from '@/lib/landing-course-catalog';
 
 export interface LandingCourse extends CourseJourneyCourse {
   institutionName?: string | null;
 }
 
+export interface SampleResourceLink {
+  label: string;
+  href: string;
+}
+
 interface CourseCatalogSectionProps {
   courses: LandingCourse[];
+  sampleResource?: SampleResourceLink | null;
 }
 
 const PAGE_SIZE = 3;
 
-function getCoursePhoto(course: LandingCourse): { src: string; alt: string } {
+function getRealCoursePhoto(
+  course: MatchableDbCourse,
+  fallbackSrc: string,
+  fallbackAlt: string,
+): { src: string; alt: string } {
   const thumb = course.thumbnail?.trim() ?? '';
   if (thumb.startsWith('http://') || thumb.startsWith('https://') || thumb.startsWith('/')) {
-    return {
-      src: thumb,
-      alt: `${course.title.trim()} course image`,
-    };
+    return { src: thumb, alt: `${course.title.trim()} course image` };
   }
-  const haystack = `${course.code} ${course.title} ${course.category ?? ''}`.toLowerCase();
-  if (
-    haystack.includes('ict') ||
-    haystack.includes('computer') ||
-    haystack.includes('cyber') ||
-    haystack.includes('hacking') ||
-    haystack.includes('software') ||
-    haystack.includes('data')
-  ) {
-    return {
-      src: '/photos/course-computing.jpg',
-      alt: 'Student working on code on a laptop computer',
-    };
-  }
-  return {
-    src: '/photos/course-science.jpg',
-    alt: 'University student studying on a laptop during a lesson',
-  };
+  return { src: fallbackSrc, alt: fallbackAlt };
 }
 
-function formatSemester(period: string | null | undefined): string | null {
-  const trimmed = period?.trim();
-  if (!trimmed) return null;
-  if (/semester|term|trimester|block|quarter/i.test(trimmed)) return trimmed;
-  return `Semester ${trimmed}`;
-}
-
-function formatCourseMeta(course: LandingCourse): string {
-  const parts: string[] = [];
-  const prog = course.programmeShortName?.trim() || course.programmeName?.trim();
-  if (prog) parts.push(prog);
-  const yearVal = course.yearNumber ?? course.year;
-  if (typeof yearVal === 'number' && yearVal > 0) {
-    parts.push(`Year ${yearVal}`);
-  }
-  const semester = formatSemester(course.period);
-  if (semester) parts.push(semester);
-  return parts.join(' · ');
-}
-
-export function CourseCatalogSection({ courses }: CourseCatalogSectionProps) {
-  const programmes = useMemo(() => {
-    const names = Array.from(
-      new Set(
-        courses
-          .map((c) => c.programmeName?.trim())
-          .filter((name): name is string => Boolean(name)),
-      ),
-    ).sort((a, b) => a.localeCompare(b));
-    return ['All', ...names];
-  }, [courses]);
-
-  const years = useMemo(() => {
-    const list = Array.from(
-      new Set(
-        courses
-          .map((c) => c.yearNumber ?? c.year)
-          .filter((y): y is number => typeof y === 'number' && y > 0),
-      ),
-    ).sort((a, b) => a - b);
-    return list;
-  }, [courses]);
-
-  const semesters = useMemo(() => {
-    const list = Array.from(
-      new Set(
-        courses
-          .map((c) => formatSemester(c.period))
-          .filter((s): s is string => Boolean(s)),
-      ),
-    ).sort((a, b) => a.localeCompare(b));
-    return list;
-  }, [courses]);
-
-  const [activeProgramme, setActiveProgramme] = useState<string>('All');
-  const [selectedYear, setSelectedYear] = useState<string>('ALL');
-  const [selectedSemester, setSelectedSemester] = useState<string>('ALL');
+export function CourseCatalogSection({
+  courses,
+  sampleResource = null,
+}: CourseCatalogSectionProps) {
+  const [activeTabId, setActiveTabId] = useState<string>(LANDING_SUBJECT_TABS[0].id);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
-  const filtered = useMemo(() => {
-    return courses.filter((c) => {
-      if (activeProgramme !== 'All' && c.programmeName?.trim() !== activeProgramme) {
-        return false;
-      }
-      const yearVal = c.yearNumber ?? c.year;
-      if (selectedYear !== 'ALL' && String(yearVal ?? '') !== selectedYear) {
-        return false;
-      }
-      const sem = formatSemester(c.period);
-      if (selectedSemester !== 'ALL' && (sem ?? '') !== selectedSemester) {
-        return false;
-      }
-      return true;
-    });
-  }, [courses, activeProgramme, selectedYear, selectedSemester]);
+  // Inline "Request a course" form state (spam-protected with honeypot + server rate limit)
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [courseName, setCourseName] = useState('');
+  const [university, setUniversity] = useState('');
+  const [email, setEmail] = useState('');
+  const [website, setWebsite] = useState(''); // honeypot
+  const [submitting, setSubmitting] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [requestSent, setRequestSent] = useState(false);
 
-  const visibleCourses = filtered.slice(0, visibleCount);
-  const hasMore = visibleCourses.length < filtered.length;
+  const activeTab = useMemo(
+    () => LANDING_SUBJECT_TABS.find((t) => t.id === activeTabId) ?? LANDING_SUBJECT_TABS[0],
+    [activeTabId],
+  );
 
-  function resetPagination() {
-    setVisibleCount(PAGE_SIZE);
+  const resolvedCards = useMemo(() => {
+    return activeTab.courses.map((item) => ({
+      item,
+      dbCourse: matchDbCourse(item, courses),
+    }));
+  }, [activeTab, courses]);
+
+  const visibleCards = resolvedCards.slice(0, visibleCount);
+  const hasMore = visibleCards.length < resolvedCards.length;
+
+  function openRequestFor(prefillName = '') {
+    setCourseName(prefillName);
+    setRequestError(null);
+    setRequestSent(false);
+    setRequestOpen(true);
+  }
+
+  async function handleSubmitCourseRequest(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setRequestError(null);
+    try {
+      const res = await fetch('/api/public/course-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ courseName, university, email, website }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setRequestError(json.error ?? 'Could not submit request right now.');
+        return;
+      }
+      setRequestSent(true);
+      setCourseName('');
+      setUniversity('');
+      setEmail('');
+    } catch {
+      setRequestError('Network error while submitting request.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <section
       id="courses"
-      className="bg-muted/70 border-y border-border py-12 sm:py-16 scroll-mt-14"
+      className="bg-muted/60 border-y border-border py-14 sm:py-20 scroll-mt-14"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Explore courses
+              Explore courses by subject
             </h2>
             <p className="mt-1.5 text-sm sm:text-base text-muted-foreground max-w-xl">
-              Published courses from our database, grouped by programme, year, and semester.
+              Live courses link straight to study materials. Subjects not yet published can be requested.
             </p>
           </div>
-          <Link
-            href="/courses"
-            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4 shrink-0"
-          >
-            Browse full catalogue
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+
+          {sampleResource && (
+            <Link
+              href={sampleResource.href}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs sm:text-sm font-semibold text-primary hover:bg-background transition shrink-0"
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              Try a sample
+            </Link>
+          )}
         </div>
 
-        {/* Filters: rounded programme tabs + Year & Semester selects */}
-        <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div
-            role="tablist"
-            aria-label="Filter courses by programme"
-            className="flex items-center gap-2 overflow-x-auto pb-1"
-          >
-            {programmes.map((name) => {
-              const selected = activeProgramme === name;
-              return (
-                <button
-                  key={name}
-                  role="tab"
-                  type="button"
-                  aria-selected={selected}
-                  onClick={() => {
-                    setActiveProgramme(name);
-                    resetPagination();
-                  }}
-                  className={`whitespace-nowrap rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    selected
-                      ? 'bg-slate-900 text-white dark:bg-primary dark:text-primary-foreground'
-                      : 'bg-card text-foreground border border-border hover:bg-background'
-                  }`}
-                >
-                  {name}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label className="sr-only" htmlFor="course-filter-year">
-              Filter by year
-            </label>
-            <select
-              id="course-filter-year"
-              value={selectedYear}
-              onChange={(e) => {
-                setSelectedYear(e.target.value);
-                resetPagination();
-              }}
-              className="h-9 rounded-full border border-border bg-card px-3.5 text-xs sm:text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-            >
-              <option value="ALL">All years</option>
-              {years.map((y) => (
-                <option key={y} value={String(y)}>
-                  Year {y}
-                </option>
-              ))}
-            </select>
-
-            <label className="sr-only" htmlFor="course-filter-semester">
-              Filter by semester
-            </label>
-            <select
-              id="course-filter-semester"
-              value={selectedSemester}
-              onChange={(e) => {
-                setSelectedSemester(e.target.value);
-                resetPagination();
-              }}
-              className="h-9 rounded-full border border-border bg-card px-3.5 text-xs sm:text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-            >
-              <option value="ALL">All semesters</option>
-              {semesters.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Course grid: 1 column mobile, 2 sm, 3 per row on desktop */}
-        {visibleCourses.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-            <BookOpen className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium text-foreground">
-              No courses match these filters.
-            </p>
-            {(activeProgramme !== 'All' || selectedYear !== 'ALL' || selectedSemester !== 'ALL') && (
+        {/* 5 Subject tabs */}
+        <div
+          role="tablist"
+          aria-label="Filter courses by subject"
+          className="mt-6 flex items-center gap-2 overflow-x-auto pb-2"
+        >
+          {LANDING_SUBJECT_TABS.map((tab) => {
+            const selected = activeTab.id === tab.id;
+            return (
               <button
+                key={tab.id}
+                role="tab"
                 type="button"
+                aria-selected={selected}
                 onClick={() => {
-                  setActiveProgramme('All');
-                  setSelectedYear('ALL');
-                  setSelectedSemester('ALL');
-                  resetPagination();
+                  setActiveTabId(tab.id);
+                  setVisibleCount(PAGE_SIZE);
                 }}
-                className="mt-3 inline-flex min-h-9 items-center rounded-full border border-border bg-background px-4 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition"
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  selected
+                    ? 'bg-slate-900 text-white dark:bg-primary dark:text-primary-foreground'
+                    : 'bg-card text-foreground border border-border hover:bg-background'
+                }`}
               >
-                Reset filters
+                {tab.label}
               </button>
-            )}
-          </div>
-        ) : (
-          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleCourses.map((course) => {
-              const photo = getCoursePhoto(course);
-              const meta = formatCourseMeta(course);
+            );
+          })}
+        </div>
+
+        {/* 3 cards per row desktop, 1 column mobile */}
+        <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleCards.map(({ item, dbCourse }) => {
+            if (dbCourse) {
+              const photo = getRealCoursePhoto(dbCourse, item.photo, item.photoAlt);
+              const meta = formatDbCourseMeta(dbCourse);
               return (
                 <Link
-                  key={course.id}
-                  href={course.href}
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  key={`${activeTab.id}-${item.title}`}
+                  href={dbCourse.href}
+                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:shadow-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
                     <Image
@@ -264,27 +180,23 @@ export function CourseCatalogSection({ courses }: CourseCatalogSectionProps) {
                       alt={photo.alt}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
-                      className="object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-105"
+                      className="object-cover"
                     />
                   </div>
-
                   <div className="flex flex-1 flex-col p-5">
-                    {course.institutionName && (
+                    {dbCourse.institutionName && (
                       <p className="text-xs font-medium text-muted-foreground">
-                        {course.institutionName}
+                        {dbCourse.institutionName}
                       </p>
                     )}
-
-                    <div className="mt-1.5 flex items-start gap-2">
-                      <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
-                        {course.code}
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                        {dbCourse.code}
                       </span>
                     </div>
-
                     <h3 className="mt-2 text-base font-bold text-foreground leading-snug group-hover:text-primary transition-colors">
-                      {course.title.trim()}
+                      {dbCourse.title.trim()}
                     </h3>
-
                     {meta && (
                       <p className="mt-auto pt-4 text-xs font-medium text-muted-foreground">
                         {meta}
@@ -293,9 +205,45 @@ export function CourseCatalogSection({ courses }: CourseCatalogSectionProps) {
                   </div>
                 </Link>
               );
-            })}
-          </div>
-        )}
+            }
+
+            // Course not yet in database: NEVER invent code, year, semester, or counts.
+            return (
+              <div
+                key={`${activeTab.id}-${item.title}`}
+                className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+              >
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
+                  <Image
+                    src={item.photo}
+                    alt={item.photoAlt}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
+                    className="object-cover opacity-90"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col p-5">
+                  <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                    Coming soon
+                  </span>
+                  <h3 className="mt-2.5 text-base font-bold text-foreground leading-snug">
+                    {item.title}
+                  </h3>
+                  <div className="mt-auto pt-4">
+                    <button
+                      type="button"
+                      onClick={() => openRequestFor(item.title)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                    >
+                      Request this course
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
 
         {/* Show more */}
         {hasMore && (
@@ -303,10 +251,113 @@ export function CourseCatalogSection({ courses }: CourseCatalogSectionProps) {
             <button
               type="button"
               onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-6 py-2.5 text-sm font-semibold text-foreground hover:bg-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-10 items-center rounded-full border border-border bg-card px-6 py-2 text-sm font-semibold text-foreground hover:bg-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Show more ({filtered.length - visibleCourses.length} left)
+              Show more
             </button>
+          </div>
+        )}
+
+        {/* One-line course request prompt under the cards */}
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
+          <span>Can&apos;t find your course?</span>
+          <button
+            type="button"
+            onClick={() => openRequestFor('')}
+            className="inline-flex min-h-9 items-center rounded-full border border-border bg-card px-4 py-1.5 text-xs font-semibold text-foreground hover:bg-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Request it
+          </button>
+        </div>
+
+        {/* Inline request form (no pop-up modal) */}
+        {requestOpen && (
+          <div className="mx-auto mt-5 max-w-xl rounded-2xl border border-border bg-card p-5 shadow-xs">
+            {requestSent ? (
+              <div className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Thanks! Your course request has been recorded for our team.
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitCourseRequest} className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-foreground">Request a course</h3>
+                  <button
+                    type="button"
+                    onClick={() => setRequestOpen(false)}
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    Close
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="cr-name" className="block text-xs text-muted-foreground mb-1">
+                      Course name *
+                    </label>
+                    <input
+                      id="cr-name"
+                      type="text"
+                      required
+                      minLength={2}
+                      maxLength={160}
+                      value={courseName}
+                      onChange={(e) => setCourseName(e.target.value)}
+                      placeholder="e.g. Organic Chemistry"
+                      className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cr-uni" className="block text-xs text-muted-foreground mb-1">
+                      University (optional)
+                    </label>
+                    <input
+                      id="cr-uni"
+                      type="text"
+                      maxLength={120}
+                      value={university}
+                      onChange={(e) => setUniversity(e.target.value)}
+                      placeholder="e.g. UNZA, CBU, MU"
+                      className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="cr-email" className="block text-xs text-muted-foreground mb-1">
+                    Email for updates (optional)
+                  </label>
+                  <input
+                    id="cr-email"
+                    type="email"
+                    maxLength={160}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                  />
+                </div>
+                {/* Honeypot anti-spam field */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="cr-website">Website</label>
+                  <input
+                    id="cr-website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </div>
+                {requestError && <p className="text-xs text-destructive">{requestError}</p>}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex min-h-9 items-center rounded-full bg-primary px-5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover transition disabled:opacity-50"
+                >
+                  {submitting ? 'Sending...' : 'Send request'}
+                </button>
+              </form>
+            )}
           </div>
         )}
       </div>

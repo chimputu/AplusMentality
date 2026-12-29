@@ -54,6 +54,7 @@ export const DELIVERY_MODE_OPTIONS: ReadonlyArray<{
 export const UNSET_INDIVIDUAL_PRICE_LABEL =
   'K150 to K250, confirmed before you book';
 export const GROUP_PRICE_LABEL = 'From K100 per student per course';
+export const MAX_SESSION_DURATION_LABEL = 'Each tutoring session lasts up to 2 hours.';
 export const MOBILE_MONEY_COMING_SOON_NOTE =
   'Mobile money coming soon: Airtel, MTN and Zamtel.';
 

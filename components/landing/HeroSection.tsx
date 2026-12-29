@@ -325,6 +325,16 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
             </motion.div>
           </div>
         </div>
+
+        {/* Subtle geometric accent strip inspired by Zambian textile patterns */}
+        <div
+          aria-hidden="true"
+          className="h-1 w-full opacity-80"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, #16a34a 0px, #16a34a 24px, #f59e0b 24px, #f59e0b 32px, #0f172a 32px, #0f172a 48px, #dc2626 48px, #dc2626 56px, #2563eb 56px, #2563eb 88px)',
+          }}
+        />
       </section>
     </>
   );

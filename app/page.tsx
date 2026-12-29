@@ -191,6 +191,48 @@ export default async function HomePage() {
     console.error('[HomePage] Failed to fetch course journey courses:', err);
   }
 
+  let featuredTutors: Array<{
+    id: string;
+    fullName: string;
+    bio: string | null;
+    institutionName: string | null;
+  }> = [];
+  let sampleResource: { label: string; href: string } | null = null;
+  try {
+    const [tutorRows, quizSample] = await Promise.all([
+      prisma.tutor.findMany({
+        where: { isActive: true, isVerified: true },
+        orderBy: { createdAt: 'desc' },
+        take: 3,
+        select: {
+          id: true,
+          fullName: true,
+          bio: true,
+          institution: { select: { name: true } },
+        },
+      }),
+      prisma.quiz.findFirst({
+        where: { isPublished: true },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, title: true },
+      }),
+    ]);
+    featuredTutors = tutorRows.map((t) => ({
+      id: t.id,
+      fullName: t.fullName,
+      bio: t.bio,
+      institutionName: t.institution?.name ?? null,
+    }));
+    if (quizSample) {
+      sampleResource = {
+        label: quizSample.title,
+        href: `/student/quizzes/${quizSample.id}`,
+      };
+    }
+  } catch (err) {
+    console.error('[HomePage] Failed to fetch tutors/sample:', err);
+  }
+
   return (
     <>
       {/* Structured data: WebSite with SearchAction */}
@@ -219,6 +261,8 @@ export default async function HomePage() {
       <main>
         <HomePageClient
           courseJourneyCourses={courseJourneyCourses}
+          sampleResource={sampleResource}
+          featuredTutors={featuredTutors}
           isSignedIn={Boolean(userId)}
         />
       </main>

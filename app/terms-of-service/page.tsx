@@ -94,6 +94,9 @@ export default function TermsOfServicePage() {
           >
             ← Back to Home
           </Link>
+          <div className="mb-4 rounded-xl border border-amber-300/60 bg-amber-500/20 px-4 py-2.5 text-sm text-white">
+            <strong>Draft for review:</strong> Please review these terms before launch.
+          </div>
           <div className="flex items-center gap-3 mb-4">
             <Scale className="w-8 h-8" />
             <h1 className="text-3xl sm:text-4xl font-bold">Terms of Service</h1>

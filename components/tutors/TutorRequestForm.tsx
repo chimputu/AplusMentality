@@ -184,7 +184,7 @@ export function TutorRequestForm({
               : selectedCourse
                 ? `Course workload level: ${formatWorkloadLabel(selectedCourse.tutoringWorkloadLevel)}.`
                 : 'Select a course to see its exact workload price.'}{' '}
-            Online, Physical, and Hybrid are all the same price. The server confirms and saves this price when you submit.
+            Each tutoring session lasts up to 2 hours. Online, Physical, and Hybrid are all the same price. The server confirms and saves this price when you submit.
           </p>
           <p className="text-xs text-muted-foreground">
             No payment collected now. {MOBILE_MONEY_COMING_SOON_NOTE}

@@ -2,48 +2,34 @@
 
 interface UniversityPill {
   name: string;
+  iconSrc: string;
   initials: string;
-  accentClass: string;
 }
 
 const ZAMBIAN_UNIVERSITIES: ReadonlyArray<UniversityPill> = [
-  { name: 'University of Zambia', initials: 'UZ', accentClass: 'bg-blue-700 text-white' },
-  { name: 'Copperbelt University', initials: 'CB', accentClass: 'bg-indigo-700 text-white' },
-  { name: 'Mulungushi University', initials: 'MU', accentClass: 'bg-sky-700 text-white' },
-  { name: 'Kwame Nkrumah University', initials: 'KN', accentClass: 'bg-slate-800 text-white' },
-  { name: 'Chalimbana University', initials: 'CU', accentClass: 'bg-emerald-700 text-white' },
-  { name: 'Cavendish University Zambia', initials: 'CZ', accentClass: 'bg-cyan-700 text-white' },
-  { name: 'Mukuba University', initials: 'MK', accentClass: 'bg-violet-700 text-white' },
+  { name: 'University of Zambia', iconSrc: '/universities/unza.svg', initials: 'UNZA' },
+  { name: 'Copperbelt University', iconSrc: '/universities/cbu.svg', initials: 'CBU' },
+  { name: 'Mulungushi University', iconSrc: '/universities/mu.svg', initials: 'MU' },
+  { name: 'Kwame Nkrumah University', iconSrc: '/universities/knu.svg', initials: 'KNU' },
+  { name: 'Chalimbana University', iconSrc: '/universities/chau.svg', initials: 'CHAU' },
+  { name: 'Cavendish University Zambia', iconSrc: '/universities/cuz.svg', initials: 'CUZ' },
+  { name: 'Mukuba University', iconSrc: '/universities/muk.svg', initials: 'MUK' },
 ];
 
-function UniversityMonogram({
-  initials,
-  accentClass,
-}: {
-  initials: string;
-  accentClass: string;
-}) {
+function PillContent({ uni }: { uni: UniversityPill }) {
   return (
-    <span
-      aria-hidden="true"
-      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold tracking-tight shadow-xs ${accentClass}`}
-    >
-      {initials}
-    </span>
-  );
-}
-
-function PillItem({ uni }: { uni: UniversityPill }) {
-  return (
-    <li className="shrink-0">
-      <div
-        tabIndex={0}
-        className="flex items-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-card pl-2 pr-4 py-1.5 text-sm font-semibold text-foreground shadow-xs transition hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <UniversityMonogram initials={uni.initials} accentClass={uni.accentClass} />
-        <span>{uni.name}</span>
-      </div>
-    </li>
+    <div className="flex items-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-card pl-2 pr-4 py-1.5 text-sm font-semibold text-foreground shadow-xs transition hover:border-primary/40">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={uni.iconSrc}
+        alt=""
+        aria-hidden="true"
+        width={32}
+        height={32}
+        className="h-8 w-8 shrink-0 rounded-lg"
+      />
+      <span>{uni.name}</span>
+    </div>
   );
 }
 
@@ -64,7 +50,6 @@ export function UniversityMarqueeStrip() {
 
       {/* Marquee container: pauses on hover & focus; becomes a still scrollable row under reduced motion */}
       <div className="uni-strip-viewport relative mx-auto max-w-full overflow-hidden">
-        {/* Soft fade masks */}
         <div
           aria-hidden="true"
           className="uni-strip-fade pointer-events-none absolute inset-y-0 left-0 z-10 w-10 sm:w-20 bg-gradient-to-r from-background to-transparent"
@@ -76,26 +61,24 @@ export function UniversityMarqueeStrip() {
 
         <div className="uni-strip-track flex w-max items-center gap-4 px-2">
           {/* Primary list (exposed to screen readers once) */}
-          <ul
-            aria-label="Zambian universities"
-            className="flex items-center gap-4"
-          >
+          <ul aria-label="Zambian universities" className="flex items-center gap-4">
             {ZAMBIAN_UNIVERSITIES.map((uni) => (
-              <PillItem key={uni.name} uni={uni} />
+              <li key={uni.name} className="shrink-0">
+                <div
+                  tabIndex={0}
+                  className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <PillContent uni={uni} />
+                </div>
+              </li>
             ))}
           </ul>
 
           {/* Visual duplicate for seamless left-to-right loop (hidden from screen readers & tab order) */}
-          <ul
-            aria-hidden="true"
-            className="uni-strip-duplicate flex items-center gap-4"
-          >
+          <ul aria-hidden="true" className="uni-strip-duplicate flex items-center gap-4">
             {ZAMBIAN_UNIVERSITIES.map((uni) => (
               <li key={`dup-${uni.name}`} className="shrink-0">
-                <div className="flex items-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-card pl-2 pr-4 py-1.5 text-sm font-semibold text-foreground shadow-xs">
-                  <UniversityMonogram initials={uni.initials} accentClass={uni.accentClass} />
-                  <span>{uni.name}</span>
-                </div>
+                <PillContent uni={uni} />
               </li>
             ))}
           </ul>
