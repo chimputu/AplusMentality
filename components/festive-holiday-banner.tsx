@@ -32,11 +32,15 @@ const SNOWFLAKES = [
   { left: '91%', size: 12, duration: '8.5s', delay: '1.5s' },
 ];
 
-/** Returns true between December 1 and January 7 (inclusive). */
+/** Returns true through 1 January 2027 (December 2026 and Jan 1, 2027 inclusive). */
 export function isHolidaySeason(date: Date = new Date()): boolean {
+  const year = date.getFullYear();
   const month = date.getMonth(); // 0 = Jan, 11 = Dec
   const day = date.getDate();
-  return month === 11 || (month === 0 && day <= 7);
+  if (year < 2026) return false;
+  if (year === 2026) return month === 11;
+  if (year === 2027) return month === 0 && day <= 1;
+  return false;
 }
 
 function getHolidayBannerSnapshot(): boolean {
