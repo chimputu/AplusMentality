@@ -128,40 +128,16 @@ export default async function HomePage() {
     }
   }
 
-  // Latest published blog posts for the homepage "Latest News" section.
-  // Best-effort: any failure just hides the section, never the homepage.
-  let latestNews: Array<{
-    slug: string;
-    title: string;
-    summary: string;
-    category: string;
-    imageUrl: string | null;
-    sourceName: string;
-    sourceUrl: string;
-    publishedAt: string;
-  }> = [];
+  let universityNames: string[] = [];
   try {
-    const latestNewsRows = await prisma.blogPost.findMany({
-      where: { isPublished: true },
-      orderBy: { publishedAt: 'desc' },
-      take: 3,
-      select: {
-        slug: true,
-        title: true,
-        summary: true,
-        category: true,
-        imageUrl: true,
-        sourceName: true,
-        sourceUrl: true,
-        publishedAt: true,
-      },
+    const uniRows = await prisma.university.findMany({
+      orderBy: { name: 'asc' },
+      select: { name: true },
+      take: 30,
     });
-    latestNews = latestNewsRows.map((post) => ({
-      ...post,
-      publishedAt: post.publishedAt.toISOString(),
-    }));
+    universityNames = uniRows.map((u) => u.name);
   } catch (err) {
-    console.error('[HomePage] Failed to fetch latest blog posts:', err);
+    console.error('[HomePage] Failed to fetch universities:', err);
   }
 
   let courseJourneyCourses: CourseJourneyCourse[] = [];
@@ -253,8 +229,8 @@ export default async function HomePage() {
           dashboard routes render their own inside the root #main-content div. */}
       <main>
         <HomePageClient
-          latestNews={latestNews}
           courseJourneyCourses={courseJourneyCourses}
+          universities={universityNames}
           isSignedIn={Boolean(userId)}
         />
       </main>
