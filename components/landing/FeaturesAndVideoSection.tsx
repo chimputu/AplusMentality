@@ -70,14 +70,15 @@ export function FeaturesAndVideoSection() {
           <div className="space-y-4">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-              Past papers &amp; notes
+              Videos, past papers &amp; notes
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Prepare with organised past papers
+              Prepare with videos, notes &amp; past papers
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-prose">
-              Find past exam papers, lecture slides, tutorial sheets, and open textbooks grouped
-              by course and year so you spend your time revising instead of searching group chats.
+              Watch clear video lessons and find past exam papers, lecture slides, tutorial sheets,
+              and open textbooks grouped by course and year so you spend your time revising instead
+              of searching group chats.
             </p>
             <Link
               href="/courses"

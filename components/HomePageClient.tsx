@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Check, GraduationCap, Mail, MapPin, Phone } from 'lucide-react';
+import { Check, Mail, MapPin, Phone } from 'lucide-react';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { UniversityMarqueeStrip } from '@/components/landing/UniversityMarqueeStrip';
 import {
@@ -11,6 +11,10 @@ import {
   type SampleResourceLink,
 } from '@/components/landing/CourseCatalogSection';
 import { FeaturesAndVideoSection } from '@/components/landing/FeaturesAndVideoSection';
+import {
+  MeetOurTutorsCarousel,
+  type FeaturedTutorCard,
+} from '@/components/landing/MeetOurTutorsCarousel';
 import { FaqSection } from '@/components/landing/FaqSection';
 import { BecomeATutorSection } from '@/components/become-a-tutor-section';
 import { Logo } from '@/components/Logo';
@@ -23,12 +27,7 @@ const HomeAIAssistantWrapperLazy = dynamic(
   { ssr: false, loading: () => null },
 );
 
-export interface FeaturedTutorCard {
-  id: string;
-  fullName: string;
-  bio: string | null;
-  institutionName: string | null;
-}
+export type { FeaturedTutorCard };
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -49,7 +48,7 @@ const PLANS = [
     highlight: false,
     badge: null as string | null,
     features: [
-      'Lecture slides, notes & past papers',
+      'Video lessons, lecture slides & past papers',
       'Open textbooks from legal sources',
       'Practice quizzes & review feedback',
     ],
@@ -230,7 +229,7 @@ export default function HomePageClient({
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <span>Mobile money coming soon:</span>
-              <span className="inline-flex items-center gap-2">
+              <span className="inline-flex items-center gap-2.5">
                 {[
                   { name: 'Airtel Money', src: '/payments/airtel.png' },
                   { name: 'MTN MoMo', src: '/payments/mtn.png' },
@@ -239,15 +238,15 @@ export default function HomePageClient({
                   <span
                     key={provider.name}
                     title={provider.name}
-                    className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-border bg-white p-0.5 shadow-xs"
+                    className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-border/60 shadow-xs"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={provider.src}
                       alt={provider.name}
-                      width={28}
-                      height={28}
-                      className="h-full w-full object-contain"
+                      width={32}
+                      height={32}
+                      className="h-full w-full rounded-lg object-cover"
                     />
                   </span>
                 ))}
@@ -257,65 +256,8 @@ export default function HomePageClient({
         </div>
       </section>
 
-      {/* 9. Meet our tutors (up to 3 approved tutors from DB; hidden if none) */}
-      {featuredTutors.length > 0 && (
-        <section className="bg-background py-14 sm:py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-xl mx-auto">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                Meet our tutors
-              </h2>
-              <p className="mt-2 text-sm sm:text-base text-muted-foreground">
-                Approved tutors ready to support your revision.
-              </p>
-            </div>
-
-            <div
-              className={`mt-8 grid gap-6 ${
-                featuredTutors.length === 1
-                  ? 'mx-auto max-w-md grid-cols-1'
-                  : featuredTutors.length === 2
-                    ? 'mx-auto max-w-3xl grid-cols-1 sm:grid-cols-2'
-                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-              }`}
-            >
-              {featuredTutors.slice(0, 3).map((tutor) => (
-                <Link
-                  key={tutor.id}
-                  href={`/student/tutors/${tutor.id}`}
-                  className="flex h-full flex-col rounded-2xl border border-border bg-card p-6 hover:shadow-md transition"
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold"
-                    >
-                      {tutor.fullName.trim().slice(0, 1).toUpperCase() || (
-                        <GraduationCap className="h-5 w-5" />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="text-base font-bold text-foreground truncate">
-                        {tutor.fullName}
-                      </h3>
-                      {tutor.institutionName && (
-                        <p className="text-xs text-muted-foreground truncate">
-                          {tutor.institutionName}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  {tutor.bio && (
-                    <p className="mt-3 text-sm text-muted-foreground line-clamp-3">
-                      {tutor.bio}
-                    </p>
-                  )}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* 9. Meet our tutors — auto-advancing single-card spotlight (5s, clickable dots) */}
+      <MeetOurTutorsCarousel tutors={featuredTutors} />
 
       {/* 10. Become a Tutor banner */}
       <div id="become-a-tutor" className="scroll-mt-14">
