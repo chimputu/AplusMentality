@@ -365,7 +365,6 @@ export default function HomePageClient({
               <Link href="/privacy-policy" className="hover:text-white transition">Privacy Policy</Link>
               <Link href="/terms-of-service" className="hover:text-white transition">Terms of Service</Link>
               <Link href="/refund-policy" className="hover:text-white transition">Refund Policy</Link>
-              <Link href="/api/health" className="hover:text-white transition">System Status</Link>
             </div>
           </div>
         </div>
