@@ -2,12 +2,13 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Check, Mail, MapPin, Phone } from 'lucide-react';
+import { Check, GraduationCap, Mail, MapPin, Phone } from 'lucide-react';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { UniversityMarqueeStrip } from '@/components/landing/UniversityMarqueeStrip';
 import {
   CourseCatalogSection,
   type LandingCourse,
+  type SampleResourceLink,
 } from '@/components/landing/CourseCatalogSection';
 import { FeaturesAndVideoSection } from '@/components/landing/FeaturesAndVideoSection';
 import { FaqSection } from '@/components/landing/FaqSection';
@@ -22,6 +23,13 @@ const HomeAIAssistantWrapperLazy = dynamic(
   { ssr: false, loading: () => null },
 );
 
+export interface FeaturedTutorCard {
+  id: string;
+  fullName: string;
+  bio: string | null;
+  institutionName: string | null;
+}
+
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -34,9 +42,12 @@ const PLANS = [
   {
     name: 'Free materials',
     summary: 'Everything you need to start revising independently.',
+    priceHeading: 'Free',
+    priceSub: 'K0 · no card required',
     ctaLabel: 'Join free',
     ctaHref: '/sign-up',
     highlight: false,
+    badge: null as string | null,
     features: [
       'Lecture slides, notes & past papers',
       'Open textbooks from legal sources',
@@ -44,36 +55,64 @@ const PLANS = [
     ],
   },
   {
-    name: 'Optional tutoring',
-    summary: 'Extra guidance from verified tutors when a course gets tough.',
-    ctaLabel: 'Explore tutoring',
-    ctaHref: '/sign-up',
+    name: 'Individual tutoring from K150',
+    summary: '1-on-1 tutoring per course, priced by workload level.',
+    priceHeading: 'From K150',
+    priceSub: 'Standard K150 · Heavy K200 · Very heavy K250 per course',
+    ctaLabel: 'Browse tutors',
+    ctaHref: '/pricing',
     highlight: true,
+    badge: 'Most popular',
     features: [
-      'Everything in Free materials',
-      'Request 1-on-1 revision sessions',
-      'Study directly with course tutors',
+      'Each tutoring session lasts up to 2 hours',
+      'Online, Physical or Hybrid — same price',
+      'Exact price shown & saved before you submit',
     ],
   },
   {
-    name: 'For institutions',
-    summary: 'Organised course spaces, assessments, and progress tracking for teams.',
-    ctaLabel: 'Contact us',
-    ctaHref: '/about#contact',
+    name: 'Group tutoring',
+    summary: 'Study with 2 or more classmates on the same course.',
+    priceHeading: 'From K100',
+    priceSub: 'per student per course (2+ students)',
+    ctaLabel: 'View pricing',
+    ctaHref: '/pricing',
     highlight: false,
+    badge: null as string | null,
     features: [
-      'Course & assessment management',
-      'Staff grading & coverage tools',
-      'Dedicated onboarding support',
+      'Each tutoring session lasts up to 2 hours',
+      'Online, Physical or Hybrid — same price',
+      'Shared past paper & exam-prep sessions',
     ],
+  },
+] as const;
+
+const HOW_TUTORING_STEPS = [
+  {
+    step: '1',
+    title: 'Choose your course & mode',
+    body: 'Start free with study materials, then pick Individual or Group (2+) tutoring — Online, Physical or Hybrid at the same price.',
+  },
+  {
+    step: '2',
+    title: 'See your exact price',
+    body: 'Individual: Standard K150, Heavy K200, Very heavy K250 per course. Group: from K100 per student per course.',
+  },
+  {
+    step: '3',
+    title: 'Book up to 2 hours',
+    body: 'Send your request with the price saved. Each tutoring session lasts up to 2 hours. Mobile money coming soon.',
   },
 ] as const;
 
 export default function HomePageClient({
   courseJourneyCourses = [],
+  sampleResource = null,
+  featuredTutors = [],
   isSignedIn = false,
 }: {
   courseJourneyCourses?: LandingCourse[];
+  sampleResource?: SampleResourceLink | null;
+  featuredTutors?: FeaturedTutorCard[];
   /**
    * Resolved on the server so this page never calls Clerk's useUser().
    * MATERIALS_E2E mode bypasses ClerkProvider (app/layout.tsx), and a
@@ -86,83 +125,174 @@ export default function HomePageClient({
       {/* 1. Slim dark top bar, 2. Header (with scroll-triggered slim sticky), 3. Blue Hero */}
       <HeroSection isSignedIn={isSignedIn} />
 
-      {/* 4. Scrolling university logo-style strip (original initial icons, pause on hover/focus, reduced-motion scrollable) */}
+      {/* 4. Scrolling university SVG icon strip (original initials icons, pause on hover/focus, reduced-motion scrollable) */}
       <UniversityMarqueeStrip />
 
-      {/* 5. Grey panel: heading left, programme tabs, 3 course cards per row, Show more (real DB only) */}
-      <CourseCatalogSection courses={courseJourneyCourses} />
+      {/* 5. Grey panel: 5 subject tabs, 3 cards per tab, Show more, Try a sample, Request a course */}
+      <CourseCatalogSection courses={courseJourneyCourses} sampleResource={sampleResource} />
 
-      {/* 6. Three alternating text & visual rows: past papers, practice assessments (floating cards), tutors + YouTube video */}
+      {/* 6. Three alternating text & visual rows: past papers, practice assessments, tutors + YouTube video */}
       <FeaturesAndVideoSection />
 
-      {/* 7. Plans (no prices) + Mobile money notice */}
+      {/* 7. How tutoring works (3 short steps in one row with prices & 2-hour max) */}
+      <section className="bg-background border-t border-border py-14 sm:py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground text-center">
+            How tutoring works
+          </h2>
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {HOW_TUTORING_STEPS.map((item) => (
+              <div
+                key={item.step}
+                className="rounded-2xl border border-border bg-card p-6"
+              >
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                  {item.step}
+                </span>
+                <h3 className="mt-4 text-base font-bold text-foreground">{item.title}</h3>
+                <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Plans & offers (Coursera-style cards) */}
       <section
         id="plans"
-        className="bg-muted/70 border-y border-border py-14 sm:py-20 scroll-mt-14"
+        className="bg-muted/60 border-y border-border py-14 sm:py-20 scroll-mt-14"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Simple ways to learn with A+ Mentality
+              Simple, transparent offers
             </h2>
             <p className="mt-2 text-sm sm:text-base text-muted-foreground">
-              Start free with course materials, and choose tutoring or institutional tools if you need more.
+              Materials are free. Tutoring is priced per course, up to 2 hours per session.
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3 items-stretch">
             {PLANS.map((plan) => (
               <div
                 key={plan.name}
-                className={`flex h-full flex-col rounded-2xl border bg-card p-6 shadow-xs ${
-                  plan.highlight ? 'border-primary ring-1 ring-primary/20' : 'border-border'
+                className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-xs ${
+                  plan.highlight ? 'border-primary ring-1 ring-primary/25 shadow-md' : 'border-border'
                 }`}
               >
-                <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{plan.summary}</p>
+                {plan.badge && (
+                  <div className="bg-slate-900 dark:bg-primary py-1.5 text-center text-xs font-semibold text-white">
+                    {plan.badge}
+                  </div>
+                )}
 
-                <ul className="mt-5 space-y-2.5 text-sm text-foreground flex-1">
-                  {plan.features.map((feat) => (
-                    <li key={feat} className="flex items-start gap-2.5">
-                      <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{plan.summary}</p>
 
-                <Link
-                  href={plan.ctaHref}
-                  className={`mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                    plan.highlight
-                      ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
-                      : 'border border-border bg-background text-foreground hover:bg-muted'
-                  }`}
-                >
-                  {plan.ctaLabel}
-                </Link>
+                  <div className="mt-5">
+                    <p className="text-3xl font-bold tracking-tight text-foreground">
+                      {plan.priceHeading}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">{plan.priceSub}</p>
+                  </div>
+
+                  <Link
+                    href={plan.ctaHref}
+                    className={`mt-5 inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                      plan.highlight
+                        ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
+                        : 'border border-primary/50 bg-background text-primary hover:bg-primary/5'
+                    }`}
+                  >
+                    {plan.ctaLabel}
+                  </Link>
+
+                  <div className="mt-6 border-t border-border pt-5 flex-1">
+                    <ul className="space-y-2.5 text-sm text-foreground">
+                      {plan.features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-2.5">
+                          <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
 
-          <p className="mt-8 text-center text-sm font-medium text-muted-foreground">
-            Mobile money coming soon: Airtel, MTN and Zamtel.
+          <p className="mt-8 text-center text-xs sm:text-sm text-muted-foreground">
+            Courses without a workload level yet: <span className="font-medium text-foreground">K150 to K250, confirmed before you book</span>. Mobile money coming soon: Airtel, MTN and Zamtel.
           </p>
         </div>
       </section>
 
-      {/* 8. Become a Tutor banner */}
+      {/* 9. Meet our tutors (up to 3 approved tutors from DB; hidden if none) */}
+      {featuredTutors.length > 0 && (
+        <section className="bg-background py-14 sm:py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="text-center max-w-xl mx-auto">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                Meet our tutors
+              </h2>
+              <p className="mt-2 text-sm sm:text-base text-muted-foreground">
+                Approved tutors ready to support your revision.
+              </p>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {featuredTutors.slice(0, 3).map((tutor) => (
+                <Link
+                  key={tutor.id}
+                  href={`/student/tutors/${tutor.id}`}
+                  className="flex h-full flex-col rounded-2xl border border-border bg-card p-6 hover:shadow-md transition"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold"
+                    >
+                      {tutor.fullName.trim().slice(0, 1).toUpperCase() || (
+                        <GraduationCap className="h-5 w-5" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-foreground truncate">
+                        {tutor.fullName}
+                      </h3>
+                      {tutor.institutionName && (
+                        <p className="text-xs text-muted-foreground truncate">
+                          {tutor.institutionName}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {tutor.bio && (
+                    <p className="mt-3 text-sm text-muted-foreground line-clamp-3">
+                      {tutor.bio}
+                    </p>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 10. Become a Tutor banner */}
       <div id="become-a-tutor" className="scroll-mt-14">
         <BecomeATutorSection />
       </div>
 
-      {/* 9. FAQ accordion */}
+      {/* 11. FAQ accordion */}
       <FaqSection />
 
-      {/* 10. Footer */}
+      {/* 12. Footer (Privacy, Terms, and Refunds linked here only) */}
       <footer className="bg-slate-950 text-slate-200 border-t border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {/* Brand */}
             <div className="space-y-4">
               <Logo variant="dark" />
               <p className="text-sm text-slate-400 leading-relaxed">
@@ -188,57 +318,22 @@ export default function HomePageClient({
               </div>
             </div>
 
-            {/* Platform */}
             <div>
               <h3 className="text-sm font-semibold text-white mb-4">Platform</h3>
               <ul className="space-y-2.5 text-sm text-slate-400">
-                <li>
-                  <Link href="/courses" className="hover:text-white transition">
-                    Browse courses
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/universities" className="hover:text-white transition">
-                    Universities
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/search" className="hover:text-white transition">
-                    Search
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#plans" className="hover:text-white transition">
-                    Plans
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/pricing" className="hover:text-white transition">
-                    Pricing
-                  </Link>
-                </li>
+                <li><Link href="/courses" className="hover:text-white transition">Browse courses</Link></li>
+                <li><Link href="/universities" className="hover:text-white transition">Universities</Link></li>
+                <li><Link href="/search" className="hover:text-white transition">Search</Link></li>
+                <li><Link href="/pricing" className="hover:text-white transition">Pricing</Link></li>
               </ul>
             </div>
 
-            {/* Community */}
             <div>
               <h3 className="text-sm font-semibold text-white mb-4">Community</h3>
               <ul className="space-y-2.5 text-sm text-slate-400">
-                <li>
-                  <Link href="/blog" className="hover:text-white transition">
-                    Blog &amp; News
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/apply-as-tutor" className="hover:text-white transition">
-                    Become a Tutor
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/about" className="hover:text-white transition">
-                    About Us
-                  </Link>
-                </li>
+                <li><Link href="/blog" className="hover:text-white transition">Blog &amp; News</Link></li>
+                <li><Link href="/apply-as-tutor" className="hover:text-white transition">Become a Tutor</Link></li>
+                <li><Link href="/about" className="hover:text-white transition">About Us</Link></li>
                 <li>
                   <a
                     href="https://chat.whatsapp.com/Jjlf7KhcJpDLwDBW7ylURp?s=cl&p=a&mlu=4&ilr=4"
@@ -252,7 +347,6 @@ export default function HomePageClient({
               </ul>
             </div>
 
-            {/* Help & Contact */}
             <div>
               <h3 className="text-sm font-semibold text-white mb-4">Help &amp; Contact</h3>
               <ul className="space-y-2.5 text-sm text-slate-400">
@@ -281,16 +375,7 @@ export default function HomePageClient({
                   <MapPin className="h-4 w-4 text-blue-400 shrink-0" aria-hidden="true" />
                   <span>Lusaka, Zambia</span>
                 </li>
-                <li>
-                  <Link href="/docs" className="hover:text-white transition">
-                    Documentation
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/about#contact" className="hover:text-white transition">
-                    Contact page
-                  </Link>
-                </li>
+                <li><Link href="/docs" className="hover:text-white transition">Documentation</Link></li>
               </ul>
             </div>
           </div>
@@ -298,15 +383,10 @@ export default function HomePageClient({
           <div className="mt-10 border-t border-white/10 pt-6 flex flex-col items-center justify-between gap-4 text-xs text-slate-400 sm:flex-row">
             <p>&copy; {new Date().getFullYear()} A+ Mentality Zambia. All rights reserved.</p>
             <div className="flex flex-wrap items-center justify-center gap-4">
-              <Link href="/privacy-policy" className="hover:text-white transition">
-                Privacy Policy
-              </Link>
-              <Link href="/terms-of-service" className="hover:text-white transition">
-                Terms of Service
-              </Link>
-              <Link href="/api/health" className="hover:text-white transition">
-                System Status
-              </Link>
+              <Link href="/privacy-policy" className="hover:text-white transition">Privacy Policy</Link>
+              <Link href="/terms-of-service" className="hover:text-white transition">Terms of Service</Link>
+              <Link href="/refund-policy" className="hover:text-white transition">Refund Policy</Link>
+              <Link href="/api/health" className="hover:text-white transition">System Status</Link>
             </div>
           </div>
         </div>
@@ -318,12 +398,11 @@ export default function HomePageClient({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"
-        className="fixed bottom-6 right-20 z-50 flex items-center justify-center rounded-full bg-green-600 p-3.5 text-white shadow-xl transition hover:bg-green-700 hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="fixed bottom-6 right-20 z-50 flex items-center justify-center rounded-full bg-green-600 p-3.5 text-white shadow-xl transition hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <WhatsAppIcon className="h-6 w-6" />
       </a>
 
-      {/* Floating AI Assistant (dynamically loaded) */}
       <HomeAIAssistantWrapperLazy isSignedIn={isSignedIn} />
     </div>
   );

@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { ArrowLeft, Star } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import TutorAvatar from '@/components/tutor-avatar';
+import { calculateTutoringQuote } from '@/lib/tutoring-pricing';
+import { TutorRequestForm } from '@/components/tutors/TutorRequestForm';
 
 export default async function StudentTutorDetailPage({
   params,
@@ -28,13 +30,15 @@ export default async function StudentTutorDetailPage({
         select: {
           id: true,
           personalEnabled: true,
-          personalRate: true,
           groupEnabled: true,
-          groupRate: true,
-          groupMinSize: true,
-          groupMaxSize: true,
-          currency: true,
-          course: { select: { id: true, code: true, title: true } },
+          course: {
+            select: {
+              id: true,
+              code: true,
+              title: true,
+              tutoringWorkloadLevel: true,
+            },
+          },
         },
       },
     },
@@ -42,11 +46,18 @@ export default async function StudentTutorDetailPage({
 
   if (!tutor) notFound();
 
+  const requestCourses = tutor.specialties.map((s) => ({
+    id: s.course.id,
+    code: s.course.code,
+    title: s.course.title,
+    tutoringWorkloadLevel: s.course.tutoringWorkloadLevel ?? null,
+  }));
+
   return (
     <div className="space-y-6">
       <Link
         href="/student/tutors"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-gray-800 dark:text-muted-foreground dark:hover:text-gray-100"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="w-4 h-4" /> Back to tutors
       </Link>
@@ -76,33 +87,52 @@ export default async function StudentTutorDetailPage({
       </div>
 
       <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-foreground">Specialties</h2>
+        <h2 className="text-lg font-semibold text-foreground">Courses &amp; Tutoring Prices</h2>
+        <p className="text-xs text-muted-foreground mt-1">
+          Online, Physical, and Hybrid are all the same price. Group tutoring (2+ students) is from K100 per student per course.
+        </p>
         {tutor.specialties.length === 0 ? (
           <p className="text-sm text-muted-foreground mt-2">No specialties listed yet.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-gray-100 dark:divide-gray-700">
-            {tutor.specialties.map((s) => (
-              <li key={s.id} className="py-3 flex items-center justify-between gap-4">
-                <div>
-                  <p className="font-medium text-foreground">
-                    {s.course.code} — {s.course.title}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {[
-                      s.personalEnabled ? 'Personal sessions' : null,
-                      s.groupEnabled ? 'Group sessions' : null,
-                    ].filter(Boolean).join(' · ') || 'Contact for session types'}
-                  </p>
-                </div>
-                <span className="text-sm font-medium text-success whitespace-nowrap">
-                  {s.personalEnabled && s.personalRate != null
-                    ? `${s.personalRate.toString()} ${s.currency}/hr`
-                    : 'Contact for rate'}
-                </span>
-              </li>
-            ))}
+          <ul className="mt-3 divide-y divide-border">
+            {tutor.specialties.map((s) => {
+              const quote = calculateTutoringQuote({
+                sessionType: 'PERSONAL',
+                workloadLevel: s.course.tutoringWorkloadLevel ?? null,
+              });
+              return (
+                <li key={s.id} className="py-3 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <p className="font-medium text-foreground">
+                      {s.course.code} — {s.course.title}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {[
+                        s.personalEnabled ? 'Individual (1-on-1)' : null,
+                        s.groupEnabled ? 'Group (2+ students, from K100/student)' : null,
+                      ].filter(Boolean).join(' · ') || 'Online, Physical, or Hybrid'}
+                    </p>
+                  </div>
+                  <span className="text-sm font-semibold text-primary whitespace-nowrap">
+                    {quote.displayLabel}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
+      </div>
+
+      <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
+        <h2 className="text-lg font-semibold text-foreground mb-1">Request Tutoring</h2>
+        <p className="text-xs text-muted-foreground mb-4">
+          Your exact price for the selected course is shown below and saved with your request.
+        </p>
+        <TutorRequestForm
+          tutorId={tutor.id}
+          tutorName={tutor.fullName}
+          courses={requestCourses}
+        />
       </div>
     </div>
   );
