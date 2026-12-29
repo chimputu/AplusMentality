@@ -270,7 +270,15 @@ export default function HomePageClient({
               </p>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              className={`mt-8 grid gap-6 ${
+                featuredTutors.length === 1
+                  ? 'mx-auto max-w-md grid-cols-1'
+                  : featuredTutors.length === 2
+                    ? 'mx-auto max-w-3xl grid-cols-1 sm:grid-cols-2'
+                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+              }`}
+            >
               {featuredTutors.slice(0, 3).map((tutor) => (
                 <Link
                   key={tutor.id}

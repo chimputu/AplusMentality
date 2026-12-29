@@ -151,24 +151,38 @@ export default function CookieConsentModal() {
         aria-modal={showPreferences ? 'true' : undefined}
         aria-labelledby="cookie-consent-title"
       >
-        <div className="bg-card rounded-panel shadow-popover border border-border max-h-[80dvh] overflow-y-auto">
+        <div className="bg-card rounded-t-2xl md:rounded-panel shadow-popover border border-border max-h-[80dvh] overflow-y-auto">
           {/* Header */}
-          <div className="flex items-start justify-between p-6 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-info-bg rounded-card flex items-center justify-center flex-shrink-0">
-                <Cookie className="w-5 h-5 text-primary" />
+          <div
+            className={`flex items-start justify-between ${
+              showPreferences ? 'p-6 pb-4' : 'px-4 pt-3 pb-2 md:p-6 md:pb-4'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 md:gap-3">
+              <div
+                className={`${
+                  showPreferences ? 'w-10 h-10' : 'w-8 h-8 md:w-10 md:h-10'
+                } bg-info-bg rounded-card flex items-center justify-center flex-shrink-0`}
+              >
+                <Cookie className={`${showPreferences ? 'w-5 h-5' : 'w-4 h-4 md:w-5 md:h-5'} text-primary`} />
               </div>
               <div>
                 <h2
                   id="cookie-consent-title"
-                  className="text-lg font-semibold text-foreground"
+                  className={`${
+                    showPreferences ? 'text-lg' : 'text-sm md:text-lg'
+                  } font-semibold text-foreground`}
                 >
                   {showPreferences ? 'Cookie Preferences' : 'Manage Cookies'}
                 </h2>
-                <p className="text-sm text-muted-foreground">
+                <p
+                  className={`${
+                    showPreferences ? 'text-sm' : 'text-xs md:text-sm'
+                  } text-muted-foreground`}
+                >
                   {showPreferences
                     ? 'Choose which cookies to allow'
-                    : 'We use cookies to improve your experience'}
+                    : 'We use essential & analytics cookies.'}
                 </p>
               </div>
             </div>
@@ -183,10 +197,10 @@ export default function CookieConsentModal() {
                   handleRejectAll();
                 }
               }}
-              className="shrink-0 rounded-full"
+              className="shrink-0 rounded-full h-8 w-8 md:h-9 md:w-9"
               aria-label={showPreferences ? 'Close preferences' : 'Dismiss cookie notice'}
             >
-              <X />
+              <X className="h-4 w-4" />
             </Button>
           </div>
 
@@ -241,9 +255,9 @@ export default function CookieConsentModal() {
               </div>
             </div>
           ) : (
-            /* Main Cookie Notice */
-            <div className="px-6 pb-6 space-y-4">
-              <div className="flex items-start gap-3 p-4 rounded-card bg-primary-light">
+            /* Main Cookie Notice — slim bar on mobile, card on desktop */
+            <div className="px-4 pb-3 space-y-2.5 md:px-6 md:pb-6 md:space-y-4">
+              <div className="hidden md:flex items-start gap-3 p-4 rounded-card bg-primary-light">
                 <Shield className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                 <p className="text-sm text-primary">
                   We use essential cookies to keep your account secure and analytics cookies to
@@ -251,21 +265,38 @@ export default function CookieConsentModal() {
                 </p>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Button type="button" variant="secondary" className="flex-1" onClick={handleRejectAll}>
+              <div className="flex flex-row gap-2 md:gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1 h-9 text-xs md:h-10 md:text-sm"
+                  onClick={handleRejectAll}
+                >
                   Reject All
                 </Button>
-                <Button type="button" variant="outline" className="flex-1" onClick={() => setShowPreferences(true)}>
-                  <Settings />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 h-9 text-xs md:h-10 md:text-sm"
+                  onClick={() => setShowPreferences(true)}
+                >
+                  <Settings className="hidden sm:inline h-3.5 w-3.5" />
                   Manage
                 </Button>
-                <Button type="button" className="flex-1" onClick={handleAcceptAll}>
-                  <Check />
+                <Button
+                  type="button"
+                  size="sm"
+                  className="flex-1 h-9 text-xs md:h-10 md:text-sm"
+                  onClick={handleAcceptAll}
+                >
+                  <Check className="hidden sm:inline h-3.5 w-3.5" />
                   Accept All
                 </Button>
               </div>
 
-              <p className="text-xs text-muted-foreground text-center">
+              <p className="text-[11px] md:text-xs text-muted-foreground text-center">
                 By accepting, you agree to our{' '}
                 <a
                   href="/privacy-policy"
