@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
 import { createRateLimit } from '@/lib/rate-limit';
+import { calculateTutoringQuote, type TutoringWorkloadLevel } from '@/lib/tutoring-pricing';
 import { z } from 'zod';
 
 const tutorRequestLimiter = createRateLimit({
@@ -15,8 +16,11 @@ const optionalText = (maxLength: number) =>
   z.string().trim().max(maxLength).nullish().transform((value) => value || null);
 
 const tutorRequestSchema = z.object({
+  courseId: optionalText(80),
   courseNeeded: optionalText(120),
   sessionType: z.enum(['PERSONAL', 'GROUP']).default('PERSONAL'),
+  deliveryMode: z.enum(['ONLINE', 'PHYSICAL', 'HYBRID']).default('ONLINE'),
+  // Accepted only so older clients do not 400; ALWAYS ignored in favour of server calculation.
   quotedRate: z.union([
     z.number(),
     z.string().trim().regex(/^\d+(?:\.\d{1,2})?$/).transform(Number),
@@ -32,7 +36,7 @@ const tutorRequestSchema = z.object({
   studentPhone: optionalText(40),
 }).strict();
 
-// POST — send tutor request
+// POST — send tutor request with server-calculated price snapshot
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
@@ -74,6 +78,32 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: 'Tutor not found or inactive' }, { status: 404 });
     }
 
+    // Look up course workload level on the server — NEVER trust client-sent prices.
+    let courseId: string | null = parsedBody.data.courseId;
+    let courseNeeded: string | null = parsedBody.data.courseNeeded;
+    let courseWorkloadLevel: TutoringWorkloadLevel | null = null;
+
+    if (courseId) {
+      const course = await prisma.course.findUnique({
+        where: { id: courseId },
+        select: { id: true, code: true, title: true, tutoringWorkloadLevel: true },
+      });
+      if (!course) {
+        return NextResponse.json({ error: 'Selected course not found' }, { status: 404 });
+      }
+      courseId = course.id;
+      courseNeeded = courseNeeded || `${course.code} — ${course.title}`;
+      courseWorkloadLevel = course.tutoringWorkloadLevel ?? null;
+    }
+
+    // Compute authoritative server-side price snapshot.
+    // Client-supplied parsedBody.data.quotedRate is intentionally ignored.
+    const priceQuote = calculateTutoringQuote({
+      sessionType: parsedBody.data.sessionType,
+      deliveryMode: parsedBody.data.deliveryMode,
+      workloadLevel: courseWorkloadLevel,
+    });
+
     const request = await prisma.tutorRequest.create({
       data: {
         tutorId: id,
@@ -81,15 +111,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         studentName: student.name || student.email,
         studentEmail: student.email,
         studentPhone: parsedBody.data.studentPhone,
-        courseNeeded: parsedBody.data.courseNeeded,
-        sessionType: parsedBody.data.sessionType,
-        quotedRate: parsedBody.data.quotedRate,
+        courseId,
+        courseNeeded,
+        sessionType: priceQuote.sessionType,
+        deliveryMode: priceQuote.deliveryMode,
+        workloadLevel: priceQuote.workloadLevel,
+        priceConfirmed: priceQuote.priceConfirmed,
+        quotedRate: priceQuote.amount,
+        currency: priceQuote.currency,
         preferredAt: parsedBody.data.preferredAt,
         message: parsedBody.data.message,
       },
     });
 
-    return NextResponse.json(request, { status: 201 });
+    return NextResponse.json({ ...request, priceQuote }, { status: 201 });
   } catch (err) {
     console.error('Failed to create tutor request:', err);
     return NextResponse.json({ error: 'Failed to send request' }, { status: 500 });

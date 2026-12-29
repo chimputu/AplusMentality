@@ -384,6 +384,12 @@ model Video {
 // COURSE STRUCTURE
 // ============================================
 
+enum TutoringWorkloadLevel {
+  STANDARD
+  HEAVY
+  VERY_HEAVY
+}
+
 model Course {
   id          String   @id @default(cuid())
   code        String
@@ -392,6 +398,7 @@ model Course {
   thumbnail   String?
   category    String?
   level       String?
+  tutoringWorkloadLevel TutoringWorkloadLevel?
 
   // Canonical institution scope — inherited via programme → institution
   programmeId String?
@@ -1509,6 +1516,9 @@ model TutorRequest {
   courseId      String?
   courseNeeded  String?
   sessionType   String        @default("PERSONAL")
+  deliveryMode  String        @default("ONLINE") // ONLINE | PHYSICAL | HYBRID
+  workloadLevel TutoringWorkloadLevel?
+  priceConfirmed Boolean      @default(false)
   quotedRate    Decimal?      @db.Decimal(10, 2)
   currency      String        @default("ZMW")
   preferredAt   String?

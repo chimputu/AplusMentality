@@ -58,6 +58,7 @@ export default async function AdminCourseEditPage({ params }: PageProps) {
             category: c.category || '',
             level: c.level || 'Beginner',
             thumbnail: c.thumbnail || null,
+            tutoringWorkloadLevel: c.tutoringWorkloadLevel ?? null,
           }}
           isEditing={true}
           courseId={courseId}

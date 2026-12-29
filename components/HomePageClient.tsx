@@ -34,9 +34,12 @@ const PLANS = [
   {
     name: 'Free materials',
     summary: 'Everything you need to start revising independently.',
+    priceHeading: 'Free',
+    priceSub: 'K0 · no card required',
     ctaLabel: 'Join free',
     ctaHref: '/sign-up',
     highlight: false,
+    badge: null as string | null,
     features: [
       'Lecture slides, notes & past papers',
       'Open textbooks from legal sources',
@@ -44,27 +47,33 @@ const PLANS = [
     ],
   },
   {
-    name: 'Optional tutoring',
-    summary: 'Extra guidance from verified tutors when a course gets tough.',
-    ctaLabel: 'Explore tutoring',
-    ctaHref: '/sign-up',
+    name: 'Individual tutoring from K150',
+    summary: '1-on-1 tutoring per course, priced by workload level.',
+    priceHeading: 'From K150',
+    priceSub: 'Standard K150 · Heavy K200 · Very heavy K250 per course',
+    ctaLabel: 'Browse tutors',
+    ctaHref: '/pricing',
     highlight: true,
+    badge: 'Most popular',
     features: [
       'Everything in Free materials',
-      'Request 1-on-1 revision sessions',
-      'Study directly with course tutors',
+      'Online, Physical or Hybrid — same price',
+      'Exact price shown before you send a request',
     ],
   },
   {
-    name: 'For institutions',
-    summary: 'Organised course spaces, assessments, and progress tracking for teams.',
-    ctaLabel: 'Contact us',
-    ctaHref: '/about#contact',
+    name: 'Group tutoring',
+    summary: 'Study with 2 or more classmates on the same course.',
+    priceHeading: 'From K100',
+    priceSub: 'per student per course (2+ students)',
+    ctaLabel: 'View pricing',
+    ctaHref: '/pricing',
     highlight: false,
+    badge: null as string | null,
     features: [
-      'Course & assessment management',
-      'Staff grading & coverage tools',
-      'Dedicated onboarding support',
+      'Everything in Free materials',
+      'Online, Physical or Hybrid — same price',
+      'Shared past paper & exam-prep sessions',
     ],
   },
 ] as const;
@@ -95,7 +104,7 @@ export default function HomePageClient({
       {/* 6. Three alternating text & visual rows: past papers, practice assessments (floating cards), tutors + YouTube video */}
       <FeaturesAndVideoSection />
 
-      {/* 7. Plans (no prices) + Mobile money notice */}
+      {/* 7. Plans & offers (Coursera-style cards) + Mobile money notice */}
       <section
         id="plans"
         className="bg-muted/70 border-y border-border py-14 sm:py-20 scroll-mt-14"
@@ -103,48 +112,71 @@ export default function HomePageClient({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Simple ways to learn with A+ Mentality
+              Simple, transparent offers
             </h2>
             <p className="mt-2 text-sm sm:text-base text-muted-foreground">
-              Start free with course materials, and choose tutoring or institutional tools if you need more.
+              Study materials are free. Add tutoring per course online, in person, or hybrid at the same price.
             </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3 items-stretch">
             {PLANS.map((plan) => (
               <div
                 key={plan.name}
-                className={`flex h-full flex-col rounded-2xl border bg-card p-6 shadow-xs ${
-                  plan.highlight ? 'border-primary ring-1 ring-primary/20' : 'border-border'
+                className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-xs ${
+                  plan.highlight ? 'border-primary ring-1 ring-primary/25 shadow-md' : 'border-border'
                 }`}
               >
-                <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{plan.summary}</p>
+                {plan.badge && (
+                  <div className="bg-slate-900 dark:bg-primary py-1.5 text-center text-xs font-semibold text-white">
+                    {plan.badge}
+                  </div>
+                )}
 
-                <ul className="mt-5 space-y-2.5 text-sm text-foreground flex-1">
-                  {plan.features.map((feat) => (
-                    <li key={feat} className="flex items-start gap-2.5">
-                      <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{plan.summary}</p>
 
-                <Link
-                  href={plan.ctaHref}
-                  className={`mt-6 inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                    plan.highlight
-                      ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
-                      : 'border border-border bg-background text-foreground hover:bg-muted'
-                  }`}
-                >
-                  {plan.ctaLabel}
-                </Link>
+                  <div className="mt-5">
+                    <p className="text-3xl font-bold tracking-tight text-foreground">
+                      {plan.priceHeading}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">{plan.priceSub}</p>
+                  </div>
+
+                  <Link
+                    href={plan.ctaHref}
+                    className={`mt-5 inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                      plan.highlight
+                        ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
+                        : 'border border-primary/50 bg-background text-primary hover:bg-primary/5'
+                    }`}
+                  >
+                    {plan.ctaLabel}
+                  </Link>
+
+                  <div className="mt-6 border-t border-border pt-5 flex-1">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+                      Key features
+                    </p>
+                    <ul className="space-y-2.5 text-sm text-foreground">
+                      {plan.features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-2.5">
+                          <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
 
-          <p className="mt-8 text-center text-sm font-medium text-muted-foreground">
+          <p className="mt-8 text-center text-xs sm:text-sm text-muted-foreground">
+            If a course has no workload level set yet, individual tutoring is <span className="font-medium text-foreground">K150 to K250, confirmed before you book</span>.
+          </p>
+          <p className="mt-2 text-center text-sm font-medium text-muted-foreground">
             Mobile money coming soon: Airtel, MTN and Zamtel.
           </p>
         </div>

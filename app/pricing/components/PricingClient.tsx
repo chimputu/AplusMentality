@@ -97,32 +97,34 @@ const comparisonGroups: { title: string; rows: ComparisonRow[] }[] = [
     title: 'Live Tutoring & Coaching',
     rows: [
       {
-        feature: '1-on-1 Online tutoring sessions',
-        note: 'Video + screen sharing nationwide',
+        feature: 'Online tutoring sessions',
+        note: 'Video + screen sharing nationwide — same price as Physical & Hybrid',
         free: false,
-        paid: 'K100–K300/hr',
+        paid: 'K150–K250/course',
       },
       {
-        feature: 'Face-to-face campus tutoring',
+        feature: 'Physical campus tutoring',
+        note: 'Same price as Online & Hybrid',
         free: false,
-        paid: 'K100–K300/hr',
+        paid: 'K150–K250/course',
       },
       {
-        feature: 'Hybrid exam-prep coaching',
-        note: 'Weekly in-person + online check-ins',
+        feature: 'Hybrid tutoring',
+        note: 'Same price as Online & Physical',
         free: false,
-        paid: 'Pay per session',
+        paid: 'K150–K250/course',
       },
       {
-        feature: 'Group sessions (2–4 students)',
-        note: 'Save up to 30% per person',
+        feature: 'Group tutoring (2 or more students)',
+        note: 'Per student per course (Online, Physical, or Hybrid)',
         free: false,
-        paid: 'From K70/person',
+        paid: 'From K100/student',
       },
       {
-        feature: 'Recorded online tutoring sessions',
+        feature: 'Workload tiers (admin-assigned per course)',
+        note: 'Unset courses show "K150 to K250, confirmed before you book"',
         free: false,
-        paid: 'Included',
+        paid: 'Standard K150 · Heavy K200 · Very heavy K250',
       },
     ],
   },
@@ -130,12 +132,12 @@ const comparisonGroups: { title: string; rows: ComparisonRow[] }[] = [
 
 const plans = [
   {
-    name: 'Study Library',
+    name: 'Materials & Study Library',
     badge: 'Free Forever',
     badgeClass:
       'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20',
-    price: 'K0',
-    cadence: 'forever',
+    price: 'Free',
+    cadence: 'K0 forever',
     description:
       'Everything you need to stay ahead in your courses — no subscription, no credit card, no expiry.',
     features: [
@@ -143,7 +145,7 @@ const plans = [
       'Lecture slides (PDF & PPTX) and video lessons',
       'All 7 past paper & tutorial sheet categories',
       'Interactive quizzes & progress tracking',
-      'University announcements & AI Study Assistant',
+      'Open textbooks from legal sources',
       'Saved books & personal study library',
     ],
     cta: 'Start Studying Free',
@@ -153,20 +155,20 @@ const plans = [
       'border border-border bg-card text-foreground hover:bg-muted',
   },
   {
-    name: '1-on-1 Tutoring',
+    name: 'Individual Tutoring',
     badge: 'Most Popular',
     badgeClass: 'bg-primary text-primary-foreground',
-    price: 'K100–K300',
-    cadence: 'per hour',
+    price: 'From K150',
+    cadence: 'per course (by workload)',
     description:
-      'Pay only when you book a session with a verified tutor who knows your exact university syllabus.',
+      '1-on-1 tutoring per course by workload: Standard K150, Heavy K200, Very heavy K250. Unset courses: K150 to K250, confirmed before you book.',
     features: [
-      'Everything in Study Library (Free)',
-      'Dedicated 1-on-1 verified tutor',
-      'Online video + screen share or on campus',
-      'Exact rate shown upfront before confirming',
-      'Live problem-solving & exam preparation',
-      'Recorded online sessions for revision',
+      'Everything in Materials (Free)',
+      'Standard K150 · Heavy K200 · Very heavy K250',
+      'Online, Physical, or Hybrid — same price',
+      'Workload level set by admins only',
+      'Exact price shown & saved when you request',
+      'No payment collected online yet',
     ],
     cta: 'Browse Tutors',
     href: '/student/tutors',
@@ -176,23 +178,23 @@ const plans = [
   },
   {
     name: 'Group Tutoring',
-    badge: 'Save up to 30%',
+    badge: '2+ Students',
     badgeClass:
       'bg-muted text-foreground border border-border',
-    price: 'From K70',
-    cadence: 'per student / hr',
+    price: 'From K100',
+    cadence: 'per student per course',
     description:
-      'Study with classmates in small groups of 2–4 students and split the session cost evenly.',
+      'Study with 2 or more classmates on the same course — Online, Physical, or Hybrid at the same price.',
     features: [
-      'Everything in Study Library (Free)',
-      'Groups of 2–4 classmates per session',
-      'Up to 30% savings per student',
-      'Online or convenient campus location',
+      'Everything in Materials (Free)',
+      '2 or more students per group',
+      'From K100 per student per course',
+      'Online, Physical, or Hybrid — same price',
       'Past paper walkthroughs & revision drills',
-      'Flexible evening & weekend scheduling',
+      'Mobile money coming soon',
     ],
     cta: 'Find a Group Tutor',
-    href: '/sign-up',
+    href: '/student/tutors',
     highlighted: false,
     ctaClass:
       'border border-border bg-card text-foreground hover:bg-muted',
@@ -204,11 +206,11 @@ const modalities = [
     name: 'Online Tutoring',
     icon: Monitor,
     description:
-      'Learn from anywhere via live video and screen sharing. Connect with top tutors nationwide.',
+      'Learn from anywhere via live video and screen sharing at the same price as Physical and Hybrid.',
     pros: [
       'Nationwide access to verified tutors',
-      'Recorded sessions for revision',
-      'Flexible scheduling across time zones',
+      'Same price as Physical & Hybrid',
+      'Flexible scheduling',
       'Interactive screen sharing for worked examples',
     ],
   },
@@ -216,10 +218,10 @@ const modalities = [
     name: 'Physical Tutoring',
     icon: MapPin,
     description:
-      'Face-to-face sessions at your university campus or local library for distraction-free focus.',
+      'Face-to-face sessions at your campus or local library at the same price as Online and Hybrid.',
     pros: [
       'Hands-on whiteboard problem solving',
-      'Direct accountability and feedback',
+      'Same price as Online & Hybrid',
       'Matched to tutors on your campus',
       'Ideal for maths, science & lab courses',
     ],
@@ -228,21 +230,20 @@ const modalities = [
     name: 'Hybrid Tutoring',
     icon: Users,
     description:
-      'Combine weekly in-person check-ins with quick online support throughout the semester.',
+      'Combine in-person sessions with online support at the same price as Online and Physical.',
     pros: [
-      'Strongest exam-prep consistency',
-      'Regular face-to-face progress reviews',
-      'Online chat support between sessions',
-      'Built for high-stakes midterms & finals',
+      'Strong exam-prep consistency',
+      'Same price as Online & Physical',
+      'Regular progress reviews',
+      'Built for midterms & finals',
     ],
   },
 ];
 
 const paymentMethods = [
-  'MTN Mobile Money',
-  'Airtel Money',
-  'Zamtel Kwacha',
-  'Visa & Mastercard',
+  'Airtel Money (coming soon)',
+  'MTN Mobile Money (coming soon)',
+  'Zamtel Kwacha (coming soon)',
 ];
 
 const faqData = [
