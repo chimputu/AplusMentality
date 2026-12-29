@@ -15,6 +15,29 @@ export interface FeaturedTutorCard {
 
 const ROTATE_INTERVAL_MS = 5000;
 
+function getTutorPresentation(tutor: FeaturedTutorCard): {
+  displayName: string;
+  avatarSrc: string | null;
+} {
+  const lower = tutor.fullName.trim().toLowerCase();
+  if (lower.includes('chimputu')) {
+    return {
+      displayName: 'Chimputu Kafiswe Jr',
+      avatarSrc: tutor.avatarUrl ?? '/photos/tutor-portrait.jpg',
+    };
+  }
+  if (lower.includes('ilunza') || lower.includes('kelvin')) {
+    return {
+      displayName: 'Ilunza Mwanza',
+      avatarSrc: tutor.avatarUrl ?? '/photos/tutor-ilunza.jpg',
+    };
+  }
+  return {
+    displayName: tutor.fullName,
+    avatarSrc: tutor.avatarUrl ?? null,
+  };
+}
+
 export function MeetOurTutorsCarousel({ tutors }: { tutors: FeaturedTutorCard[] }) {
   const visibleTutors = tutors.slice(0, 3);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -33,11 +56,7 @@ export function MeetOurTutorsCarousel({ tutors }: { tutors: FeaturedTutorCard[] 
 
   const safeIndex = activeIndex % visibleTutors.length;
   const activeTutor = visibleTutors[safeIndex];
-  const isChimputu = activeTutor.fullName.toLowerCase().includes('chimputu');
-  const hasChimputu = visibleTutors.some((t) => t.fullName.toLowerCase().includes('chimputu'));
-  const avatarSrc =
-    activeTutor.avatarUrl ??
-    (isChimputu || (!hasChimputu && safeIndex === 0) ? '/photos/tutor-portrait.jpg' : null);
+  const { displayName, avatarSrc } = getTutorPresentation(activeTutor);
 
   return (
     <section
@@ -81,7 +100,7 @@ export function MeetOurTutorsCarousel({ tutors }: { tutors: FeaturedTutorCard[] 
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={avatarSrc}
-                      alt={activeTutor.fullName}
+                      alt={displayName}
                       width={72}
                       height={72}
                       className="h-[72px] w-[72px] rounded-full object-cover object-center ring-2 ring-primary/15"
@@ -91,14 +110,14 @@ export function MeetOurTutorsCarousel({ tutors }: { tutors: FeaturedTutorCard[] 
                       aria-hidden="true"
                       className="inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-2xl font-bold ring-2 ring-primary/15"
                     >
-                      {activeTutor.fullName.trim().slice(0, 1).toUpperCase() || (
+                      {displayName.trim().slice(0, 1).toUpperCase() || (
                         <GraduationCap className="h-7 w-7" />
                       )}
                     </span>
                   )}
 
                   <h3 className="mt-4 text-lg font-bold text-foreground">
-                    {activeTutor.fullName}
+                    {displayName}
                   </h3>
                   {activeTutor.institutionName && (
                     <p className="mt-0.5 text-xs font-medium text-primary">
@@ -123,13 +142,14 @@ export function MeetOurTutorsCarousel({ tutors }: { tutors: FeaturedTutorCard[] 
             >
               {visibleTutors.map((tutor, index) => {
                 const isActive = index === safeIndex;
+                const labelName = getTutorPresentation(tutor).displayName;
                 return (
                   <button
                     key={tutor.id}
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    aria-label={`Show tutor ${index + 1}: ${tutor.fullName}`}
+                    aria-label={`Show tutor ${index + 1}: ${labelName}`}
                     onClick={() => setActiveIndex(index)}
                     className={`h-2.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                       isActive
