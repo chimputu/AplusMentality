@@ -40,6 +40,21 @@ function getRealCoursePhoto(
   return { src: fallbackSrc, alt: fallbackAlt };
 }
 
+function getInstitutionLogo(name?: string | null): string | null {
+  if (!name) return null;
+  const n = name.toLowerCase();
+  if (n.includes('zambia') && !n.includes('cavendish')) return '/universities/unza.png';
+  if (n.includes('copperbelt')) return '/universities/cbu.png';
+  if (n.includes('mulungushi')) return '/universities/mu.png';
+  if (n.includes('kwame') || n.includes('nkrumah')) return '/universities/knu.png';
+  if (n.includes('chalimbana')) return '/universities/chau.png';
+  if (n.includes('cavendish')) return '/universities/cuz.svg';
+  if (n.includes('mukuba')) return '/universities/muk.png';
+  if (n.includes('lusaka') || n.includes('unilus')) return '/universities/unilus.png';
+  if (n.includes('palabana')) return '/universities/palabana.png';
+  return null;
+}
+
 export function CourseCatalogSection({
   courses,
   sampleResource = null,
@@ -168,40 +183,63 @@ export function CourseCatalogSection({
             if (dbCourse) {
               const photo = getRealCoursePhoto(dbCourse, item.photo, item.photoAlt);
               const meta = formatDbCourseMeta(dbCourse);
+              const uniLogo = getInstitutionLogo(dbCourse.institutionName);
               return (
                 <Link
                   key={`${activeTab.id}-${item.title}`}
                   href={dbCourse.href}
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:shadow-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs hover:shadow-md hover:border-primary/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
                     <Image
                       src={photo.src}
                       alt={photo.alt}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
-                      className="object-cover"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-white backdrop-blur-xs shadow-xs">
+                      {dbCourse.code}
+                    </span>
                   </div>
-                  <div className="flex flex-1 flex-col p-5">
+
+                  <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
                     {dbCourse.institutionName && (
-                      <p className="text-xs font-medium text-muted-foreground">
-                        {dbCourse.institutionName}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        {uniLogo && (
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-white p-0.5 shadow-2xs">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={uniLogo}
+                              alt=""
+                              aria-hidden="true"
+                              width={24}
+                              height={24}
+                              className="h-full w-full object-contain"
+                            />
+                          </span>
+                        )}
+                        <span className="truncate text-xs font-medium text-muted-foreground">
+                          {dbCourse.institutionName}
+                        </span>
+                      </div>
                     )}
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
-                        {dbCourse.code}
-                      </span>
-                    </div>
-                    <h3 className="mt-2 text-base font-bold text-foreground leading-snug group-hover:text-primary transition-colors">
+
+                    <h3 className="mt-2.5 text-[15px] font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
                       {dbCourse.title.trim()}
                     </h3>
+
                     {meta && (
-                      <p className="mt-auto pt-4 text-xs font-medium text-muted-foreground">
+                      <p className="mt-1.5 text-xs text-muted-foreground">
                         {meta}
                       </p>
                     )}
+
+                    <div className="mt-auto pt-3.5">
+                      <span className="inline-flex items-center rounded-md bg-emerald-500/12 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        Free materials
+                      </span>
+                    </div>
                   </div>
                 </Link>
               );
@@ -211,9 +249,9 @@ export function CourseCatalogSection({
             return (
               <div
                 key={`${activeTab.id}-${item.title}`}
-                className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+                className="flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs"
               >
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
                   <Image
                     src={item.photo}
                     alt={item.photoAlt}
@@ -222,21 +260,21 @@ export function CourseCatalogSection({
                     className="object-cover opacity-90"
                   />
                 </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <span className="w-fit rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
+                  <span className="inline-flex w-fit items-center rounded-md bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
                     Coming soon
                   </span>
-                  <h3 className="mt-2.5 text-base font-bold text-foreground leading-snug">
+                  <h3 className="mt-2.5 text-[15px] font-bold text-foreground leading-snug line-clamp-2">
                     {item.title}
                   </h3>
-                  <div className="mt-auto pt-4">
+                  <div className="mt-auto pt-3.5">
                     <button
                       type="button"
                       onClick={() => openRequestFor(item.title)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                      className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/15 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Request this course
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -245,16 +283,27 @@ export function CourseCatalogSection({
           })}
         </div>
 
-        {/* Show more */}
-        {hasMore && (
-          <div className="mt-8 text-center">
-            <button
-              type="button"
-              onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-              className="inline-flex min-h-10 items-center rounded-full border border-border bg-card px-6 py-2 text-sm font-semibold text-foreground hover:bg-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Show more
-            </button>
+        {/* Show more / Show less */}
+        {(hasMore || visibleCount > PAGE_SIZE) && (
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            {hasMore && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                className="inline-flex min-h-10 items-center rounded-full border border-border bg-card px-6 py-2 text-sm font-semibold text-foreground hover:bg-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Show more
+              </button>
+            )}
+            {visibleCount > PAGE_SIZE && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount(PAGE_SIZE)}
+                className="inline-flex min-h-10 items-center rounded-full border border-border bg-transparent px-6 py-2 text-sm font-semibold text-muted-foreground hover:bg-card hover:text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Show less
+              </button>
+            )}
           </div>
         )}
 
