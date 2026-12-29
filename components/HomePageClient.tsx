@@ -48,7 +48,7 @@ const PLANS = [
     highlight: false,
     badge: null as string | null,
     features: [
-      'Lecture slides, notes & past papers',
+      'Video lessons, lecture slides & past papers',
       'Open textbooks from legal sources',
       'Practice quizzes & review feedback',
     ],
