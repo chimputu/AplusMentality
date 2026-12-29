@@ -321,7 +321,7 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
 
               {/* Real library photograph */}
               <div
-                className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/30 bg-slate-900 shadow-2xl"
+                className="relative z-10 aspect-[4/3] w-full overflow-hidden rounded-2xl border border-white/30 bg-slate-900 shadow-2xl"
                 style={{ transform: 'translateZ(12px)' }}
               >
                 <Image
@@ -334,27 +334,37 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
                 />
               </div>
 
-              {/* 3D parallax floating badges with subtle ambient motion */}
-              <motion.div
+              {/* 3D parallax floating badges (outer wrapper preserves translateZ + z-20) */}
+              <div
                 aria-hidden="true"
-                style={{ x: layerShiftX, y: layerShiftY, transform: 'translateZ(42px)' }}
-                animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
-                transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="hidden sm:flex items-center gap-2 rounded-xl border border-white/70 bg-white/95 px-3.5 py-2.5 text-xs font-semibold text-slate-900 shadow-xl absolute -bottom-4 -left-4"
+                className="hidden sm:block absolute -bottom-4 -left-4 z-20"
+                style={{ transform: 'translateZ(48px)' }}
               >
-                <BookOpen className="h-4 w-4 text-primary" />
-                Videos, past papers &amp; notes
-              </motion.div>
-              <motion.div
+                <motion.div
+                  style={{ x: layerShiftX, y: layerShiftY }}
+                  animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
+                  transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="flex items-center gap-2 rounded-xl border border-white/80 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-900 shadow-xl"
+                >
+                  <BookOpen className="h-4 w-4 text-primary shrink-0" />
+                  <span>Videos, past papers &amp; notes</span>
+                </motion.div>
+              </div>
+              <div
                 aria-hidden="true"
-                style={{ x: oppShiftX, y: oppShiftY, transform: 'translateZ(52px)' }}
-                animate={reduceMotion ? undefined : { y: [0, 6, 0] }}
-                transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-                className="hidden sm:flex items-center gap-2 rounded-xl border border-white/70 bg-white/95 px-3.5 py-2.5 text-xs font-semibold text-slate-900 shadow-xl absolute -top-3.5 -right-3.5"
+                className="hidden sm:block absolute -top-3.5 -right-3.5 z-20"
+                style={{ transform: 'translateZ(56px)' }}
               >
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                Practice &amp; feedback
-              </motion.div>
+                <motion.div
+                  style={{ x: oppShiftX, y: oppShiftY }}
+                  animate={reduceMotion ? undefined : { y: [0, 5, 0] }}
+                  transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+                  className="flex items-center gap-2 rounded-xl border border-white/80 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-900 shadow-xl"
+                >
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span>Practice &amp; feedback</span>
+                </motion.div>
+              </div>
             </motion.div>
           </motion.div>
         </div>

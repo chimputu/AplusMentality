@@ -353,3 +353,26 @@ export function formatDbCourseMeta(course: MatchableDbCourse): string {
   }
   return parts.join(' · ');
 }
+
+/**
+ * Derive typical Year (and Semester when clearly encoded) from a verified
+ * Zambian university course code (e.g. "BIO 1401" -> "Year 1 · Semester 1",
+ * "CHE-412" -> "Year 4 · Semester 2", "MA 110" -> "Year 1"). Returns null when
+ * no numeric level exists so we never guess.
+ */
+export function deriveCatalogCourseLevel(code?: string | null): string | null {
+  if (!code) return null;
+  const match = code.match(/(\d{3,4})/);
+  if (!match) return null;
+  const digits = match[1];
+  const yearDigit = Number(digits[0]);
+  if (yearDigit < 1 || yearDigit > 7) return null;
+  const lastDigit = Number(digits[digits.length - 1]);
+  if (digits.length === 4 && (lastDigit === 1 || lastDigit === 2)) {
+    return `Year ${yearDigit} · Semester ${lastDigit}`;
+  }
+  if (digits.length === 3 && (lastDigit === 1 || lastDigit === 2)) {
+    return `Year ${yearDigit} · Semester ${lastDigit}`;
+  }
+  return `Year ${yearDigit}`;
+}
