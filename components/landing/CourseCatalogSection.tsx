@@ -245,7 +245,9 @@ export function CourseCatalogSection({
               );
             }
 
-            // Course not yet in database: NEVER invent code, year, semester, or counts.
+            // Course not yet in database: show only publicly verified university & code,
+            // NEVER invent year, semester, or resource counts.
+            const comingSoonLogo = getInstitutionLogo(item.institutionName);
             return (
               <div
                 key={`${activeTab.id}-${item.title}`}
@@ -257,17 +259,42 @@ export function CourseCatalogSection({
                     alt={item.photoAlt}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
-                    className="object-cover opacity-90"
+                    className="object-cover opacity-95"
                   />
+                  {item.suggestedCode && (
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-white backdrop-blur-xs shadow-xs">
+                      {item.suggestedCode}
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
-                  <span className="inline-flex w-fit items-center rounded-md bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-                    Coming soon
-                  </span>
+                  {item.institutionName && (
+                    <div className="flex items-center gap-2">
+                      {comingSoonLogo && (
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-white p-0.5 shadow-2xs">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={comingSoonLogo}
+                            alt=""
+                            aria-hidden="true"
+                            width={24}
+                            height={24}
+                            className="h-full w-full object-contain"
+                          />
+                        </span>
+                      )}
+                      <span className="truncate text-xs font-medium text-muted-foreground">
+                        {item.institutionName}
+                      </span>
+                    </div>
+                  )}
                   <h3 className="mt-2.5 text-[15px] font-bold text-foreground leading-snug line-clamp-2">
                     {item.title}
                   </h3>
-                  <div className="mt-auto pt-3.5">
+                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-3.5">
+                    <span className="inline-flex w-fit items-center rounded-md bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                      Coming soon
+                    </span>
                     <button
                       type="button"
                       onClick={() => openRequestFor(item.title)}
