@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import { headers } from 'next/headers';
 import { auth } from '@clerk/nextjs/server';
 import { prisma } from '@/lib/prisma';
@@ -9,6 +10,123 @@ import type { LandingCourse } from '@/components/landing/CourseCatalogSection';
 
 // This page conditionally redirects authenticated users — skip static generation
 export const dynamic = 'force-dynamic';
+
+const getCachedLandingData = unstable_cache(
+  async () => {
+    let courseJourneyCourses: LandingCourse[] = [];
+    let featuredTutors: Array<{
+      id: string;
+      fullName: string;
+      bio: string | null;
+      institutionName: string | null;
+    }> = [];
+    let sampleResource: { label: string; href: string } | null = null;
+
+    const [coursesResult, tutorsResult, quizResult] = await Promise.allSettled([
+      prisma.course.findMany({
+        where: { isPublished: true, programmeId: { not: null } },
+        orderBy: { code: 'asc' },
+        select: {
+          id: true,
+          code: true,
+          title: true,
+          description: true,
+          thumbnail: true,
+          category: true,
+          year: true,
+          yearNumber: true,
+          period: true,
+          programme: {
+            select: {
+              name: true,
+              shortName: true,
+              code: true,
+              institution: { select: { name: true, slug: true } },
+            },
+          },
+          _count: {
+            select: {
+              videos: true,
+              lectureSlides: true,
+              quizzes: true,
+              pastPapers: true,
+            },
+          },
+        },
+      }),
+      prisma.tutor.findMany({
+        where: { isActive: true, isVerified: true },
+        orderBy: { createdAt: 'desc' },
+        take: 3,
+        select: {
+          id: true,
+          fullName: true,
+          bio: true,
+          institution: { select: { name: true } },
+        },
+      }),
+      prisma.quiz.findFirst({
+        where: { isPublished: true },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, title: true },
+      }),
+    ]);
+
+    if (coursesResult.status === 'fulfilled') {
+      courseJourneyCourses = coursesResult.value.map((course) => ({
+        id: course.id,
+        code: course.code,
+        title: course.title,
+        description: course.description,
+        thumbnail: course.thumbnail,
+        category: course.category,
+        year: course.year,
+        yearNumber: course.yearNumber,
+        period: course.period,
+        institutionName: course.programme?.institution?.name ?? null,
+        programmeName: course.programme?.name ?? null,
+        programmeShortName: course.programme?.shortName ?? null,
+        programmeCode: course.programme?.code ?? null,
+        href: course.programme?.institution?.slug
+          ? `/explore/${encodeURIComponent(course.programme.institution.slug)}/courses/${encodeURIComponent(course.code)}`
+          : `/student/courses/${course.id}`,
+        isFree: true,
+        counts: {
+          videos: course._count.videos,
+          slides: course._count.lectureSlides,
+          quizzes: course._count.quizzes,
+          pastPapers: course._count.pastPapers,
+        },
+      }));
+    } else {
+      console.error('[HomePage] Failed to fetch course journey courses:', coursesResult.reason);
+    }
+
+    if (tutorsResult.status === 'fulfilled') {
+      featuredTutors = tutorsResult.value.map((t) => ({
+        id: t.id,
+        fullName: t.fullName,
+        bio: t.bio,
+        institutionName: t.institution?.name ?? null,
+      }));
+    } else {
+      console.error('[HomePage] Failed to fetch tutors:', tutorsResult.reason);
+    }
+
+    if (quizResult.status === 'fulfilled' && quizResult.value) {
+      sampleResource = {
+        label: quizResult.value.title,
+        href: `/student/quizzes/${quizResult.value.id}`,
+      };
+    } else if (quizResult.status === 'rejected') {
+      console.error('[HomePage] Failed to fetch sample quiz:', quizResult.reason);
+    }
+
+    return { courseJourneyCourses, featuredTutors, sampleResource };
+  },
+  ['landing-page-data'],
+  { revalidate: 60, tags: ['landing-page'] }
+);
 
 export const metadata: Metadata = {
   title: 'Home',
@@ -128,110 +246,7 @@ export default async function HomePage() {
     }
   }
 
-  let courseJourneyCourses: LandingCourse[] = [];
-  try {
-    const courseRows = await prisma.course.findMany({
-      where: { isPublished: true, programmeId: { not: null } },
-      orderBy: { code: 'asc' },
-      select: {
-        id: true,
-        code: true,
-        title: true,
-        description: true,
-        thumbnail: true,
-        category: true,
-        year: true,
-        yearNumber: true,
-        period: true,
-        programme: {
-          select: {
-            name: true,
-            shortName: true,
-            code: true,
-            institution: { select: { name: true, slug: true } },
-          },
-        },
-        _count: {
-          select: {
-            videos: true,
-            lectureSlides: true,
-            quizzes: true,
-            pastPapers: true,
-          },
-        },
-      },
-    });
-
-    courseJourneyCourses = courseRows.map((course) => ({
-      id: course.id,
-      code: course.code,
-      title: course.title,
-      description: course.description,
-      thumbnail: course.thumbnail,
-      category: course.category,
-      year: course.year,
-      yearNumber: course.yearNumber,
-      period: course.period,
-      institutionName: course.programme?.institution?.name ?? null,
-      programmeName: course.programme?.name ?? null,
-      programmeShortName: course.programme?.shortName ?? null,
-      programmeCode: course.programme?.code ?? null,
-      href: course.programme?.institution?.slug
-        ? `/explore/${encodeURIComponent(course.programme.institution.slug)}/courses/${encodeURIComponent(course.code)}`
-        : `/student/courses/${course.id}`,
-      isFree: true,
-      counts: {
-        videos: course._count.videos,
-        slides: course._count.lectureSlides,
-        quizzes: course._count.quizzes,
-        pastPapers: course._count.pastPapers,
-      },
-    }));
-  } catch (err) {
-    console.error('[HomePage] Failed to fetch course journey courses:', err);
-  }
-
-  let featuredTutors: Array<{
-    id: string;
-    fullName: string;
-    bio: string | null;
-    institutionName: string | null;
-  }> = [];
-  let sampleResource: { label: string; href: string } | null = null;
-  try {
-    const [tutorRows, quizSample] = await Promise.all([
-      prisma.tutor.findMany({
-        where: { isActive: true, isVerified: true },
-        orderBy: { createdAt: 'desc' },
-        take: 3,
-        select: {
-          id: true,
-          fullName: true,
-          bio: true,
-          institution: { select: { name: true } },
-        },
-      }),
-      prisma.quiz.findFirst({
-        where: { isPublished: true },
-        orderBy: { createdAt: 'desc' },
-        select: { id: true, title: true },
-      }),
-    ]);
-    featuredTutors = tutorRows.map((t) => ({
-      id: t.id,
-      fullName: t.fullName,
-      bio: t.bio,
-      institutionName: t.institution?.name ?? null,
-    }));
-    if (quizSample) {
-      sampleResource = {
-        label: quizSample.title,
-        href: `/student/quizzes/${quizSample.id}`,
-      };
-    }
-  } catch (err) {
-    console.error('[HomePage] Failed to fetch tutors/sample:', err);
-  }
+  const { courseJourneyCourses, featuredTutors, sampleResource } = await getCachedLandingData();
 
   return (
     <>
