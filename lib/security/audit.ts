@@ -56,7 +56,8 @@ export type SecurityAuditAction =
   | 'assessment.paper.uploaded'
   | 'assessment.paper.submitted'
   | 'assessment.paper.marked'
-  | 'assessment.paper.released';
+  | 'assessment.paper.released'
+  | 'assessment.paper.released_mark_changed';
 
 export type SecurityAuditEntityType =
   | 'user'

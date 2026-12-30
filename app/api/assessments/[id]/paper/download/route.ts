@@ -2,8 +2,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { checkCourseManageAccess } from '@/lib/auth/course-access';
-import { getStudentCourseEnrollment } from '@/lib/auth/enrollment';
+import {
+  getStudentCourseEnrollment,
+  resolveEffectiveAssessmentWindow,
+} from '@/lib/auth/enrollment';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
+import { checkAssessmentWindow } from '@/lib/assessment/window';
 import { prisma } from '@/lib/prisma';
 import { createPrivateDownloadUrl } from '@/lib/materials/storage';
 
@@ -25,10 +29,24 @@ export async function GET(
         id: true,
         mode: true,
         isPublished: true,
+        openAt: true,
+        dueDate: true,
+        closeAt: true,
         paperObjectKey: true,
         paperFileName: true,
         paperMimeType: true,
         course: { select: { id: true, programme: { select: { institutionId: true } } } },
+        retakeWindows: {
+          select: {
+            id: true,
+            title: true,
+            openAt: true,
+            closeAt: true,
+            extraAttempts: true,
+            studentIds: true,
+            appliesToCarried: true,
+          },
+        },
       },
     });
 
@@ -41,11 +59,30 @@ export async function GET(
         return NextResponse.json({ error: 'Assessment is not published' }, { status: 403 });
       }
       assertTenantScope(auth.user, assessment.course?.programme?.institutionId ?? null);
+      let enrollmentStatus: 'ACTIVE' | 'CARRIED' | 'COMPLETED' | 'DROPPED' | null = null;
       if (assessment.course?.id) {
         const enrollment = await getStudentCourseEnrollment(auth.userId, assessment.course.id);
         if (!enrollment) {
           return NextResponse.json({ error: 'You must be enrolled in this course.' }, { status: 403 });
         }
+        enrollmentStatus = enrollment.status;
+      }
+
+      const now = new Date();
+      const { window: effectiveWindow } = resolveEffectiveAssessmentWindow(
+        assessment,
+        assessment.retakeWindows ?? [],
+        { clerkUserId: auth.userId, enrollmentStatus, now },
+      );
+      if (effectiveWindow.openAt && now < effectiveWindow.openAt) {
+        return NextResponse.json(
+          { error: 'This question paper is not open yet.' },
+          { status: 403 },
+        );
+      }
+      const windowCheck = checkAssessmentWindow(effectiveWindow, now, 'start');
+      if (!windowCheck.allowed && windowCheck.reason?.toLowerCase().includes('not open')) {
+        return NextResponse.json({ error: windowCheck.reason }, { status: 403 });
       }
     } else if (assessment.course) {
       assertTenantScope(auth.user, assessment.course.programme?.institutionId ?? null);

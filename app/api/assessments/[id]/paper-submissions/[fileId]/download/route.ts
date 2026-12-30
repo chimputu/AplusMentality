@@ -57,6 +57,15 @@ export async function GET(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    if (auth.role !== 'STUDENT' && file.scanState !== 'CLEAN') {
+      return NextResponse.json(
+        {
+          error: `This file cannot be downloaded until it passes malware scanning (current status: ${file.scanState}).`,
+        },
+        { status: 409 },
+      );
+    }
+
     const url = await createPrivateDownloadUrl(
       file.objectKey,
       file.mimeType,

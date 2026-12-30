@@ -9,6 +9,7 @@ import {
   extractPrefillEntryId,
   validateGoogleFormLinks,
 } from '@/lib/integrations/google-forms';
+import { isPaperScannerEnabled, SCANNER_SETUP_MESSAGE } from '@/lib/assessment/uploaded-paper';
 
 const MANAGE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'TUTOR', 'LECTURER'];
 
@@ -169,6 +170,13 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+    if (mode === 'UPLOADED_PAPER' && body.isPublished === true && !isPaperScannerEnabled()) {
+      return NextResponse.json(
+        { error: SCANNER_SETUP_MESSAGE, code: 'SCANNER_NOT_CONFIGURED' },
+        { status: 409 },
+      );
+    }
+
     const effectivePassingScore = overrideEnabled && passingScore !== undefined && passingScore !== null
       ? Number(passingScore)
       : MU_PASS_MARK;

@@ -9,13 +9,22 @@ import {
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { checkAssessmentWindow } from '@/lib/assessment/window';
 import { prisma } from '@/lib/prisma';
-import { putPrivateObject, deletePrivateObject } from '@/lib/materials/storage';
+import {
+  putPrivateObject,
+  deletePrivateObject,
+  getPrivateObjectSize,
+  getPrivateObjectPrefix,
+} from '@/lib/materials/storage';
 import {
   DEFAULT_ALLOWED_PAPER_TYPES,
   isPaperScannerEnabled,
+  MAX_PAPER_FILES_PER_SUBMISSION,
+  MAX_PAPER_SUBMISSIONS_PER_HOUR,
   sanitizePaperFileName,
   validatePaperUpload,
+  validatePaperUploadMeta,
 } from '@/lib/assessment/uploaded-paper';
+import { matchesFileMagicBytes } from '@/lib/security/file-signature';
 import { writeSecurityAuditEvent } from '@/lib/security/audit';
 import {
   needsRealName,
@@ -162,13 +171,21 @@ export async function POST(
       return NextResponse.json({ error: windowCheck.reason }, { status: 403 });
     }
 
-    const formData = await req.formData();
-    const rawFiles = formData.getAll('files').filter((v): v is File => v instanceof File);
-    const singleFile = formData.get('file');
-    const files = rawFiles.length > 0 ? rawFiles : singleFile instanceof File ? [singleFile] : [];
-
-    if (files.length === 0) {
-      return NextResponse.json({ error: 'Please attach at least one answer file.' }, { status: 400 });
+    const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+    const recentCount = await prisma.paperSubmission.count({
+      where: {
+        assessmentId: id,
+        userId: auth.userId,
+        submittedAt: { gte: oneHourAgo },
+      },
+    });
+    if (recentCount >= MAX_PAPER_SUBMISSIONS_PER_HOUR) {
+      return NextResponse.json(
+        {
+          error: `Submission limit reached (${MAX_PAPER_SUBMISSIONS_PER_HOUR} per hour). Please wait before submitting again.`,
+        },
+        { status: 429 },
+      );
     }
 
     const allowedTypes =
@@ -176,22 +193,6 @@ export async function POST(
         ? assessment.allowedFileTypes
         : [...DEFAULT_ALLOWED_PAPER_TYPES];
     const maxSizeMb = Math.max(1, assessment.maxFileSizeMb || 15);
-
-    const validatedFiles: { fileName: string; mimeType: string; sizeBytes: number; buffer: Buffer }[] = [];
-    for (const file of files) {
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const safeName = sanitizePaperFileName(file.name);
-      const check = validatePaperUpload(
-        { fileName: safeName, mimeType: file.type, sizeBytes: buffer.length, buffer },
-        allowedTypes,
-        maxSizeMb,
-      );
-      if (!check.valid) {
-        return NextResponse.json({ error: check.error }, { status: 400 });
-      }
-      validatedFiles.push({ fileName: safeName, mimeType: file.type, sizeBytes: buffer.length, buffer });
-    }
-
     const initialScanState = isPaperScannerEnabled() ? 'PENDING' : 'PENDING';
     const fileRecords: {
       objectKey: string;
@@ -201,17 +202,103 @@ export async function POST(
       scanState: string;
     }[] = [];
 
-    for (const vf of validatedFiles) {
-      const objectKey = `assessments/${id}/submissions/${auth.userId}/${randomUUID()}-${vf.fileName}`;
-      await putPrivateObject(objectKey, vf.buffer, vf.mimeType, 'assessment-paper-submission');
-      uploadedKeys.push(objectKey);
-      fileRecords.push({
-        objectKey,
-        fileName: vf.fileName,
-        mimeType: vf.mimeType,
-        sizeBytes: vf.sizeBytes,
-        scanState: initialScanState,
-      });
+    const contentType = req.headers.get('content-type') ?? '';
+    if (contentType.includes('application/json')) {
+      const body = (await req.json()) as {
+        files?: { objectKey?: string; fileName?: string; mimeType?: string; sizeBytes?: number }[];
+      };
+      const directFiles = Array.isArray(body.files) ? body.files : [];
+      if (directFiles.length === 0) {
+        return NextResponse.json({ error: 'Please attach at least one answer file.' }, { status: 400 });
+      }
+      if (directFiles.length > MAX_PAPER_FILES_PER_SUBMISSION) {
+        return NextResponse.json(
+          { error: `You can upload at most ${MAX_PAPER_FILES_PER_SUBMISSION} files per submission.` },
+          { status: 400 },
+        );
+      }
+
+      const expectedPrefix = `assessments/${id}/submissions/${auth.userId}/`;
+      for (const item of directFiles) {
+        const objectKey = typeof item.objectKey === 'string' ? item.objectKey.trim() : '';
+        if (!objectKey.startsWith(expectedPrefix) || objectKey.includes('..')) {
+          return NextResponse.json({ error: 'Invalid uploaded file ownership key.' }, { status: 403 });
+        }
+        const safeName = sanitizePaperFileName(item.fileName ?? '');
+        const mimeType = (item.mimeType ?? '').trim().toLowerCase();
+        const actualSize = await getPrivateObjectSize(objectKey);
+        if (actualSize === null) {
+          return NextResponse.json({ error: `Uploaded file "${safeName}" was not found in storage.` }, { status: 400 });
+        }
+        const metaCheck = validatePaperUploadMeta(
+          { fileName: safeName, mimeType, sizeBytes: actualSize },
+          allowedTypes,
+          maxSizeMb,
+        );
+        if (!metaCheck.valid) {
+          await deletePrivateObject(objectKey).catch(() => {});
+          return NextResponse.json({ error: metaCheck.error }, { status: 400 });
+        }
+        const prefixBytes = await getPrivateObjectPrefix(objectKey, 32);
+        if (!matchesFileMagicBytes(Buffer.from(prefixBytes), mimeType)) {
+          await deletePrivateObject(objectKey).catch(() => {});
+          return NextResponse.json(
+            { error: `File "${safeName}" contents do not match its declared type (${mimeType}).` },
+            { status: 400 },
+          );
+        }
+        uploadedKeys.push(objectKey);
+        fileRecords.push({
+          objectKey,
+          fileName: safeName,
+          mimeType,
+          sizeBytes: actualSize,
+          scanState: initialScanState,
+        });
+      }
+    } else {
+      const formData = await req.formData();
+      const rawFiles = formData.getAll('files').filter((v): v is File => v instanceof File);
+      const singleFile = formData.get('file');
+      const files = rawFiles.length > 0 ? rawFiles : singleFile instanceof File ? [singleFile] : [];
+
+      if (files.length === 0) {
+        return NextResponse.json({ error: 'Please attach at least one answer file.' }, { status: 400 });
+      }
+      if (files.length > MAX_PAPER_FILES_PER_SUBMISSION) {
+        return NextResponse.json(
+          { error: `You can upload at most ${MAX_PAPER_FILES_PER_SUBMISSION} files per submission.` },
+          { status: 400 },
+        );
+      }
+
+      const validatedFiles: { fileName: string; mimeType: string; sizeBytes: number; buffer: Buffer }[] = [];
+      for (const file of files) {
+        const buffer = Buffer.from(await file.arrayBuffer());
+        const safeName = sanitizePaperFileName(file.name);
+        const check = validatePaperUpload(
+          { fileName: safeName, mimeType: file.type, sizeBytes: buffer.length, buffer },
+          allowedTypes,
+          maxSizeMb,
+        );
+        if (!check.valid) {
+          return NextResponse.json({ error: check.error }, { status: 400 });
+        }
+        validatedFiles.push({ fileName: safeName, mimeType: file.type, sizeBytes: buffer.length, buffer });
+      }
+
+      for (const vf of validatedFiles) {
+        const objectKey = `assessments/${id}/submissions/${auth.userId}/${randomUUID()}-${vf.fileName}`;
+        await putPrivateObject(objectKey, vf.buffer, vf.mimeType, 'assessment-paper-submission');
+        uploadedKeys.push(objectKey);
+        fileRecords.push({
+          objectKey,
+          fileName: vf.fileName,
+          mimeType: vf.mimeType,
+          sizeBytes: vf.sizeBytes,
+          scanState: initialScanState,
+        });
+      }
     }
 
     const submission = await prisma.$transaction(

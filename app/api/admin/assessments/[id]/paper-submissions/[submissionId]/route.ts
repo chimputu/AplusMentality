@@ -26,9 +26,11 @@ export async function PUT(
       score?: unknown;
       feedback?: string | null;
       action?: 'DRAFT' | 'RELEASE';
+      reason?: string | null;
     };
 
     const action = body.action === 'RELEASE' ? 'RELEASE' : 'DRAFT';
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
 
     const submission = await prisma.paperSubmission.findFirst({
       where: { id: submissionId, assessmentId: id },
@@ -75,6 +77,17 @@ export async function PUT(
 
     const now = new Date();
     const nextStatus = action === 'RELEASE' ? 'RELEASED' : 'DRAFT';
+    const oldScore = submission.score;
+    const oldStatus = submission.status;
+    const isChangingReleased =
+      oldStatus === 'RELEASED' && (oldScore !== scoreCheck.score || oldStatus !== nextStatus);
+
+    if (isChangingReleased && reason.length === 0) {
+      return NextResponse.json(
+        { error: 'A reason is required when changing a released mark or status.' },
+        { status: 400 },
+      );
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
       const saved = await tx.paperSubmission.update({
@@ -97,10 +110,32 @@ export async function PUT(
       await writeSecurityAuditEvent(tx, {
         actorId: auth.userId,
         tenantId: institutionId,
-        action: action === 'RELEASE' ? 'assessment.paper.released' : 'assessment.paper.marked',
+        action:
+          isChangingReleased
+            ? 'assessment.paper.released_mark_changed'
+            : action === 'RELEASE'
+              ? 'assessment.paper.released'
+              : 'assessment.paper.marked',
         entityType: 'paper_submission',
         entityId: submissionId,
       });
+
+      console.info(
+        JSON.stringify({
+          event: 'assessment.paper.mark_audit',
+          submissionId,
+          assessmentId: id,
+          actorId: auth.userId,
+          tenantId: institutionId,
+          oldScore,
+          newScore: scoreCheck.score,
+          total,
+          oldStatus,
+          newStatus: nextStatus,
+          reason: reason || null,
+          at: now.toISOString(),
+        }),
+      );
 
       return saved;
     });
