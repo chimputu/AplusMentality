@@ -153,11 +153,13 @@ export default function AdminSettingsClient({ institutionSlug, institutionId, un
 
   const handleLogout = async () => {
     try {
-      // Purge service-worker caches so no authenticated content survives sign-out
+      // Purge service-worker caches and offline flashcards so no authenticated content survives sign-out
       if ('serviceWorker' in navigator) {
         const reg = await navigator.serviceWorker.getRegistration();
         reg?.active?.postMessage({ type: 'CLEAR_CACHES' });
       }
+      const { clearAllOfflineFlashcards } = await import('@/lib/study/offline-flashcards');
+      clearAllOfflineFlashcards();
       await signOut();
       router.push('/sign-in');
     } catch (error) {
