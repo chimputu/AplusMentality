@@ -188,38 +188,37 @@ export default async function ApplicationDetailPage({
                       NRC Number: <span className="font-medium text-foreground">{application.nrcNumber}</span>
                     </p>
                   )}
-                  <div className="flex gap-4">
+                  <div className="grid grid-cols-2 gap-3 max-w-sm">
                     {application.nrcFrontUrl && (
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-foreground mb-1">Front</p>
                         <a
                           href={application.nrcFrontUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block w-32 rounded overflow-hidden border border-border"
+                          className="relative block aspect-[16/10] w-full overflow-hidden rounded-lg border border-border bg-muted"
                         >
                           <Image
                             src={application.nrcFrontUrl}
                             alt="NRC Front"
-                            width={128}
-                            height={80}
+                            fill
                             unoptimized
-                            className="w-full object-cover"
+                            className="object-cover"
                           />
                         </a>
-                        <div className="mt-1 space-x-2">
+                        <div className="mt-1.5 flex items-center gap-3">
                           <a
                             href={application.nrcFrontUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-primary dark:text-primary hover:underline"
+                            className="text-xs text-primary hover:underline"
                           >
                             View
                           </a>
                           <a
                             href={application.nrcFrontUrl}
                             download
-                            className="text-xs text-primary dark:text-primary hover:underline"
+                            className="text-xs text-primary hover:underline"
                           >
                             Download
                           </a>
@@ -227,36 +226,35 @@ export default async function ApplicationDetailPage({
                       </div>
                     )}
                     {application.nrcBackUrl && (
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-foreground mb-1">Back</p>
                         <a
                           href={application.nrcBackUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block w-32 rounded overflow-hidden border border-border"
+                          className="relative block aspect-[16/10] w-full overflow-hidden rounded-lg border border-border bg-muted"
                         >
                           <Image
                             src={application.nrcBackUrl}
                             alt="NRC Back"
-                            width={128}
-                            height={80}
+                            fill
                             unoptimized
-                            className="w-full object-cover"
+                            className="object-cover"
                           />
                         </a>
-                        <div className="mt-1 space-x-2">
+                        <div className="mt-1.5 flex items-center gap-3">
                           <a
                             href={application.nrcBackUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-primary dark:text-primary hover:underline"
+                            className="text-xs text-primary hover:underline"
                           >
                             View
                           </a>
                           <a
                             href={application.nrcBackUrl}
                             download
-                            className="text-xs text-primary dark:text-primary hover:underline"
+                            className="text-xs text-primary hover:underline"
                           >
                             Download
                           </a>
