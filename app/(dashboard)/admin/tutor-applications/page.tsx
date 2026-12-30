@@ -164,25 +164,25 @@ export default async function AdminTutorApplicationsPage({
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 mb-4 sm:mb-6">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
             <Link
               key={card.label}
               href={card.href}
-              className={`${card.bg} rounded-xl p-4 border border-border hover:shadow-md transition`}
+              className={`${card.bg} min-w-0 overflow-hidden rounded-lg sm:rounded-xl p-2.5 sm:p-4 border border-border hover:shadow-md transition`}
             >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-2xl font-bold text-foreground">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xl sm:text-2xl font-bold leading-tight text-foreground tabular-nums">
                     {card.count}
                   </p>
-                  <p className="text-sm text-muted-foreground dark:text-muted-foreground">
+                  <p className="truncate whitespace-nowrap text-xs sm:text-sm text-muted-foreground">
                     {card.label}
                   </p>
                 </div>
-                <Icon className={`w-8 h-8 ${card.color}`} />
+                <Icon className={`w-5 h-5 sm:w-8 sm:h-8 shrink-0 ${card.color}`} />
               </div>
             </Link>
           );
