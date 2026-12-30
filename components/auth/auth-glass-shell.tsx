@@ -129,12 +129,7 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
 
         {/* Top Row: Brand & Back to Home */}
         <div className="relative z-10 flex items-center justify-between gap-4">
-          <div className="flex flex-col">
-            <Logo variant="dark" />
-            <span className="mt-1 text-[11px] font-medium text-blue-100/90">
-              University Learning Platform
-            </span>
-          </div>
+          <Logo variant="dark" />
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-blue-50 backdrop-blur-xs hover:bg-white/20 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -154,10 +149,6 @@ export function AuthGlassShell({ mode: modeProp, children }: AuthGlassShellProps
             <br />
             University Journey.
           </h1>
-          <p className="mt-4 text-sm leading-relaxed text-blue-100 sm:text-base">
-            Structured courses, video lessons, past exam papers, practice quizzes, and verified
-            tutors — all in one place.
-          </p>
 
           <ul className="mt-8 space-y-4">
             {HIGHLIGHTS.map(({ title, description }) => (
