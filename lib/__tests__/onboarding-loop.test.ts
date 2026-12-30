@@ -19,6 +19,12 @@ const {
     user: {
       update: vi.fn(),
     },
+    course: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+    enrollment: {
+      createMany: vi.fn().mockResolvedValue({ count: 0 }),
+    },
   };
 
   return {
@@ -215,6 +221,7 @@ describe('Stage 1: /onboarding redirect loop prevention & placeholder email heal
       success: true,
       institutionName: 'University of Zambia',
       clerkOrgId: 'org_dev_unza',
+      enrolledCount: 0,
     });
     expect(mockClerkGetUser).toHaveBeenCalledWith('user_3GP18NLcAQ3lM8t6PE3xm1s8XKr');
     expect(mockPrisma.__tx.user.update).toHaveBeenCalledWith({

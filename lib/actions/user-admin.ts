@@ -18,6 +18,7 @@ import { clerkClient } from '@clerk/nextjs/server';
 import { updateUserClerkOrgRole, APP_ROLE_TO_CLERK, addUserToClerkOrg } from '@/lib/clerk-org';
 import { checkRoleHierarchy } from '@/lib/auth';
 import { recordActivityLog } from '@/lib/audit-logger';
+import { autoEnrollStudentInCurrentCourses } from '@/lib/auth/enrollment';
 
 // ============================================
 // Internal Helpers
@@ -869,11 +870,24 @@ export async function completeOnboarding(rawInput: unknown) {
 
   // --- Prisma Write: Always commit ---
   const requestId = await getRequestId();
+  let enrolledCount = 0;
   await prisma.$transaction(async (transaction) => {
     await transaction.user.update({
       where: { id: user.id },
       data: updateData,
     });
+    if (user.role === 'STUDENT' && input.programmeId) {
+      enrolledCount = await autoEnrollStudentInCurrentCourses(
+        {
+          clerkId: clerkUserId,
+          institutionId: institution.id,
+          programmeId: input.programmeId,
+          year: input.year ?? null,
+          period: input.period ?? null,
+        },
+        transaction,
+      );
+    }
     await writeSecurityAuditEvent(transaction, {
       actorId: user.id,
       tenantId: institution.id,
@@ -887,7 +901,13 @@ export async function completeOnboarding(rawInput: unknown) {
   await mirrorUserRoleMetadataToClerk(clerkUserId, user.role, institution.id);
 
   revalidatePath('/student');
-  return { success: true, institutionName: institution.name, clerkOrgId: institution.clerkOrgId || null };
+  revalidatePath('/student/courses');
+  return {
+    success: true,
+    institutionName: institution.name,
+    clerkOrgId: institution.clerkOrgId || null,
+    enrolledCount,
+  };
 }
 
 /**
