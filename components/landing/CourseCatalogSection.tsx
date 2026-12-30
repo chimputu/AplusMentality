@@ -158,7 +158,7 @@ export function CourseCatalogSection({
         <div
           role="tablist"
           aria-label="Filter courses by subject"
-          className="mt-6 flex items-center gap-2 overflow-x-auto pb-2"
+          className="mt-6 flex items-center gap-2 overflow-x-auto pb-2 hide-scrollbar"
         >
           {LANDING_SUBJECT_TABS.map((tab) => {
             const selected = activeTab.id === tab.id;

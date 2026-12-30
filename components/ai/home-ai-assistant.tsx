@@ -200,14 +200,14 @@ export function HomeAIAssistant({
       {/* Floating button — blue-500 message icon */}
       <button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-20 right-6 z-50 w-14 h-14 rounded-full bg-primary text-white shadow-lg flex items-center justify-center hover:bg-primary transition active:scale-95 md:bottom-6"
+        className="fixed bottom-4 right-4 z-50 h-12 w-12 rounded-full bg-primary text-white shadow-lg flex items-center justify-center hover:bg-primary transition active:scale-95 md:bottom-6 md:right-6 md:h-14 md:w-14"
         aria-label="Open AI assistant"
         title="A+ AI Assistant"
       >
         {open ? (
-          <X className="w-6 h-6" />
+          <X className="w-5 h-5 md:w-6 md:h-6" />
         ) : (
-          <MessageCircle className="w-6 h-6" />
+          <MessageCircle className="w-5 h-5 md:w-6 md:h-6" />
         )}
       </button>
 

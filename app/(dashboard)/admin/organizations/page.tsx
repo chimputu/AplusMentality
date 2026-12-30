@@ -62,7 +62,7 @@ export default async function OrganizationsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-card rounded-lg border border-border p-5">
           <p className="text-sm text-muted-foreground">Total Institutions</p>
           <p className="text-3xl font-bold text-foreground mt-1">{totalInstitutions}</p>

@@ -74,7 +74,7 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
     <>
       {/* 1. Slim dark top bar */}
       <div className="w-full bg-slate-950 text-slate-200 border-b border-white/10">
-        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8 h-9 text-xs font-medium overflow-x-auto">
+        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8 h-9 text-xs font-medium overflow-x-auto hide-scrollbar">
           {AUDIENCE_LINKS.map((item) => (
             <Link
               key={item.label}

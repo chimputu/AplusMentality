@@ -36,14 +36,14 @@ export function AssistantWidget({ userRole }: AssistantWidgetProps) {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="fixed right-4 bottom-24 z-[55] flex h-14 w-14 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-lg transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-95 md:right-6 md:bottom-6"
+        className="fixed right-4 bottom-24 z-[55] flex h-12 w-12 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-lg transition hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 active:scale-95 md:right-6 md:bottom-6 md:h-14 md:w-14"
         aria-label={open ? 'Close AI assistant' : 'Open AI assistant'}
         aria-expanded={open}
       >
         {open ? (
-          <X className="h-6 w-6" aria-hidden="true" />
+          <X className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
         ) : (
-          <GraduationCap className="h-6 w-6" aria-hidden="true" />
+          <GraduationCap className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
         )}
       </button>
 

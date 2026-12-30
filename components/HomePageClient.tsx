@@ -376,9 +376,9 @@ export default function HomePageClient({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"
-        className="fixed bottom-6 right-20 z-50 flex items-center justify-center rounded-full bg-green-600 p-3.5 text-white shadow-xl transition hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="fixed bottom-4 right-[4.5rem] z-50 flex h-12 w-12 items-center justify-center rounded-full bg-green-600 text-white shadow-xl transition hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 md:bottom-6 md:right-[5.5rem] md:h-14 md:w-14"
       >
-        <WhatsAppIcon className="h-6 w-6" />
+        <WhatsAppIcon className="h-5 w-5 md:h-6 md:w-6" />
       </a>
 
       <HomeAIAssistantWrapperLazy isSignedIn={isSignedIn} />

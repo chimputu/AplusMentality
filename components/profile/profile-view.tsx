@@ -272,7 +272,7 @@ export function ProfileView({
         <div
           role="tablist"
           aria-label="Profile sections"
-          className="flex items-center gap-6 overflow-x-auto border-b border-border"
+          className="flex items-center gap-6 overflow-x-auto border-b border-border hide-scrollbar"
         >
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;

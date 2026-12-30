@@ -265,7 +265,7 @@ export function GoogleFormsResultsClient({
       </div>
 
       {/* Sync metadata summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-card rounded-xl border border-border p-4">
           <p className="text-xs font-medium text-muted-foreground uppercase">Last Synced</p>
           <p className="text-sm font-semibold text-foreground mt-1">
