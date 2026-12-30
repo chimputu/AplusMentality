@@ -1,15 +1,29 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   CheckCircle2,
   Clock,
   Layers,
   Plus,
+  RefreshCw,
   RotateCcw,
   Trash2,
+  WifiOff,
 } from 'lucide-react';
-import { getDueCards, isCardDue, type ReviewQuality } from '@/lib/study/spaced-repetition';
+import {
+  getDueCards,
+  isCardDue,
+  scheduleFlashcardReview,
+  type ReviewQuality,
+} from '@/lib/study/spaced-repetition';
+import {
+  enqueueOfflineReview,
+  loadCachedFlashcards,
+  loadQueuedReviews,
+  saveCachedFlashcards,
+  saveQueuedReviews,
+} from '@/lib/study/offline-flashcards';
 
 export interface ClientFlashcard {
   id: string;
@@ -62,10 +76,29 @@ function formatNextReview(iso: string): string {
   return days === 1 ? 'Due in 1 day' : `Due in ${days} days`;
 }
 
+function subscribeOnlineStatus(callback: () => void): () => void {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+
+function getIsOfflineSnapshot(): boolean {
+  return !navigator.onLine;
+}
+
+function getServerIsOfflineSnapshot(): boolean {
+  return false;
+}
+
 export function FlashcardsClient({
+  userId,
   initialCards,
   migrationPending = false,
 }: {
+  userId: string;
   initialCards: ClientFlashcard[];
   migrationPending?: boolean;
 }) {
@@ -74,6 +107,13 @@ export function FlashcardsClient({
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [topicFilter, setTopicFilter] = useState<string>('All');
   const [error, setError] = useState<string | null>(null);
+  const isOffline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    getIsOfflineSnapshot,
+    getServerIsOfflineSnapshot,
+  );
+  const [queuedCount, setQueuedCount] = useState(0);
+  const [syncing, setSyncing] = useState(false);
 
   // Create form state
   const [topic, setTopic] = useState('');
@@ -81,6 +121,83 @@ export function FlashcardsClient({
   const [back, setBack] = useState('');
   const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const syncQueuedReviews = useCallback(async () => {
+    const queue = loadQueuedReviews(userId);
+    if (queue.length === 0) {
+      setQueuedCount(0);
+      return;
+    }
+
+    setSyncing(true);
+    const remaining = [...queue];
+    try {
+      while (remaining.length > 0) {
+        const next = remaining[0];
+        const res = await fetch(`/api/flashcards/${next.cardId}/review`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quality: next.quality }),
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data?.card) {
+            setCards((prev) =>
+              prev.map((c) => (c.id === next.cardId ? { ...c, ...data.card } : c)),
+            );
+          }
+          remaining.shift();
+        } else if (res.status === 404 || res.status === 400) {
+          // Drop permanently invalid or deleted cards from the queue.
+          remaining.shift();
+        } else {
+          break;
+        }
+      }
+    } catch {
+      // Still offline — keep remaining items queued.
+    } finally {
+      saveQueuedReviews(userId, remaining);
+      setQueuedCount(remaining.length);
+      setSyncing(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const existingQueue = loadQueuedReviews(userId);
+
+    if (initialCards.length > 0) {
+      saveCachedFlashcards(userId, initialCards);
+    }
+
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      setQueuedCount(existingQueue.length);
+      if (initialCards.length === 0 && migrationPending) {
+        const cached = loadCachedFlashcards(userId);
+        if (cached.length > 0) setCards(cached);
+      }
+      if (existingQueue.length > 0 && navigator.onLine) {
+        void syncQueuedReviews();
+      }
+    });
+
+    const handleOnline = () => {
+      void syncQueuedReviews();
+    };
+
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [userId, initialCards, migrationPending, syncQueuedReviews]);
+
+  useEffect(() => {
+    saveCachedFlashcards(userId, cards);
+  }, [userId, cards]);
 
   const dueCards = useMemo(() => getDueCards(cards) as ClientFlashcard[], [cards]);
   const activeCard = dueCards[0] ?? null;
@@ -135,8 +252,30 @@ export function FlashcardsClient({
     }
   }
 
+  function applyLocalReview(cardId: string, quality: ReviewQuality) {
+    setCards((prev) =>
+      prev.map((c) => {
+        if (c.id !== cardId) return c;
+        const next = scheduleFlashcardReview(c, quality);
+        return { ...c, ...next };
+      }),
+    );
+    const updatedQueue = enqueueOfflineReview(userId, {
+      cardId,
+      quality,
+      queuedAt: new Date().toISOString(),
+    });
+    setQueuedCount(updatedQueue.length);
+    setShowAnswer(false);
+  }
+
   async function handleReview(cardId: string, quality: ReviewQuality) {
     setError(null);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      applyLocalReview(cardId, quality);
+      return;
+    }
+
     setReviewingId(cardId);
     try {
       const res = await fetch(`/api/flashcards/${cardId}/review`, {
@@ -154,7 +293,8 @@ export function FlashcardsClient({
       );
       setShowAnswer(false);
     } catch {
-      setError('Network error while saving review.');
+      // Save review locally so offline study continues smoothly during signal drops.
+      applyLocalReview(cardId, quality);
     } finally {
       setReviewingId(null);
     }
@@ -187,13 +327,34 @@ export function FlashcardsClient({
             Revision Flashcards
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Practice weak topics using spaced repetition (SM-2) so key concepts stick before exams.
+            Practice weak topics using spaced repetition (SM-2) — cached locally for offline revision.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-          <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-          {dueCards.length} due now
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {(isOffline || queuedCount > 0) && (
+            <button
+              type="button"
+              disabled={syncing || isOffline}
+              onClick={() => void syncQueuedReviews()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300 disabled:opacity-80"
+            >
+              {syncing ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {isOffline
+                ? `Offline${queuedCount > 0 ? ` · ${queuedCount} queued` : ''}`
+                : syncing
+                  ? 'Syncing reviews…'
+                  : `Sync ${queuedCount} queued`}
+            </button>
+          )}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+            {dueCards.length} due now
+          </span>
+        </div>
       </div>
 
       {migrationPending && (

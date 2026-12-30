@@ -36,5 +36,11 @@ export default async function StudentFlashcardsPage() {
     migrationPending = true;
   }
 
-  return <FlashcardsClient initialCards={cards} migrationPending={migrationPending} />;
+  return (
+    <FlashcardsClient
+      userId={auth.userId}
+      initialCards={cards}
+      migrationPending={migrationPending}
+    />
+  );
 }
