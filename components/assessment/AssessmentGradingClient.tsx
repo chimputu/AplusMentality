@@ -316,7 +316,67 @@ export function AssessmentGradingClient({
         </div>
       ) : (
         <div className="bg-card rounded-xl border border-border overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Mobile cards */}
+          <div className="divide-y divide-border md:hidden">
+            {attempts.map((attempt) => {
+              const total = attempt.totalPoints ?? totalMarks;
+              const pct =
+                attempt.passed !== null && attempt.score !== null && total > 0
+                  ? toPercent(attempt.score, total)
+                  : attempt.percentage !== null && attempt.passed !== null
+                    ? Math.floor(attempt.percentage + 0.5)
+                    : null;
+              const band = pct !== null ? gradeForPercent(pct) : null;
+              const gradeLetter = attempt.passed !== null ? (attempt.gradeLetter ?? band?.grade ?? '—') : '—';
+
+              return (
+                <div key={attempt.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-foreground truncate">{attempt.studentName}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {attempt.studentEmail} · Attempt #{attempt.attemptNumber}
+                      </p>
+                    </div>
+                    {attempt.passed === null ? (
+                      <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        Pending
+                      </span>
+                    ) : attempt.passed ? (
+                      <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-success-bg text-success dark:text-green-300">
+                        Passed
+                      </span>
+                    ) : (
+                      <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive dark:text-red-300">
+                        Failed
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="text-xs text-muted-foreground space-x-2 tabular-nums">
+                      <span className="text-sm font-semibold text-foreground">
+                        {attempt.passed === null ? 'Pending' : `${attempt.score ?? '—'}/${total}`}
+                      </span>
+                      {pct !== null && (
+                        <span className={pct >= 50 ? 'text-success font-medium' : 'text-destructive font-medium'}>
+                          {pct}% ({gradeLetter})
+                        </span>
+                      )}
+                      {attempt.submittedAt && <span>{formatDate(attempt.submittedAt)}</span>}
+                    </div>
+                    <Button type="button" variant="outline" size="sm" onClick={() => openMarker(attempt)}>
+                      <PenLine className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                      Mark
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted/40">

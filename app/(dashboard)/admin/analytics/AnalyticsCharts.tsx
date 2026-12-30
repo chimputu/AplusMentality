@@ -420,11 +420,43 @@ export default function AnalyticsCharts() {
 
       {/* Recent Users */}
       {recentUsers.length > 0 && (
-        <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-foreground mb-4">
             Recent Users
           </h2>
-          <div className="overflow-x-auto">
+
+          {/* Mobile cards */}
+          <div className="space-y-3 md:hidden">
+            {recentUsers.map((user) => (
+              <div
+                key={user.id}
+                className="rounded-lg border border-border bg-muted/30 p-3 space-y-1.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">
+                      {user.name || '—'}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {user.email}
+                    </p>
+                  </div>
+                  <span className="shrink-0 px-2 py-0.5 text-[11px] font-medium bg-info-bg text-primary rounded-full">
+                    {user.role}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="truncate">{user.institution?.shortName || 'No institution'}</span>
+                  <span className="shrink-0 tabular-nums">
+                    {new Date(user.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-muted dark:bg-input/50">
                 <tr>
