@@ -55,7 +55,9 @@ case "${MODE}" in
       sha256sum -c "${TARGET}.sha256"
     fi
     echo "[restore-verify] Restoring into test database..."
-    gunzip -c "${TARGET}" | psql --set ON_ERROR_STOP=on "${RESTORE_TEST_URL}" > /dev/null
+    gunzip -c "${TARGET}" \
+      | sed -E '/^(CREATE|COMMENT ON) EXTENSION (IF NOT EXISTS )?"?prisma_postgres"?/d' \
+      | psql --set ON_ERROR_STOP=on "${RESTORE_TEST_URL}" > /dev/null
     echo "[restore-verify] Checking core table counts..."
     psql --set ON_ERROR_STOP=on "${RESTORE_TEST_URL}" -c "
       SELECT 'users' AS table_name, COUNT(*) FROM \"User\"
