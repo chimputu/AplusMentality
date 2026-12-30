@@ -198,6 +198,13 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
               Universities
             </Link>
             <Link
+              href="/for-tutors"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+            >
+              For Tutors
+            </Link>
+            <Link
               href="/blog"
               onClick={() => setMobileMenuOpen(false)}
               className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
