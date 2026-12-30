@@ -53,6 +53,14 @@ interface TopCourseData {
   enrollments: number;
 }
 
+interface FunnelMetrics {
+  signUps: number;
+  enrolled: number;
+  firstQuizCompleted: number;
+  retakes: number;
+  tutorRequests: number;
+}
+
 const CHART_COLORS = {
   blue: '#3b82f6',
   green: '#22c55e',
@@ -77,6 +85,7 @@ export default function AnalyticsCharts() {
   const [userGrowth, setUserGrowth] = useState<ChartDataPoint[]>([]);
   const [enrollmentActivity, setEnrollmentActivity] = useState<ChartDataPoint[]>([]);
   const [topCourses, setTopCourses] = useState<TopCourseData[]>([]);
+  const [funnel, setFunnel] = useState<FunnelMetrics | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -88,6 +97,7 @@ export default function AnalyticsCharts() {
         setUserGrowth(data.userGrowth || []);
         setEnrollmentActivity(data.enrollmentActivity || []);
         setTopCourses(data.topCourses || []);
+        setFunnel(data.funnel || null);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -350,6 +360,52 @@ export default function AnalyticsCharts() {
                       className="bg-primary h-2.5 rounded-full"
                       style={{ width: `${percentage}%` }}
                     ></div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Student Conversion Funnel */}
+      {funnel && (
+        <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">
+                Student Conversion Funnel
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Unique students moving from sign-up through enrollment, practice, retakes, and tutoring requests.
+              </p>
+            </div>
+            <TrendingUp className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
+          </div>
+          <div className="space-y-3">
+            {[
+              { label: 'Signed up (Students)', count: funnel.signUps },
+              { label: 'Enrolled in a course', count: funnel.enrolled },
+              { label: 'Completed first assessment', count: funnel.firstQuizCompleted },
+              { label: 'Retook an assessment', count: funnel.retakes },
+              { label: 'Requested a tutor', count: funnel.tutorRequests },
+            ].map((step) => {
+              const base = Math.max(funnel.signUps, 1);
+              const pct = Math.min(100, Math.round((step.count / base) * 100));
+              return (
+                <div key={step.label} className="space-y-1">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-foreground">{step.label}</span>
+                    <span className="tabular-nums text-muted-foreground">
+                      <span className="font-semibold text-foreground">{step.count}</span>{' '}
+                      ({funnel.signUps > 0 ? `${pct}%` : '—'})
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all"
+                      style={{ width: `${funnel.signUps > 0 ? pct : 0}%` }}
+                    />
                   </div>
                 </div>
               );
