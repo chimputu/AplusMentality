@@ -64,7 +64,7 @@ export default async function TutorOfferingsPage() {
       <PageHeader title={<>My Offerings</>} description={<>Manage your course offerings and tutoring availability</>} className="mb-6" />
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-6">
         <div className="bg-card rounded-xl border border-border p-5">
           <div className="flex items-center justify-between">
             <div>
