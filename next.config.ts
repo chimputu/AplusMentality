@@ -64,7 +64,7 @@ const nextConfig: NextConfig = {
         source: '/manifest.json',
         headers: [
           { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],
       },
       // ✅ CORS headers for site.webmanifest (fallback name)
@@ -72,7 +72,7 @@ const nextConfig: NextConfig = {
         source: '/site.webmanifest',
         headers: [
           { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],
       },
       // ✅ Digital Asset Links for TWA (Trusted Web Activity)

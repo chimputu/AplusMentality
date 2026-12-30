@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     'Learn how Zambian universities organize content, manage courses, assessments, and student support on A+ Mentality — plus explore the university directory and official links.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 const institutionTypeLabels: Record<string, string> = {
   UNIVERSITY: 'University',
