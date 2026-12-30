@@ -12,6 +12,7 @@ import {
   type StudyVideoResource,
 } from '@/lib/study/topic-mastery';
 import { TopicMasteryCard } from '@/components/study/TopicMasteryCard';
+import { SaveFlashcardButton } from '@/components/study/SaveFlashcardButton';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -519,6 +520,19 @@ export default async function AssessmentResultPage({
                   <Lightbulb className="h-4 w-4 shrink-0 text-amber-500 mt-0.5" aria-hidden="true" />
                   <span>{explanation}</span>
                 </div>
+              )}
+              {showAnswers && !isPending && grade !== null && !grade.isCorrect && correctOptionText && (
+                <SaveFlashcardButton
+                  topic={(() => {
+                    const qRecord = q as unknown as Record<string, unknown>;
+                    const rawTags = qRecord.tags;
+                    return Array.isArray(rawTags) && typeof rawTags[0] === 'string' && rawTags[0].trim().length > 0
+                      ? rawTags[0].trim()
+                      : assessment.title;
+                  })()}
+                  front={q.prompt}
+                  back={explanation ? `${correctOptionText}\n\n${explanation}` : correctOptionText}
+                />
               )}
             </div>
           </div>
