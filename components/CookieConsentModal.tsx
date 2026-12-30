@@ -144,7 +144,7 @@ export default function CookieConsentModal() {
       )}
 
       <div
-        className="fixed bottom-0 inset-x-0 md:bottom-5 md:right-5 md:left-auto md:w-[400px] z-50 md:p-0"
+        className="fixed bottom-0 inset-x-0 md:bottom-5 md:left-5 md:right-auto md:w-[390px] z-[60] md:p-0"
         style={{ paddingBottom: 'max(0px, env(safe-area-inset-bottom, 0px))' }}
         role="dialog"
         aria-modal={showPreferences ? 'true' : undefined}
