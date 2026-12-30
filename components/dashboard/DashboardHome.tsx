@@ -27,6 +27,7 @@ import {
   Upload,
   FileQuestion,
   BellRing,
+  Layers,
 } from 'lucide-react';
 import type { DashboardData, DashboardCourse } from '@/lib/dashboard/get-dashboard-data';
 import { CourseCard } from '@/components/course-card';
@@ -320,8 +321,11 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                 <Link href="/student/ai" className={primaryBtn}>
                   <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" /> Ask AI Assistant
                 </Link>
+                <Link href="/student/flashcards" className={outlineBtn}>
+                  <Layers className="h-4 w-4 shrink-0" aria-hidden="true" /> Flashcards
+                </Link>
                 <Link href="/student/past-papers" className={outlineBtn}>
-                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> Browse Past Papers
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> Past Papers
                 </Link>
               </>
             )}
