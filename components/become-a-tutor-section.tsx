@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ArrowRight, Check, Mail, MessageCircle, Phone } from 'lucide-react';
 
 const ONBOARDING_STEPS = [
@@ -48,6 +49,21 @@ export function BecomeATutorSection() {
           Share your knowledge and expertise with Zambian university students. Join our community
           of verified professional tutors and make a difference.
         </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/apply-as-tutor"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-xs transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Apply as a Tutor
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/for-tutors"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Benefits &amp; qualities
+          </Link>
+        </div>
       </div>
 
       {/* Main two-column card container */}
