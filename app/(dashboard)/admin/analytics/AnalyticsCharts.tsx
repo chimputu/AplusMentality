@@ -104,12 +104,12 @@ export default function AnalyticsCharts() {
   }, []);
 
   const statCards = [
-    { label: 'Total Users', value: stats?.totalUsers || 0, icon: Users, color: 'text-primary' },
-    { label: 'Institutions', value: stats?.totalInstitutions || 0, icon: Building2, color: 'text-success' },
-    { label: 'Courses', value: stats?.totalCourses || 0, icon: BookOpen, color: 'text-purple-600' },
-    { label: 'Enrollments', value: stats?.totalEnrollments || 0, icon: GraduationCap, color: 'text-yellow-600' },
-    { label: 'Assessments', value: stats?.totalAssessments || 0, icon: FileCheck, color: 'text-destructive' },
-    { label: 'New Users (Recent)', value: recentUsers.length, icon: UserPlus, color: 'text-indigo-600' },
+    { label: 'Total Users', value: stats?.totalUsers || 0, icon: Users },
+    { label: 'Institutions', value: stats?.totalInstitutions || 0, icon: Building2 },
+    { label: 'Courses', value: stats?.totalCourses || 0, icon: BookOpen },
+    { label: 'Enrollments', value: stats?.totalEnrollments || 0, icon: GraduationCap },
+    { label: 'Assessments', value: stats?.totalAssessments || 0, icon: FileCheck },
+    { label: 'New Users (Recent)', value: recentUsers.length, icon: UserPlus },
   ];
 
   // Role distribution data for PieChart
@@ -134,20 +134,24 @@ export default function AnalyticsCharts() {
       <PageHeader title={<>Analytics Dashboard</>} description={<>Platform statistics and user activity overview</>} className="mb-6" />
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-8">
         {statCards.map((stat) => (
           <div
             key={stat.label}
-            className="bg-card border border-border rounded-xl p-6 shadow-sm"
+            className="bg-card border border-border rounded-xl p-4 sm:p-5 shadow-xs transition-colors hover:border-primary/30"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">{stat.label}</p>
-                <p className="text-3xl font-bold text-foreground mt-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">
+                  {stat.label}
+                </p>
+                <p className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1 tabular-nums">
                   {stat.value}
                 </p>
               </div>
-              <stat.icon className={`w-10 h-10 ${stat.color}`} />
+              <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <stat.icon className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+              </div>
             </div>
           </div>
         ))}
