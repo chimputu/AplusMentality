@@ -12,8 +12,24 @@ const NO_STORE_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow',
 };
 
+const ALLOWED_DOCUMENT_HOSTS = new Set([
+  'api.cloudinary.com',
+  'res.cloudinary.com',
+]);
+
+function isAllowedUpstreamDocumentUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    if (ALLOWED_DOCUMENT_HOSTS.has(parsed.hostname)) return true;
+    return parsed.hostname.endsWith('.r2.cloudflarestorage.com');
+  } catch {
+    return false;
+  }
+}
+
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string; documentType: string }> },
 ) {
   const authResult = await getAuthUser();
@@ -82,6 +98,29 @@ export async function GET(
         { error: 'Document not found.' },
         { status: 404, headers: NO_STORE_HEADERS },
       );
+    }
+
+    const inline = request.nextUrl.searchParams.get('inline') === '1';
+    if (inline && isAllowedUpstreamDocumentUrl(signedUrl)) {
+      const upstream = await fetch(signedUrl);
+      if (!upstream.ok || !upstream.body) {
+        return NextResponse.json(
+          { error: 'Document is temporarily unavailable.' },
+          { status: 502, headers: NO_STORE_HEADERS },
+        );
+      }
+
+      const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
+      return new NextResponse(upstream.body, {
+        status: 200,
+        headers: {
+          ...NO_STORE_HEADERS,
+          'Content-Type': contentType,
+          'Content-Disposition': 'inline',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'SAMEORIGIN',
+        },
+      });
     }
 
     return NextResponse.redirect(signedUrl, {

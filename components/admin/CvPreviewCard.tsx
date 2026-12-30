@@ -28,6 +28,10 @@ export function CvPreviewCard({ applicantName, cvUrl }: CvPreviewCardProps) {
         ? 'Image Document'
         : 'CV / Resume File';
 
+  const inlinePreviewUrl = cvUrl.startsWith('/api/tutor-applications/')
+    ? `${cvUrl}${cvUrl.includes('?') ? '&' : '?'}inline=1`
+    : cvUrl;
+
   return (
     <div className="md:col-span-2 bg-card rounded-2xl shadow-sm border border-border p-4 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -65,7 +69,7 @@ export function CvPreviewCard({ applicantName, cvUrl }: CvPreviewCardProps) {
             )}
           </Button>
           <a
-            href={cvUrl}
+            href={inlinePreviewUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
@@ -89,7 +93,7 @@ export function CvPreviewCard({ applicantName, cvUrl }: CvPreviewCardProps) {
           {fileKind === 'image' ? (
             <div className="relative overflow-hidden rounded-xl border border-border bg-muted p-2">
               <Image
-                src={cvUrl}
+                src={inlinePreviewUrl}
                 alt={`${applicantName} CV`}
                 width={900}
                 height={1200}
@@ -100,7 +104,7 @@ export function CvPreviewCard({ applicantName, cvUrl }: CvPreviewCardProps) {
           ) : (
             <div className="overflow-hidden rounded-xl border border-border bg-muted">
               <iframe
-                src={cvUrl}
+                src={inlinePreviewUrl}
                 title={`${applicantName} CV Preview`}
                 className="h-[520px] w-full bg-white"
               />

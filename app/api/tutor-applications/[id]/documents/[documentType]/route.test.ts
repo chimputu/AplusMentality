@@ -125,4 +125,27 @@ describe('GET /api/tutor-applications/[id]/documents/[documentType]', () => {
     expect(res.status).toBe(404);
     expect(mocks.privateDownloadUrl).not.toHaveBeenCalled();
   });
+
+  it('streams same-origin with Content-Disposition: inline and SAMEORIGIN when ?inline=1 is requested', async () => {
+    mocks.getAuthUser.mockResolvedValue({
+      user: { id: 'admin-1', role: 'ADMIN', institutionId: 'inst-1' },
+    });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('%PDF-1.4 sample', {
+        status: 200,
+        headers: { 'content-type': 'application/pdf' },
+      }),
+    );
+
+    const req = new NextRequest('http://localhost:3000/api/tutor-applications/app-1/documents/cv?inline=1');
+    const res = await GET(req, { params: Promise.resolve({ id: 'app-1', documentType: 'cv' }) });
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/pdf');
+    expect(res.headers.get('content-disposition')).toBe('inline');
+    expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+    expect(res.headers.get('cache-control')).toContain('no-store');
+    expect(fetchSpy).toHaveBeenCalledWith('https://api.cloudinary.com/v1_1/demo/image/download?signed=1');
+    fetchSpy.mockRestore();
+  });
 });
