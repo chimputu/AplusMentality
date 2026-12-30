@@ -333,15 +333,39 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
         </div>
       </section>
 
-      {/* ── KPI row ──────────────────────────────────────── */}
-      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key metrics">
+      {/* ── KPI row: 4 compact boxes in one row on mobile, full cards on sm+/lg+ ── */}
+      <section className="grid grid-cols-4 gap-1.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-4" aria-label="Key metrics">
         {data.kpis.map((kpi) => {
           const { Icon, tint } = KPI_ICONS[kpi.icon];
+          const mobileLabel =
+            kpi.icon === 'courses'
+              ? 'Courses'
+              : kpi.icon === 'students'
+                ? kpi.label === 'My Enrollments'
+                  ? 'Enrolled'
+                  : 'Students'
+                : kpi.icon === 'materials'
+                  ? 'Materials'
+                  : 'Assess.';
           return (
-            <div key={kpi.label} className={`${cardCls} p-4`}>
-              <div className="flex items-start justify-between gap-3">
+            <div key={kpi.label} className={`${cardCls} px-2 py-2.5 sm:p-4`}>
+              {/* Mobile: compact vertical stat box (4 in a row) */}
+              <div className="flex flex-col items-center text-center sm:hidden">
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full ${tint}`}>
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <p className="mt-1.5 text-lg font-bold leading-none tracking-tight text-foreground tabular-nums">
+                  {kpi.value.toLocaleString()}
+                </p>
+                <p className="mt-1 w-full truncate text-[10px] font-medium text-muted-foreground">
+                  {mobileLabel}
+                </p>
+              </div>
+
+              {/* Tablet / Desktop: full metric card */}
+              <div className="hidden sm:flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-muted-foreground">{kpi.label}</p>
+                  <p className="truncate text-[13px] font-medium text-muted-foreground">{kpi.label}</p>
                   <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">{kpi.value.toLocaleString()}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{kpi.subLabel}</p>
                 </div>
@@ -669,9 +693,9 @@ export function DashboardSkeleton() {
   return (
     <div className="mx-auto w-full max-w-wide space-y-5 px-3 py-4 sm:px-4 lg:px-6" role="status" aria-busy="true" aria-label="Loading dashboard">
       <div className="h-36 animate-pulse rounded-2xl bg-muted" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted" />
+          <div key={i} className="h-[78px] sm:h-28 animate-pulse rounded-2xl bg-muted" />
         ))}
       </div>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
