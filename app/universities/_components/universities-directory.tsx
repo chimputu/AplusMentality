@@ -24,6 +24,7 @@ import type {
   UserGeoLocation,
 } from './types';
 import type { BuildingZoomTarget } from './universities-map';
+import { getUniversityLogoSrc } from './university-logos';
 
 const UniversitiesMap = dynamic(() => import('./universities-map'), {
   ssr: false,
@@ -437,8 +438,26 @@ export default function UniversitiesDirectory({
                     )}
                   </div>
                   <div className="p-4">
-                    <h3 className="font-bold text-foreground">{uni.name}</h3>
-                    <p className="mt-0.5 text-sm text-muted-foreground">{uni.kindLabel}</p>
+                    <div className="flex items-center gap-2.5">
+                      {(() => {
+                        const logoSrc = getUniversityLogoSrc(uni.name, uni.shortName);
+                        return logoSrc ? (
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-white p-1 shadow-xs">
+                            <Image
+                              src={logoSrc}
+                              alt={`${uni.name} emblem`}
+                              width={24}
+                              height={24}
+                              className="h-6 w-6 object-contain"
+                            />
+                          </div>
+                        ) : null;
+                      })()}
+                      <div className="min-w-0">
+                        <h3 className="truncate font-bold text-foreground">{uni.name}</h3>
+                        <p className="mt-0.5 text-sm text-muted-foreground">{uni.kindLabel}</p>
+                      </div>
+                    </div>
                     {uni.city && (
                       <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
                         <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
