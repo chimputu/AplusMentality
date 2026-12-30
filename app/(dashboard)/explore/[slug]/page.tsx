@@ -7,7 +7,7 @@ import {
 import { getUniversityForExploration } from '@/lib/queries/exploration';
 
 export const metadata = {
-  title: 'University Overview | A+ Mentality',
+  title: 'University Overview',
   description: 'Explore programmes and courses at Zambian universities',
 };
 

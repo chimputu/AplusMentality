@@ -9,7 +9,7 @@ import { Users, Globe, School } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
 
 export const metadata = {
-  title: 'Find a Tutor | A+ Mentality',
+  title: 'Find a Tutor',
   description: 'Browse and find tutors for your courses',
 };
 
