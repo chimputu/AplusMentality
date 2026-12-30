@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test('Course Journey has no page overflow and keeps controls tappable at mobile and desktop widths', async ({ page }) => {
-  const journey = page.getByRole('region', { name: 'Explore Programmes' });
+test('Course catalog has no page overflow and keeps subject tabs tappable at mobile and desktop widths', async ({ page }) => {
+  const catalog = page.getByRole('region', { name: 'Explore courses by subject' });
 
   for (const viewport of [
     { width: 375, height: 812 },
@@ -9,40 +9,32 @@ test('Course Journey has no page overflow and keeps controls tappable at mobile 
   ]) {
     await page.setViewportSize(viewport);
     await page.goto('/');
-    await expect(journey).toBeVisible();
-    await expect(page.getByText('BIO111')).toBeVisible();
+    await expect(catalog).toBeVisible();
 
-    // SSR renders the section before React hydrates in dev mode. Retry the
-    // click until the programme actually selects (aria-pressed flips), so the
-    // assertion below is not racing a pre-hydration click that gets dropped.
-    const medicine = page.getByRole('button', { name: 'Medicine & Surgery' });
+    const csTab = catalog.getByRole('tab', { name: 'Computer Science' });
     await expect(async () => {
-      if ((await medicine.getAttribute('aria-pressed')) !== 'true') {
-        await medicine.click();
+      if ((await csTab.getAttribute('aria-selected')) !== 'true') {
+        await csTab.click();
       }
-      await expect(medicine).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 });
+      await expect(csTab).toHaveAttribute('aria-selected', 'true', { timeout: 1000 });
     }).toPass({ timeout: 30_000 });
 
-    const yearSelect = journey.getByRole('combobox', { name: 'Year' });
-    await expect(yearSelect).toBeVisible();
-    await expect(yearSelect.locator('option')).toHaveCount(6);
-
-    const layout = await journey.evaluate((section) => {
-      const shortTargets = Array.from(section.querySelectorAll<HTMLElement>('button, select, a[href]'))
+    const layout = await catalog.evaluate((section) => {
+      const shortTabs = Array.from(section.querySelectorAll<HTMLElement>('[role="tab"]'))
         .map((element) => {
           const rect = element.getBoundingClientRect();
-          return { width: rect.width, height: rect.height };
+          return { text: element.textContent?.trim(), width: rect.width, height: rect.height };
         })
         .filter(({ width, height }) => width < 44 || height < 44);
 
       return {
         viewportWidth: document.documentElement.clientWidth,
         documentWidth: document.documentElement.scrollWidth,
-        shortTargets,
+        shortTabs,
       };
     });
 
     expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
-    expect(layout.shortTargets).toEqual([]);
+    expect(layout.shortTabs).toEqual([]);
   }
 });

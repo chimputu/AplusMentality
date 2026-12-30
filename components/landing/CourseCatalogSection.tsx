@@ -126,12 +126,16 @@ export function CourseCatalogSection({
   return (
     <section
       id="courses"
+      aria-labelledby="courses-heading"
       className="bg-muted/60 border-y border-border py-14 sm:py-20 scroll-mt-14"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            <h2
+              id="courses-heading"
+              className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground"
+            >
               Explore courses by subject
             </h2>
             <p className="mt-1.5 text-sm sm:text-base text-muted-foreground max-w-xl">
@@ -168,7 +172,7 @@ export function CourseCatalogSection({
                   setActiveTabId(tab.id);
                   setVisibleCount(PAGE_SIZE);
                 }}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`min-h-11 whitespace-nowrap rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   selected
                     ? 'bg-slate-900 text-white dark:bg-primary dark:text-primary-foreground'
                     : 'bg-card text-foreground border border-border hover:bg-background'
