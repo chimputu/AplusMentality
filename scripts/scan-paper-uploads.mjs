@@ -59,8 +59,8 @@ function runSelfTest() {
     const cleanRes = runClamScan(cleanPath);
     const eicarRes = runClamScan(eicarPath);
 
-    console.log('[selftest] clean file:', cleanRes.state);
-    console.log('[selftest] eicar test:', eicarRes.state);
+    console.log('[selftest] clean file:', cleanRes.state, '-', cleanRes.detail);
+    console.log('[selftest] eicar test:', eicarRes.state, '-', eicarRes.detail);
 
     if (cleanRes.state !== 'CLEAN' || eicarRes.state !== 'INFECTED') {
       console.error('[selftest] FAILED: expected clean=CLEAN and eicar=INFECTED');
