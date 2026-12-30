@@ -42,18 +42,21 @@ describe('landing-course-catalog', () => {
       'Social Sciences',
     ]);
     expect(LANDING_SUBJECT_TABS[0].courses.map((c) => c.title)).toEqual([
-      'Biology',
-      'Chemistry',
+      'Biomolecules and Cells (Biology)',
+      'General Chemistry',
       'Physics',
-      'Mathematics',
-      'Statistics',
+      'Mathematics I',
+      'Statistical Analysis of Biological Data',
+      'Bio-Processes & Research Techniques',
+      'Animal Science & Livestock Production',
+      'General Biology',
     ]);
     expect(LANDING_SUBJECT_TABS[1].courses.map((c) => c.title)).toEqual([
-      'Programming',
-      'Data Structures and Algorithms',
+      'Introduction to Programming',
+      'Introduction to Computing',
       'Databases',
+      'Data Structures and Algorithms',
       'Computer Networks',
-      'Machine Learning',
       'Cybersecurity',
     ]);
   });
@@ -61,9 +64,9 @@ describe('landing-course-catalog', () => {
   it('matches real DB courses without inventing missing items', () => {
     const csTab = LANDING_SUBJECT_TABS.find((t) => t.id === 'computer-science')!;
     const cyber = csTab.courses.find((c) => c.title === 'Cybersecurity')!;
-    const ml = csTab.courses.find((c) => c.title === 'Machine Learning')!;
+    const databases = csTab.courses.find((c) => c.title === 'Databases')!;
     expect(matchDbCourse(cyber, DB_COURSES)?.code).toBe('ICT441');
-    expect(matchDbCourse(ml, DB_COURSES)).toBeNull();
+    expect(matchDbCourse(databases, DB_COURSES)).toBeNull();
   });
 
   it('omits semester when a DB course has no semester', () => {

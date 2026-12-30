@@ -227,10 +227,10 @@ describe('DashboardLayout shared shell', () => {
     expect(collapse).toHaveClass('p-1.5');
     expect(collapse).not.toHaveClass('min-h-11');
     const name = screen.getByText('Test Student');
-    expect(name).toHaveClass('text-sm', 'leading-tight', 'font-medium');
+    expect(name).toHaveClass('text-[13px]', 'leading-tight', 'font-medium');
     const roleLabels = screen.getAllByText('Student');
     expect(
-      roleLabels.some((el) => el.className.includes('text-caption') && el.className.includes('leading-tight')),
+      roleLabels.some((el) => el.className.includes('text-[10px]') && el.className.includes('leading-tight')),
     ).toBe(true);
   });
 });
