@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, CheckCircle2, FileText } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { CourseJourneyCourse } from '@/components/course-journey-section';
 import {
   LANDING_SUBJECT_TABS,
@@ -60,6 +61,7 @@ export function CourseCatalogSection({
   courses,
   sampleResource = null,
 }: CourseCatalogSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [activeTabId, setActiveTabId] = useState<string>(LANDING_SUBJECT_TABS[0].id);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
@@ -180,69 +182,87 @@ export function CourseCatalogSection({
 
         {/* 3 cards per row desktop, 1 column mobile */}
         <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleCards.map(({ item, dbCourse }) => {
+          {visibleCards.map(({ item, dbCourse }, index) => {
+            const motionProps = prefersReducedMotion
+              ? {}
+              : {
+                  initial: { opacity: 0, y: 10 },
+                  animate: { opacity: 1, y: 0 },
+                  whileHover: { y: -3 },
+                  transition: {
+                    duration: 0.22,
+                    delay: Math.min(index * 0.04, 0.16),
+                    ease: 'easeOut' as const,
+                  },
+                };
+
             if (dbCourse) {
               const photo = getRealCoursePhoto(dbCourse, item.photo, item.photoAlt);
               const meta = formatDbCourseMeta(dbCourse);
               const uniLogo = getInstitutionLogo(dbCourse.institutionName);
               return (
-                <Link
+                <motion.div
                   key={`${activeTab.id}-${item.title}`}
-                  href={dbCourse.href}
-                  className="group flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs hover:shadow-md hover:border-primary/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-full"
+                  {...motionProps}
                 >
-                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
-                    <Image
-                      src={photo.src}
-                      alt={photo.alt}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
-                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                    <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-white backdrop-blur-xs shadow-xs">
-                      {dbCourse.code}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
-                    {dbCourse.institutionName && (
-                      <div className="flex items-center gap-2">
-                        {uniLogo && (
-                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-white p-0.5 shadow-2xs">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={uniLogo}
-                              alt=""
-                              aria-hidden="true"
-                              width={24}
-                              height={24}
-                              className="h-full w-full object-contain"
-                            />
-                          </span>
-                        )}
-                        <span className="truncate text-xs font-medium text-muted-foreground">
-                          {dbCourse.institutionName}
-                        </span>
-                      </div>
-                    )}
-
-                    <h3 className="mt-2.5 text-[15px] font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
-                      {dbCourse.title.trim()}
-                    </h3>
-
-                    {meta && (
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        {meta}
-                      </p>
-                    )}
-
-                    <div className="mt-auto pt-3.5">
-                      <span className="inline-flex items-center rounded-md bg-emerald-500/12 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                        Free materials
+                  <Link
+                    href={dbCourse.href}
+                    className="group flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs hover:shadow-md hover:border-primary/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
+                      <Image
+                        src={photo.src}
+                        alt={photo.alt}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
+                        className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-md bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-white backdrop-blur-xs shadow-xs">
+                        {dbCourse.code}
                       </span>
                     </div>
-                  </div>
-                </Link>
+
+                    <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
+                      {dbCourse.institutionName && (
+                        <div className="flex items-center gap-2">
+                          {uniLogo && (
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-white p-0.5 shadow-2xs">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={uniLogo}
+                                alt=""
+                                aria-hidden="true"
+                                width={24}
+                                height={24}
+                                className="h-full w-full object-contain"
+                              />
+                            </span>
+                          )}
+                          <span className="truncate text-xs font-medium text-muted-foreground">
+                            {dbCourse.institutionName}
+                          </span>
+                        </div>
+                      )}
+
+                      <h3 className="mt-2.5 text-[15px] font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                        {dbCourse.title.trim()}
+                      </h3>
+
+                      {meta && (
+                        <p className="mt-1.5 text-xs text-muted-foreground">
+                          {meta}
+                        </p>
+                      )}
+
+                      <div className="mt-auto pt-3.5">
+                        <span className="inline-flex items-center rounded-md bg-emerald-500/12 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          Free materials
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                </motion.div>
               );
             }
 
@@ -251,9 +271,10 @@ export function CourseCatalogSection({
             const comingSoonLogo = getInstitutionLogo(item.institutionName);
             const comingSoonLevel = deriveCatalogCourseLevel(item.suggestedCode);
             return (
-              <div
+              <motion.div
                 key={`${activeTab.id}-${item.title}`}
-                className="flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs"
+                className="flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs hover:shadow-md hover:border-primary/25 transition-shadow"
+                {...motionProps}
               >
                 <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
                   <Image
@@ -312,7 +333,7 @@ export function CourseCatalogSection({
                     </button>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
