@@ -22,6 +22,8 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
   const reduceMotion = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
   const heroVisualRef = useRef<HTMLDivElement | null>(null);
 
   // Smooth pointer-driven 3D tilt for the hero visual
@@ -44,6 +46,16 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!mobileSearchOpen) return;
+    mobileSearchInputRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileSearchOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileSearchOpen]);
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (reduceMotion || !heroVisualRef.current) return;
@@ -135,7 +147,27 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
             </Link>
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
+              onClick={() => {
+                setMobileSearchOpen((v) => !v);
+                setMobileMenuOpen(false);
+              }}
+              aria-label={mobileSearchOpen ? 'Close search' : 'Open search'}
+              aria-expanded={mobileSearchOpen}
+              aria-controls="mobile-header-search"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-muted md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {mobileSearchOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Search className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen((v) => !v);
+                setMobileSearchOpen(false);
+              }}
               aria-label="Toggle menu"
               aria-expanded={mobileMenuOpen}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground hover:bg-muted md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -145,31 +177,37 @@ export function HeroSection({ isSignedIn = false }: HeroSectionProps) {
           </div>
         </div>
 
-        {/* Mobile search & menu */}
-        <div className="border-t border-border px-4 py-2.5 md:hidden">
-          <form action="/search" method="get" role="search" className="relative">
-            <label htmlFor="landing-course-search-mobile" className="sr-only">
-              Search courses
-            </label>
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              id="landing-course-search-mobile"
-              type="search"
-              name="q"
-              placeholder="What do you want to study?"
-              className="h-10 w-full rounded-full border border-border bg-muted/60 pl-9 pr-20 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/25"
-            />
-            <button
-              type="submit"
-              className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground"
-            >
-              Search
-            </button>
-          </form>
-        </div>
+        {/* Expandable mobile search bar (Coursera-style compact header by default) */}
+        {mobileSearchOpen && (
+          <div
+            id="mobile-header-search"
+            className="border-t border-border bg-background px-4 py-2.5 md:hidden"
+          >
+            <form action="/search" method="get" role="search" className="relative">
+              <label htmlFor="landing-course-search-mobile" className="sr-only">
+                Search courses
+              </label>
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                ref={mobileSearchInputRef}
+                id="landing-course-search-mobile"
+                type="search"
+                name="q"
+                placeholder="What do you want to study?"
+                className="h-10 w-full rounded-full border border-border bg-muted/60 pl-9 pr-20 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/25"
+              />
+              <button
+                type="submit"
+                className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover transition"
+              >
+                Search
+              </button>
+            </form>
+          </div>
+        )}
 
         {mobileMenuOpen && (
           <nav
