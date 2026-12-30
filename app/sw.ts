@@ -51,6 +51,16 @@ const serwist = new Serwist({
         } satisfies RuntimeCaching,
         ...defaultCache,
     ],
+    fallbacks: {
+        entries: [
+            {
+                url: '/offline',
+                matcher({ request }) {
+                    return request.destination === 'document';
+                },
+            },
+        ],
+    },
 });
 
 const shouldBypassServiceWorker = (url: URL): boolean => {

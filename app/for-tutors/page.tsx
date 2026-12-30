@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     'Discover the benefits of tutoring on A+ Mentality, the qualities we look for, how verification and ratings work, and how the platform helps students succeed.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 const TUTOR_BENEFITS = [
   {
