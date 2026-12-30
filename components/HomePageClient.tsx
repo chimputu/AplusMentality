@@ -15,6 +15,7 @@ import {
   MeetOurTutorsCarousel,
   type FeaturedTutorCard,
 } from '@/components/landing/MeetOurTutorsCarousel';
+import { ScrollReveal, Tilt3DCard } from '@/components/landing/MotionPrimitives';
 import { FaqSection } from '@/components/landing/FaqSection';
 import { BecomeATutorSection } from '@/components/become-a-tutor-section';
 import { Logo } from '@/components/Logo';
@@ -140,17 +141,18 @@ export default function HomePageClient({
             How tutoring works
           </h2>
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {HOW_TUTORING_STEPS.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-2xl border border-border bg-card p-6"
-              >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-                  {item.step}
-                </span>
-                <h3 className="mt-4 text-base font-bold text-foreground">{item.title}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{item.body}</p>
-              </div>
+            {HOW_TUTORING_STEPS.map((item, idx) => (
+              <ScrollReveal key={item.step} delay={idx * 0.08} className="h-full">
+                <Tilt3DCard maxTilt={6} className="h-full">
+                  <div className="h-full rounded-2xl border border-border bg-card p-6 shadow-xs hover:shadow-lg transition">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                      {item.step}
+                    </span>
+                    <h3 className="mt-4 text-base font-bold text-foreground">{item.title}</h3>
+                    <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{item.body}</p>
+                  </div>
+                </Tilt3DCard>
+              </ScrollReveal>
             ))}
           </div>
         </div>
@@ -162,63 +164,68 @@ export default function HomePageClient({
         className="bg-muted/60 border-y border-border py-14 sm:py-20 scroll-mt-14"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Simple, transparent offers
-            </h2>
-            <p className="mt-2 text-sm sm:text-base text-muted-foreground">
-              Materials are free. Tutoring is priced per course, up to 2 hours per session.
-            </p>
-          </div>
+          <ScrollReveal>
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                Simple, transparent offers
+              </h2>
+              <p className="mt-2 text-sm sm:text-base text-muted-foreground">
+                Materials are free. Tutoring is priced per course, up to 2 hours per session.
+              </p>
+            </div>
+          </ScrollReveal>
 
           <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3 items-stretch">
-            {PLANS.map((plan) => (
-              <div
-                key={plan.name}
-                className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-xs ${
-                  plan.highlight ? 'border-primary ring-1 ring-primary/25 shadow-md' : 'border-border'
-                }`}
-              >
-                {plan.badge && (
-                  <div className="bg-slate-900 dark:bg-primary py-1.5 text-center text-xs font-semibold text-white">
-                    {plan.badge}
-                  </div>
-                )}
-
-                <div className="flex flex-1 flex-col p-6">
-                  <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
-                  <p className="mt-1.5 text-sm text-muted-foreground">{plan.summary}</p>
-
-                  <div className="mt-5">
-                    <p className="text-3xl font-bold tracking-tight text-foreground">
-                      {plan.priceHeading}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">{plan.priceSub}</p>
-                  </div>
-
-                  <Link
-                    href={plan.ctaHref}
-                    className={`mt-5 inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                      plan.highlight
-                        ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
-                        : 'border border-primary/50 bg-background text-primary hover:bg-primary/5'
+            {PLANS.map((plan, idx) => (
+              <ScrollReveal key={plan.name} delay={idx * 0.09} className="h-full">
+                <Tilt3DCard maxTilt={plan.highlight ? 8 : 6} className="h-full">
+                  <div
+                    className={`flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-xs hover:shadow-xl transition ${
+                      plan.highlight ? 'border-primary ring-1 ring-primary/25 shadow-md' : 'border-border'
                     }`}
                   >
-                    {plan.ctaLabel}
-                  </Link>
+                    {plan.badge && (
+                      <div className="bg-slate-900 dark:bg-primary py-1.5 text-center text-xs font-semibold text-white">
+                        {plan.badge}
+                      </div>
+                    )}
 
-                  <div className="mt-6 border-t border-border pt-5 flex-1">
-                    <ul className="space-y-2.5 text-sm text-foreground">
-                      {plan.features.map((feat) => (
-                        <li key={feat} className="flex items-start gap-2.5">
-                          <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="flex flex-1 flex-col p-6">
+                      <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
+                      <p className="mt-1.5 text-sm text-muted-foreground">{plan.summary}</p>
+
+                      <div className="mt-5">
+                        <p className="text-3xl font-bold tracking-tight text-foreground">
+                          {plan.priceHeading}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">{plan.priceSub}</p>
+                      </div>
+
+                      <Link
+                        href={plan.ctaHref}
+                        className={`mt-5 inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                          plan.highlight
+                            ? 'bg-primary text-primary-foreground hover:bg-primary-hover'
+                            : 'border border-primary/50 bg-background text-primary hover:bg-primary/5'
+                        }`}
+                      >
+                        {plan.ctaLabel}
+                      </Link>
+
+                      <div className="mt-6 border-t border-border pt-5 flex-1">
+                        <ul className="space-y-2.5 text-sm text-foreground">
+                          {plan.features.map((feat) => (
+                            <li key={feat} className="flex items-start gap-2.5">
+                              <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                </Tilt3DCard>
+              </ScrollReveal>
             ))}
           </div>
 
