@@ -22,7 +22,7 @@ import { getUniversityLogoSrc } from './_components/university-logos';
 import type { DirectoryUniversity } from './_components/types';
 
 export const metadata: Metadata = {
-  title: 'For Universities | A+ Mentality',
+  title: 'For Universities',
   description:
     'Learn how Zambian universities organize content, manage courses, assessments, and student support on A+ Mentality — plus explore the university directory and official links.',
 };
