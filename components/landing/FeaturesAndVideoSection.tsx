@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -8,21 +8,114 @@ import {
   ClipboardCheck,
   FileText,
   GraduationCap,
+  Loader2,
   Play,
   TrendingUp,
 } from 'lucide-react';
 import { useWindowOrigin, youtubeSrcWithOrigin } from '@/lib/youtube-embed';
 
 const YOUTUBE_VIDEO_ID = 'g6BtbIiJ_rc';
-const YOUTUBE_EMBED_BASE = `https://www.youtube.com/embed/${YOUTUBE_VIDEO_ID}?start=8&rel=0&modestbranding=1&playsinline=1&autoplay=1`;
+const YOUTUBE_EMBED_BASE = `https://www.youtube-nocookie.com/embed/${YOUTUBE_VIDEO_ID}?start=8&rel=0&playsinline=1&autoplay=1`;
 const YOUTUBE_THUMBNAIL = '/photos/video-preview.jpg';
 
-function LazyYouTubeEmbed({ embedOrigin }: { embedOrigin: string }) {
-  const [loaded, setLoaded] = useState(false);
+const YOUTUBE_PRECONNECT_ORIGINS = [
+  'https://www.youtube-nocookie.com',
+  'https://www.youtube.com',
+  'https://i.ytimg.com',
+  'https://www.google.com',
+];
 
-  if (loaded) {
-    return (
-      <div className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-xl bg-black border border-border">
+let youtubeWarmed = false;
+
+function warmYouTubeConnections() {
+  if (youtubeWarmed || typeof document === 'undefined') return;
+  youtubeWarmed = true;
+
+  for (const href of YOUTUBE_PRECONNECT_ORIGINS) {
+    if (document.querySelector(`link[rel="preconnect"][href="${href}"]`)) continue;
+    const link = document.createElement('link');
+    link.rel = 'preconnect';
+    link.href = href;
+    link.crossOrigin = 'anonymous';
+    document.head.appendChild(link);
+  }
+
+  if (!document.querySelector('link[rel="dns-prefetch"][href="https://googlevideo.com"]')) {
+    const dns = document.createElement('link');
+    dns.rel = 'dns-prefetch';
+    dns.href = 'https://googlevideo.com';
+    document.head.appendChild(dns);
+  }
+}
+
+function LazyYouTubeEmbed({ embedOrigin }: { embedOrigin: string }) {
+  const [activated, setActivated] = useState(false);
+  const [iframeReady, setIframeReady] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const handleWarm = useCallback(() => {
+    warmYouTubeConnections();
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          warmYouTubeConnections();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '400px' },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      onPointerEnter={handleWarm}
+      onTouchStart={handleWarm}
+      className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-xl bg-black border border-border"
+    >
+      {/* Keep thumbnail visible until iframe finishes loading so there is never a blank black flash */}
+      {!iframeReady && (
+        <button
+          type="button"
+          onClick={() => {
+            warmYouTubeConnections();
+            setActivated(true);
+          }}
+          onFocus={handleWarm}
+          disabled={activated}
+          aria-label="Play video: A+ Student Mentality - Best Study Motivation"
+          className="group absolute inset-0 z-10 block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-wait"
+        >
+          <Image
+            src={YOUTUBE_THUMBNAIL}
+            alt="A+ Mentality study motivation video preview"
+            fill
+            loading="eager"
+            sizes="(max-width: 1024px) 100vw, 560px"
+            className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+          <div className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors flex flex-col items-center justify-center gap-3 p-4">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/95 text-primary-foreground shadow-xl ring-4 ring-white/25 transition-transform duration-200 group-hover:scale-105">
+              {activated ? (
+                <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+              ) : (
+                <Play className="h-7 w-7 translate-x-0.5 fill-current" aria-hidden="true" />
+              )}
+            </span>
+          </div>
+        </button>
+      )}
+
+      {activated && (
         <iframe
           className="absolute inset-0 w-full h-full"
           src={youtubeSrcWithOrigin(YOUTUBE_EMBED_BASE, embedOrigin)}
@@ -30,32 +123,10 @@ function LazyYouTubeEmbed({ embedOrigin }: { embedOrigin: string }) {
           referrerPolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
+          onLoad={() => setIframeReady(true)}
         />
-      </div>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={() => setLoaded(true)}
-      aria-label="Play video: A+ Student Mentality - Best Study Motivation"
-      className="group relative block w-full aspect-video rounded-2xl overflow-hidden shadow-xl bg-black border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-    >
-      <Image
-        src={YOUTUBE_THUMBNAIL}
-        alt="A+ Mentality study motivation video preview"
-        fill
-        loading="eager"
-        sizes="(max-width: 1024px) 100vw, 560px"
-        className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
-      />
-      <div className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-colors flex flex-col items-center justify-center gap-3 p-4">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/95 text-primary-foreground shadow-xl ring-4 ring-white/25 transition-transform duration-200 group-hover:scale-105">
-          <Play className="h-7 w-7 translate-x-0.5 fill-current" aria-hidden="true" />
-        </span>
-      </div>
-    </button>
+      )}
+    </div>
   );
 }
 
