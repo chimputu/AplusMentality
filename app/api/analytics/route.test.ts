@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
   courseFindMany: vi.fn(),
   enrollmentCount: vi.fn(),
   enrollmentGroupBy: vi.fn(),
+  enrollmentFindMany: vi.fn(),
   assessmentCount: vi.fn(),
+  assessmentAttemptFindMany: vi.fn(),
+  tutorRequestFindMany: vi.fn(),
 }));
 
 vi.mock('@clerk/nextjs/server', () => ({ auth: mocks.clerkAuth }));
@@ -25,8 +28,14 @@ vi.mock('@/lib/prisma', () => ({
     },
     university: { count: mocks.universityCount },
     course: { count: mocks.courseCount, findMany: mocks.courseFindMany },
-    enrollment: { count: mocks.enrollmentCount, groupBy: mocks.enrollmentGroupBy },
+    enrollment: {
+      count: mocks.enrollmentCount,
+      groupBy: mocks.enrollmentGroupBy,
+      findMany: mocks.enrollmentFindMany,
+    },
     assessment: { count: mocks.assessmentCount },
+    assessmentAttempt: { findMany: mocks.assessmentAttemptFindMany },
+    tutorRequest: { findMany: mocks.tutorRequestFindMany },
   },
 }));
 
@@ -43,7 +52,10 @@ describe('GET /api/analytics (C1 security regression)', () => {
     mocks.courseFindMany.mockResolvedValue([]);
     mocks.enrollmentCount.mockResolvedValue(10);
     mocks.enrollmentGroupBy.mockResolvedValue([]);
+    mocks.enrollmentFindMany.mockResolvedValue([{ userId: 'u1' }, { userId: 'u2' }]);
     mocks.assessmentCount.mockResolvedValue(3);
+    mocks.assessmentAttemptFindMany.mockResolvedValue([{ userId: 'u1' }]);
+    mocks.tutorRequestFindMany.mockResolvedValue([{ studentId: 'u1' }]);
   });
 
   it('returns 401 for unauthenticated callers', async () => {

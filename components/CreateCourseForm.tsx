@@ -7,6 +7,11 @@ import { BookOpen, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Textarea } from '@/components/ui/textarea';
 import { MaterialCoverPicker } from '@/components/cover/material-cover-picker';
+import {
+  WORKLOAD_LEVEL_OPTIONS,
+  UNSET_INDIVIDUAL_PRICE_LABEL,
+  type TutoringWorkloadLevel,
+} from '@/lib/tutoring-pricing';
 
 interface University {
   id: string;
@@ -41,6 +46,7 @@ interface CreateCourseFormProps {
     category: string;
     level: string;
     thumbnail?: string | null;
+    tutoringWorkloadLevel?: TutoringWorkloadLevel | null;
   };
   isEditing?: boolean;
   courseId?: string;
@@ -67,6 +73,7 @@ export default function CreateCourseForm({
     category: initialData?.category || '',
     level: initialData?.level || 'Beginner',
     thumbnail: initialData?.thumbnail || null as string | null,
+    tutoringWorkloadLevel: (initialData?.tutoringWorkloadLevel || '') as '' | TutoringWorkloadLevel,
     universityId: '',
     programmeId: '',
     year: 1,
@@ -400,6 +407,37 @@ export default function CreateCourseForm({
           <option value="Advanced">Advanced</option>
           <option value="Expert">Expert</option>
         </select>
+      </div>
+
+      {/* Tutoring Workload Level (admin-controlled pricing tier) */}
+      <div>
+        <label
+          htmlFor="tutoring-workload-level"
+          className="block text-sm font-medium text-foreground mb-1"
+        >
+          Individual Tutoring Workload Level
+        </label>
+        <select
+          id="tutoring-workload-level"
+          value={formData.tutoringWorkloadLevel}
+          onChange={(e) =>
+            setFormData({
+              ...formData,
+              tutoringWorkloadLevel: e.target.value as '' | TutoringWorkloadLevel,
+            })
+          }
+          className="w-full rounded-control border border-control-border px-4 py-2 bg-card text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition"
+        >
+          <option value="">Not set — {UNSET_INDIVIDUAL_PRICE_LABEL}</option>
+          {WORKLOAD_LEVEL_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label} — {opt.summary}
+            </option>
+          ))}
+        </select>
+        <p className="text-xs text-muted-foreground mt-1">
+          Only admins can change this. Group tutoring (2+ students) is always from K100 per student per course. Online, Physical, and Hybrid are the same price.
+        </p>
       </div>
 
       {/* Cover Visual (Optional) */}

@@ -319,6 +319,7 @@ export async function PUT(req: NextRequest) {
       programmeId,
       year,
       period,
+      tutoringWorkloadLevel,
     } = body;
 
     if (!id) {
@@ -396,6 +397,14 @@ export async function PUT(req: NextRequest) {
                 ? parseInt(String(year))
                 : undefined,
         period,
+        tutoringWorkloadLevel:
+          tutoringWorkloadLevel === undefined
+            ? undefined
+            : tutoringWorkloadLevel === null || tutoringWorkloadLevel === ''
+              ? null
+              : ['STANDARD', 'HEAVY', 'VERY_HEAVY'].includes(String(tutoringWorkloadLevel))
+                ? (String(tutoringWorkloadLevel) as 'STANDARD' | 'HEAVY' | 'VERY_HEAVY')
+                : undefined,
       },
     });
 

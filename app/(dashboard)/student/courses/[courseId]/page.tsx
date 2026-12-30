@@ -9,6 +9,7 @@ import { ArrowLeft, BookOpen, PlayCircle, Video, Presentation, FileQuestion, Fil
 import { CourseVideosGrid, type CourseVideoGridItem } from '@/components/course-videos/video-player-modal';
 import CourseProgressPanel, { type ProgressResourceItem } from '@/components/progress/CourseProgressPanel';
 import { getCompletedResourceKeys, getStudentCourseProgress } from '@/lib/progress';
+import { CourseResourcesPanel } from '@/components/courses/CourseResourcesPanel';
 
 interface PageProps {
   params: Promise<{ courseId: string }>;  // ✅ Changed from 'id' to 'courseId'
@@ -432,6 +433,10 @@ export default async function StudentCourseDetailPage({ params }: PageProps) {
           </div>
         </div>
       )}
+
+      <div className="mt-8">
+        <CourseResourcesPanel courseId={course.id} courseTitle={course.title} />
+      </div>
     </div>
   );
 }

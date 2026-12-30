@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   assessmentFindFirst: vi.fn(),
   assessmentUpdate: vi.fn(),
   userFindUnique: vi.fn(),
+  enrollmentFindFirst: vi.fn(),
+  formResponseFindUnique: vi.fn(),
   formResponseUpsert: vi.fn(),
 }));
 
@@ -17,7 +19,11 @@ vi.mock('@/lib/prisma', () => ({
       update: mocks.assessmentUpdate,
     },
     user: { findUnique: mocks.userFindUnique },
-    formResponse: { upsert: mocks.formResponseUpsert },
+    enrollment: { findFirst: mocks.enrollmentFindFirst },
+    formResponse: {
+      findUnique: mocks.formResponseFindUnique,
+      upsert: mocks.formResponseUpsert,
+    },
   },
 }));
 
@@ -41,15 +47,21 @@ describe('POST /api/integrations/google-forms/results', () => {
     delete process.env.GOOGLE_FORMS_TOKEN_SECRET;
     mocks.assessmentFindFirst.mockReset().mockResolvedValue({
       id: 'asm-1',
+      openAt: null,
+      dueDate: null,
+      closeAt: null,
       passingScore: 50,
       passMarkOverride: false,
-      course: { programme: { institutionId: 'inst-1' } },
+      course: { id: 'course-1', programme: { institutionId: 'inst-1' } },
+      retakeWindows: [],
     });
     mocks.assessmentUpdate.mockReset().mockResolvedValue({});
     mocks.userFindUnique.mockReset().mockResolvedValue({
       clerkId: 'clerk-student-1',
       email: 'alice@mu.ac.zm',
     });
+    mocks.enrollmentFindFirst.mockReset().mockResolvedValue({ status: 'ACTIVE' });
+    mocks.formResponseFindUnique.mockReset().mockResolvedValue(null);
     mocks.formResponseUpsert.mockReset().mockResolvedValue({});
   });
 
@@ -142,7 +154,7 @@ describe('POST /api/integrations/google-forms/results', () => {
     );
   });
 
-  it('marks responses with hasManual=true as PROVISIONAL', async () => {
+  it('marks ungraded paragraph responses as PROVISIONAL with null pass/fail/grade', async () => {
     const token = signStudentFormToken(
       { userId: 'clerk-student-1', assessmentId: 'asm-1', email: 'alice@mu.ac.zm' },
       SECRET,
@@ -160,6 +172,7 @@ describe('POST /api/integrations/google-forms/results', () => {
               score: 50,
               total: 100,
               hasManual: true,
+              manualGraded: false,
             },
           ],
         },
@@ -174,13 +187,144 @@ describe('POST /api/integrations/google-forms/results', () => {
         create: expect.objectContaining({
           status: 'PROVISIONAL',
           hasManual: true,
-          gradeLetter: 'C',
-          gradePoints: 0.25,
-          passed: true,
+          gradeLetter: null,
+          gradePoints: null,
+          passed: null,
           gradedAt: null,
         }),
       }),
     );
+  });
+
+  it('finalizes paragraph responses to GRADED with MU grade once manualGraded=true', async () => {
+    const token = signStudentFormToken(
+      { userId: 'clerk-student-1', assessmentId: 'asm-1', email: 'alice@mu.ac.zm' },
+      SECRET,
+    );
+    const res = await POST(
+      makeSignedReq(
+        {
+          formId: 'form-1',
+          sentAt: new Date().toISOString(),
+          results: [
+            {
+              responseId: 'resp-manual-done',
+              email: 'alice@mu.ac.zm',
+              token,
+              score: 75,
+              total: 100,
+              hasManual: true,
+              manualGraded: true,
+            },
+          ],
+        },
+        SECRET,
+      ),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.provisionalCount).toBe(0);
+    expect(body.matchedCount).toBe(1);
+    expect(mocks.formResponseUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          status: 'GRADED',
+          hasManual: true,
+          percentage: 75,
+          passed: true,
+          gradeLetter: 'B+',
+          gradePoints: 1.5,
+        }),
+      }),
+    );
+  });
+
+  it('skips responses submitted after closeAt unless covered by a retake window', async () => {
+    const token = signStudentFormToken(
+      { userId: 'clerk-student-1', assessmentId: 'asm-1', email: 'alice@mu.ac.zm' },
+      SECRET,
+    );
+    mocks.assessmentFindFirst.mockResolvedValueOnce({
+      id: 'asm-1',
+      openAt: new Date('2026-12-20T08:00:00Z'),
+      dueDate: new Date('2026-12-25T17:00:00Z'),
+      closeAt: new Date('2026-12-25T17:00:00Z'),
+      passingScore: 50,
+      passMarkOverride: false,
+      course: { id: 'course-1', programme: { institutionId: 'inst-1' } },
+      retakeWindows: [
+        {
+          id: 'rw-1',
+          title: 'Extended window',
+          openAt: new Date('2026-12-26T08:00:00Z'),
+          closeAt: new Date('2026-12-28T17:00:00Z'),
+          extraAttempts: null,
+          studentIds: ['clerk-student-1'],
+          appliesToCarried: false,
+        },
+      ],
+    });
+
+    const res = await POST(
+      makeSignedReq(
+        {
+          formId: 'form-1',
+          sentAt: new Date().toISOString(),
+          results: [
+            {
+              responseId: 'resp-late',
+              email: 'alice@mu.ac.zm',
+              token,
+              score: 80,
+              total: 100,
+              submittedAt: '2026-12-25T20:00:00Z', // after closeAt, before retake window
+            },
+            {
+              responseId: 'resp-retake-ok',
+              email: 'alice@mu.ac.zm',
+              token,
+              score: 80,
+              total: 100,
+              submittedAt: '2026-12-26T12:00:00Z', // inside retake window
+            },
+          ],
+        },
+        SECRET,
+      ),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.lateCount).toBe(1);
+    expect(body.matchedCount).toBe(1);
+    expect(mocks.formResponseUpsert).toHaveBeenCalledTimes(1);
+    expect(mocks.formResponseUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { responseId: 'resp-retake-ok' } }),
+    );
+  });
+
+  it('rejects scores below 0 or above total', async () => {
+    const token = signStudentFormToken(
+      { userId: 'clerk-student-1', assessmentId: 'asm-1', email: 'alice@mu.ac.zm' },
+      SECRET,
+    );
+    const res = await POST(
+      makeSignedReq(
+        {
+          formId: 'form-1',
+          sentAt: new Date().toISOString(),
+          results: [
+            { responseId: 'resp-neg', email: 'alice@mu.ac.zm', token, score: -1, total: 100 },
+            { responseId: 'resp-over', email: 'alice@mu.ac.zm', token, score: 101, total: 100 },
+          ],
+        },
+        SECRET,
+      ),
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.invalidScoreCount).toBe(2);
+    expect(body.matchedCount).toBe(0);
+    expect(mocks.formResponseUpsert).not.toHaveBeenCalled();
   });
 
   it('queues unmatched students (bad token or email mismatch) with userId=null and status=UNMATCHED', async () => {

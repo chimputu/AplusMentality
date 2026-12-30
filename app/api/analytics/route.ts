@@ -40,6 +40,10 @@ export async function GET() {
       ? {}
       : { course: { programme: { institutionId: institutionId! } } };
 
+    const tutorRequestScopeWhere = isSuperAdmin
+      ? { studentId: { not: null } }
+      : { studentId: { not: null }, tutor: { institutionId: institutionId! } };
+
     const now = new Date();
     const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -58,6 +62,12 @@ export async function GET() {
       enrollmentActivity,
       // Top courses by enrollment count
       topCourses,
+      // Conversion funnel metrics
+      funnelSignUps,
+      funnelEnrolledRows,
+      funnelFirstQuizRows,
+      funnelRetakeRows,
+      funnelTutorRequestRows,
     ] = await Promise.all([
       prisma.user.count({ where: userScopeWhere }),
       prisma.user.groupBy({
@@ -104,6 +114,27 @@ export async function GET() {
           enrollments: { select: { id: true } },
         },
       }),
+      prisma.user.count({ where: { ...userScopeWhere, role: 'STUDENT' } }),
+      prisma.enrollment.findMany({
+        where: enrollmentScopeWhere,
+        select: { userId: true },
+        distinct: ['userId'],
+      }),
+      prisma.assessmentAttempt.findMany({
+        where: { assessment: assessmentScopeWhere, submittedAt: { not: null } },
+        select: { userId: true },
+        distinct: ['userId'],
+      }),
+      prisma.assessmentAttempt.findMany({
+        where: { assessment: assessmentScopeWhere, attemptNumber: { gte: 2 } },
+        select: { userId: true },
+        distinct: ['userId'],
+      }),
+      prisma.tutorRequest.findMany({
+        where: tutorRequestScopeWhere,
+        select: { studentId: true },
+        distinct: ['studentId'],
+      }),
     ]);
 
     // Format user growth data for LineChart
@@ -145,6 +176,13 @@ export async function GET() {
       userGrowth: userGrowthChart,
       enrollmentActivity: enrollmentActivityChart,
       topCourses: topCoursesChart,
+      funnel: {
+        signUps: funnelSignUps,
+        enrolled: funnelEnrolledRows.length,
+        firstQuizCompleted: funnelFirstQuizRows.length,
+        retakes: funnelRetakeRows.length,
+        tutorRequests: funnelTutorRequestRows.length,
+      },
     });
   } catch {
     console.error('GET /api/analytics error');

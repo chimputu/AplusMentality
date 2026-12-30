@@ -546,7 +546,7 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                   <h3 className="text-sm font-semibold text-foreground">Google Form Settings</h3>
                   <div>
                     <label htmlFor="editGfFormUrl" className="block text-sm font-medium text-foreground mb-1">
-                      Form URL (Student Link)
+                      Student Link (Published Form URL)
                     </label>
                     <Input
                       id="editGfFormUrl"
@@ -556,10 +556,19 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                       onChange={(e) => setEditData({ ...editData, formUrl: e.target.value })}
                       placeholder="https://docs.google.com/forms/d/e/.../viewform"
                     />
+                    {editData.formUrl.trim() && !/\/forms\/d\/(e\/)?[a-zA-Z0-9_-]{10,}\/viewform/.test(editData.formUrl.trim()) ? (
+                      <p className="text-xs text-destructive mt-1">
+                        Use the published responder link ending in <code>/viewform</code> (e.g. https://docs.google.com/forms/d/e/.../viewform).
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        The published link students click to answer the quiz. Do not paste the edit link here.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="editGfEditUrl" className="block text-sm font-medium text-foreground mb-1">
-                      Google Form Edit URL
+                      Edit Link (for automatic score sync)
                     </label>
                     <Input
                       id="editGfEditUrl"
@@ -569,10 +578,23 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                       onChange={(e) => setEditData({ ...editData, googleFormEditUrl: e.target.value })}
                       placeholder="https://docs.google.com/forms/d/1AbCdEfGhIjKlMnOp/edit"
                     />
+                    {editData.googleFormEditUrl.trim() && (/\/forms\/d\/e\//.test(editData.googleFormEditUrl.trim()) || /^1FAIpQL/i.test(editData.googleFormEditUrl.trim())) ? (
+                      <p className="text-xs text-destructive mt-1">
+                        This is a published responder link (<code>/d/e/...</code>). Paste the <strong>edit</strong> link (<code>/forms/d/&lt;ID&gt;/edit</code>) so Apps Script <code>FormApp.openById()</code> can open the form.
+                      </p>
+                    ) : editData.googleFormEditUrl.trim() && !/\/forms\/d\/[a-zA-Z0-9_-]{10,}(?:\/|$|\?)/.test(editData.googleFormEditUrl.trim()) && !/^[a-zA-Z0-9_-]{15,}$/.test(editData.googleFormEditUrl.trim()) ? (
+                      <p className="text-xs text-destructive mt-1">
+                        Paste the Google Form edit URL (<code>https://docs.google.com/forms/d/&lt;FORM_ID&gt;/edit</code>) or raw edit Form ID.
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Copy the URL from your browser address bar while editing the form. Extracts the editable <code className="bg-muted px-1 rounded">googleFormId</code> required by Apps Script.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="editGfPrefillUrl" className="block text-sm font-medium text-foreground mb-1">
-                      Prefilled Link URL or Entry ID
+                      Prefill Link or Entry ID (links responses to students)
                     </label>
                     <Input
                       id="editGfPrefillUrl"
@@ -582,6 +604,15 @@ export default function AssessmentBuilderPage({ params }: { params: Promise<{ id
                       onChange={(e) => setEditData({ ...editData, googleFormPrefillUrl: e.target.value })}
                       placeholder="entry.123456789 or full prefilled URL"
                     />
+                    {editData.googleFormPrefillUrl.trim() && !/(?:^|[?&])entry\.\d+(?:=|$)/.test(editData.googleFormPrefillUrl.trim()) ? (
+                      <p className="text-xs text-destructive mt-1">
+                        Prefilled link must include an <code>entry.&lt;digits&gt;</code> parameter (or paste <code>entry.&lt;digits&gt;</code> directly).
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        In Google Forms click ⋮ → <strong>Get pre-filled link</strong>, type a placeholder in <strong>Student token</strong>, and paste it here so we can extract <code className="bg-muted px-1 rounded">entry.&lt;id&gt;</code>.
+                      </p>
+                    )}
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>

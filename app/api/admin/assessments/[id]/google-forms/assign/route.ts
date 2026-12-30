@@ -5,7 +5,10 @@ import { prisma } from '@/lib/prisma';
 import { checkCourseManageAccess } from '@/lib/auth/course-access';
 import { assertTenantScope, TenantScopeError } from '@/lib/auth/scope';
 import { gradeForPercent, isPass, toPercent } from '@/lib/grading/mu-scale';
-import { GOOGLE_FORMS_GRADER_VERSION } from '@/lib/integrations/google-forms';
+import {
+  GOOGLE_FORMS_GRADER_VERSION,
+  validateGoogleFormScore,
+} from '@/lib/integrations/google-forms';
 
 const MANAGE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'LECTURER', 'TUTOR'];
 
@@ -43,8 +46,9 @@ export async function POST(
       return NextResponse.json({ error: 'Assessment not found' }, { status: 404 });
     }
 
+    const institutionId = assessment.course?.programme?.institutionId ?? null;
     if (assessment.course) {
-      assertTenantScope(auth.user, assessment.course.programme?.institutionId ?? null);
+      assertTenantScope(auth.user, institutionId);
       const access = await checkCourseManageAccess(auth, assessment.course.id);
       if (!access.allowed) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -74,12 +78,28 @@ export async function POST(
       return NextResponse.json({ error: 'Student not found' }, { status: 404 });
     }
 
-    const hasScore =
-      response.score !== null && response.total !== null && response.total > 0;
+    if (auth.role !== 'SUPER_ADMIN' && institutionId && student.institutionId !== institutionId) {
+      return NextResponse.json(
+        { error: 'Cannot assign response to a student from another institution.' },
+        { status: 403 },
+      );
+    }
+
+    const hasScoreInput = response.score !== null || response.total !== null;
+    let hasScore = false;
+    if (hasScoreInput) {
+      const scoreCheck = validateGoogleFormScore(response.score, response.total);
+      if (!scoreCheck.valid) {
+        return NextResponse.json({ error: scoreCheck.error }, { status: 400 });
+      }
+      hasScore = true;
+    }
+
+    const isProvisional = Boolean(response.hasManual);
     const percentage = hasScore ? toPercent(response.score!, response.total!) : null;
-    const band = percentage !== null ? gradeForPercent(percentage) : null;
+    const band = !isProvisional && percentage !== null ? gradeForPercent(percentage) : null;
     const passed =
-      percentage !== null
+      !isProvisional && percentage !== null
         ? assessment.passMarkOverride
           ? percentage >= assessment.passingScore
           : isPass(percentage)
@@ -91,13 +111,13 @@ export async function POST(
         userId: student.clerkId,
         email: response.email ?? student.email,
         matchReason: null,
-        status: response.hasManual ? 'PROVISIONAL' : 'GRADED',
+        status: isProvisional ? 'PROVISIONAL' : 'GRADED',
         percentage,
         passed,
         gradeLetter: band?.grade ?? null,
         gradePoints: band?.points ?? null,
         graderVersion: GOOGLE_FORMS_GRADER_VERSION,
-        gradedAt: hasScore && !response.hasManual ? new Date() : response.gradedAt,
+        gradedAt: hasScore && !isProvisional ? new Date() : null,
         gradedBy: auth.userId,
       },
     });

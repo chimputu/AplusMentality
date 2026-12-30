@@ -72,20 +72,48 @@ function signedPost_(url, bodyObj, secret) {
  * Compute total possible points across gradable items in a Google Form.
  * Flags whether any item requires manual grading (paragraph, file upload, ungraded short text).
  */
+function isManualItemType_(type) {
+  return (
+    type === FormApp.ItemType.PARAGRAPH_TEXT ||
+    type === FormApp.ItemType.FILE_UPLOAD
+  );
+}
+
+function areManualItemsScored_(formResponse, manualItemIds) {
+  if (!manualItemIds || manualItemIds.length === 0) {
+    return true;
+  }
+  var scoredById = {};
+  var gradableResponses = formResponse.getGradableItemResponses();
+  for (var i = 0; i < gradableResponses.length; i++) {
+    var gr = gradableResponses[i];
+    var itemId = String(gr.getItem().getId());
+    var s = gr.getScore();
+    if (typeof s === 'number' && !isNaN(s)) {
+      scoredById[itemId] = true;
+    }
+  }
+  for (var j = 0; j < manualItemIds.length; j++) {
+    if (!scoredById[manualItemIds[j]]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function inspectFormItems_(form) {
   var items = form.getItems();
   var totalPoints = 0;
   var hasManual = false;
+  var manualItemIds = [];
 
   for (var i = 0; i < items.length; i++) {
     var item = items[i];
     var type = item.getType();
 
-    if (
-      type === FormApp.ItemType.PARAGRAPH_TEXT ||
-      type === FormApp.ItemType.FILE_UPLOAD
-    ) {
+    if (isManualItemType_(type)) {
       hasManual = true;
+      manualItemIds.push(String(item.getId()));
     }
 
     var gradable = asGradableItem_(item, type);
@@ -94,7 +122,7 @@ function inspectFormItems_(form) {
     }
   }
 
-  return { totalPoints: totalPoints, hasManual: hasManual };
+  return { totalPoints: totalPoints, hasManual: hasManual, manualItemIds: manualItemIds };
 }
 
 function asGradableItem_(item, type) {
@@ -148,7 +176,12 @@ function scoreResponse_(formResponse) {
 }
 
 function syncSingleForm_(formMeta, cfg) {
-  var formId = formMeta.formId;
+  var formId = String(formMeta.formId || '').trim();
+  if (/^1FAIpQL/i.test(formId)) {
+    throw new Error(
+      'Form ID ' + formId + ' is a published responder ID (/d/e/...). Save the Google Form edit URL (/forms/d/<ID>/edit) in the admin screen instead.'
+    );
+  }
   var form = FormApp.openById(formId);
   var info = inspectFormItems_(form);
   var responses = form.getResponses();
@@ -156,6 +189,9 @@ function syncSingleForm_(formMeta, cfg) {
   var results = [];
   for (var i = 0; i < responses.length; i++) {
     var r = responses[i];
+    var manualGraded = info.hasManual
+      ? areManualItemsScored_(r, info.manualItemIds)
+      : true;
     results.push({
       responseId: r.getId(),
       email: (r.getRespondentEmail() || '').trim().toLowerCase(),
@@ -163,6 +199,7 @@ function syncSingleForm_(formMeta, cfg) {
       score: scoreResponse_(r),
       total: info.totalPoints,
       hasManual: info.hasManual,
+      manualGraded: manualGraded,
       submittedAt: r.getTimestamp().toISOString(),
     });
   }
@@ -184,13 +221,15 @@ function syncSingleForm_(formMeta, cfg) {
       cfg.secret
     );
     Logger.log(
-      'Form %s batch %s-%s synced: matched=%s provisional=%s unmatched=%s',
+      'Form %s batch %s-%s synced: matched=%s provisional=%s unmatched=%s late=%s invalid=%s',
       formId,
       offset,
       offset + batch.length,
       res.matchedCount,
       res.provisionalCount,
-      res.unmatchedCount
+      res.unmatchedCount,
+      res.lateCount || 0,
+      res.invalidScoreCount || 0
     );
   }
 }

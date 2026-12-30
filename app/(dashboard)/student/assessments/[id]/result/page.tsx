@@ -3,8 +3,15 @@ export const dynamic = 'force-dynamic';
 import { requireAuth } from '@/lib/auth';
 import { notFound } from 'next/navigation';
 import { getAttemptResult } from '@/lib/actions/attempts';
+import { prisma } from '@/lib/prisma';
 import { gradeAnswer, type QuestionOption } from '@/lib/assessment/grader';
 import { gapToPass, gradeForPercent, MU_PASS_MARK, toPercent } from '@/lib/grading/mu-scale';
+import {
+  computeTopicMastery,
+  type GradedQuestionOutcome,
+  type StudyVideoResource,
+} from '@/lib/study/topic-mastery';
+import { TopicMasteryCard } from '@/components/study/TopicMasteryCard';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -205,6 +212,54 @@ export default async function AssessmentResultPage({
         .map((item) => `${item.q.type.replace(/_/g, ' ')}: ${item.q.prompt}`)
     : [];
 
+  let topicMasterySummaries: ReturnType<typeof computeTopicMastery> = [];
+  if (showAnswers && !isPending && breakdown.length > 0) {
+    const courseId = (assessment as unknown as { courseId?: string | null }).courseId ?? null;
+    let videoResources: StudyVideoResource[] = [];
+    if (courseId) {
+      const videoLessons = await prisma.lesson
+        .findMany({
+          where: {
+            module: { courseId },
+            videoId: { not: null },
+          },
+          select: {
+            id: true,
+            title: true,
+            module: { select: { title: true } },
+          },
+          orderBy: { order: 'asc' },
+          take: 25,
+        })
+        .catch(() => []);
+      videoResources = videoLessons.map((lesson) => ({
+        id: lesson.id,
+        title: lesson.title,
+        href: `/student/courses/${courseId}?lesson=${lesson.id}`,
+        topicTags: lesson.module?.title ? [lesson.module.title] : [],
+      }));
+    }
+
+    const outcomes: GradedQuestionOutcome[] = breakdown.map((item) => {
+      const qRecord = item.q as unknown as Record<string, unknown>;
+      const rawTags = qRecord.tags;
+      const firstTag =
+        Array.isArray(rawTags) && typeof rawTags[0] === 'string' && rawTags[0].trim().length > 0
+          ? rawTags[0].trim()
+          : null;
+      const isCorrect = item.isManualType
+        ? (item.manualPointsEarned ?? 0) >= item.q.points * 0.5
+        : Boolean(item.grade?.isCorrect);
+      return {
+        questionId: item.q.id,
+        topic: firstTag ?? assessment.title,
+        isCorrect,
+      };
+    });
+
+    topicMasterySummaries = computeTopicMastery(outcomes, videoResources);
+  }
+
   const gradeColor =
     isPending || roundedPercent === null
       ? 'text-muted-foreground'
@@ -371,6 +426,13 @@ export default async function AssessmentResultPage({
           <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
           Answer keys and explanations are not yet released for this assessment.
         </div>
+      )}
+
+      {topicMasterySummaries.length > 0 && (
+        <TopicMasteryCard
+          summaries={topicMasterySummaries}
+          title="Topic mastery & revision videos"
+        />
       )}
 
       {/* Per-question revision breakdown */}

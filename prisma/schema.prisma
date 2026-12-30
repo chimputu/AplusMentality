@@ -315,6 +315,11 @@ model User {
   // Invitations sent by this user
   invitationsSent            Invitation[]               @relation("UserInvitationsSent")
 
+  // Course resource requests submitted by this user
+  courseResourceRequests     CourseResourceRequest[]
+  flashcards                 Flashcard[]
+  flashcardReviews           FlashcardReview[]
+
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
@@ -381,6 +386,12 @@ model Video {
 // COURSE STRUCTURE
 // ============================================
 
+enum TutoringWorkloadLevel {
+  STANDARD
+  HEAVY
+  VERY_HEAVY
+}
+
 model Course {
   id          String   @id @default(cuid())
   code        String
@@ -389,6 +400,7 @@ model Course {
   thumbnail   String?
   category    String?
   level       String?
+  tutoringWorkloadLevel TutoringWorkloadLevel?
 
   // Canonical institution scope — inherited via programme → institution
   programmeId String?
@@ -437,6 +449,8 @@ model Course {
   tutorOfferings TutorOffering[]
   materials      Material[]
   resourceProgress ResourceProgress[]
+  courseResources CourseResource[]
+  resourceRequests CourseResourceRequest[]
 
   @@unique([programmeId, year, period, code])
   @@index([isPublished])
@@ -836,19 +850,25 @@ model Book {
   description     String?
   subjects        String?
   language        String?
-  readUrl         String?  // online reader
-  downloadPdfUrl  String?  // legal PDF download
+  readUrl         String?  // online reader / official page
+  downloadPdfUrl  String?  // official legal PDF download (null if not offered)
   downloadEpubUrl String?  // legal EPUB download
+  license         String?  // e.g. 'CC BY-NC-SA 4.0', 'CC BY 4.0', 'CC BY-SA'
+  attribution     String?  // required publisher/author attribution line
+  isHidden        Boolean  @default(false)
+  isCurated       Boolean  @default(false)
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   savedBy         SavedBook[]
+  courseResources CourseResource[]
 
   @@unique([source, sourceId])
   @@index([title])
   @@index([authors])
   @@index([source])
+  @@index([isCurated, isHidden])
   @@index([createdAt])
 }
 
@@ -1498,6 +1518,9 @@ model TutorRequest {
   courseId      String?
   courseNeeded  String?
   sessionType   String        @default("PERSONAL")
+  deliveryMode  String        @default("ONLINE") // ONLINE | PHYSICAL | HYBRID
+  workloadLevel TutoringWorkloadLevel?
+  priceConfirmed Boolean      @default(false)
   quotedRate    Decimal?      @db.Decimal(10, 2)
   currency      String        @default("ZMW")
   preferredAt   String?
@@ -2257,4 +2280,107 @@ model CourseTeachingApplication {
   @@unique([tutorId, courseId])
   @@index([courseId, status])
   @@index([status, createdAt])
+}
+
+// ============================================
+// COURSE RESOURCE COVERAGE (legal open resources + lecturer notes)
+// ============================================
+enum CourseResourceStatus {
+  PROPOSED
+  APPROVED
+  REJECTED
+}
+
+enum CourseResourceRequestStatus {
+  OPEN
+  FULFILLED
+  DISMISSED
+}
+
+model CourseResource {
+  id                  String               @id @default(cuid())
+  courseId            String
+  course              Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  bookId              String?
+  book                Book?                @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  source              String               // 'openstax' | 'open_textbook_library' | 'libretexts' | 'doab' | 'lecturer_notes'
+  title               String
+  authors             String?
+  url                 String
+  downloadPdfUrl      String?
+  license             String
+  attribution         String?
+  notes               String?              @db.VarChar(1000)
+  permissionConfirmed Boolean              @default(false)
+  status              CourseResourceStatus @default(PROPOSED)
+  matchReason         String?
+  proposedById        String?
+  reviewedById        String?
+  reviewedAt          DateTime?
+  reviewNote          String?              @db.VarChar(1000)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  @@unique([courseId, url])
+  @@index([courseId, status])
+  @@index([status, createdAt])
+  @@index([source])
+}
+
+model CourseResourceRequest {
+  id             String                      @id @default(cuid())
+  courseId       String
+  course         Course                      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User                        @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
+  topic          String                      @db.VarChar(200)
+  details        String?                     @db.VarChar(1000)
+  status         CourseResourceRequestStatus @default(OPEN)
+  resolvedById   String?
+  resolvedAt     DateTime?
+  resolutionNote String?                     @db.VarChar(1000)
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+
+  @@index([courseId, status])
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+// ============================================
+// Spaced-Repetition Flashcards (SM-2)
+// ============================================
+
+model Flashcard {
+  id           String            @id @default(cuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
+  topic        String            @db.VarChar(160)
+  front        String            @db.VarChar(1000)
+  back         String            @db.VarChar(2000)
+  easeFactor   Float             @default(2.5)
+  intervalDays Int               @default(0)
+  repetitions  Int               @default(0)
+  nextReviewAt DateTime          @default(now())
+  reviews      FlashcardReview[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([userId, nextReviewAt])
+  @@index([userId, topic])
+}
+
+model FlashcardReview {
+  id               String    @id @default(cuid())
+  flashcardId      String
+  flashcard        Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User      @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
+  quality          Int
+  previousInterval Int
+  newInterval      Int
+  reviewedAt       DateTime  @default(now())
+
+  @@index([flashcardId, reviewedAt])
+  @@index([userId, reviewedAt])
 }

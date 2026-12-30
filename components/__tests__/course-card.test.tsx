@@ -32,20 +32,20 @@ describe('CourseCard', () => {
     const article = container.querySelector('article');
     expect(article?.className).toContain('flex-col');
     expect(article?.className).toContain('rounded-2xl');
-    expect(article?.className).toContain('bg-white');
-    expect(article?.className).toContain('border-[#E2E8F0]');
+    expect(article?.className).toContain('bg-card');
+    expect(article?.className).toContain('border-border');
     expect(article?.className).toContain('overflow-hidden');
 
     const image = screen.getByRole('img', { name: 'Bio-molecules and Cells' });
     expect(image.getAttribute('src')).toBe('/photos/bio111.png');
     expect(image.className).toContain('object-cover');
 
-    expect(screen.getByText('BIO111').className).toContain('text-[#64748B]');
+    expect(screen.getByText('BIO111').className).toContain('text-muted-foreground');
     const category = screen.getByText('Natural Sciences');
     expect(category.className).toContain('rounded-full');
-    expect(category.className).toContain('bg-slate-100');
-    expect(category.className).toContain('text-slate-700');
-    expect(screen.getByRole('heading', { name: 'Bio-molecules and Cells' }).className).toContain('text-[#0F172A]');
+    expect(category.className).toContain('bg-muted');
+    expect(category.className).toContain('text-foreground/80');
+    expect(screen.getByRole('heading', { name: 'Bio-molecules and Cells' }).className).toContain('text-foreground');
     expect(screen.getByText('Cell biology, genetics, and molecular foundations.').className).toContain('line-clamp-2');
     expect(screen.getByText('3 videos')).toBeTruthy();
 
@@ -53,7 +53,7 @@ describe('CourseCard', () => {
 
     const explore = screen.getByRole('link', { name: 'Explore' });
     expect(explore.getAttribute('href')).toBe('/explore/mulungushi/courses/BIO111');
-    expect(explore.className).toContain('text-[#2563EB]');
+    expect(explore.className).toContain('text-primary');
   });
 
   it('renders overlay slots, keeps click on the card separate from the Explore link, and falls back when the image breaks', () => {

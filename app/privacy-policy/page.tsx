@@ -1,182 +1,102 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Shield, Eye, Lock, Mail, FileText, Database } from 'lucide-react';
+import { LegalPageShell, type LegalSection } from '@/components/legal/LegalPageShell';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
-  description: 'Learn how A+ Mentality collects, uses, and protects your personal data.',
+  description: 'Learn how A+ Mentality collects, uses, stores, and protects your personal data.',
   alternates: {
     canonical: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/privacy-policy`,
   },
 };
 
-const sections = [
+const SECTIONS: LegalSection[] = [
   {
-    icon: <Eye className="w-5 h-5" />,
+    id: 'information-collected',
     title: 'Information We Collect',
+    intro: 'We collect only the information needed to operate your account and deliver relevant university learning tools.',
     items: [
-      'Personal information you provide when creating an account (name, email, phone number)',
-      'Academic information including your institution, programme, year, and course selections',
-      'Usage data such as pages visited, features used, and time spent on the platform',
-      'Device and browser information for security and analytics purposes',
-      'Tutor application documents including identity photos, qualifications, and references',
-      'Communication records when you contact our support team',
+      'Account details you provide during sign-up, such as your full name, email address, and optional phone number.',
+      'Academic profile details, including your university, programme, year of study, semester, and course enrolments.',
+      'Assessment activity, saved quiz answers, grades, and feedback records linked to your enrolments.',
+      'Tutor application details, including qualifications, teaching subjects, and verification documents.',
+      'Basic technical and usage data (device type, browser, security logs, and error reports) to keep the platform reliable.',
+      'Messages or course requests you submit through our support channels or request forms.',
     ],
   },
   {
-    icon: <FileText className="w-5 h-5" />,
+    id: 'how-we-use-data',
     title: 'How We Use Your Information',
     items: [
-      'To provide, maintain, and improve our learning platform services',
-      'To authenticate your identity and manage your account securely',
-      'To personalize your experience with relevant courses and content',
-      'To process tutor applications and verify tutor qualifications',
-      'To send important notifications about your account, courses, and assessments',
-      'To analyze usage patterns and improve platform performance',
-      'To comply with legal obligations and enforce our terms of service',
+      'To authenticate your sign-in securely and manage your student, tutor, lecturer, or admin account.',
+      'To match you with the right courses, past papers, practice assessments, and open textbooks.',
+      'To process tutoring requests and save the quoted course price before you confirm a booking.',
+      'To review and verify tutor applications so students can connect with approved tutors.',
+      'To send essential account, enrolment, and assessment notifications.',
+      'To detect abuse, prevent spam, improve platform speed, and meet legal obligations.',
     ],
   },
   {
-    icon: <Database className="w-5 h-5" />,
-    title: 'Data Storage & Security',
+    id: 'storage-and-security',
+    title: 'Data Storage, Processors & Security',
+    intro: 'We apply industry-standard safeguards to protect personal data in transit and at rest.',
     items: [
-      'Your data is stored on secure PostgreSQL databases with encryption at rest',
-      'All data transmissions are encrypted using TLS 1.2 or higher',
-      'Authentication is handled by Clerk, a SOC 2 compliant identity provider',
-      'Error tracking is managed by Sentry with PII (personally identifiable information) filtering enabled',
-      'Access to your data is restricted to authorized personnel only',
-      'We conduct regular security audits and vulnerability assessments',
+      'Application data is stored in PostgreSQL databases with encrypted connections (TLS 1.2+).',
+      'Authentication and session management are handled by Clerk (SOC 2 compliant identity provider).',
+      'Error monitoring uses Sentry with personally identifiable information (PII) filtering enabled.',
+      'Access to student records, tutor applications, and uploaded files is strictly scoped by role and university.',
+      'We do not sell, rent, or trade your personal information to advertisers or third parties.',
     ],
   },
   {
-    icon: <Shield className="w-5 h-5" />,
-    title: 'Your Rights',
+    id: 'cookies-and-preferences',
+    title: 'Cookies & Local Preferences',
     items: [
-      'Right to access a copy of your personal data we hold',
-      'Right to correct inaccurate or incomplete personal data',
-      'Right to request deletion of your account and associated data',
-      'Right to export your data in a machine-readable format',
-      'Right to withdraw consent for data processing at any time',
-      'Right to lodge a complaint with a data protection authority',
+      'Essential cookies keep you signed in and protect your account from unauthorised access (always active).',
+      'Functional preferences remember display settings such as light or dark theme.',
+      'Optional analytics cookies help us understand page usage so we can improve lessons and load times.',
+      'You can accept, reject, or adjust optional cookie categories at any time using our cookie notice.',
     ],
   },
   {
-    icon: <Lock className="w-5 h-5" />,
-    title: 'Cookies & Tracking',
+    id: 'data-retention',
+    title: 'Data Retention & Deletion',
     items: [
-      'Essential cookies for authentication and security (always active)',
-      'Functional cookies to remember your preferences (theme, language)',
-      'You can manage your cookie preferences at any time through our cookie consent modal',
-      'We do not use third-party advertising or tracking cookies',
+      'We keep your account information for as long as your account remains active or as required to provide the service.',
+      'When you request account deletion, we remove direct account identifiers and tutor verification documents within 30 days.',
+      'Where permitted by law, de-identified academic history or shared course content may be retained to preserve platform integrity.',
     ],
   },
   {
-    icon: <Mail className="w-5 h-5" />,
-    title: 'Contact Us',
+    id: 'your-rights',
+    title: 'Your Privacy Rights',
+    intro: 'Under the Data Protection Act of Zambia and comparable privacy standards, you have the right to:',
     items: [
-      'For privacy-related inquiries, contact us at privacy@aplusmentality.com',
-      'Data protection requests will be processed within 30 days',
-      'You can also reach us through the support section of the platform',
+      'Request a copy of the personal data we hold about you.',
+      'Ask us to correct inaccurate, outdated, or incomplete details (such as your full name or academic profile).',
+      'Request deletion of your account and associated personal data.',
+      'Withdraw consent for optional cookies or non-essential communications at any time.',
+      'Raise a complaint with a relevant data protection authority if you believe your rights were infringed.',
     ],
+    note: 'To exercise any of these rights, email kafiswegchimputu@gmail.com. We aim to respond to all privacy requests within 30 days.',
   },
 ];
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-dvh bg-muted dark:bg-gray-950">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
-        <div className="max-w-4xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-blue-100 hover:text-white mb-6 transition"
-          >
-            ← Back to Home
-          </Link>
-          <div className="flex items-center gap-3 mb-4">
-            <Shield className="w-8 h-8" />
-            <h1 className="text-3xl sm:text-4xl font-bold">Privacy Policy</h1>
-          </div>
-          <p className="text-blue-100 text-lg">
-            Last updated: October 19, 2025
-          </p>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        <div className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8 mb-8">
-          <p className="text-muted-foreground text-base leading-relaxed mb-6">
-            At A+ Mentality, we take your privacy seriously. This policy explains how we collect,
-            use, store, and protect your personal information when you use our learning management
-            platform. By using our services, you agree to the practices described in this policy.
-          </p>
-          <p className="text-muted-foreground text-base leading-relaxed">
-            We are committed to complying with applicable data protection laws including the Data
-            Protection Act of Zambia and international best practices for data privacy.
-          </p>
-        </div>
-
-        {/* Sections */}
-        <div className="space-y-6">
-          {sections.map((section) => (
-            <div
-              key={section.title}
-              className="bg-white dark:bg-card rounded-2xl border border-border dark:border-gray-800 p-6 sm:p-8"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-info-bg dark:bg-info-bg rounded-xl flex items-center justify-center text-primary dark:text-primary">
-                  {section.icon}
-                </div>
-                <h2 className="text-xl font-semibold text-foreground">
-                  {section.title}
-                </h2>
-              </div>
-              <ul className="space-y-3">
-                {section.items.map((item, i) => (
-                  <li key={i} className="flex items-start gap-3">
-                    <span className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0" />
-                    <span className="text-muted-foreground text-sm leading-relaxed">
-                      {item}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        {/* Data Retention */}
-        <div className="mt-6 bg-primary-light dark:bg-blue-900/10 border border-primary/30 dark:border-primary/30 rounded-2xl p-6 sm:p-8">
-          <h2 className="text-xl font-semibold text-primary dark:text-blue-300 mb-3">
-            Data Retention
-          </h2>
-          <p className="text-primary dark:text-primary text-sm leading-relaxed">
-            We retain your personal data for as long as your account is active or as needed to
-            provide our services. When you delete your account, we remove direct account identifiers
-            and tutor identity documents. Where allowed by law, necessary academic history and shared
-            course content may be retained in de-identified form, along with tutor application status
-            and dates without identifying materials. We remove or de-identify other personal data
-            within 30 days, except where we are legally required to retain it.
-          </p>
-        </div>
-
-        {/* Bottom links */}
-        <div className="mt-8 flex flex-col sm:flex-row gap-4">
-          <Link
-            href="/terms-of-service"
-            className="flex-1 text-center px-4 py-3 bg-muted dark:bg-card text-foreground rounded-xl hover:bg-muted dark:hover:bg-card-hover transition text-sm font-medium"
-          >
-            View Terms of Service →
-          </Link>
-          <Link
-            href="/"
-            className="flex-1 text-center px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-hover transition text-sm font-medium"
-          >
-            Back to Home
-          </Link>
-        </div>
-      </div>
-    </div>
+    <LegalPageShell
+      activePath="/privacy-policy"
+      title="Privacy Policy"
+      subtitle="A clear explanation of how A+ Mentality collects, uses, stores, and protects your personal information."
+      lastUpdated="December 29, 2026"
+      intro={[
+        'A+ Mentality respects your privacy and is committed to protecting the personal data of students, tutors, lecturers, and university administrators across Zambia.',
+        'This policy explains what information we collect, why we collect it, how we secure it, and the choices you have. It is written to align with the Data Protection Act of Zambia and modern security best practices.',
+      ]}
+      sections={SECTIONS}
+      callout={{
+        title: 'Changes to this policy',
+        body: 'If we make meaningful updates to how we handle your data (for example, when online mobile money payments launch), we will update the date at the top of this page and notify users where appropriate.',
+      }}
+    />
   );
 }
