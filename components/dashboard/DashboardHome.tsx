@@ -334,19 +334,19 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
       </section>
 
       {/* ── KPI row ──────────────────────────────────────── */}
-      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key metrics">
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4" aria-label="Key metrics">
         {data.kpis.map((kpi) => {
           const { Icon, tint } = KPI_ICONS[kpi.icon];
           return (
-            <div key={kpi.label} className={`${cardCls} p-4`}>
-              <div className="flex items-start justify-between gap-3">
+            <div key={kpi.label} className={`${cardCls} p-3.5 sm:p-4`}>
+              <div className="flex items-start justify-between gap-2 sm:gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-muted-foreground">{kpi.label}</p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">{kpi.value.toLocaleString()}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{kpi.subLabel}</p>
+                  <p className="truncate text-xs sm:text-[13px] font-medium text-muted-foreground">{kpi.label}</p>
+                  <p className="mt-0.5 sm:mt-1 text-xl sm:text-2xl font-semibold tracking-tight text-foreground tabular-nums">{kpi.value.toLocaleString()}</p>
+                  <p className="mt-0.5 sm:mt-1 line-clamp-1 sm:line-clamp-none text-[11px] sm:text-xs text-muted-foreground">{kpi.subLabel}</p>
                 </div>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tint}`}>
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                <span className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full ${tint}`}>
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                 </span>
               </div>
             </div>
@@ -669,9 +669,9 @@ export function DashboardSkeleton() {
   return (
     <div className="mx-auto w-full max-w-wide space-y-5 px-3 py-4 sm:px-4 lg:px-6" role="status" aria-busy="true" aria-label="Loading dashboard">
       <div className="h-36 animate-pulse rounded-2xl bg-muted" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted" />
+          <div key={i} className="h-24 sm:h-28 animate-pulse rounded-2xl bg-muted" />
         ))}
       </div>
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
