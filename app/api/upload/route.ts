@@ -5,6 +5,7 @@ import cloudinary from '@/lib/cloudinary';
 import { prisma } from '@/lib/prisma';
 import { createRateLimit } from '@/lib/rate-limit';
 import { matchesFileMagicBytes } from '@/lib/security/file-signature';
+import { evaluateMediaContentSafety } from '@/lib/security/content-safety';
 import { getRedisClient } from '@/lib/cache';
 
 // SECURITY: Server-side upload limits
@@ -151,6 +152,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Content safety check: block pornographic videos/images and non-educational
+    // explicit sexual content; flag educational anatomy/health-sciences imagery
+    // for human moderator review.
+    const safety = evaluateMediaContentSafety({
+      fileName: file.name,
+      mimeType: effectiveMimeType,
+      title: typeof formData.get('title') === 'string' ? (formData.get('title') as string) : undefined,
+      description: typeof formData.get('description') === 'string' ? (formData.get('description') as string) : undefined,
+      folder,
+      educationalContextConfirmed: formData.get('educationalContext') === 'true',
+    });
+
+    if (safety.decision === 'BLOCK') {
+      console.warn(
+        JSON.stringify({
+          event: 'media_upload_blocked_content_safety',
+          userId: clerkId,
+          folder,
+          mimeType: effectiveMimeType,
+          category: safety.matchedCategory,
+          timestamp: new Date().toISOString(),
+        }),
+      );
+      return NextResponse.json(
+        {
+          error: safety.reason ?? 'This upload violates A+ Mentality content safety policy.',
+          code: 'CONTENT_POLICY_BLOCKED',
+        },
+        { status: 400 }
+      );
+    }
+
     // Daily byte quota (count limiter alone permits 10 x 50MB/min indefinitely)
     const redis = getRedisClient();
     if (redis) {
@@ -168,7 +201,9 @@ export async function POST(req: NextRequest) {
     // Detect resource type for Cloudinary
     const isPdf = effectiveMimeType === 'application/pdf';
     const isImage = effectiveMimeType.startsWith('image/');
-    const resourceType = isPdf || isImage ? 'image' : 'raw';
+    const isVideo = effectiveMimeType.startsWith('video/');
+    const resourceType = isPdf || isImage ? 'image' : isVideo ? 'video' : 'raw';
+    const moderationProvider = process.env.CLOUDINARY_MODERATION_PROVIDER?.trim();
 
     const result = await new Promise<{ secure_url: string; public_id: string; duration?: number; bytes?: number; format?: string; resource_type?: string } | undefined>((resolve, reject) => {
       cloudinary.uploader
@@ -178,6 +213,8 @@ export async function POST(req: NextRequest) {
             resource_type: resourceType,
             use_filename: true,
             unique_filename: true,
+            ...(moderationProvider && (isImage || isVideo) ? { moderation: moderationProvider } : {}),
+            ...(safety.decision === 'REVIEW_REQUIRED' ? { tags: ['needs-content-review'] } : {}),
           },
           (error, result) => {
             if (error) {
@@ -199,11 +236,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (safety.decision === 'REVIEW_REQUIRED') {
+      console.warn(
+        JSON.stringify({
+          event: 'media_upload_flagged_for_review',
+          userId: clerkId,
+          folder,
+          publicId: result.public_id,
+          category: safety.matchedCategory,
+          timestamp: new Date().toISOString(),
+        }),
+      );
+    }
+
     return NextResponse.json({
       url: result.secure_url,
       publicId: result.public_id,
       bytes: result.bytes,
       format: result.format,
+      moderationStatus: safety.decision === 'REVIEW_REQUIRED' ? 'REVIEW_REQUIRED' : 'PASSED',
+      ...(safety.decision === 'REVIEW_REQUIRED' ? { requiresReview: true, moderationNote: safety.reason } : {}),
     });
   } catch (error: unknown) {
     console.error('[upload] Error:', (error instanceof Error ? error.message : String(error)));
