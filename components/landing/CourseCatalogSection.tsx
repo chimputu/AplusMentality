@@ -212,9 +212,9 @@ export function CourseCatalogSection({
                 >
                   <Link
                     href={dbCourse.href}
-                    className="group flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs hover:shadow-md hover:border-primary/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:shadow-md hover:border-primary/30 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
+                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
                       <Image
                         src={photo.src}
                         alt={photo.alt}
@@ -227,7 +227,7 @@ export function CourseCatalogSection({
                       </span>
                     </div>
 
-                    <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
+                    <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4">
                       {dbCourse.institutionName && (
                         <div className="flex items-center gap-2">
                           {uniLogo && (
@@ -277,10 +277,10 @@ export function CourseCatalogSection({
             return (
               <motion.div
                 key={`${activeTab.id}-${item.title}`}
-                className="flex h-full flex-col rounded-2xl border border-border bg-card p-2.5 shadow-xs hover:shadow-md hover:border-primary/25 transition-shadow"
+                className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:shadow-md hover:border-primary/25 transition-shadow"
                 {...motionProps}
               >
-                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
                   <Image
                     src={item.photo}
                     alt={item.photoAlt}
@@ -294,7 +294,7 @@ export function CourseCatalogSection({
                     </span>
                   )}
                 </div>
-                <div className="flex flex-1 flex-col px-2.5 pt-3.5 pb-2">
+                <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4">
                   {item.institutionName && (
                     <div className="flex items-center gap-2">
                       {comingSoonLogo && (
