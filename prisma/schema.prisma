@@ -317,6 +317,8 @@ model User {
 
   // Course resource requests submitted by this user
   courseResourceRequests     CourseResourceRequest[]
+  flashcards                 Flashcard[]
+  flashcardReviews           FlashcardReview[]
 
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
@@ -2343,4 +2345,42 @@ model CourseResourceRequest {
   @@index([courseId, status])
   @@index([status, createdAt])
   @@index([userId])
+}
+
+// ============================================
+// Spaced-Repetition Flashcards (SM-2)
+// ============================================
+
+model Flashcard {
+  id           String            @id @default(cuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
+  topic        String            @db.VarChar(160)
+  front        String            @db.VarChar(1000)
+  back         String            @db.VarChar(2000)
+  easeFactor   Float             @default(2.5)
+  intervalDays Int               @default(0)
+  repetitions  Int               @default(0)
+  nextReviewAt DateTime          @default(now())
+  reviews      FlashcardReview[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([userId, nextReviewAt])
+  @@index([userId, topic])
+}
+
+model FlashcardReview {
+  id               String    @id @default(cuid())
+  flashcardId      String
+  flashcard        Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User      @relation(fields: [userId], references: [clerkId], onDelete: Cascade)
+  quality          Int
+  previousInterval Int
+  newInterval      Int
+  reviewedAt       DateTime  @default(now())
+
+  @@index([flashcardId, reviewedAt])
+  @@index([userId, reviewedAt])
 }

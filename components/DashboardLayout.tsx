@@ -47,6 +47,7 @@ import {
   ChevronDown,
   Newspaper,
   Calendar,
+  Layers,
 } from 'lucide-react';
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import NotificationBell from './NotificationBell';
@@ -806,6 +807,12 @@ export default function DashboardLayout({
       href: '/student/books', 
       label: 'Books', 
       icon: BookOpen,
+      section: 'Learning'
+    },
+    { 
+      href: '/student/flashcards', 
+      label: 'Flashcards', 
+      icon: Layers,
       section: 'Learning'
     },
     { 
