@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { getTutorApplication } from '@/lib/actions/tutor-application';
 import Link from 'next/link';
+import { CvPreviewCard } from '@/components/admin/CvPreviewCard';
 import {
   ArrowLeft,
   User,
@@ -11,7 +12,6 @@ import {
   Phone,
   GraduationCap,
   Briefcase,
-  FileText,
   MessageSquare,
   Clock,
   CheckCircle,
@@ -430,20 +430,10 @@ export default async function ApplicationDetailPage({
 
         {/* CV */}
         {application.cvUrl && (
-          <div className="bg-card rounded-2xl shadow-sm border border-border dark:border-border p-6">
-            <h2 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-              <FileText className="w-5 h-5 text-muted-foreground" />
-              CV / Resume
-            </h2>
-            <a
-              href={application.cvUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm text-primary dark:text-primary hover:underline"
-            >
-              View CV →
-            </a>
-          </div>
+          <CvPreviewCard
+            applicantName={application.fullName}
+            cvUrl={application.cvUrl}
+          />
         )}
 
         {/* References */}
