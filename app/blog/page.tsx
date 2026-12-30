@@ -13,7 +13,7 @@ import { BLOG_CATEGORIES, isBlogCategoryKey } from '@/lib/blog';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Blog & Higher Education News | A+ Mentality',
+  title: 'Blog & Higher Education News',
   description:
     'HELSB loan award lists, HEA accreditation notices, and Zambian university updates — curated with source links.',
 };

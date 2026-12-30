@@ -3,7 +3,7 @@ import { auth } from '@clerk/nextjs/server';
 import PricingClient from './components/PricingClient';
 
 export const metadata: Metadata = {
-  title: 'Pricing — A+ Mentality',
+  title: 'Pricing',
   description:
     'All study materials, past papers, lecture slides, videos, and quizzes are 100% free. Pay only when you book live tutoring.',
 };
