@@ -1,0 +1,84 @@
+name: Nightly Database Backup & Restore Drill
+
+on:
+  schedule:
+    # Runs nightly at 02:00 UTC (04:00 CAT Zambia time)
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup-and-verify:
+    name: Backup & Restore Drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      drill-postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: drill_password
+          POSTGRES_DB: aplus_drill
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d aplus_drill"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify BACKUP_DATABASE_URL secret is configured
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          if [[ -z "${BACKUP_DATABASE_URL}" ]]; then
+            echo "::error::Missing BACKUP_DATABASE_URL secret. Add your Prisma Postgres DIRECT connection string (db.prisma.io) in GitHub Repo Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          if [[ "${BACKUP_DATABASE_URL}" == *"pooled.db.prisma.io"* ]]; then
+            echo "::warning::BACKUP_DATABASE_URL points to pooled.db.prisma.io. Use the direct host (db.prisma.io) for reliable pg_dump backups."
+          fi
+
+      - name: Install PostgreSQL 17 client tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl ca-certificates gnupg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/keyrings/postgresql-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/postgresql-keyring.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Run database backup
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          chmod +x ./scripts/db-backup-drill.sh
+          ./scripts/db-backup-drill.sh backup ./backups
+
+      - name: Verify restore into disposable local PostgreSQL 17
+        env:
+          RESTORE_TEST_URL: postgres://postgres:drill_password@localhost:5432/aplus_drill
+        run: |
+          BACKUP_FILE="$(ls -1 ./backups/aplus-backup-*.sql.gz | head -n 1)"
+          ./scripts/db-backup-drill.sh restore-verify "${BACKUP_FILE}"
+
+      - name: Upload private backup artifact (30-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: |
+            backups/*.sql.gz
+            backups/*.sha256
+          retention-days: 30
+          if-no-files-found: error
