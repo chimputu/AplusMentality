@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useLayoutEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { X, Check, Settings, Cookie } from 'lucide-react';
 import { ClientPortal } from '@/components/ui/portal';
 import { Button } from '@/components/ui/button';
@@ -62,15 +63,20 @@ function storeConsent(consent: { accepted: boolean; categories: string[]; date: 
 }
 
 export default function CookieConsentModal() {
+  const pathname = usePathname();
+  const isAuthRoute =
+    Boolean(pathname?.startsWith('/sign-in')) || Boolean(pathname?.startsWith('/sign-up'));
   const [showModal, setShowModal] = useState(false);
   const [showPreferences, setShowPreferences] = useState(false);
   const [categories, setCategories] = useState<CookieCategory[]>(COOKIE_CATEGORIES);
 
   useIsomorphicLayoutEffect(() => {
-    if (!getStoredConsent()) {
+    if (!isAuthRoute && !getStoredConsent()) {
       setShowModal(true);
+    } else if (isAuthRoute) {
+      setShowModal(false);
     }
-  }, []);
+  }, [isAuthRoute]);
 
   const applyConsent = (acceptedCategories: string[]) => {
     if (typeof window !== 'undefined') {

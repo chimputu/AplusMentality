@@ -1,17 +1,29 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePathname } from 'next/navigation';
 import CookieConsentModal from '@/components/CookieConsentModal';
 
 const KEY = 'aplusmentality_cookie_consent';
 
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(usePathname).mockReturnValue('/');
 });
 
 describe('CookieConsentModal', () => {
   it('shows immediately when no consent is stored (no artificial delay)', async () => {
     render(<CookieConsentModal />);
     expect(await screen.findByText('Manage Cookies')).toBeInTheDocument();
+  });
+
+  it('stays hidden on /sign-in and /sign-up so it never overlaps auth forms', async () => {
+    vi.mocked(usePathname).mockReturnValue('/sign-in');
+    const { rerender } = render(<CookieConsentModal />);
+    expect(screen.queryByText('Manage Cookies')).not.toBeInTheDocument();
+
+    vi.mocked(usePathname).mockReturnValue('/sign-up');
+    rerender(<CookieConsentModal />);
+    expect(screen.queryByText('Manage Cookies')).not.toBeInTheDocument();
   });
 
   it('writes consent synchronously on Accept All and dismisses instantly', async () => {
