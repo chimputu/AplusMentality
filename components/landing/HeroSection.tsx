@@ -14,7 +14,7 @@ interface HeroSectionProps {
 
 const AUDIENCE_LINKS = [
   { label: 'For Students', href: '#courses' },
-  { label: 'For Tutors', href: '#become-a-tutor' },
+  { label: 'For Tutors', href: '/for-tutors' },
   { label: 'For Universities', href: '/universities' },
 ] as const;
 
