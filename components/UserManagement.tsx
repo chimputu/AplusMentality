@@ -22,13 +22,15 @@ import {
   Check,
   RefreshCw,
   UserPlus,
+  Download,
 } from 'lucide-react';
 import { formatDate } from '@/lib/formatDate';
 import { toast } from 'sonner';
 import type { Role } from '@/generated/prisma/client';
 import ConfirmModal from '@/components/ui/confirm-modal';
 import { Dialog, DialogBody, DialogHeader } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { AcademicSelector, AcademicProfile } from '@/components/ui/academic-selector';
 
 interface User {
@@ -89,6 +91,7 @@ interface UserManagementProps {
   adminRole?: Role;
   adminInstitutionId?: string | null;
   showInviteButton?: boolean;
+  exportHref?: string;
 }
 
 /** Consistent display name with fallback chain: username → name → email prefix */
@@ -128,6 +131,7 @@ export default function UserManagement({
   adminRole,
   adminInstitutionId = null,
   showInviteButton,
+  exportHref,
 }: UserManagementProps) {
   const router = useRouter();
   const [updating, setUpdating] = useState<string | null>(null);
@@ -448,51 +452,70 @@ export default function UserManagement({
 
   return (
     <div className="space-y-4">
-      {/* Header with Invite Button */}
-      {showInviteButton && (
-        <div className="flex justify-end">
-          <Button variant="default" onClick={() => setShowInviteModal(true)}>
-            <UserPlus className="w-4 h-4" />
-            Invite User
-          </Button>
+      {/* Header with Actions */}
+      {(showInviteButton || exportHref) && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {exportHref && (
+            <a
+              href={exportHref}
+              className={cn(buttonVariants({ variant: 'outline' }))}
+            >
+              <Download className="w-4 h-4" aria-hidden="true" />
+              Export Students
+            </a>
+          )}
+          {showInviteButton && (
+            <Button variant="default" onClick={() => setShowInviteModal(true)}>
+              <UserPlus className="w-4 h-4" aria-hidden="true" />
+              Invite User
+            </Button>
+          )}
         </div>
       )}
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-card rounded-xl shadow-sm border border-border p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Total Users</p>
-              <p className="text-2xl font-bold text-foreground">{stats.total}</p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-card rounded-xl shadow-xs border border-border p-4 sm:p-5 transition-colors hover:border-primary/30">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">Total Users</p>
+              <p className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1 tabular-nums">{stats.total}</p>
             </div>
-            <Users className="w-8 h-8 text-primary" />
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Users className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+            </div>
           </div>
         </div>
-        <div className="bg-card rounded-xl shadow-sm border border-border p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Admins</p>
-              <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{stats.admins}</p>
+        <div className="bg-card rounded-xl shadow-xs border border-border p-4 sm:p-5 transition-colors hover:border-primary/30">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">Admins</p>
+              <p className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1 tabular-nums">{stats.admins}</p>
             </div>
-            <ShieldCheck className="w-8 h-8 text-purple-500" />
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+            </div>
           </div>
         </div>
-        <div className="bg-card rounded-xl shadow-sm border border-border p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Students</p>
-              <p className="text-2xl font-bold text-primary dark:text-primary">{stats.students}</p>
+        <div className="bg-card rounded-xl shadow-xs border border-border p-4 sm:p-5 transition-colors hover:border-primary/30">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">Students</p>
+              <p className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1 tabular-nums">{stats.students}</p>
             </div>
-            <GraduationCap className="w-8 h-8 text-primary" />
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+            </div>
           </div>
         </div>
-        <div className="bg-card rounded-xl shadow-sm border border-border p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Total Enrollments</p>
-              <p className="text-2xl font-bold text-success">{totalEnrollments}</p>
+        <div className="bg-card rounded-xl shadow-xs border border-border p-4 sm:p-5 transition-colors hover:border-primary/30">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground truncate">Enrollments</p>
+              <p className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1 tabular-nums">{totalEnrollments}</p>
             </div>
-            <BookOpen className="w-8 h-8 text-green-500" />
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+            </div>
           </div>
         </div>
       </div>

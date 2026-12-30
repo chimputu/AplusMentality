@@ -5,8 +5,6 @@ import { prisma } from '@/lib/prisma';
 import UserManagement from '@/components/UserManagement';
 import { listInvitations } from '@/lib/invitations/service';
 import { PageHeader } from '@/components/ui/page-shell';
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 
 export default async function AdminUsersPage() {
   // Auth handled by layout (ADMIN + SUPER_ADMIN)
@@ -119,11 +117,6 @@ export default async function AdminUsersPage() {
             : 'Manage users within your university'
         }
         className="mb-6"
-        actions={
-          <a href="/api/export/students" className={cn(buttonVariants({ variant: 'destructive' }))}>
-            Export Students
-          </a>
-        }
       />
       <UserManagement
         users={users}
@@ -132,6 +125,7 @@ export default async function AdminUsersPage() {
         adminRole={userRole}
         adminInstitutionId={adminUser.institutionId}
         showInviteButton
+        exportHref="/api/export/students"
       />
     </div>
   );
