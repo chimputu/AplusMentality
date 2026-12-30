@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 export const dynamic = 'force-dynamic';
 
@@ -110,12 +111,20 @@ export default async function FindTutorPage({
 
         {/* Tutor Grid */}
         {tutors.length === 0 ? (
-          <div className="text-center py-16">
-            <Users className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-medium text-foreground mb-2">No tutors found</h3>
-            <p className="text-muted-foreground">
+          <div className="bg-card rounded-2xl border border-border px-6 py-12 text-center">
+            <div className="mx-auto mb-4 w-44 sm:w-52 rounded-2xl bg-transparent dark:bg-white/95 dark:p-2">
+              <Image
+                src="/photos/findtutor.png"
+                alt="Student looking for a tutor"
+                width={220}
+                height={220}
+                className="mx-auto h-auto w-full object-contain"
+              />
+            </div>
+            <h3 className="text-lg font-semibold text-foreground mb-1.5">No tutors found</h3>
+            <p className="mx-auto max-w-md text-sm text-muted-foreground">
               {scope === 'all'
-                ? 'There are no verified tutors yet.'
+                ? 'There are no verified tutors available yet. Check back soon!'
                 : 'No tutors are available at your university yet. Try "All Universities" or check back later.'}
             </p>
           </div>

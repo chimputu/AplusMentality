@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { Star, ArrowRight } from 'lucide-react';
 import { SearchInput } from '@/components/ui/search-input';
 import Link from 'next/link';
@@ -92,8 +93,22 @@ export default function StudentTutorsPage() {
           ))}
         </div>
       ) : tutors.length === 0 ? (
-        <div className="bg-card rounded-xl border border-border p-12 text-center">
-          <p className="text-muted-foreground">No tutors found matching your search.</p>
+        <div className="bg-card rounded-2xl border border-border px-6 py-12 text-center">
+          <div className="mx-auto mb-4 w-44 sm:w-52 rounded-2xl bg-transparent dark:bg-white/95 dark:p-2">
+            <Image
+              src="/photos/findtutor.png"
+              alt="Student looking for a tutor"
+              width={220}
+              height={220}
+              className="mx-auto h-auto w-full object-contain"
+            />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground mb-1.5">No tutors found</h3>
+          <p className="mx-auto max-w-md text-sm text-muted-foreground">
+            {search
+              ? 'No tutors found matching your search. Try another course code or name.'
+              : 'There are no verified tutors available yet. Check back soon!'}
+          </p>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
