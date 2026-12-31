@@ -150,7 +150,10 @@ export function CreateCourseModal({
                 {programmes.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
-                    {p.code ? ` (${p.code})` : ''}
+                    {p.shortName && p.shortName.trim().toLowerCase() !== p.name.trim().toLowerCase()
+                      ? ` (${p.shortName})`
+                      : ''}
+                    {p.code ? ` — Code: ${p.code}` : ''}
                   </option>
                 ))}
               </select>

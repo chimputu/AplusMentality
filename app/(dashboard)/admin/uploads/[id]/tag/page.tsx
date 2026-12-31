@@ -21,10 +21,14 @@ interface University {
   programmes: Programme[];
 }
 
+import { formatProgrammeLabel } from '@/lib/programmes/format-label';
+
 interface Programme {
   id: string;
   name: string;
   shortName: string | null;
+  code?: string | null;
+  faculty?: { name?: string | null } | null;
 }
 
 interface Course {
@@ -349,9 +353,7 @@ export default function TagUploadPage() {
             <option value="">Select programme</option>
             {programmes.map((prog) => (
               <option key={prog.id} value={prog.id}>
-                {prog.shortName && prog.shortName.toLowerCase() !== prog.name.toLowerCase()
-                  ? `${prog.name} (${prog.shortName})`
-                  : prog.name}
+                {formatProgrammeLabel(prog)}
               </option>
             ))}
           </select>
