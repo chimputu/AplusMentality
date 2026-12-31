@@ -24,7 +24,7 @@ export interface GreetingHeroBannerProps {
   greetingName: string;
   roleLabel: string;
   scopeLabel: string;
-  institutionVerified?: boolean;
+  institutionVerified?: boolean | null;
   isPlatformAdmin: boolean;
   isAdmin: boolean;
   subtitle: string;
