@@ -27,6 +27,8 @@ const envSchema = z.object({
   NEXT_PUBLIC_SITE_URL: z.preprocess(emptyToUndefined, z.string().url().optional().default('http://localhost:3000')),
   // AI features — optional; missing key means AI chat will fail gracefully at runtime
   OPENROUTER_API_KEY: optionalString(),
+  GROQ_API_KEY: optionalString(),
+  GROQ_MODEL: optionalString(),
   // File upload features — optional; missing keys mean uploads will fail gracefully at runtime
   CLOUDINARY_CLOUD_NAME: optionalString(),
   CLOUDINARY_API_KEY: optionalString(),
@@ -65,6 +67,8 @@ function readRawEnv(source: NodeJS.ProcessEnv): AppEnv {
     CLERK_WEBHOOK_SECRET: source.CLERK_WEBHOOK_SECRET || undefined,
     NEXT_PUBLIC_SITE_URL: source.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
     OPENROUTER_API_KEY: source.OPENROUTER_API_KEY || undefined,
+    GROQ_API_KEY: source.GROQ_API_KEY || undefined,
+    GROQ_MODEL: source.GROQ_MODEL || undefined,
     CLOUDINARY_CLOUD_NAME: source.CLOUDINARY_CLOUD_NAME || undefined,
     CLOUDINARY_API_KEY: source.CLOUDINARY_API_KEY || undefined,
     CLOUDINARY_API_SECRET: source.CLOUDINARY_API_SECRET || undefined,
