@@ -152,44 +152,44 @@ export default function AdminContent({
       </div>
 
       {/* Quick Stats - Courses Overview */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-3">
-            <BookOpen className="w-5 h-5 text-primary" />
-            <div>
-              <p className="text-2xl font-bold text-foreground">{courses.length}</p>
-              <p className="text-sm text-muted-foreground">Total Courses</p>
-              <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-                <Video className="h-3 w-3" aria-hidden="true" />
-                {totalVideos} video lectures
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
+        <div className="min-w-0 bg-white rounded-xl border border-slate-200/80 p-3 sm:p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{courses.length}</p>
+              <p className="truncate text-xs sm:text-sm text-muted-foreground">Total Courses</p>
+              <p className="mt-0.5 flex items-center gap-1 text-[11px] sm:text-xs text-muted-foreground tabular-nums">
+                <Video className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{totalVideos} video lectures</span>
               </p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-3">
-            <FileText className="w-5 h-5 text-green-500" />
-            <div>
-              <p className="text-2xl font-bold text-foreground">{totalModules}</p>
-              <p className="text-sm text-muted-foreground">Modules</p>
+        <div className="min-w-0 bg-white rounded-xl border border-slate-200/80 p-3 sm:p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <FileText className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-green-500" />
+            <div className="min-w-0">
+              <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{totalModules}</p>
+              <p className="truncate text-xs sm:text-sm text-muted-foreground">Modules</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-3">
-            <Video className="w-5 h-5 text-destructive" />
-            <div>
-              <p className="text-2xl font-bold text-foreground">{totalLessons}</p>
-              <p className="text-sm text-muted-foreground">Lessons</p>
+        <div className="min-w-0 bg-white rounded-xl border border-slate-200/80 p-3 sm:p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Video className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-destructive" />
+            <div className="min-w-0">
+              <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{totalLessons}</p>
+              <p className="truncate text-xs sm:text-sm text-muted-foreground">Lessons</p>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-3">
-            <GraduationCap className="w-5 h-5 text-purple-500" />
-            <div>
-              <p className="text-2xl font-bold text-foreground">{totalStudents}</p>
-              <p className="text-sm text-muted-foreground">Enrolled Students</p>
+        <div className="min-w-0 bg-white rounded-xl border border-slate-200/80 p-3 sm:p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-purple-500" />
+            <div className="min-w-0">
+              <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{totalStudents}</p>
+              <p className="truncate text-xs sm:text-sm text-muted-foreground">Enrolled Students</p>
             </div>
           </div>
         </div>
