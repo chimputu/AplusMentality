@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import AppFooter from '@/components/AppFooter';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -432,29 +433,7 @@ export default async function UniversitiesPage() {
         </section>
       </main>
 
-      {/* Compact footer */}
-      <footer className="border-t border-border bg-card">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
-          <p>&copy; {new Date().getFullYear()} A+ Mentality. All rights reserved.</p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/" className="hover:text-foreground">
-              Home
-            </Link>
-            <Link href="/about" className="hover:text-foreground">
-              About
-            </Link>
-            <Link href="/privacy-policy" className="hover:text-foreground">
-              Privacy Policy
-            </Link>
-            <Link href="/terms-of-service" className="hover:text-foreground">
-              Terms of Service
-            </Link>
-            <Link href="/refund-policy" className="hover:text-foreground">
-              Refund Policy
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <AppFooter />
     </div>
   );
 }
