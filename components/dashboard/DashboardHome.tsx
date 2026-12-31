@@ -17,13 +17,11 @@ import {
   FileText,
   ShieldCheck,
   Building2,
-  Box,
   Globe2,
   CheckCircle2,
   Circle,
   ArrowRight,
   Clock,
-  BadgeCheck,
   Upload,
   FileQuestion,
   BellRing,
@@ -33,6 +31,7 @@ import type { DashboardData, DashboardCourse } from '@/lib/dashboard/get-dashboa
 import { CourseCard } from '@/components/course-card';
 import { CreateCourseModal, AddVideoModal, CreateAnnouncementModal } from './DashboardModals';
 import { UpdateRealNameModal } from './UpdateRealNameModal';
+import { GreetingHeroBanner } from './GreetingHeroBanner';
 
 const cardCls = 'rounded-2xl border border-border bg-card shadow-xs';
 const primaryBtn =
@@ -262,76 +261,54 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
       ) : null}
 
       {/* ── Hero ─────────────────────────────────────────── */}
-      <section className={`${cardCls} p-4 sm:p-5`}>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              {greetingName && greetingName !== 'there' ? `Welcome back, ${greetingName}` : 'Welcome back!'}
-            </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                  isPlatformAdmin || isAdmin
-                    ? 'bg-foreground text-background'
-                    : 'border border-border bg-muted text-foreground'
-                }`}
-              >
-                {isPlatformAdmin ? <Box className="h-3 w-3" aria-hidden="true" /> : isAdmin ? <Building2 className="h-3 w-3" aria-hidden="true" /> : null}
-                {user.roleLabel}
-              </span>
-              <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium text-foreground">
-                {user.scopeLabel}
-              </span>
-              {user.institutionVerified ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:text-success">
-                  <BadgeCheck className="h-3 w-3" aria-hidden="true" /> Verified
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-2 max-w-xl text-[13px] text-muted-foreground">{subtitle}</p>
-          </div>
-
-          <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap lg:justify-end">
-            {isAdmin ? (
-              <>
-                <button type="button" onClick={() => setModal('course')} className={primaryBtn}>
-                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Create Course
-                </button>
-                <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
-                  <Video className="h-4 w-4 shrink-0" aria-hidden="true" /> Add Video
-                </button>
-                <button type="button" onClick={() => setModal('announcement')} className={outlineBtn}>
-                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> New Announcement
-                </button>
-              </>
-            ) : user.role === 'LECTURER' || user.role === 'TUTOR' ? (
-              <>
-                <Link href="/materials/contribute" className={primaryBtn}>
-                  <Upload className="h-4 w-4 shrink-0" aria-hidden="true" /> Upload Material
-                </Link>
-                <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
-                  <Video className="h-4 w-4 shrink-0" aria-hidden="true" /> Add Video
-                </button>
-                <Link href={user.role === 'LECTURER' ? '/lecturer/quizzes/new' : '/tutor/quizzes'} className={outlineBtn}>
-                  <FileQuestion className="h-4 w-4 shrink-0" aria-hidden="true" /> Create Assessment
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link href="/student/ai" className={primaryBtn}>
-                  <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" /> Ask AI Assistant
-                </Link>
-                <Link href="/student/flashcards" className={outlineBtn}>
-                  <Layers className="h-4 w-4 shrink-0" aria-hidden="true" /> Flashcards
-                </Link>
-                <Link href="/student/past-papers" className={outlineBtn}>
-                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> Past Papers
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
+      <GreetingHeroBanner
+        greetingName={greetingName}
+        roleLabel={user.roleLabel}
+        scopeLabel={user.scopeLabel}
+        institutionVerified={user.institutionVerified}
+        isPlatformAdmin={isPlatformAdmin}
+        isAdmin={isAdmin}
+        subtitle={subtitle}
+        actions={
+          isAdmin ? (
+            <>
+              <button type="button" onClick={() => setModal('course')} className={primaryBtn}>
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Create Course
+              </button>
+              <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
+                <Video className="h-4 w-4 shrink-0" aria-hidden="true" /> Add Video
+              </button>
+              <button type="button" onClick={() => setModal('announcement')} className={outlineBtn}>
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> New Announcement
+              </button>
+            </>
+          ) : user.role === 'LECTURER' || user.role === 'TUTOR' ? (
+            <>
+              <Link href="/materials/contribute" className={primaryBtn}>
+                <Upload className="h-4 w-4 shrink-0" aria-hidden="true" /> Upload Material
+              </Link>
+              <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
+                <Video className="h-4 w-4 shrink-0" aria-hidden="true" /> Add Video
+              </button>
+              <Link href={user.role === 'LECTURER' ? '/lecturer/quizzes/new' : '/tutor/quizzes'} className={outlineBtn}>
+                <FileQuestion className="h-4 w-4 shrink-0" aria-hidden="true" /> Create Assessment
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link href="/student/ai" className={primaryBtn}>
+                <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" /> Ask AI Assistant
+              </Link>
+              <Link href="/student/flashcards" className={outlineBtn}>
+                <Layers className="h-4 w-4 shrink-0" aria-hidden="true" /> Flashcards
+              </Link>
+              <Link href="/student/past-papers" className={outlineBtn}>
+                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> Past Papers
+              </Link>
+            </>
+          )
+        }
+      />
 
       {/* ── KPI row: 4 compact boxes in one row on mobile, full cards on sm+/lg+ ── */}
       <section className="grid grid-cols-4 gap-1.5 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-4" aria-label="Key metrics">
