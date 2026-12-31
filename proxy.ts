@@ -23,6 +23,7 @@ const isPublicRouteMatcher = createRouteMatcher([
   '/mental-health(.*)',
   '/universities(.*)',
   '/for-tutors(.*)',
+  '/download(.*)',
   '/offline',
   // PWA manifest must be fetchable without a session: browsers fetch it
   // for install prompts, and the Serwist precache includes it — gated

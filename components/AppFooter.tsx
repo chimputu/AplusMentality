@@ -51,6 +51,7 @@ export default function AppFooter() {
               <li><Link href="/universities" className="hover:text-white transition">Universities</Link></li>
               <li><Link href="/search" className="hover:text-white transition">Search</Link></li>
               <li><Link href="/pricing" className="hover:text-white transition">Pricing</Link></li>
+              <li><Link href="/download" className="hover:text-white transition">Download App</Link></li>
             </ul>
           </div>
 
