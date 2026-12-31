@@ -7,9 +7,9 @@ import {
   Copy,
   Download,
   Laptop,
+  QrCode,
   Share,
   Smartphone,
-  Sparkles,
 } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -207,7 +207,7 @@ export function InstallActions({
           download="aplus-mentality-qr.png"
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium text-foreground transition hover:bg-muted"
         >
-          <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+          <QrCode className="h-4 w-4 text-primary" aria-hidden="true" />
           Download QR PNG
         </a>
       </div>

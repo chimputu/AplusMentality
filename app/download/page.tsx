@@ -30,9 +30,14 @@ export const metadata: Metadata = {
 
 export const revalidate = 300;
 
-const APP_URL =
+const RAW_APP_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ||
   'https://aplus-mentality.vercel.app';
+
+const APP_URL = RAW_APP_URL.replace(
+  'aplusmentality.vercel.app',
+  'aplus-mentality.vercel.app',
+);
 
 const FEATURES = [
   {
