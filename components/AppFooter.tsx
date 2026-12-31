@@ -11,7 +11,7 @@ const trustBadges = [
   {
     icon: <Shield className="w-5 h-5" />,
     label: 'SOC 2 Auth',
-    description: 'Via Clerk Identity',
+    description: 'Encrypted Sign-In',
   },
   {
     icon: <Cookie className="w-5 h-5" />,

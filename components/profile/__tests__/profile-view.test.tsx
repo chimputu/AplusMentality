@@ -84,8 +84,8 @@ describe('ProfileView', () => {
 
     expect(screen.getByText('Account & Security')).toBeInTheDocument();
     expect(screen.getByText('Enabled')).toBeInTheDocument();
-    expect(screen.getByText('Clerk Authentication')).toBeInTheDocument();
-    expect(screen.getByText('Synced')).toBeInTheDocument();
+    expect(screen.getByText('Protected Account')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
     expect(screen.getByText('Desktop · Chrome')).toBeInTheDocument();
     expect(screen.getByText('Current session')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign Out' })).toBeInTheDocument();
@@ -95,7 +95,7 @@ describe('ProfileView', () => {
     render(<ProfileView {...baseProps} />);
 
     fireEvent.click(screen.getByRole('tab', { name: 'Security' }));
-    expect(screen.getByText(/managed securely by Clerk/i)).toBeInTheDocument();
+    expect(screen.getByText(/encrypted and protected/i)).toBeInTheDocument();
     expect(screen.queryByLabelText('Full Name')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
