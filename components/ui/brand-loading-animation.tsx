@@ -1,80 +1,78 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 
 /**
- * A+ Mentality post-auth brand splash (~2.6s, GPU-only transforms/opacity).
+ * A+ Mentality PWA launch & brand loading splash (~2.4s, GPU-only transforms/opacity).
  *
- * Stage 1 (0–0.65s):  "A", "+", "Mentality" spring in from different corners.
- * Stage 2 (0.65–1.75s): the assembled mark orbits gently while a light-blue
- *                       halo arc sweeps around it. With `loopCircling` this
- *                       stage loops until the component unmounts (used by
- *                       loading.tsx while Server Components stream).
- * Stage 3 (1.75–2.35s): a glossy light-blue balloon inflates, then pops with
- *                       a shockwave ring + radial particle burst.
- * Stage 4 (~2.35s):   `onComplete` fires; the parent <AnimatePresence> exit
- *                       (opacity/scale on this root) reveals the dashboard.
+ * Layout:
+ *   1. Rounded A+ app icon (`rounded-[26px]` / `sm:rounded-[30px]`) with gradient fill,
+ *      soft elevation shadow, animated pulse rings, and subtle sheen sweep.
+ *   2. "A+ Mentality" wordmark cleanly positioned below the icon.
+ *   3. Indeterminate shimmer progress bar + animated loading dots underneath.
  *
- * Reduced-motion users get a simple 0.3s fade. All timers are cleared on
- * unmount and `onComplete` is guarded to fire at most once.
+ * Modes:
+ *   - Default: plays entrance + loading pulse sequence, calls `onComplete` once at ~2.4s.
+ *   - `loopCircling`: loops the loading animations until unmount (never calls `onComplete`).
+ *   - Reduced motion: shows the static rounded icon + wordmark with a 0.3s fade.
  */
 
-type Phase = "enter" | "circle" | "balloon" | "pop";
+type Phase = "enter" | "loading" | "exit";
 
 export interface BrandLoadingAnimationProps {
-  /** Fired once at the end of Stage 3 (non-looping mode only). */
+  /** Fired once when the splash finishes (non-looping mode only). */
   onComplete?: () => void;
-  /** Keep the rounding/circling stage looping until unmount (loading.tsx). */
+  /** Keep the loading animations looping until unmount (loading.tsx mode). */
   loopCircling?: boolean;
   className?: string;
 }
 
-const SPRING = { type: "spring" as const, stiffness: 130, damping: 15 };
+const SPRING = { type: "spring" as const, stiffness: 180, damping: 20 };
 
-const ORBIT_X = [0, 8, 10, 8, 0, -8, -10, -8, 0];
-const ORBIT_Y = [0, -6, -1, 6, 10, 6, -1, -6, 0];
-
-const PARTICLE_COLORS = ["#3B82F6", "#60A5FA", "#94A3B8"] as const;
-const PARTICLES = Array.from({ length: 12 }, (_, i) => {
-  const angle = (i / 12) * Math.PI * 2;
-  const distance = 62 + (i % 3) * 12;
-  return {
-    x: Math.cos(angle) * distance,
-    y: Math.sin(angle) * distance,
-    color: PARTICLE_COLORS[i % PARTICLE_COLORS.length],
-    size: 5 + (i % 3),
-  };
-});
-
-function BalloonSvg() {
+function AppIconBadge({ animateSheen = false }: { animateSheen?: boolean }) {
   return (
-    <svg viewBox="0 0 80 112" className="h-24 w-16 sm:h-28 sm:w-20" aria-hidden="true">
-      <defs>
-        <linearGradient id="aplus-balloon-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#60A5FA" />
-          <stop offset="100%" stopColor="#3B82F6" />
-        </linearGradient>
-      </defs>
-      {/* String */}
-      <path
-        d="M40 82 C 34 92, 46 98, 40 110"
-        fill="none"
-        stroke="#94A3B8"
-        strokeWidth="1.6"
-        strokeLinecap="round"
+    <div
+      className={cn(
+        "relative flex h-24 w-24 items-center justify-center overflow-hidden sm:h-28 sm:w-28",
+        "rounded-[26px] sm:rounded-[30px]",
+        "bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700",
+        "shadow-[0_20px_50px_-12px_rgba(37,99,235,0.45)]",
+        "ring-1 ring-white/25 dark:ring-white/15",
+      )}
+      aria-hidden="true"
+    >
+      {/* Subtle top inner gloss */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/20 to-transparent" />
+
+      {/* Animated diagonal sheen sweep */}
+      {animateSheen && (
+        <motion.div
+          initial={{ x: "-140%", opacity: 0 }}
+          animate={{ x: "180%", opacity: [0, 0.55, 0] }}
+          transition={{
+            duration: 1.6,
+            ease: "easeInOut",
+            repeat: Infinity,
+            repeatDelay: 0.9,
+          }}
+          className="pointer-events-none absolute inset-y-0 w-10 -skew-x-12 bg-gradient-to-r from-transparent via-white/40 to-transparent"
+        />
+      )}
+
+      {/* Brand A+ mark */}
+      <Image
+        src="/icons/icon-192x192.png"
+        alt=""
+        width={112}
+        height={112}
+        priority
+        unoptimized
+        className="h-full w-full rounded-[26px] object-cover sm:rounded-[30px]"
       />
-      {/* Balloon body */}
-      <path
-        d="M40 4 C 58 4, 70 18, 70 36 C 70 56, 54 70, 40 76 C 26 70, 10 56, 10 36 C 10 18, 22 4, 40 4 Z"
-        fill="url(#aplus-balloon-gradient)"
-      />
-      {/* Knot */}
-      <polygon points="36,76 44,76 40,84" fill="#3B82F6" />
-      {/* Glossy highlight */}
-      <ellipse cx="28" cy="25" rx="6.5" ry="11" fill="#FFFFFF" opacity="0.55" transform="rotate(-18 28 25)" />
-    </svg>
+    </div>
   );
 }
 
@@ -103,36 +101,36 @@ export function BrandLoadingAnimation({
       return () => timers.forEach(clearTimeout);
     }
 
-    later(650, () => setPhase("circle"));
+    later(350, () => setPhase("loading"));
     if (!loopCircling) {
-      later(1750, () => setPhase("balloon"));
-      later(2210, () => setPhase("pop"));
+      later(2150, () => setPhase("exit"));
       later(2400, complete);
     }
     return () => timers.forEach(clearTimeout);
   }, [reduceMotion, loopCircling, onComplete]);
-
-  const circling = phase === "circle" || phase === "balloon" || phase === "pop";
 
   if (reduceMotion) {
     return (
       <motion.div
         role="status"
         aria-label="Loading A+ Mentality"
-        exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.3, ease: "easeOut" } }}
+        exit={{ opacity: 0, transition: { duration: 0.25, ease: "easeOut" } }}
         className={cn(
-          "fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-50 dark:bg-slate-950",
+          "fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 overflow-hidden bg-white dark:bg-slate-950",
           className,
         )}
       >
-        <motion.span
+        <AppIconBadge />
+        <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.3 }}
-          className="text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50"
+          className="flex items-baseline text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50"
         >
-          A<span className="text-primary">+</span> Mentality
-        </motion.span>
+          <span>A</span>
+          <span className="text-primary">+</span>
+          <span className="ml-[0.18em]">Mentality</span>
+        </motion.div>
       </motion.div>
     );
   }
@@ -141,133 +139,127 @@ export function BrandLoadingAnimation({
     <motion.div
       role="status"
       aria-label="Loading A+ Mentality"
-      exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
+      initial={{ opacity: 1 }}
+      animate={{ opacity: phase === "exit" ? 0 : 1 }}
+      exit={{ opacity: 0, scale: 1.03, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
       className={cn(
-        "fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-50 dark:bg-slate-950",
+        "fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-white dark:bg-slate-950",
         className,
       )}
     >
       <span className="sr-only">Loading A+ Mentality</span>
 
-      {/* Center stage: halo ring + orbiting brand mark + balloon + burst */}
-      <div className="relative flex items-center justify-center" aria-hidden="true">
-        {/* Halo ring sweeping around the wordmark during Stage 2 */}
-        <motion.svg
-          viewBox="0 0 288 112"
-          initial={{ x: "-50%", y: "-50%", rotate: 0, opacity: 0 }}
-          animate={{
-            x: "-50%",
-            y: "-50%",
-            rotate: circling ? 360 : 0,
-            opacity: phase === "circle" ? 0.9 : 0,
-          }}
-          transition={
-            circling
-              ? { duration: loopCircling ? 2.4 : 1.1, ease: "linear", repeat: loopCircling ? Infinity : 0 }
-              : { duration: 0.3 }
-          }
-          className="pointer-events-none absolute left-1/2 top-1/2 h-28 w-72 text-primary sm:h-32 sm:w-80"
-        >
-          <motion.ellipse
-            cx="144"
-            cy="56"
-            rx="132"
-            ry="48"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: phase === "circle" ? [0.12, 0.72, 0.92] : 0.92 }}
-            transition={
-              phase === "circle"
-                ? { duration: loopCircling ? 2.4 : 1.1, ease: "easeInOut", repeat: loopCircling ? Infinity : 0 }
-                : { duration: 0.3 }
-            }
-          />
-        </motion.svg>
+      {/* Soft ambient background glow behind the icon */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute h-72 w-72 rounded-full bg-blue-500/10 blur-3xl dark:bg-blue-500/15"
+      />
 
-        {/* Brand mark: gentle circular orbit during Stage 2, settles at 0,0 */}
+      <div className="relative flex flex-col items-center" aria-hidden="true">
+        {/* Icon stage with expanding pulse rings */}
+        <div className="relative flex items-center justify-center">
+          {/* Outer expanding pulse ring */}
+          <motion.span
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: [0.95, 1.38], opacity: [0.42, 0] }}
+            transition={{
+              duration: 1.8,
+              ease: "easeOut",
+              repeat: Infinity,
+              repeatDelay: 0.25,
+            }}
+            className="pointer-events-none absolute h-24 w-24 rounded-[28px] border-2 border-blue-500/50 sm:h-28 sm:w-28 sm:rounded-[32px]"
+          />
+
+          {/* Secondary staggered pulse ring */}
+          <motion.span
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: [0.95, 1.56], opacity: [0.26, 0] }}
+            transition={{
+              duration: 1.8,
+              ease: "easeOut",
+              repeat: Infinity,
+              delay: 0.55,
+              repeatDelay: 0.25,
+            }}
+            className="pointer-events-none absolute h-24 w-24 rounded-[30px] border border-blue-400/40 sm:h-28 sm:w-28 sm:rounded-[34px]"
+          />
+
+          {/* Rounded A+ app icon with spring entrance + gentle float */}
+          <motion.div
+            initial={{ scale: 0.72, y: 14, opacity: 0 }}
+            animate={
+              phase === "loading" || phase === "exit"
+                ? { scale: 1, y: [0, -5, 0], opacity: 1 }
+                : { scale: 1, y: 0, opacity: 1 }
+            }
+            transition={
+              phase === "loading" || phase === "exit"
+                ? {
+                    y: { duration: 2.2, ease: "easeInOut", repeat: Infinity },
+                    scale: SPRING,
+                    opacity: { duration: 0.25 },
+                  }
+                : { ...SPRING }
+            }
+          >
+            <AppIconBadge animateSheen />
+          </motion.div>
+        </div>
+
+        {/* Wordmark positioned cleanly below the icon */}
         <motion.div
-          animate={circling ? { x: ORBIT_X, y: ORBIT_Y } : { x: 0, y: 0 }}
-          transition={
-            circling
-              ? {
-                  duration: loopCircling ? 1.8 : 1.1,
-                  ease: "easeInOut",
-                  repeat: loopCircling ? Infinity : 0,
-                }
-              : { duration: 0.3 }
-          }
-          className="relative z-10 flex items-baseline text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl dark:text-slate-50"
+          initial={{ y: 12, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ ...SPRING, delay: 0.14 }}
+          className="mt-6 flex items-baseline text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50"
         >
-          <motion.span
-            initial={{ x: -140, y: -90, opacity: 0, rotate: -12 }}
-            animate={{ x: 0, y: 0, opacity: 1, rotate: 0 }}
-            transition={{ ...SPRING }}
-          >
-            A
-          </motion.span>
-          <motion.span
-            initial={{ x: 90, y: -120, opacity: 0, scale: 0.4 }}
-            animate={{ x: 0, y: 0, opacity: 1, scale: 1 }}
-            transition={{ ...SPRING, delay: 0.07 }}
-            className="text-primary"
-          >
-            +
-          </motion.span>
-          <motion.span
-            initial={{ x: 160, y: 90, opacity: 0 }}
-            animate={{ x: 0, y: 0, opacity: 1 }}
-            transition={{ ...SPRING, delay: 0.14 }}
-            className="ml-[0.18em]"
-          >
-            Mentality
-          </motion.span>
+          <span>A</span>
+          <span className="text-primary">+</span>
+          <span className="ml-[0.18em]">Mentality</span>
         </motion.div>
 
-        {/* Stage 3: balloon inflates, then pops */}
-        {(phase === "balloon" || phase === "pop") && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-            <motion.div
-              initial={{ scale: 0, y: 30, opacity: 0 }}
-              animate={
-                phase === "pop"
-                  ? { scale: 1.45, y: -16, opacity: 0 }
-                  : { scale: [0, 1.15, 1, 1.28], y: [30, -8, -14, -10], opacity: [0, 1, 1, 1] }
-              }
-              transition={
-                phase === "pop"
-                  ? { duration: 0.12, ease: "easeOut" }
-                  : { duration: 0.46, times: [0, 0.45, 0.7, 1], ease: "easeOut" }
-              }
-            >
-              <BalloonSvg />
-            </motion.div>
-          </div>
-        )}
+        {/* Subtle indeterminate shimmer progress bar */}
+        <motion.div
+          initial={{ opacity: 0, scaleX: 0.85 }}
+          animate={{ opacity: 1, scaleX: 1 }}
+          transition={{ duration: 0.35, delay: 0.26, ease: "easeOut" }}
+          className="relative mt-5 h-1.5 w-36 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800"
+        >
+          <motion.div
+            initial={{ x: "-100%" }}
+            animate={{ x: "200%" }}
+            transition={{
+              duration: 1.25,
+              ease: "easeInOut",
+              repeat: Infinity,
+            }}
+            className="h-full w-1/2 rounded-full bg-gradient-to-r from-blue-400 via-primary to-blue-500"
+          />
+        </motion.div>
 
-        {/* Pop burst: shockwave ring + radial particles */}
-        {phase === "pop" && (
-          <div className="pointer-events-none absolute left-1/2 top-1/2 z-20">
-            <motion.div
-              initial={{ x: "-50%", y: "-50%", scale: 0.6, opacity: 0.7 }}
-              animate={{ x: "-50%", y: "-50%", scale: 2.2, opacity: 0 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              className="absolute left-1/2 top-1/2 h-24 w-24 rounded-full border-2 border-blue-400"
+        {/* Animated loading dots */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3, delay: 0.35 }}
+          className="mt-3.5 flex items-center gap-1.5"
+        >
+          {[0, 1, 2].map((dot) => (
+            <motion.span
+              key={dot}
+              animate={{ scale: [0.8, 1.25, 0.8], opacity: [0.35, 1, 0.35] }}
+              transition={{
+                duration: 1.1,
+                ease: "easeInOut",
+                repeat: Infinity,
+                delay: dot * 0.16,
+              }}
+              className="h-1.5 w-1.5 rounded-full bg-primary"
             />
-            {PARTICLES.map((particle, index) => (
-              <motion.span
-                key={index}
-                initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
-                animate={{ x: particle.x, y: particle.y, opacity: 0, scale: 0.4 }}
-                transition={{ duration: 0.55, ease: "easeOut" }}
-                style={{ backgroundColor: particle.color, width: particle.size, height: particle.size }}
-                className="absolute left-1/2 top-1/2 rounded-full"
-              />
-            ))}
-          </div>
-        )}
+          ))}
+        </motion.div>
       </div>
     </motion.div>
   );
