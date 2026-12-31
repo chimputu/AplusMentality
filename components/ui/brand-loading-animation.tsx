@@ -220,23 +220,26 @@ export function BrandLoadingAnimation({
           <span className="ml-[0.18em]">Mentality</span>
         </motion.div>
 
-        {/* Single sleek indeterminate shimmer progress bar */}
+        {/* Three animated loading dots */}
         <motion.div
-          initial={{ opacity: 0, scaleX: 0.85 }}
-          animate={{ opacity: 1, scaleX: 1 }}
-          transition={{ duration: 0.35, delay: 0.26, ease: "easeOut" }}
-          className="relative mt-5 h-1.5 w-36 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800"
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.24, ease: "easeOut" }}
+          className="mt-5 flex items-center gap-2"
         >
-          <motion.div
-            initial={{ x: "-100%" }}
-            animate={{ x: "200%" }}
-            transition={{
-              duration: 1.25,
-              ease: "easeInOut",
-              repeat: Infinity,
-            }}
-            className="h-full w-1/2 rounded-full bg-gradient-to-r from-blue-400 via-primary to-blue-500"
-          />
+          {[0, 1, 2].map((dot) => (
+            <motion.span
+              key={dot}
+              animate={{ scale: [0.8, 1.3, 0.8], opacity: [0.35, 1, 0.35], y: [0, -3, 0] }}
+              transition={{
+                duration: 1.05,
+                ease: "easeInOut",
+                repeat: Infinity,
+                delay: dot * 0.16,
+              }}
+              className="h-2.5 w-2.5 rounded-full bg-primary"
+            />
+          ))}
         </motion.div>
       </div>
     </motion.div>
