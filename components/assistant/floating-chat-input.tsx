@@ -5,7 +5,7 @@
 // and a circular send button. Enter submits (form onSubmit + enterKeyHint
 // for mobile keyboards); Shift+Enter inserts a newline.
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react';
-import { CornerDownLeft, Mic, Plus, X } from 'lucide-react';
+import { ArrowUp, Mic, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAssistant } from './assistant-context';
 import { cn } from '@/lib/utils';
@@ -218,14 +218,14 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           type="submit"
           disabled={!canSend}
           aria-label="Send message"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-blue-400 disabled:opacity-45"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
         >
-          <CornerDownLeft className="h-4.5 w-4.5" aria-hidden="true" />
+          <ArrowUp className="h-4.5 w-4.5" aria-hidden="true" />
         </button>
       </form>
 
-      <p className="mt-2 text-center text-xs text-muted-foreground">
-        Press Enter ↵ to send · Attach media, voice, or text
+      <p className="mt-2.5 text-center text-[11px] text-muted-foreground/80">
+        A+ Mentality AI can make mistakes. Verify important course &amp; exam details.
       </p>
     </div>
   );

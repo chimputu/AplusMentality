@@ -71,8 +71,8 @@ describe('Assistant dual-mode shell & unified sidebar', () => {
   it('renders full-page workspace with no top banner, no duplicate inner aside, and no org panels', async () => {
     const { container } = renderShell('page');
 
-    expect(await screen.findByText(/New conversation started/)).toBeInTheDocument();
-    expect(screen.getByText(/quick actions/i)).toBeInTheDocument();
+    expect(await screen.findByText(/how can I help/i)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /quick actions/i })).toBeInTheDocument();
     for (const title of [
       'Show my courses',
       "What's due soon?",
@@ -104,7 +104,7 @@ describe('Assistant dual-mode shell & unified sidebar', () => {
 
   it('mobile Back inside AssistantShell returns to the role home workspace', async () => {
     renderShell('page', 'SUPER_ADMIN');
-    await screen.findByText(/New conversation started/);
+    await screen.findByText(/how can I help/i);
 
     fireEvent.click(screen.getByRole('button', { name: /^Back$/i }));
     expect(pushMock).toHaveBeenCalledWith('/admin');
@@ -172,7 +172,7 @@ describe('Assistant dual-mode shell & unified sidebar', () => {
 
   it('FloatingChatInput renders seamless borderless textarea inside pill container and handles Enter vs Shift+Enter', async () => {
     renderShell('page');
-    await screen.findByText(/New conversation started/);
+    await screen.findByText(/how can I help/i);
 
     const textarea = screen.getByPlaceholderText('Ask about your courses, assessments...');
     expect(textarea.className).toContain('border-0');
@@ -198,7 +198,7 @@ describe('Assistant dual-mode shell & unified sidebar', () => {
 
   it('quick action sends its prompt to /api/ai/chat', async () => {
     renderShell('page');
-    await screen.findByText(/New conversation started/);
+    await screen.findByText(/how can I help/i);
 
     fireEvent.click(screen.getByText('Show my courses'));
 
@@ -230,7 +230,7 @@ describe('Assistant dual-mode shell & unified sidebar', () => {
 
   it('widget mode shows minimal expand/close controls without banner clutter', async () => {
     renderShell('widget');
-    await screen.findByText(/New conversation started/);
+    await screen.findByText(/how can I help/i);
     expect(screen.getByRole('button', { name: 'Open full-page assistant' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close assistant' })).toBeInTheDocument();
     expect(screen.queryByText('A+ Mentality Assistant')).not.toBeInTheDocument();

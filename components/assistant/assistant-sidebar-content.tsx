@@ -97,9 +97,15 @@ export function AssistantSidebarContent({
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Back</span>
             </button>
-            <Button variant="default" className="w-full" type="button" onClick={handleNewChat} disabled={loading}>
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>New Chat</span>
+            <Button
+              variant="outline"
+              className="w-full justify-start gap-2 rounded-xl border-border bg-card font-medium text-foreground shadow-none hover:bg-muted"
+              type="button"
+              onClick={handleNewChat}
+              disabled={loading}
+            >
+              <Plus className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <span>New chat</span>
             </Button>
           </>
         )}
