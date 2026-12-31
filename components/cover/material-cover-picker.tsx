@@ -106,16 +106,16 @@ export function MaterialCoverPicker({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+    <div className="space-y-3 rounded-xl border border-border bg-muted/70 p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-semibold text-slate-700">
+        <label className="text-xs font-semibold text-foreground">
           Cover Visual (Optional)
         </label>
         {parsed.coverType !== 'none' ? (
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-200/70 hover:text-slate-900"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Clear / Use Default
@@ -125,7 +125,7 @@ export function MaterialCoverPicker({
 
       {/* Live Preview + Tab Switcher */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white sm:w-40">
+        <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl border border-border bg-card sm:w-40">
           <MaterialCoverDisplay
             value={value}
             alt="Cover preview"
@@ -148,7 +148,7 @@ export function MaterialCoverPicker({
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
                     isActive
                       ? 'bg-blue-600 text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      : 'text-muted-foreground hover:bg-muted'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -176,7 +176,7 @@ export function MaterialCoverPicker({
               className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-3 py-4 text-center transition ${
                 dragActive
                   ? 'border-blue-600 bg-blue-50'
-                  : 'border-slate-300 bg-white hover:border-slate-400'
+                  : 'border-slate-300 bg-card hover:border-slate-400'
               }`}
             >
               <input
@@ -197,7 +197,7 @@ export function MaterialCoverPicker({
                 </div>
               ) : (
                 <>
-                  <p className="text-xs font-medium text-slate-700">
+                  <p className="text-xs font-medium text-foreground">
                     Click to upload or drag &amp; drop
                   </p>
                   <p className="mt-0.5 text-[11px] text-slate-500">PNG, JPG, WEBP, or GIF</p>
@@ -221,7 +221,7 @@ export function MaterialCoverPicker({
                     className={`flex h-9 cursor-pointer items-center justify-center rounded-lg text-lg transition ${
                       selected
                         ? 'bg-blue-50 ring-2 ring-blue-600'
-                        : 'border border-slate-200 bg-white hover:border-slate-300'
+                        : 'border border-border bg-card hover:border-slate-300'
                     }`}
                   >
                     {emoji}
@@ -247,7 +247,7 @@ export function MaterialCoverPicker({
                     className={`flex h-12 cursor-pointer flex-col items-center justify-center rounded-lg p-1.5 transition ${
                       selected
                         ? 'bg-blue-50 ring-2 ring-blue-600'
-                        : 'border border-slate-200 bg-white hover:border-slate-300'
+                        : 'border border-border bg-card hover:border-slate-300'
                     }`}
                   >
                     <CoverStickerSvg stickerKey={key} className="h-8 w-8" />
@@ -273,7 +273,7 @@ export function MaterialCoverPicker({
                     }
                   }}
                   placeholder={`Monogram (e.g. ${defaultMonogram})`}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                 />
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -290,7 +290,7 @@ export function MaterialCoverPicker({
                       className={`h-14 cursor-pointer overflow-hidden rounded-lg transition ${
                         selected
                           ? 'bg-blue-50 ring-2 ring-blue-600'
-                          : 'border border-slate-200 bg-white hover:border-slate-300'
+                          : 'border border-border bg-card hover:border-slate-300'
                       }`}
                     >
                       <CoverAvatarBadge style={key} label={effectiveMonogram} compact />

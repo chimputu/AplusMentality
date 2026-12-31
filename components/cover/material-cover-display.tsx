@@ -165,7 +165,7 @@ export function CoverAvatarBadge({
 
   if (style === 'slate-solid') {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-slate-100">
+      <div className="flex h-full w-full items-center justify-center bg-muted">
         <div
           className={`flex ${sizeClass} items-center justify-center rounded-2xl bg-slate-900 font-bold tracking-wider text-white shadow-xs`}
         >
@@ -176,9 +176,9 @@ export function CoverAvatarBadge({
   }
   if (style === 'slate-soft') {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-slate-100">
+      <div className="flex h-full w-full items-center justify-center bg-muted">
         <div
-          className={`flex ${sizeClass} items-center justify-center rounded-2xl border border-slate-200 bg-white font-bold tracking-wider text-slate-700 shadow-xs`}
+          className={`flex ${sizeClass} items-center justify-center rounded-2xl border border-border bg-card font-bold tracking-wider text-foreground shadow-xs`}
         >
           {label}
         </div>
@@ -202,7 +202,7 @@ export function CoverAvatarBadge({
   if (style === 'diagonal-slate') {
     return (
       <div
-        className="flex h-full w-full items-center justify-center bg-slate-100"
+        className="flex h-full w-full items-center justify-center bg-muted"
         style={{
           backgroundImage:
             'repeating-linear-gradient(-45deg, rgba(148,163,184,0.12) 0, rgba(148,163,184,0.12) 10px, transparent 10px, transparent 20px)',
@@ -218,9 +218,9 @@ export function CoverAvatarBadge({
   }
   if (style === 'ring-blue') {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-slate-100">
+      <div className="flex h-full w-full items-center justify-center bg-muted">
         <div
-          className={`flex ${sizeClass} items-center justify-center rounded-full border-2 border-blue-600 bg-white font-bold tracking-wider text-blue-600 ring-4 ring-blue-100`}
+          className={`flex ${sizeClass} items-center justify-center rounded-full border-2 border-blue-600 bg-card font-bold tracking-wider text-blue-600 ring-4 ring-blue-100`}
         >
           {label}
         </div>
@@ -231,7 +231,7 @@ export function CoverAvatarBadge({
   return (
     <div className="flex h-full w-full items-center justify-center bg-blue-50/70">
       <div
-        className={`flex ${sizeClass} items-center justify-center rounded-2xl border border-blue-200 bg-white font-bold tracking-wider text-blue-600 shadow-xs`}
+        className={`flex ${sizeClass} items-center justify-center rounded-2xl border border-blue-200 bg-card font-bold tracking-wider text-blue-600 shadow-xs`}
       >
         {label}
       </div>
@@ -307,7 +307,7 @@ export function MaterialCoverDisplay({
   if (visual.coverType === 'sticker') {
     return (
       <div
-        className="flex h-full w-full items-center justify-center bg-slate-100 p-4"
+        className="flex h-full w-full items-center justify-center bg-muted p-4"
         aria-hidden="true"
       >
         <CoverStickerSvg
@@ -332,7 +332,7 @@ export function MaterialCoverDisplay({
 
   return (
     <div
-      className="flex h-full w-full items-center justify-center bg-slate-100 text-slate-400"
+      className="flex h-full w-full items-center justify-center bg-muted text-slate-400"
       aria-hidden="true"
     >
       <FallbackIcon className={compact ? 'h-7 w-7' : 'h-9 w-9'} />

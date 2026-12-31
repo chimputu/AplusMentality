@@ -480,7 +480,7 @@ export default function StudentSettingsPage() {
                 settings.emailNotifications ? 'bg-primary' : 'bg-gray-300 dark:bg-gray-600'
               }`}
             >
-              <span className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition ${
+              <span className={`absolute top-1 left-1 w-4 h-4 bg-card rounded-full transition ${
                 settings.emailNotifications ? 'translate-x-5' : ''
               }`} />
             </button>
@@ -496,7 +496,7 @@ export default function StudentSettingsPage() {
                 settings.pushNotifications ? 'bg-primary' : 'bg-gray-300 dark:bg-gray-600'
               }`}
             >
-              <span className={`absolute top-1 left-1 w-4 h-4 bg-white rounded-full transition ${
+              <span className={`absolute top-1 left-1 w-4 h-4 bg-card rounded-full transition ${
                 settings.pushNotifications ? 'translate-x-5' : ''
               }`} />
             </button>
