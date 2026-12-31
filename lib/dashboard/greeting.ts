@@ -268,18 +268,69 @@ const PERIOD_LABELS: Record<DayPeriod, { salutation: string; label: string }> = 
   night: { salutation: 'Good evening', label: 'Night' },
 };
 
+export const DEFAULT_TIME_ZONE = 'Africa/Lusaka';
+
+interface ZonedGregorianParts {
+  year: number;
+  monthIndex: number; // 0–11
+  day: number; // 1–31
+  hour: number; // 0–23
+  weekdayIndex: number; // 0–6 (Sun–Sat)
+}
+
 /**
- * Builds the complete time-of-day, weekday, and holiday-aware greeting
- * metadata for the dashboard hero banner.
+ * Extracts Gregorian calendar date & 24-hour clock parts in the target IANA
+ * timezone (defaults to Africa/Lusaka, CAT / UTC+2) so greetings and holidays
+ * stay accurate even if a user's device timezone is misconfigured.
  */
-export function getDashboardGreeting(date: Date = new Date()): DashboardGreeting {
-  const period = getDayPeriod(date.getHours());
+export function getZonedGregorianDateParts(
+  date: Date,
+  timeZone: string = DEFAULT_TIME_ZONE,
+): ZonedGregorianParts {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    calendar: 'gregory',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    hourCycle: 'h23',
+    weekday: 'long',
+  });
+
+  const parts = formatter.formatToParts(date);
+  const read = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((p) => p.type === type)?.value ?? '';
+
+  const year = Number(read('year'));
+  const monthIndex = Number(read('month')) - 1;
+  const day = Number(read('day'));
+  const rawHour = Number(read('hour'));
+  const hour = rawHour === 24 ? 0 : rawHour;
+  const weekdayName = read('weekday');
+  const weekdayIndex = Math.max(0, WEEKDAY_NAMES.indexOf(weekdayName as (typeof WEEKDAY_NAMES)[number]));
+
+  return { year, monthIndex, day, hour, weekdayIndex };
+}
+
+/**
+ * Builds the complete time-of-day, weekday, and Gregorian holiday-aware
+ * greeting metadata for the dashboard hero banner in Africa/Lusaka time.
+ */
+export function getDashboardGreeting(
+  date: Date = new Date(),
+  timeZone: string = DEFAULT_TIME_ZONE,
+): DashboardGreeting {
+  const { year, monthIndex, day, hour, weekdayIndex } = getZonedGregorianDateParts(date, timeZone);
+  const period = getDayPeriod(hour);
   const { salutation, label } = PERIOD_LABELS[period];
-  const weekdayIndex = date.getDay();
   const weekday = WEEKDAY_NAMES[weekdayIndex];
-  const month = MONTH_NAMES[date.getMonth()];
-  const formattedDate = `${weekday}, ${month} ${date.getDate()}`;
-  const holiday = getHolidayForDate(date);
+  const month = MONTH_NAMES[monthIndex];
+  const formattedDate = `${weekday}, ${month} ${day}`;
+
+  // Construct a local-midnight calendar Date for holiday lookups (date-only)
+  const calendarDate = new Date(year, monthIndex, day);
+  const holiday = getHolidayForDate(calendarDate);
 
   const message = holiday
     ? period === 'morning'
