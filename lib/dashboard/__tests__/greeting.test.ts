@@ -46,15 +46,20 @@ describe('dashboard greeting engine', () => {
     expect(getHolidayForDate(new Date(2026, 7, 3))?.name).toBe("Farmers' Day");
   });
 
-  it('formats full greeting payload with weekday and date', () => {
-    const nyeMorning = getDashboardGreeting(new Date(2026, 11, 31, 8, 30));
+  it('formats full greeting payload in Africa/Lusaka Gregorian time regardless of device timezone', () => {
+    // 2026-12-31T06:56Z is 08:56 AM CAT (Thursday, Dec 31) in Zambia —
+    // even when a user device is stuck on Pacific time (Dec 30, 10:56 PM).
+    const nyeMorning = getDashboardGreeting(new Date('2026-12-31T06:56:00Z'));
+    expect(nyeMorning.period).toBe('morning');
     expect(nyeMorning.salutation).toBe('Good morning');
     expect(nyeMorning.weekday).toBe('Thursday');
     expect(nyeMorning.formattedDate).toBe('Thursday, December 31');
     expect(nyeMorning.holiday?.greeting).toBe("Happy New Year's Eve!");
     expect(nyeMorning.message).toBe('Wishing you a wonderful day ahead!');
 
-    const regularTuesday = getDashboardGreeting(new Date(2026, 6, 14, 14, 0));
+    // 2026-07-14T12:00Z is 14:00 CAT (Tuesday afternoon) in Zambia
+    const regularTuesday = getDashboardGreeting(new Date('2026-07-14T12:00:00Z'));
+    expect(regularTuesday.period).toBe('afternoon');
     expect(regularTuesday.salutation).toBe('Good afternoon');
     expect(regularTuesday.weekday).toBe('Tuesday');
     expect(regularTuesday.holiday).toBeNull();

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   getDashboardGreeting,
+  getZonedGregorianDateParts,
   type DayPeriod,
   type HolidayTheme,
 } from '@/lib/dashboard/greeting';
@@ -31,15 +32,15 @@ export interface GreetingHeroBannerProps {
   actions: ReactNode;
 }
 
-// Re-check local time every minute so Morning -> Afternoon -> Evening flips live.
+// Re-check every minute so Morning -> Afternoon -> Evening flips live in Africa/Lusaka time.
 const subscribeMinute = (onStoreChange: () => void) => {
   const id = window.setInterval(onStoreChange, 60_000);
   return () => window.clearInterval(id);
 };
 
 const getMinuteBucket = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}`;
+  const p = getZonedGregorianDateParts(new Date());
+  return `${p.year}-${p.monthIndex}-${p.day}-${p.hour}`;
 };
 
 function heroGradient(period: DayPeriod, holidayTheme?: HolidayTheme): string {
