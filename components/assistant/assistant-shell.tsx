@@ -55,7 +55,7 @@ export function AssistantShell({ variant, userRole }: AssistantShellProps) {
   };
 
   return (
-    <div className="flex h-full w-full min-h-0 flex-col bg-muted/80">
+    <div className="flex h-full w-full min-h-0 flex-col bg-background">
       {isPage ? (
         <div className="flex shrink-0 items-center border-b border-border bg-card/90 px-4 py-2 lg:hidden">
           <Button variant="ghost" size="sm" className="gap-1.5" type="button" onClick={handleBack}>
@@ -70,15 +70,30 @@ export function AssistantShell({ variant, userRole }: AssistantShellProps) {
         />
       )}
 
-      <div className="mx-auto flex w-full max-w-narrow min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col">
+        <div
+          className={
+            showWelcome && isPage
+              ? 'flex min-h-0 flex-1 flex-col justify-center overflow-y-auto overscroll-contain px-4 py-8 sm:px-6'
+              : 'min-h-0 flex-1 overflow-y-auto overscroll-contain'
+          }
+        >
           {showWelcome ? (
-            <div className="px-4 pt-5">
-              <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-border bg-card px-4 py-3 shadow-xs">
-                <p className="text-sm whitespace-pre-wrap text-pretty text-foreground">{welcomeText}</p>
+            <div className={isPage ? 'mx-auto w-full max-w-2xl' : 'px-4 pt-5'}>
+              <div className="mb-8 text-center">
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-lg font-extrabold text-white shadow-sm ring-4 ring-primary/10">
+                  A+
+                </div>
+                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  {firstName ? `Hi ${firstName}, how can I help?` : 'How can I help you today?'}
+                </h1>
+                <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+                  Ask about your courses, past papers, deadlines, or study plans.
+                </p>
+                {!isPage && greetingMessage?.content ? (
+                  <p className="sr-only">{welcomeText}</p>
+                ) : null}
               </div>
-              <p className="mt-1.5 text-xs text-muted-foreground">Just now</p>
-              <hr className="my-4 border-border" />
               <QuickActionsGrid />
             </div>
           ) : null}
