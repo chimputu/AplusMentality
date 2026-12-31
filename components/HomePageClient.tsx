@@ -27,6 +27,11 @@ const HomeAIAssistantWrapperLazy = dynamic(
   { ssr: false, loading: () => null },
 );
 
+const BannerCarouselLazy = dynamic(
+  () => import('@/components/banner-carousel'),
+  { ssr: false, loading: () => null },
+);
+
 export type { FeaturedTutorCard };
 
 function WhatsAppIcon({ className }: { className?: string }) {
@@ -121,6 +126,9 @@ export default function HomePageClient({
 }) {
   return (
     <div className="min-h-dvh bg-background text-foreground overflow-x-hidden">
+      {/* 0. Active GLOBAL HOMEPAGE/BOTH banners posted by Super Admin */}
+      <BannerCarouselLazy placement="HOMEPAGE" />
+
       {/* 1. Slim dark top bar, 2. Header (with scroll-triggered slim sticky), 3. Blue Hero */}
       <HeroSection isSignedIn={isSignedIn} />
 
