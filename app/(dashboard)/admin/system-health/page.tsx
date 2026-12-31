@@ -25,6 +25,7 @@ interface HealthData {
     database: string;
     databaseDetails: string | null;
     redis: string;
+    redisDetails?: string | null;
     tables: Record<string, 'ok' | 'missing'>;
     environment: Record<string, 'ok' | 'missing'>;
     clerkKeyMode: 'test' | 'production' | 'unknown';
@@ -205,6 +206,11 @@ export default function SystemHealthPage() {
                   <span className="text-sm text-muted-foreground dark:text-muted-foreground">Redis Cache</span>
                   <StatusBadge status={data.checks.redis} />
                 </div>
+                {data.checks.redisDetails && (
+                  <p className="text-xs text-destructive bg-destructive/10 dark:bg-destructive/10 p-2 rounded">
+                    {data.checks.redisDetails}
+                  </p>
+                )}
               </div>
             </div>
 
