@@ -13,7 +13,6 @@ import {
   Presentation,
   HelpCircle,
   Megaphone,
-  MessageSquare,
   FileText,
   ShieldCheck,
   Building2,
@@ -300,10 +299,7 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
             </>
           ) : (
             <>
-              <Link href="/student/ai" className={heroPrimaryBtn}>
-                <MessageSquare className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Ask AI Assistant
-              </Link>
-              <Link href="/student/flashcards" className={heroOutlineBtn}>
+              <Link href="/student/flashcards" className={heroPrimaryBtn}>
                 <Layers className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Flashcards
               </Link>
               <Link href="/student/past-papers" className={heroOutlineBtn}>

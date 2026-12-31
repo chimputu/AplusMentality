@@ -65,6 +65,30 @@ export default async function RootLayout({
   const content = (
     <html lang="en" suppressHydrationWarning className="font-inter">
       <body className="font-sans antialiased bg-white dark:bg-background text-foreground">
+        {/* Frame-0 PWA launch splash: shown immediately via CSS in standalone mode */}
+        <div id="aplus-pwa-splash" role="status" aria-label="Loading A+ Mentality">
+          <div className="aplus-splash-icon-wrap" aria-hidden="true">
+            <span className="aplus-splash-ring" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icons/icon-192x192.png"
+              alt=""
+              width={96}
+              height={96}
+              className="aplus-splash-icon"
+              decoding="sync"
+              fetchPriority="high"
+            />
+          </div>
+          <div className="aplus-splash-wordmark" aria-hidden="true">
+            A<span className="aplus-splash-plus">+</span> Mentality
+          </div>
+          <div className="aplus-splash-dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 z-[100] bg-primary text-white px-4 py-2 rounded-md text-sm font-medium"

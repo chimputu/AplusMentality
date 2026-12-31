@@ -28,7 +28,7 @@ export interface GreetingHeroBannerProps {
   institutionVerified?: boolean | null;
   isPlatformAdmin: boolean;
   isAdmin: boolean;
-  subtitle: string;
+  subtitle?: string;
   actions: ReactNode;
 }
 
@@ -87,23 +87,20 @@ function DecorativeBackdrop({ period, isFestive }: { period: DayPeriod; isFestiv
     return (
       <svg
         aria-hidden="true"
-        viewBox="0 0 280 180"
-        className="pointer-events-none absolute -top-2 right-0 h-44 w-72 opacity-80 dark:opacity-45"
+        viewBox="0 0 220 140"
+        className="pointer-events-none absolute -top-2 right-0 h-28 w-44 opacity-70 dark:opacity-40"
         fill="none"
       >
-        <circle cx="240" cy="24" r="78" fill="url(#festive-glow)" />
-        {/* Soft confetti ribbons & dots */}
-        <path d="M188 18c10 8 2 20 14 26" stroke="#f59e0b" strokeWidth="3.5" strokeLinecap="round" opacity="0.7" />
-        <path d="M222 14c-8 10 8 18 2 28" stroke="#ec4899" strokeWidth="3" strokeLinecap="round" opacity="0.65" />
-        <path d="M254 42c-12 6-6 20-16 26" stroke="#6366f1" strokeWidth="3" strokeLinecap="round" opacity="0.6" />
-        <circle cx="176" cy="48" r="3.5" fill="#fb7185" opacity="0.75" />
-        <circle cx="212" cy="56" r="2.8" fill="#38bdf8" opacity="0.75" />
-        <circle cx="246" cy="18" r="3.2" fill="#fbbf24" opacity="0.8" />
-        <circle cx="264" cy="74" r="2.5" fill="#a78bfa" opacity="0.7" />
-        <path d="M236 62l2.5 5 5 2.5-5 2.5-2.5 5-2.5-5-5-2.5 5-2.5z" fill="#f59e0b" opacity="0.75" />
+        <circle cx="192" cy="20" r="62" fill="url(#festive-glow)" />
+        <path d="M152 16c8 6 2 14 10 18" stroke="#f59e0b" strokeWidth="2.8" strokeLinecap="round" opacity="0.7" />
+        <path d="M180 12c-6 8 6 14 2 22" stroke="#ec4899" strokeWidth="2.5" strokeLinecap="round" opacity="0.65" />
+        <path d="M204 34c-10 4-4 14-12 20" stroke="#6366f1" strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
+        <circle cx="144" cy="38" r="2.8" fill="#fb7185" opacity="0.7" />
+        <circle cx="172" cy="44" r="2.4" fill="#38bdf8" opacity="0.7" />
+        <circle cx="198" cy="14" r="2.6" fill="#fbbf24" opacity="0.75" />
         <defs>
-          <radialGradient id="festive-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(240 24) rotate(90) scale(78)">
-            <stop stopColor="#fcd34d" stopOpacity="0.45" />
+          <radialGradient id="festive-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(192 20) rotate(90) scale(62)">
+            <stop stopColor="#fcd34d" stopOpacity="0.4" />
             <stop offset="1" stopColor="#fda4af" stopOpacity="0" />
           </radialGradient>
         </defs>
@@ -123,24 +120,24 @@ function DecorativeBackdrop({ period, isFestive }: { period: DayPeriod; isFestiv
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 240 160"
-      className="pointer-events-none absolute -top-4 right-0 h-40 w-60 opacity-65 dark:opacity-35"
+      viewBox="0 0 200 130"
+      className="pointer-events-none absolute -top-3 right-0 h-24 w-40 opacity-60 dark:opacity-30"
       fill="none"
     >
-      <circle cx="210" cy="24" r="82" fill={color} fillOpacity="0.18" />
-      <circle cx="210" cy="24" r="52" fill={color} fillOpacity="0.18" />
+      <circle cx="176" cy="20" r="64" fill={color} fillOpacity="0.16" />
+      <circle cx="176" cy="20" r="40" fill={color} fillOpacity="0.16" />
       {period === 'night' ? (
         <>
-          <circle cx="152" cy="40" r="2.2" fill="#c7d2fe" />
-          <circle cx="178" cy="22" r="1.8" fill="#e0e7ff" />
-          <circle cx="164" cy="64" r="1.5" fill="#a5b4fc" />
+          <circle cx="128" cy="32" r="2" fill="#c7d2fe" />
+          <circle cx="148" cy="18" r="1.5" fill="#e0e7ff" />
+          <circle cx="136" cy="52" r="1.4" fill="#a5b4fc" />
         </>
       ) : (
         <path
-          d="M150 0L198 18M166 56L200 32M190 92L208 46"
+          d="M126 0L166 14M138 44L168 26M158 72L174 38"
           stroke={color}
-          strokeOpacity="0.28"
-          strokeWidth="2"
+          strokeOpacity="0.26"
+          strokeWidth="1.8"
           strokeLinecap="round"
         />
       )}
@@ -162,7 +159,6 @@ export function GreetingHeroBanner({
   institutionVerified,
   isPlatformAdmin,
   isAdmin,
-  subtitle,
   actions,
 }: GreetingHeroBannerProps) {
   const bucket = useSyncExternalStore(subscribeMinute, getMinuteBucket, () => null);
@@ -196,24 +192,24 @@ export function GreetingHeroBanner({
         />
       ) : null}
 
-      <div className="relative z-10 flex flex-col gap-3.5 sm:gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="relative z-10 flex flex-col gap-3 sm:gap-3.5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-2xl">
               {headingText}
             </h1>
             {greeting ? (
               <span
-                className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${iconColorByPeriod[greeting.period]}`}
+                className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${iconColorByPeriod[greeting.period]}`}
                 title={greeting.periodLabel}
               >
-                <PeriodIcon period={greeting.period} className="h-4 w-4" />
+                <PeriodIcon period={greeting.period} className="h-3.5 w-3.5" />
               </span>
             ) : null}
           </div>
 
           {greeting?.holiday ? (
-            <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-foreground sm:text-sm">
               <PartyPopper className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
               <span>{greeting.holiday.greeting}</span>
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-rose-500" aria-hidden="true" />
@@ -221,38 +217,14 @@ export function GreetingHeroBanner({
           ) : null}
 
           {greeting ? (
-            <p className="mt-1 text-[13px] text-muted-foreground">
-              {greeting.message}{' '}
-              <span className="mx-1 text-border" aria-hidden="true">
-                •
-              </span>
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground sm:text-[13px]">
+              <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="font-medium text-foreground/80">{greeting.formattedDate}</span>
             </p>
           ) : null}
 
-          {/* Time, weekday & holiday status pills */}
-          {greeting ? (
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-card/80 px-2.5 py-0.5 text-[11px] font-medium text-foreground backdrop-blur-xs">
-                <PeriodIcon period={greeting.period} className="h-3 w-3 text-amber-500" />
-                {greeting.periodLabel}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-card/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground backdrop-blur-xs">
-                <Calendar className="h-3 w-3" aria-hidden="true" />
-                {greeting.weekday}
-              </span>
-              {greeting.holiday ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  {greeting.holiday.name}
-                  {greeting.holiday.isPublicHoliday ? ' (Holiday)' : ''}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* Role & scope badges */}
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {/* Role, scope & holiday badges */}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                 isPlatformAdmin || isAdmin
@@ -275,9 +247,13 @@ export function GreetingHeroBanner({
                 <BadgeCheck className="h-3 w-3" aria-hidden="true" /> Verified
               </span>
             ) : null}
+            {greeting?.holiday ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200">
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                {greeting.holiday.name}
+              </span>
+            ) : null}
           </div>
-
-          <p className="mt-2 max-w-xl text-[13px] text-muted-foreground">{subtitle}</p>
         </div>
 
         <div className="hide-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:gap-2 lg:shrink-0 lg:flex-nowrap lg:justify-end">

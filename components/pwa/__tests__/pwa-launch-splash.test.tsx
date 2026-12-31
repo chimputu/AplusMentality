@@ -1,22 +1,20 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-vi.mock('motion/react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('motion/react')>();
-  return {
-    ...actual,
-    AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-    useReducedMotion: () => true,
-  };
-});
-
 import { PwaLaunchSplash } from '../pwa-launch-splash';
 
 describe('PwaLaunchSplash', () => {
   const originalMatchMedia = window.matchMedia;
 
+  function mountSplashElement() {
+    const el = document.createElement('div');
+    el.id = 'aplus-pwa-splash';
+    document.body.appendChild(el);
+    return el;
+  }
+
   beforeEach(() => {
     window.sessionStorage.clear();
+    document.body.innerHTML = '';
     vi.useFakeTimers();
   });
 
@@ -27,29 +25,41 @@ describe('PwaLaunchSplash', () => {
     delete (window.navigator as Navigator & { standalone?: boolean }).standalone;
   });
 
-  it('does not render in regular browser mode', () => {
+  it('hides the Frame-0 splash immediately in regular browser mode', () => {
+    const el = mountSplashElement();
     window.matchMedia = vi.fn().mockReturnValue({ matches: false });
+
     render(<PwaLaunchSplash />);
-    expect(screen.queryByRole('status', { name: 'Loading A+ Mentality' })).not.toBeInTheDocument();
+    expect(el.style.display).toBe('none');
   });
 
-  it('renders once per session in standalone PWA mode and hides after completion', () => {
+  it('shows once per session in standalone PWA mode and fades out cleanly', () => {
+    const el = mountSplashElement();
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: query === '(display-mode: standalone)',
     }));
 
     const { unmount } = render(<PwaLaunchSplash />);
-    expect(screen.getByRole('status', { name: 'Loading A+ Mentality' })).toBeInTheDocument();
+    expect(el.classList.contains('aplus-splash-show')).toBe(true);
+    expect(el.style.display).not.toBe('none');
 
     act(() => {
-      vi.advanceTimersByTime(700);
+      vi.advanceTimersByTime(1200);
     });
-    expect(screen.queryByRole('status', { name: 'Loading A+ Mentality' })).not.toBeInTheDocument();
+    expect(el.classList.contains('aplus-splash-hide')).toBe(true);
+    expect(window.sessionStorage.getItem('aplus_pwa_splash_shown')).toBe('1');
+
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(el.style.display).toBe('none');
 
     unmount();
+    el.remove();
 
-    // Re-mounting in the same session should not show it again
+    // Repeat mount in same session hides immediately without replaying
+    const el2 = mountSplashElement();
     render(<PwaLaunchSplash />);
-    expect(screen.queryByRole('status', { name: 'Loading A+ Mentality' })).not.toBeInTheDocument();
+    expect(el2.style.display).toBe('none');
   });
 });
