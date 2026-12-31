@@ -313,12 +313,12 @@ function PastPaperFormModal({
       onClick={() => !saving && !uploading && onClose()}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold text-foreground">
               {mode === 'create' ? 'Upload Past Paper' : 'Edit Past Paper'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -330,7 +330,7 @@ function PastPaperFormModal({
             onClick={onClose}
             disabled={saving || uploading}
             aria-label="Close modal"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-muted hover:text-foreground disabled:opacity-50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -347,7 +347,7 @@ function PastPaperFormModal({
             <div>
               <label
                 htmlFor="pp-course"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1 block text-xs font-medium text-foreground"
               >
                 Course *
               </label>
@@ -356,7 +356,7 @@ function PastPaperFormModal({
                 value={courseId}
                 onChange={(e) => setCourseId(e.target.value)}
                 required
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
               >
                 <option value="">Select a course…</option>
                 {courseOptions.map((c) => (
@@ -369,7 +369,7 @@ function PastPaperFormModal({
           )}
 
           <div>
-            <label htmlFor="pp-title" className="mb-1 block text-xs font-medium text-slate-700">
+            <label htmlFor="pp-title" className="mb-1 block text-xs font-medium text-foreground">
               Title *
             </label>
             <Input
@@ -378,12 +378,12 @@ function PastPaperFormModal({
               onChange={(e) => setTitle(e.target.value)}
               required
               placeholder="e.g. ICT261 Final Exam 2025"
-              className="rounded-xl border-slate-200 bg-white text-slate-900"
+              className="rounded-xl border-border bg-card text-foreground"
             />
           </div>
 
           <div>
-            <label htmlFor="pp-category" className="mb-1 block text-xs font-medium text-slate-700">
+            <label htmlFor="pp-category" className="mb-1 block text-xs font-medium text-foreground">
               Category *
             </label>
             <select
@@ -391,7 +391,7 @@ function PastPaperFormModal({
               value={category}
               onChange={(e) => setCategory(e.target.value as PastPaperCategoryKey)}
               required
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
             >
               {PAST_PAPER_CATEGORIES.map((cat) => (
                 <option key={cat.value} value={cat.value}>
@@ -403,7 +403,7 @@ function PastPaperFormModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="pp-year" className="mb-1 block text-xs font-medium text-slate-700">
+              <label htmlFor="pp-year" className="mb-1 block text-xs font-medium text-foreground">
                 Year
               </label>
               <Input
@@ -412,13 +412,13 @@ function PastPaperFormModal({
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
                 placeholder="e.g. 2025"
-                className="rounded-xl border-slate-200 bg-white text-slate-900"
+                className="rounded-xl border-border bg-card text-foreground"
               />
             </div>
             <div>
               <label
                 htmlFor="pp-semester"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1 block text-xs font-medium text-foreground"
               >
                 Semester
               </label>
@@ -426,7 +426,7 @@ function PastPaperFormModal({
                 id="pp-semester"
                 value={semester}
                 onChange={(e) => setSemester(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
               >
                 <option value="">Optional…</option>
                 <option value="Semester 1">Semester 1</option>
@@ -438,7 +438,7 @@ function PastPaperFormModal({
           </div>
 
           <div>
-            <label htmlFor="pp-desc" className="mb-1 block text-xs font-medium text-slate-700">
+            <label htmlFor="pp-desc" className="mb-1 block text-xs font-medium text-foreground">
               Description
             </label>
             <Textarea
@@ -447,15 +447,15 @@ function PastPaperFormModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional notes about this paper…"
-              className="rounded-xl border-slate-200 bg-white text-slate-900"
+              className="rounded-xl border-border bg-card text-foreground"
             />
           </div>
 
           <div>
-            <span className="mb-1 block text-xs font-medium text-slate-700">
+            <span className="mb-1 block text-xs font-medium text-foreground">
               {mode === 'create' ? 'File (PDF, Image, or DOCX) *' : 'Replace File (optional)'}
             </span>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-[#F8FAFC] px-4 py-5 text-sm text-slate-600 transition hover:border-blue-300 hover:bg-blue-50/40">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-[#F8FAFC] px-4 py-5 text-sm text-muted-foreground transition hover:border-blue-300 hover:bg-blue-50/40">
               {uploading ? (
                 <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden="true" />
               ) : (
@@ -492,7 +492,7 @@ function PastPaperFormModal({
               type="button"
               onClick={onClose}
               disabled={saving || uploading}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
             >
               Cancel
             </button>
@@ -550,20 +550,20 @@ function DeletePaperModal({
       onClick={() => !deleting && onClose()}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-base font-semibold text-slate-900">Delete past paper?</h3>
+        <h3 className="text-base font-semibold text-foreground">Delete past paper?</h3>
         <p className="mt-1.5 text-sm text-slate-500">
           This will permanently remove{' '}
-          <span className="font-medium text-slate-900">&ldquo;{paper.title}&rdquo;</span>.
+          <span className="font-medium text-foreground">&ldquo;{paper.title}&rdquo;</span>.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
             disabled={deleting}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
           >
             Cancel
           </button>
@@ -826,10 +826,10 @@ export function PastPapersBrowser({
     return (
       <article
         key={paper.id}
-        className="flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+        className="flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-xs"
       >
         {paper.thumbnailUrl ? (
-          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100">
+          <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-muted">
             <MaterialCoverDisplay
               value={paper.thumbnailUrl}
               alt={paper.title}
@@ -839,18 +839,18 @@ export function PastPapersBrowser({
           </div>
         ) : null}
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
             {getFileIcon(paper.fileType)}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-2 font-semibold text-slate-900 text-sm leading-snug">
+            <h3 className="line-clamp-2 font-semibold text-foreground text-sm leading-snug">
               {paper.title}
             </h3>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+              <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                 {catLabel}
               </span>
-              <span className="rounded-md border border-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-500 uppercase">
+              <span className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium text-slate-500 uppercase">
                 {fileBadge}
               </span>
             </div>
@@ -894,7 +894,7 @@ export function PastPapersBrowser({
           <a
             href={paper.fileUrl}
             download
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             Download
@@ -907,12 +907,12 @@ export function PastPapersBrowser({
   if (loading) {
     return (
       <div className="mx-auto max-w-page space-y-6">
-        <div className="h-10 w-64 rounded-xl bg-slate-200/70 animate-pulse" />
+        <div className="h-10 w-64 rounded-xl bg-muted animate-pulse" />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-36 rounded-2xl border border-slate-200 bg-white p-5 animate-pulse"
+              className="h-36 rounded-2xl border border-border bg-card p-5 animate-pulse"
             />
           ))}
         </div>
@@ -923,9 +923,9 @@ export function PastPapersBrowser({
   if (error) {
     return (
       <div className="mx-auto max-w-page">
-        <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+        <div className="rounded-2xl border border-border bg-card py-12 text-center shadow-xs">
           <AlertCircle className="mx-auto mb-3 h-10 w-10 text-red-600" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-slate-900">Failed to load past papers</h3>
+          <h3 className="text-base font-semibold text-foreground">Failed to load past papers</h3>
           <p className="mt-1 mb-4 text-sm text-slate-500">
             Something went wrong while fetching past papers. Please try again.
           </p>
@@ -948,7 +948,7 @@ export function PastPapersBrowser({
       {!activeCourseKey ? (
         <>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+            <h1 className="text-2xl font-bold text-foreground">{title}</h1>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-1 sm:justify-end">
               <div className="w-full sm:max-w-sm">
@@ -957,7 +957,7 @@ export function PastPapersBrowser({
                   value={courseSearch}
                   onChange={(e) => setCourseSearch(e.target.value)}
                   aria-label="Search courses"
-                  className="rounded-xl border-slate-200 bg-white text-slate-900"
+                  className="rounded-xl border-border bg-card text-foreground"
                 />
               </div>
 
@@ -975,9 +975,9 @@ export function PastPapersBrowser({
           </div>
 
           {filteredCourseGroups.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white py-14 text-center shadow-xs">
+            <div className="rounded-2xl border border-border bg-card py-14 text-center shadow-xs">
               <BookOpen className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="text-base font-semibold text-foreground">
                 {courseGroups.length === 0 ? 'No past papers yet' : 'No courses match your search'}
               </h3>
               <p className="mt-1 text-sm text-slate-500">
@@ -1005,20 +1005,20 @@ export function PastPapersBrowser({
                   key={group.key}
                   type="button"
                   onClick={() => navigate(group.key, 'all')}
-                  className="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-xs transition cursor-pointer hover:border-blue-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 text-left shadow-xs transition cursor-pointer hover:border-blue-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                      <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
                         {group.code}
                       </span>
                       {group.department && (
-                        <span className="inline-flex max-w-full truncate items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
+                        <span className="inline-flex max-w-full truncate items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                           {group.department}
                         </span>
                       )}
                     </div>
-                    <h2 className="mt-3 text-base font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
+                    <h2 className="mt-3 text-base font-semibold text-foreground group-hover:text-blue-600 transition-colors">
                       {group.title}
                     </h2>
                     {group.description && (
@@ -1050,16 +1050,16 @@ export function PastPapersBrowser({
           )}
         </>
       ) : !activeCourse ? (
-        <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+        <div className="rounded-2xl border border-border bg-card py-12 text-center shadow-xs">
           <BookOpen className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-slate-900">Course not found</h3>
+          <h3 className="text-base font-semibold text-foreground">Course not found</h3>
           <p className="mt-1 mb-4 text-sm text-slate-500">
             This course does not have any available past papers right now.
           </p>
           <button
             type="button"
             onClick={() => navigate(null)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
           >
             Back to Past Papers
           </button>
@@ -1078,7 +1078,7 @@ export function PastPapersBrowser({
                 Past Papers
               </button>
               <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
-              <span className="font-medium text-slate-900">
+              <span className="font-medium text-foreground">
                 {activeCourse.code} — {activeCourse.title}
               </span>
             </nav>
@@ -1087,16 +1087,16 @@ export function PastPapersBrowser({
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                  <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
                     {activeCourse.code}
                   </span>
                   {activeCourse.department && (
-                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
+                    <span className="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                       {activeCourse.department}
                     </span>
                   )}
                 </div>
-                <h1 className="mt-2 text-2xl font-bold text-slate-900">{activeCourse.title}</h1>
+                <h1 className="mt-2 text-2xl font-bold text-foreground">{activeCourse.title}</h1>
               </div>
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -1106,7 +1106,7 @@ export function PastPapersBrowser({
                     value={paperSearch}
                     onChange={(e) => setPaperSearch(e.target.value)}
                     aria-label="Search papers in this course"
-                    className="rounded-xl border-slate-200 bg-white text-slate-900"
+                    className="rounded-xl border-border bg-card text-foreground"
                   />
                 </div>
 
@@ -1137,7 +1137,7 @@ export function PastPapersBrowser({
                 className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                   activeCategory === 'all'
                     ? 'bg-blue-600 text-white'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    : 'border border-border bg-card text-foreground hover:bg-muted'
                 }`}
               >
                 <span>All</span>
@@ -1145,7 +1145,7 @@ export function PastPapersBrowser({
                   className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums ${
                     activeCategory === 'all'
                       ? 'bg-white/20 text-white'
-                      : 'bg-slate-100 text-slate-600'
+                      : 'bg-muted text-muted-foreground'
                   }`}
                 >
                   {categoryCounts.all ?? 0}
@@ -1165,7 +1165,7 @@ export function PastPapersBrowser({
                     className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                       isActive
                         ? 'bg-blue-600 text-white'
-                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        : 'border border-border bg-card text-foreground hover:bg-muted'
                     }`}
                   >
                     <span>{cat.label}</span>
@@ -1173,7 +1173,7 @@ export function PastPapersBrowser({
                       className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums ${
                         isActive
                           ? 'bg-white/20 text-white'
-                          : 'bg-slate-100 text-slate-600'
+                          : 'bg-muted text-muted-foreground'
                       }`}
                     >
                       {count}
@@ -1186,9 +1186,9 @@ export function PastPapersBrowser({
 
           {/* Papers Content */}
           {filteredPapers.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+            <div className="rounded-2xl border border-border bg-card py-12 text-center shadow-xs">
               <FileText className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
-              <h3 className="text-base font-semibold text-slate-900">No papers found</h3>
+              <h3 className="text-base font-semibold text-foreground">No papers found</h3>
               <p className="mt-1 text-sm text-slate-500">
                 {paperSearch
                   ? 'Try clearing your search query.'
@@ -1202,8 +1202,8 @@ export function PastPapersBrowser({
               {groupedByCategory.map(({ cat, items }) => (
                 <section key={cat.value} className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-slate-900">{cat.label}</h2>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
+                    <h2 className="text-sm font-semibold text-foreground">{cat.label}</h2>
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
                       {items.length}
                     </span>
                   </div>

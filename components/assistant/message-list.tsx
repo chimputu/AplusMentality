@@ -37,7 +37,7 @@ function MessageBubble({ message }: { message: AssistantMessage }) {
           'rounded-2xl rounded-bl-md border px-4 py-2.5 text-sm shadow-sm',
           message.isError
             ? 'border-destructive/30 bg-red-50 text-destructive dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'
-            : 'border-slate-200/80 bg-white text-slate-800',
+            : 'border-border bg-card text-foreground',
         )}
       >
         <div className="prose prose-sm max-w-none break-words prose-slate dark:prose-invert [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1">
@@ -66,7 +66,7 @@ export function MessageList({ hideGreeting = false }: { hideGreeting?: boolean }
         <MessageBubble key={m.id} message={m} />
       ))}
       {loading ? (
-        <div className="mr-auto flex items-center gap-2 rounded-2xl rounded-bl-md border border-slate-200/80 bg-white px-4 py-3 shadow-sm">
+        <div className="mr-auto flex items-center gap-2 rounded-2xl rounded-bl-md border border-border bg-card px-4 py-3 shadow-sm">
           <span className="flex gap-1" aria-hidden="true">
             <span className="h-2 w-2 animate-bounce rounded-full bg-blue-400 [animation-delay:0ms]" />
             <span className="h-2 w-2 animate-bounce rounded-full bg-blue-400 [animation-delay:150ms]" />

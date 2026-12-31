@@ -175,7 +175,7 @@ function SlideThumbnail({
   sequenceLabel: string;
 }) {
   return (
-    <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 sm:w-44">
+    <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:w-44">
       <MaterialCoverDisplay
         value={slide.thumbnailUrl}
         alt={slide.title}
@@ -409,12 +409,12 @@ function SlideFormModal({
       onClick={() => !saving && !uploading && onClose()}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold text-foreground">
               {mode === 'create' ? 'Upload Slides' : 'Edit Lecture Slides'}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -426,7 +426,7 @@ function SlideFormModal({
             onClick={onClose}
             disabled={saving || uploading}
             aria-label="Close modal"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-muted hover:text-foreground disabled:opacity-50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -440,7 +440,7 @@ function SlideFormModal({
           )}
 
           <div>
-            <label htmlFor="ls-course" className="mb-1 block text-xs font-medium text-slate-700">
+            <label htmlFor="ls-course" className="mb-1 block text-xs font-medium text-foreground">
               Course *
             </label>
             <select
@@ -448,7 +448,7 @@ function SlideFormModal({
               value={courseId}
               onChange={(e) => setCourseId(e.target.value)}
               required
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
             >
               <option value="">Select a course…</option>
               {courseOptions.map((c) => (
@@ -460,7 +460,7 @@ function SlideFormModal({
           </div>
 
           <div>
-            <label htmlFor="ls-title" className="mb-1 block text-xs font-medium text-slate-700">
+            <label htmlFor="ls-title" className="mb-1 block text-xs font-medium text-foreground">
               Lecture Title *
             </label>
             <Input
@@ -469,13 +469,13 @@ function SlideFormModal({
               onChange={(e) => setTitle(e.target.value)}
               required
               placeholder="e.g. Introduction to Algorithms"
-              className="rounded-xl border-slate-200 bg-white text-slate-900"
+              className="rounded-xl border-border bg-card text-foreground"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="ls-module" className="mb-1 block text-xs font-medium text-slate-700">
+              <label htmlFor="ls-module" className="mb-1 block text-xs font-medium text-foreground">
                 Module / Week
               </label>
               <Input
@@ -483,11 +483,11 @@ function SlideFormModal({
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="e.g. Week 1"
-                className="rounded-xl border-slate-200 bg-white text-slate-900"
+                className="rounded-xl border-border bg-card text-foreground"
               />
             </div>
             <div>
-              <label htmlFor="ls-order" className="mb-1 block text-xs font-medium text-slate-700">
+              <label htmlFor="ls-order" className="mb-1 block text-xs font-medium text-foreground">
                 Display Order
               </label>
               <Input
@@ -496,13 +496,13 @@ function SlideFormModal({
                 min={0}
                 value={order}
                 onChange={(e) => setOrder(e.target.value)}
-                className="rounded-xl border-slate-200 bg-white text-slate-900"
+                className="rounded-xl border-border bg-card text-foreground"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="ls-desc" className="mb-1 block text-xs font-medium text-slate-700">
+            <label htmlFor="ls-desc" className="mb-1 block text-xs font-medium text-foreground">
               Summary
             </label>
             <Textarea
@@ -511,16 +511,16 @@ function SlideFormModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief 1–2 line summary of the lecture deck…"
-              className="rounded-xl border-slate-200 bg-white text-slate-900"
+              className="rounded-xl border-border bg-card text-foreground"
             />
           </div>
 
           {/* Slide Deck File Upload + Auto Detection Readout */}
           <div>
-            <span className="mb-1 block text-xs font-medium text-slate-700">
+            <span className="mb-1 block text-xs font-medium text-foreground">
               {mode === 'create' ? 'Upload Slide Deck (PDF, PPTX)' : 'Replace Slide Deck (optional)'}
             </span>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 bg-[#F8FAFC] px-4 py-4 text-sm text-slate-600 transition hover:border-blue-300 hover:bg-blue-50/40">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-[#F8FAFC] px-4 py-4 text-sm text-muted-foreground transition hover:border-blue-300 hover:bg-blue-50/40">
               {uploading ? (
                 <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden="true" />
               ) : (
@@ -544,8 +544,8 @@ function SlideFormModal({
             </label>
 
             {detectionStatus === 'detected' && slideCount && (
-              <p className="mt-1.5 text-xs font-medium text-slate-600">
-                Detected: <span className="font-semibold text-slate-900">{slideCount} slides</span>
+              <p className="mt-1.5 text-xs font-medium text-muted-foreground">
+                Detected: <span className="font-semibold text-foreground">{slideCount} slides</span>
               </p>
             )}
             {detectionStatus === 'failed' && (
@@ -560,14 +560,14 @@ function SlideFormModal({
                   value={slideCount}
                   onChange={(e) => setSlideCount(e.target.value)}
                   placeholder="Optional"
-                  className="h-8 w-24 rounded-lg border-slate-200 bg-white text-xs text-slate-900"
+                  className="h-8 w-24 rounded-lg border-border bg-card text-xs text-foreground"
                 />
               </div>
             )}
           </div>
 
           <div>
-            <label htmlFor="ls-embed" className="mb-1 block text-xs font-medium text-slate-700">
+            <label htmlFor="ls-embed" className="mb-1 block text-xs font-medium text-foreground">
               Or Google Slides Embed URL (optional)
             </label>
             <Input
@@ -576,7 +576,7 @@ function SlideFormModal({
               value={embedUrl}
               onChange={(e) => setEmbedUrl(e.target.value)}
               placeholder="https://docs.google.com/presentation/..."
-              className="rounded-xl border-slate-200 bg-white text-slate-900"
+              className="rounded-xl border-border bg-card text-foreground"
             />
           </div>
 
@@ -590,9 +590,9 @@ function SlideFormModal({
           />
 
           {/* Optional Companion Lecture Video */}
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2.5">
+          <div className="rounded-xl border border-border bg-[#F8FAFC] p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-700">
+              <span className="text-xs font-medium text-foreground">
                 Companion Lecture Video (Optional)
               </span>
               {(videoId || videoUrl) && (
@@ -621,7 +621,7 @@ function SlideFormModal({
                     if (matched) setVideoUrl(matched.url);
                   }
                 }}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                className="w-full rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-foreground focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
               >
                 <option value="">Select an existing course video…</option>
                 {courseVideoOptions.map((v) => (
@@ -641,7 +641,7 @@ function SlideFormModal({
                 if (!e.target.value) setVideoId('');
               }}
               placeholder="Or paste a YouTube / video URL..."
-              className="h-9 rounded-lg border-slate-200 bg-white text-xs text-slate-900"
+              className="h-9 rounded-lg border-border bg-card text-xs text-foreground"
             />
           </div>
 
@@ -650,7 +650,7 @@ function SlideFormModal({
               type="button"
               onClick={onClose}
               disabled={saving || uploading}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
             >
               Cancel
             </button>
@@ -708,20 +708,20 @@ function DeleteSlideModal({
       onClick={() => !deleting && onClose()}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-base font-semibold text-slate-900">Delete lecture slides?</h3>
+        <h3 className="text-base font-semibold text-foreground">Delete lecture slides?</h3>
         <p className="mt-1.5 text-sm text-slate-500">
           This will permanently remove{' '}
-          <span className="font-medium text-slate-900">&ldquo;{slide.title}&rdquo;</span>.
+          <span className="font-medium text-foreground">&ldquo;{slide.title}&rdquo;</span>.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
             disabled={deleting}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
           >
             Cancel
           </button>
@@ -970,12 +970,12 @@ export function LectureSlidesBrowser({
   if (loading) {
     return (
       <div className="mx-auto max-w-page space-y-6">
-        <div className="h-10 w-64 rounded-xl bg-slate-200/70 animate-pulse" />
+        <div className="h-10 w-64 rounded-xl bg-muted animate-pulse" />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-36 rounded-2xl border border-slate-200 bg-white p-5 animate-pulse"
+              className="h-36 rounded-2xl border border-border bg-card p-5 animate-pulse"
             />
           ))}
         </div>
@@ -986,9 +986,9 @@ export function LectureSlidesBrowser({
   if (error) {
     return (
       <div className="mx-auto max-w-page">
-        <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+        <div className="rounded-2xl border border-border bg-card py-12 text-center shadow-xs">
           <AlertCircle className="mx-auto mb-3 h-10 w-10 text-red-600" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-slate-900">Failed to load lecture slides</h3>
+          <h3 className="text-base font-semibold text-foreground">Failed to load lecture slides</h3>
           <p className="mt-1 mb-4 text-sm text-slate-500">
             Something went wrong while fetching lecture slides. Please try again.
           </p>
@@ -1011,7 +1011,7 @@ export function LectureSlidesBrowser({
       {!activeCourseKey ? (
         <>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+            <h1 className="text-2xl font-bold text-foreground">{title}</h1>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-1 sm:justify-end">
               <div className="w-full sm:max-w-sm">
@@ -1020,7 +1020,7 @@ export function LectureSlidesBrowser({
                   value={courseSearch}
                   onChange={(e) => setCourseSearch(e.target.value)}
                   aria-label="Search courses"
-                  className="rounded-xl border-slate-200 bg-white text-slate-900"
+                  className="rounded-xl border-border bg-card text-foreground"
                 />
               </div>
 
@@ -1038,9 +1038,9 @@ export function LectureSlidesBrowser({
           </div>
 
           {filteredCourseGroups.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white py-14 text-center shadow-xs">
+            <div className="rounded-2xl border border-border bg-card py-14 text-center shadow-xs">
               <Presentation className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="text-base font-semibold text-foreground">
                 {courseGroups.length === 0 ? 'No lecture slides yet' : 'No courses match your search'}
               </h3>
               <p className="mt-1 text-sm text-slate-500">
@@ -1068,20 +1068,20 @@ export function LectureSlidesBrowser({
                   key={group.key}
                   type="button"
                   onClick={() => navigate(group.key, 'all')}
-                  className="group flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-xs transition cursor-pointer hover:border-blue-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 text-left shadow-xs transition cursor-pointer hover:border-blue-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                      <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
                         {group.code}
                       </span>
                       {group.department && (
-                        <span className="inline-flex max-w-full truncate items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
+                        <span className="inline-flex max-w-full truncate items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                           {group.department}
                         </span>
                       )}
                     </div>
-                    <h2 className="mt-3 text-base font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
+                    <h2 className="mt-3 text-base font-semibold text-foreground group-hover:text-blue-600 transition-colors">
                       {group.title}
                     </h2>
                     {group.description && (
@@ -1118,16 +1118,16 @@ export function LectureSlidesBrowser({
           )}
         </>
       ) : !activeCourse ? (
-        <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+        <div className="rounded-2xl border border-border bg-card py-12 text-center shadow-xs">
           <BookOpen className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-slate-900">Course not found</h3>
+          <h3 className="text-base font-semibold text-foreground">Course not found</h3>
           <p className="mt-1 mb-4 text-sm text-slate-500">
             This course does not have any lecture slides available right now.
           </p>
           <button
             type="button"
             onClick={() => navigate(null)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
           >
             Back to Lecture Slides
           </button>
@@ -1146,7 +1146,7 @@ export function LectureSlidesBrowser({
                 Lecture Slides
               </button>
               <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
-              <span className="font-medium text-slate-900">
+              <span className="font-medium text-foreground">
                 {activeCourse.code} — {activeCourse.title}
               </span>
             </nav>
@@ -1155,20 +1155,20 @@ export function LectureSlidesBrowser({
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                  <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
                     {activeCourse.code}
                   </span>
                   {activeCourse.department && (
-                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">
+                    <span className="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                       {activeCourse.department}
                     </span>
                   )}
-                  <span className="inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
+                  <span className="inline-flex items-center rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
                     {courseSlides.length}{' '}
                     {courseSlides.length === 1 ? 'Slide Deck' : 'Slide Decks'}
                   </span>
                 </div>
-                <h1 className="mt-2 text-2xl font-bold text-slate-900">{activeCourse.title}</h1>
+                <h1 className="mt-2 text-2xl font-bold text-foreground">{activeCourse.title}</h1>
               </div>
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -1178,7 +1178,7 @@ export function LectureSlidesBrowser({
                     value={slideSearch}
                     onChange={(e) => setSlideSearch(e.target.value)}
                     aria-label="Search lecture slides"
-                    className="rounded-xl border-slate-200 bg-white text-slate-900"
+                    className="rounded-xl border-border bg-card text-foreground"
                   />
                 </div>
 
@@ -1209,7 +1209,7 @@ export function LectureSlidesBrowser({
                 className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                   activeModule === 'all'
                     ? 'bg-blue-600 text-white'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    : 'border border-border bg-card text-foreground hover:bg-muted'
                 }`}
               >
                 <span>All Lectures</span>
@@ -1217,7 +1217,7 @@ export function LectureSlidesBrowser({
                   className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums ${
                     activeModule === 'all'
                       ? 'bg-white/20 text-white'
-                      : 'bg-slate-100 text-slate-600'
+                      : 'bg-muted text-muted-foreground'
                   }`}
                 >
                   {moduleCounts.all ?? 0}
@@ -1236,7 +1236,7 @@ export function LectureSlidesBrowser({
                     className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                       isActive
                         ? 'bg-blue-600 text-white'
-                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        : 'border border-border bg-card text-foreground hover:bg-muted'
                     }`}
                   >
                     <span>{mod}</span>
@@ -1244,7 +1244,7 @@ export function LectureSlidesBrowser({
                       className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums ${
                         isActive
                           ? 'bg-white/20 text-white'
-                          : 'bg-slate-100 text-slate-600'
+                          : 'bg-muted text-muted-foreground'
                       }`}
                     >
                       {moduleCounts[mod] ?? 0}
@@ -1257,9 +1257,9 @@ export function LectureSlidesBrowser({
 
           {/* Wide Horizontal Slide-Deck Cards */}
           {filteredSlides.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+            <div className="rounded-2xl border border-border bg-card py-12 text-center shadow-xs">
               <Presentation className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
-              <h3 className="text-base font-semibold text-slate-900">No lecture slides found</h3>
+              <h3 className="text-base font-semibold text-foreground">No lecture slides found</h3>
               <p className="mt-1 text-sm text-slate-500">
                 {slideSearch
                   ? 'Try clearing your search query.'
@@ -1280,7 +1280,7 @@ export function LectureSlidesBrowser({
                 return (
                   <article
                     key={slide.id}
-                    className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row"
+                    className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row"
                   >
                     {/* Left 16:9 slide preview with dark slate sequence badge */}
                     <SlideThumbnail slide={slide} sequenceLabel={seq} />
@@ -1290,16 +1290,16 @@ export function LectureSlidesBrowser({
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
+                            <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
                               {metadataLabel}
                             </span>
                             {companionVideo && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                                 <VideoIcon className="h-3 w-3" aria-hidden="true" />
                                 Video
                               </span>
                             )}
-                            <span className="rounded-md border border-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-500 uppercase">
+                            <span className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium text-slate-500 uppercase">
                               {formatBadge}
                             </span>
                           </div>
@@ -1328,7 +1328,7 @@ export function LectureSlidesBrowser({
                           )}
                         </div>
 
-                        <h3 className="mt-2 line-clamp-1 text-sm font-semibold text-slate-900">
+                        <h3 className="mt-2 line-clamp-1 text-sm font-semibold text-foreground">
                           {slide.title}
                         </h3>
                         {slide.description && (
@@ -1362,7 +1362,7 @@ export function LectureSlidesBrowser({
                           <a
                             href={downloadHref}
                             download
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
                           >
                             <Download className="h-4 w-4" aria-hidden="true" />
                             Download
@@ -1372,7 +1372,7 @@ export function LectureSlidesBrowser({
                             href={downloadHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
                           >
                             <Download className="h-4 w-4" aria-hidden="true" />
                             Open Link

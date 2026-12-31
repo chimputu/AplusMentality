@@ -347,12 +347,12 @@ function HomeCourseCard({
   ];
 
   return (
-    <article className="group flex h-[380px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
+    <article className="group flex h-[380px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md">
       {/* Top Image Area — 60% Height */}
       <Link
         href={course.href}
         aria-label={`${course.code}${department ? ` ${department}` : ''} — ${course.title}`}
-        className="relative h-[60%] w-full shrink-0 overflow-hidden bg-slate-100 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-inset"
+        className="relative h-[60%] w-full shrink-0 overflow-hidden bg-muted block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-inset"
       >
         <MaterialCoverDisplay
           value={course.thumbnail}
@@ -367,7 +367,7 @@ function HomeCourseCard({
             {course.code}
           </span>
           {department ? (
-            <span className="max-w-[60%] truncate rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-slate-800 backdrop-blur-sm shadow-xs">
+            <span className="max-w-[60%] truncate rounded-full bg-card/90 px-3 py-1 text-xs font-medium text-foreground backdrop-blur-sm shadow-xs">
               {department}
             </span>
           ) : null}
@@ -375,19 +375,19 @@ function HomeCourseCard({
       </Link>
 
       {/* Bottom Text Area — 40% Height */}
-      <div className="flex h-[40%] flex-col justify-between bg-white p-4">
+      <div className="flex h-[40%] flex-col justify-between bg-card p-4">
         <div className="min-w-0">
           <div className="flex items-start justify-between gap-2">
             <Link
               href={course.href}
               className="min-w-0 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-sm"
             >
-              <h3 className="line-clamp-1 text-base font-semibold text-slate-900 transition-colors group-hover:text-blue-600">
+              <h3 className="line-clamp-1 text-base font-semibold text-foreground transition-colors group-hover:text-blue-600">
                 {course.title}
               </h3>
             </Link>
             {showPaidPill ? (
-              <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
                 {typeof course.price === 'number' && course.price > 0
                   ? `K${course.price}`
                   : 'Paid'}
@@ -411,7 +411,7 @@ function HomeCourseCard({
                 onClick={(e) => e.stopPropagation()}
                 title={label}
                 aria-label={label}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-600 cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-muted px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-blue-50 hover:text-blue-600 cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {count}

@@ -226,17 +226,17 @@ export function HomeAIAssistant({
             className="fixed z-50 flex flex-col bottom-20 right-0 left-0 md:right-6 md:left-auto md:bottom-24 md:w-96 md:h-[500px] h-[calc(100dvh-180px)] rounded-t-2xl md:rounded-2xl bg-card text-foreground border border-border shadow-2xl overflow-hidden"
           >
             {/* Minimal widget header */}
-            <div className="px-4 py-2.5 border-b border-slate-200 bg-white text-slate-900 rounded-t-2xl md:rounded-t-xl flex items-center justify-between flex-shrink-0">
+            <div className="px-4 py-2.5 border-b border-border bg-card text-foreground rounded-t-2xl md:rounded-t-xl flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-light text-primary">
                   <MessageCircle className="w-4 h-4" />
                 </span>
-                <span className="text-xs font-semibold text-slate-800">AI Assistant</span>
+                <span className="text-xs font-semibold text-foreground">AI Assistant</span>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-slate-100 hover:text-slate-900 transition"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition"
                 aria-label="Close chat"
               >
                 <X className="w-4 h-4" />
@@ -324,13 +324,13 @@ export function HomeAIAssistant({
 
             {/* Input area — seamless pill: borderless input inside the outer
                 rounded container, blue circular send button on the right. */}
-            <div className="flex-shrink-0 border-t border-slate-200 bg-white px-3 pt-3 pb-safe dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex-shrink-0 border-t border-border bg-card px-3 pt-3 pb-safe dark:border-slate-800 dark:bg-slate-950">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   handleSend();
                 }}
-                className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 dark:border-slate-700 dark:bg-slate-900"
+                className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 shadow-sm transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 dark:border-slate-700 dark:bg-slate-900"
               >
                 <input
                   ref={inputRef}
@@ -339,7 +339,7 @@ export function HomeAIAssistant({
                   placeholder="Ask about features…"
                   disabled={loading}
                   aria-label="Message AI Assistant"
-                  className="min-h-[24px] w-full min-w-0 flex-1 appearance-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-slate-900 shadow-none ring-0 outline-none placeholder:text-muted-foreground focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none disabled:opacity-50 dark:text-slate-100"
+                  className="min-h-[24px] w-full min-w-0 flex-1 appearance-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-foreground shadow-none ring-0 outline-none placeholder:text-muted-foreground focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none disabled:opacity-50 dark:text-slate-100"
                 />
                 <button
                   type="submit"
