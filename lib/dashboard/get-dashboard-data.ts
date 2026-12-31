@@ -52,7 +52,14 @@ export interface DashboardData {
   };
   isPlatformAdmin: boolean;
   isAdmin: boolean;
-  kpis: { label: string; value: number; subLabel: string; icon: 'courses' | 'students' | 'materials' | 'assessments' }[];
+  kpis: {
+    label: string;
+    value: number;
+    subLabel: string;
+    icon: 'courses' | 'students' | 'materials' | 'assessments';
+    href: string;
+    subLinks?: { label: string; href: string }[];
+  }[];
   courses: DashboardCourse[];
   publishedCount: number;
   draftCount: number;
@@ -376,7 +383,8 @@ export async function getDashboardData(): Promise<DashboardData> {
     };
   });
 
-  // ── KPIs (labels adapt to role; values are always live counts) ──
+  // ── KPIs (labels adapt to role; values are always live counts and link to real pages) ──
+  const rolePrefix = isAdmin ? '/admin' : role === 'LECTURER' ? '/lecturer' : role === 'TUTOR' ? '/tutor' : '/student';
   const materialsTotal = videosCount + slidesCount + pastPapersCount;
   const assessmentsTotal = quizzesCount + testsCount + assignmentsCount + nativeAssessmentsCount;
   const kpis: DashboardData['kpis'] = [
@@ -385,6 +393,13 @@ export async function getDashboardData(): Promise<DashboardData> {
       value: publishedCount + draftCount,
       subLabel: `${publishedCount} Published · ${draftCount} Drafts`,
       icon: 'courses',
+      href: `${rolePrefix}/courses`,
+      subLinks: isAdmin
+        ? [
+            { label: `${publishedCount} Published`, href: `${rolePrefix}/courses?status=published` },
+            { label: `${draftCount} Drafts`, href: `${rolePrefix}/courses?status=draft` },
+          ]
+        : undefined,
     },
     role === 'STUDENT'
       ? {
@@ -395,24 +410,41 @@ export async function getDashboardData(): Promise<DashboardData> {
               ? 'Enroll from your course catalog'
               : `${myEnrollments.filter((e) => e.progress >= 100).length} completed`,
           icon: 'students',
+          href: '/student/courses',
         }
       : {
           label: 'Enrolled Students',
           value: Math.max(studentUsersCount, enrollmentsCount && role !== 'ADMIN' && !isPlatformAdmin ? enrollmentsCount : studentUsersCount),
           subLabel: recentSignups > 0 ? `+${recentSignups} new signups (30d)` : 'Student accounts in scope',
           icon: 'students',
+          href: isAdmin ? '/admin/users' : role === 'LECTURER' ? '/lecturer/enrollments' : '/tutor/courses',
         },
     {
       label: 'Course Materials',
       value: materialsTotal,
       subLabel: `${videosCount} videos · ${slidesCount} slides · ${pastPapersCount} past papers`,
       icon: 'materials',
+      href: role === 'TUTOR' ? '/tutor/videos' : `${rolePrefix}/materials`,
+      subLinks: [
+        { label: `${videosCount} videos`, href: `${rolePrefix}/videos` },
+        { label: `${slidesCount} slides`, href: `${rolePrefix}/lecture-slides` },
+        { label: `${pastPapersCount} past papers`, href: `${rolePrefix}/past-papers` },
+      ],
     },
     {
       label: 'Assessments',
       value: assessmentsTotal,
       subLabel: `${quizzesCount} quizzes · ${testsCount} tests · ${assignmentsCount} assignments${nativeAssessmentsCount ? ` · ${nativeAssessmentsCount} native` : ''}`,
       icon: 'assessments',
+      href: `${rolePrefix}/assessments`,
+      subLinks: [
+        { label: `${quizzesCount} quizzes`, href: `${rolePrefix}/quizzes` },
+        { label: `${testsCount} tests`, href: `${rolePrefix}/tests` },
+        { label: `${assignmentsCount} assignments`, href: `${rolePrefix}/assignments` },
+        ...(nativeAssessmentsCount
+          ? [{ label: `${nativeAssessmentsCount} native`, href: `${rolePrefix}/assessments` }]
+          : []),
+      ],
     },
   ];
 

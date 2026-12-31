@@ -325,30 +325,68 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
                   ? 'Materials'
                   : 'Assess.';
           return (
-            <div key={kpi.label} className={`${cardCls} px-2 py-2.5 sm:p-4`}>
-              {/* Mobile: compact vertical stat box (4 in a row) */}
-              <div className="flex flex-col items-center text-center sm:hidden">
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full ${tint}`}>
+            <div
+              key={kpi.label}
+              className={`${cardCls} group transition hover:border-primary/40 hover:shadow-sm`}
+            >
+              {/* Mobile: compact vertical stat box (4 in a row), full box tappable */}
+              <Link
+                href={kpi.href}
+                className="flex flex-col items-center rounded-2xl px-2 py-2.5 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+              >
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full ${tint} transition group-hover:bg-primary/10 group-hover:text-primary`}>
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 <p className="mt-1.5 text-lg font-bold leading-none tracking-tight text-foreground tabular-nums">
                   {kpi.value.toLocaleString()}
                 </p>
-                <p className="mt-1 w-full truncate text-[10px] font-medium text-muted-foreground">
+                <p className="mt-1 w-full truncate text-[10px] font-medium text-muted-foreground group-hover:text-foreground">
                   {mobileLabel}
                 </p>
-              </div>
+              </Link>
 
-              {/* Tablet / Desktop: full metric card */}
-              <div className="hidden sm:flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium text-muted-foreground">{kpi.label}</p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">{kpi.value.toLocaleString()}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{kpi.subLabel}</p>
-                </div>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tint}`}>
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
+              {/* Tablet / Desktop: full metric card with clickable header + direct sub-links */}
+              <div className="hidden flex-col justify-between p-4 sm:flex">
+                <Link
+                  href={kpi.href}
+                  className="flex items-start justify-between gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-medium text-muted-foreground transition group-hover:text-primary">
+                      {kpi.label}
+                    </p>
+                    <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                      {kpi.value.toLocaleString()}
+                    </p>
+                  </div>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${tint} transition group-hover:bg-primary/10 group-hover:text-primary`}>
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                </Link>
+
+                {kpi.subLinks && kpi.subLinks.length > 0 ? (
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
+                    {kpi.subLinks.map((sub, idx) => (
+                      <span key={sub.label} className="inline-flex items-center gap-1">
+                        {idx > 0 ? <span aria-hidden="true">·</span> : null}
+                        <Link
+                          href={sub.href}
+                          className="rounded transition hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {sub.label}
+                        </Link>
+                      </span>
+                    ))}
+                  </p>
+                ) : (
+                  <Link
+                    href={kpi.href}
+                    className="mt-1.5 inline-flex items-center gap-1 text-xs text-muted-foreground transition hover:text-primary"
+                  >
+                    <span>{kpi.subLabel}</span>
+                    <ArrowRight className="h-3 w-3 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             </div>
           );
