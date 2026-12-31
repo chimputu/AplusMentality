@@ -76,7 +76,7 @@ export default function LecturerContent({
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-5">
         <StatCard
           icon={<BookOpen className="w-5 h-5" />}
           label="My Courses"
@@ -274,13 +274,13 @@ function StatCard({ icon, label, value, color, bgColor }: {
   bgColor: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="text-2xl font-bold text-foreground mt-1">{value}</p>
+    <div className="min-w-0 rounded-xl border border-slate-200/80 bg-white p-3 sm:p-5 shadow-card dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate text-xs sm:text-sm text-muted-foreground">{label}</p>
+          <p className="text-xl sm:text-2xl font-bold text-foreground mt-0.5 sm:mt-1 tabular-nums">{value}</p>
         </div>
-        <div className={`w-10 h-10 ${bgColor} ${color} rounded-lg flex items-center justify-center`}>
+        <div className={`w-8 h-8 sm:w-10 sm:h-10 shrink-0 ${bgColor} ${color} rounded-lg flex items-center justify-center`}>
           {icon}
         </div>
       </div>

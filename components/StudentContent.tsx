@@ -252,41 +252,41 @@ export default function StudentContent({
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
         <StatCard
           value={filteredAnnouncements.length}
           label="Announcements"
-          icon={<Megaphone className="w-6 h-6 text-muted-foreground dark:text-foreground" />}
+          icon={<Megaphone className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground dark:text-foreground" />}
         />
         <StatCard
           value={filteredVideos.length}
           label="Videos"
-          icon={<Video className="w-6 h-6 text-muted-foreground dark:text-foreground" />}
+          icon={<Video className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground dark:text-foreground" />}
         />
         <StatCard
           value={newThisWeek}
           label="This Week"
-          icon={<Calendar className="w-6 h-6 text-muted-foreground dark:text-foreground" />}
+          icon={<Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground dark:text-foreground" />}
         />
       </div>
 
       {/* Action Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
         {actions.map((action) => (
           <Link
             key={action.title}
             href={action.href}
-            className="group rounded-xl border border-slate-200/80 bg-white p-5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+            className="min-w-0 group rounded-xl border border-slate-200/80 bg-white p-3 sm:p-5 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
           >
             <div
-              className={`w-12 h-12 ${action.bg} rounded-xl flex items-center justify-center mb-3`}
+              className={`w-9 h-9 sm:w-12 sm:h-12 ${action.bg} rounded-lg sm:rounded-xl flex items-center justify-center mb-2 sm:mb-3`}
             >
               {action.icon}
             </div>
-            <h3 className="font-semibold text-foreground text-sm">
+            <h3 className="truncate font-semibold text-foreground text-xs sm:text-sm">
               {action.title}
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="truncate text-[11px] sm:text-xs text-muted-foreground mt-0.5">
               {action.subtitle}
             </p>
           </Link>
