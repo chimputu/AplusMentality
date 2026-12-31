@@ -55,9 +55,9 @@ export function AssistantShell({ variant, userRole }: AssistantShellProps) {
   };
 
   return (
-    <div className="flex h-full w-full min-h-0 flex-col bg-slate-50/80">
+    <div className="flex h-full w-full min-h-0 flex-col bg-muted/80">
       {isPage ? (
-        <div className="flex shrink-0 items-center border-b border-slate-200/70 bg-white/90 px-4 py-2 lg:hidden">
+        <div className="flex shrink-0 items-center border-b border-border bg-card/90 px-4 py-2 lg:hidden">
           <Button variant="ghost" size="sm" className="gap-1.5" type="button" onClick={handleBack}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back</span>
@@ -74,11 +74,11 @@ export function AssistantShell({ variant, userRole }: AssistantShellProps) {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {showWelcome ? (
             <div className="px-4 pt-5">
-              <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-slate-200/80 bg-white px-4 py-3 shadow-xs">
-                <p className="text-sm whitespace-pre-wrap text-pretty text-slate-800">{welcomeText}</p>
+              <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-border bg-card px-4 py-3 shadow-xs">
+                <p className="text-sm whitespace-pre-wrap text-pretty text-foreground">{welcomeText}</p>
               </div>
               <p className="mt-1.5 text-xs text-muted-foreground">Just now</p>
-              <hr className="my-4 border-slate-200/70" />
+              <hr className="my-4 border-border" />
               <QuickActionsGrid />
             </div>
           ) : null}

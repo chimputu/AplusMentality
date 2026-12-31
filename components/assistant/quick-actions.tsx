@@ -56,13 +56,13 @@ export function QuickActionsGrid() {
               type="button"
               disabled={loading}
               onClick={() => void sendMessage(action.prompt)}
-              className="group flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 text-left shadow-sm transition-all hover:border-blue-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+              className="group flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-card p-3.5 text-left shadow-sm transition-all hover:border-blue-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="flex shrink-0 items-center justify-center rounded-lg bg-primary-light p-2.5 text-primary">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-slate-900">
+                <span className="block truncate text-sm font-bold text-foreground">
                   {action.title}
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">{action.subtitle}</span>

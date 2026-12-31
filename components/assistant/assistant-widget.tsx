@@ -51,7 +51,7 @@ export function AssistantWidget({ userRole }: AssistantWidgetProps) {
         <ClientPortal>
           <div
             className={cn(
-              'fixed right-4 bottom-40 z-[56] flex h-[600px] max-h-[70dvh] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl sm:w-[420px]',
+              'fixed right-4 bottom-40 z-[56] flex h-[600px] max-h-[70dvh] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-muted shadow-2xl sm:w-[420px]',
               'md:right-6 md:bottom-24 md:max-h-[85vh]',
             )}
             role="dialog"

@@ -133,7 +133,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           {pendingAttachments.map((a) => (
             <span
               key={a.id}
-              className="flex max-w-[220px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-1.5 pl-2 text-xs text-foreground shadow-sm"
+              className="flex max-w-[220px] items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pr-1.5 pl-2 text-xs text-foreground shadow-sm dark:border-border dark:bg-card"
             >
               {a.previewUrl ? (
                 // Local object-URL preview; next/image cannot optimize blob: URLs.
@@ -149,7 +149,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
                 type="button"
                 onClick={() => removeAttachment(a.id)}
                 aria-label={`Remove ${a.file.name}`}
-                className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-slate-100 hover:text-foreground"
+                className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-slate-100 hover:text-foreground dark:hover:bg-muted"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -160,14 +160,14 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
 
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 rounded-3xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100"
+        className="flex items-center gap-2 rounded-3xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 dark:border-border dark:bg-card dark:focus-within:ring-blue-900/40"
       >
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
           aria-label="Attach image or document"
           title="Attach image or document"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50/80 text-muted-foreground transition hover:border-blue-300 hover:bg-primary-light hover:text-primary"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50/80 text-muted-foreground transition hover:border-blue-300 hover:bg-primary-light hover:text-primary dark:border-border dark:bg-muted"
         >
           <Plus className="h-4.5 w-4.5" aria-hidden="true" />
         </button>
@@ -193,7 +193,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
           autoFocus={autoFocus}
           rows={1}
           aria-label="Message AI Assistant"
-          className="max-h-40 min-h-[24px] w-full flex-1 appearance-none resize-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-slate-900 shadow-none ring-0 outline-none placeholder:text-muted-foreground focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none"
+          className="max-h-40 min-h-[24px] w-full flex-1 appearance-none resize-none border-0 bg-transparent px-1 py-1.5 text-sm leading-5 text-foreground shadow-none ring-0 outline-none placeholder:text-muted-foreground focus:border-0 focus:bg-transparent focus:shadow-none focus:ring-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none"
         />
 
         {voiceSupported ? (
@@ -207,7 +207,7 @@ export function FloatingChatInput({ autoFocus = false }: { autoFocus?: boolean }
               'flex size-9 shrink-0 items-center justify-center rounded-full transition',
               recording
                 ? 'animate-pulse bg-destructive/10 text-destructive'
-                : 'text-muted-foreground hover:bg-slate-100 hover:text-foreground',
+                : 'text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-muted',
             )}
           >
             <Mic className="h-4.5 w-4.5" aria-hidden="true" />
