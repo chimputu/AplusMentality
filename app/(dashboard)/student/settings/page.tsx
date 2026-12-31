@@ -283,7 +283,7 @@ export default function StudentSettingsPage() {
             </label>
             <Input className="w-full cursor-not-allowed" type="email" value={settings.email} disabled />
             <p className="text-xs text-muted-foreground mt-1">
-              Email cannot be changed here. Update it in Clerk dashboard.
+              Email cannot be changed here. Use the account menu in the header or contact support.
             </p>
           </div>
         </div>

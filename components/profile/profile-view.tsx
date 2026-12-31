@@ -213,12 +213,12 @@ export function ProfileView({
       </div>
       <div className="flex items-center justify-between gap-4 py-4">
         <div className="min-w-0">
-          <p className="text-xs text-muted-foreground mb-1">Authentication Provider</p>
-          <p className="text-sm font-medium text-foreground">Clerk Authentication</p>
+          <p className="text-xs text-muted-foreground mb-1">Sign-In Protection</p>
+          <p className="text-sm font-medium text-foreground">Protected Account</p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-emerald-800 dark:text-success">
           <CheckCircle2 className="size-3.5" aria-hidden="true" />
-          Synced
+          Active
         </span>
       </div>
     </div>
@@ -455,8 +455,8 @@ export function ProfileView({
             <h2 className="text-base font-semibold text-foreground mb-4">Security</h2>
             {securityRows}
             <p className="pt-4 text-sm text-muted-foreground">
-              Your password and sign-in security are managed securely by Clerk. Use the account
-              menu in the header to update your password or two-factor authentication.
+              Your password and sign-in security are encrypted and protected. Use the account menu
+              in the header to update your password or two-factor authentication.
             </p>
           </div>
         )}

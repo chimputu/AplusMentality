@@ -183,7 +183,7 @@ export function UploadForm({ role, courses, programmes, maxFileBytes, maxDailyFi
         {visibility === 'SELECTED_STUDENTS' && (
           <label className="space-y-1.5 text-sm font-medium text-foreground md:col-span-2">
             Enrolled student IDs <span aria-hidden="true" className="text-rose-600">*</span>
-            <Textarea className="w-full" value={selectedIdsText} onChange={(event) => setSelectedIdsText(event.target.value)} placeholder="Paste Clerk user IDs separated by commas" rows={2} />
+            <Textarea className="w-full" value={selectedIdsText} onChange={(event) => setSelectedIdsText(event.target.value)} placeholder="Enter user IDs separated by commas" rows={2} />
             <span className="block text-xs font-normal text-muted-foreground">The server verifies every selected student is enrolled in this course.</span>
           </label>
         )}
