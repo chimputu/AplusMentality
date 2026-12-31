@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Check, Mail, MapPin, Phone } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { UniversityMarqueeStrip } from '@/components/landing/UniversityMarqueeStrip';
 import {
@@ -17,7 +17,7 @@ import {
 } from '@/components/landing/MeetOurTutorsCarousel';
 import { FaqSection } from '@/components/landing/FaqSection';
 import { BecomeATutorSection } from '@/components/become-a-tutor-section';
-import { Logo } from '@/components/Logo';
+import AppFooter from '@/components/AppFooter';
 
 const HomeAIAssistantWrapperLazy = dynamic(
   () =>
@@ -267,108 +267,8 @@ export default function HomePageClient({
       {/* 11. FAQ accordion */}
       <FaqSection />
 
-      {/* 12. Footer (Privacy, Terms, and Refunds linked here only) */}
-      <footer className="bg-slate-950 text-slate-200 border-t border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-4">
-              <Logo variant="dark" />
-              <p className="text-sm text-slate-400 leading-relaxed">
-                Structured course materials, practice assessments, and tutoring for university students in Zambia.
-              </p>
-              <div className="flex items-center gap-3">
-                <a
-                  href="mailto:kafiswegchimputu@gmail.com"
-                  aria-label="Email A+ Mentality"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-slate-300 hover:border-blue-400 hover:text-white transition"
-                >
-                  <Mail className="h-4 w-4" aria-hidden="true" />
-                </a>
-                <a
-                  href="https://wa.me/260772231300"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="A+ Mentality on WhatsApp"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-green-400 hover:border-green-400 hover:text-green-300 transition"
-                >
-                  <WhatsAppIcon className="h-4 w-4" />
-                </a>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-white mb-4">Platform</h3>
-              <ul className="space-y-2.5 text-sm text-slate-400">
-                <li><Link href="/courses" className="hover:text-white transition">Browse courses</Link></li>
-                <li><Link href="/universities" className="hover:text-white transition">Universities</Link></li>
-                <li><Link href="/search" className="hover:text-white transition">Search</Link></li>
-                <li><Link href="/pricing" className="hover:text-white transition">Pricing</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-white mb-4">Community</h3>
-              <ul className="space-y-2.5 text-sm text-slate-400">
-                <li><Link href="/career-guidance" className="hover:text-white transition">Career Guidance</Link></li>
-                <li><Link href="/mental-health" className="hover:text-white transition">Student Mental Health</Link></li>
-                <li><Link href="/blog" className="hover:text-white transition">Blog &amp; News</Link></li>
-                <li><Link href="/apply-as-tutor" className="hover:text-white transition">Become a Tutor</Link></li>
-                <li><Link href="/about" className="hover:text-white transition">About Us</Link></li>
-                <li>
-                  <a
-                    href="https://chat.whatsapp.com/Jjlf7KhcJpDLwDBW7ylURp?s=cl&p=a&mlu=4&ilr=4"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-white transition"
-                  >
-                    WhatsApp Community
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-white mb-4">Help &amp; Contact</h3>
-              <ul className="space-y-2.5 text-sm text-slate-400">
-                <li className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-blue-400 shrink-0" aria-hidden="true" />
-                  <a href="mailto:kafiswegchimputu@gmail.com" className="hover:text-white transition break-all">
-                    kafiswegchimputu@gmail.com
-                  </a>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-blue-400 shrink-0" aria-hidden="true" />
-                  <span>+260 954 953 610</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <WhatsAppIcon className="h-4 w-4 text-green-400 shrink-0" />
-                  <a
-                    href="https://wa.me/260772231300"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-green-400 hover:text-green-300 transition"
-                  >
-                    +260 772 231 300
-                  </a>
-                </li>
-                <li className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-blue-400 shrink-0" aria-hidden="true" />
-                  <span>Lusaka, Zambia</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-10 border-t border-white/10 pt-6 flex flex-col items-center justify-between gap-4 text-xs text-slate-400 sm:flex-row">
-            <p>&copy; {new Date().getFullYear()} A+ Mentality Zambia. All rights reserved.</p>
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              <Link href="/privacy-policy" className="hover:text-white transition">Privacy Policy</Link>
-              <Link href="/terms-of-service" className="hover:text-white transition">Terms of Service</Link>
-              <Link href="/refund-policy" className="hover:text-white transition">Refund Policy</Link>
-            </div>
-          </div>
-        </div>
-      </footer>
+      {/* 12. Footer (shared across all public pages) */}
+      <AppFooter />
 
       {/* Floating WhatsApp button */}
       <a
