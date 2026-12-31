@@ -408,3 +408,111 @@
     font-size: 16px !important;
   }
 }
+
+/* ===== Frame-0 PWA Launch Splash (zero flash of content before loading) ===== */
+#aplus-pwa-splash {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  opacity: 1;
+  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s ease;
+}
+.dark #aplus-pwa-splash {
+  background: #020617;
+}
+@media (prefers-color-scheme: dark) {
+  html:not(.light) #aplus-pwa-splash {
+    background: #020617;
+  }
+}
+/* Show instantly on Frame 0 when opened as an installed PWA */
+@media all and (display-mode: standalone), (display-mode: window-controls-overlay) {
+  #aplus-pwa-splash {
+    display: flex;
+  }
+}
+#aplus-pwa-splash.aplus-splash-show {
+  display: flex;
+}
+#aplus-pwa-splash.aplus-splash-hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#aplus-pwa-splash .aplus-splash-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#aplus-pwa-splash .aplus-splash-ring {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 26px;
+  border: 2px solid rgba(59, 130, 246, 0.45);
+  animation: aplus-splash-ring 1.8s ease-out infinite;
+}
+#aplus-pwa-splash .aplus-splash-icon {
+  position: relative;
+  z-index: 1;
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+  box-shadow: 0 20px 45px -12px rgba(37, 99, 235, 0.42);
+  animation: aplus-splash-float 2.2s ease-in-out infinite;
+}
+#aplus-pwa-splash .aplus-splash-wordmark {
+  margin-top: 22px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #0f172a;
+}
+.dark #aplus-pwa-splash .aplus-splash-wordmark {
+  color: #f8fafc;
+}
+@media (prefers-color-scheme: dark) {
+  html:not(.light) #aplus-pwa-splash .aplus-splash-wordmark {
+    color: #f8fafc;
+  }
+}
+#aplus-pwa-splash .aplus-splash-plus {
+  color: #2563eb;
+}
+#aplus-pwa-splash .aplus-splash-dots {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#aplus-pwa-splash .aplus-splash-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: #2563eb;
+  animation: aplus-splash-dot 1.05s ease-in-out infinite;
+}
+#aplus-pwa-splash .aplus-splash-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+#aplus-pwa-splash .aplus-splash-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+@keyframes aplus-splash-ring {
+  0% { transform: scale(0.95); opacity: 0.45; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+@keyframes aplus-splash-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes aplus-splash-dot {
+  0%, 100% { transform: scale(0.8) translateY(0); opacity: 0.35; }
+  50% { transform: scale(1.25) translateY(-3px); opacity: 1; }
+}
