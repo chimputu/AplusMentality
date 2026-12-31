@@ -35,6 +35,7 @@ const isPublicRouteMatcher = createRouteMatcher([
   '/.well-known/assetlinks.json',
   '/api/chat(.*)',
   '/api/search',
+  '/api/banners/active',
   '/api/subscribe(.*)',
   '/api/webhooks(.*)',
   // Scheduled cron endpoint — authenticated via CRON_SECRET Bearer token in handler

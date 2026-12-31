@@ -305,12 +305,14 @@ export async function getDashboardData(): Promise<DashboardData> {
           isActive: true,
           placement: { in: ['DASHBOARD', 'BOTH'] },
           startsAt: { lte: now },
-          OR: [{ endsAt: null }, { endsAt: { gte: now } }],
-          ...(isPlatformAdmin
-            ? {}
-            : institutionId
-              ? { OR: [{ scope: { in: ['GLOBAL', 'ALL'] } }, { institutionId }, { targets: { some: { institutionId } } }] }
-              : { scope: { in: ['GLOBAL', 'ALL'] } }),
+          AND: [
+            { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+            ...(isPlatformAdmin
+              ? []
+              : institutionId
+                ? [{ OR: [{ scope: { in: ['GLOBAL' as const, 'ALL' as const] } }, { institutionId }, { targets: { some: { institutionId } } }] }]
+                : [{ scope: { in: ['GLOBAL' as const, 'ALL' as const] } }]),
+          ],
         },
         take: 3,
         orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
