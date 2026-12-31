@@ -1490,6 +1490,37 @@ export default function DashboardLayout({
             <Search className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
           </button>
           <ThemeToggle className="flex h-9 w-9 items-center justify-center sm:h-11 sm:w-11" />
+          <Link
+            href="/assistant"
+            aria-label="Open AI Assistant"
+            title="AI Assistant"
+            className={`flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-indigo-950/50 sm:h-10 sm:w-10 ${
+              isAssistantPage ? 'bg-indigo-50 ring-1 ring-indigo-200 dark:bg-indigo-950/50 dark:ring-indigo-800' : ''
+            }`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-[19px] w-[19px] sm:h-5 sm:w-5"
+              aria-hidden="true"
+              fill="none"
+            >
+              <defs>
+                <linearGradient id="aplus-ai-sparkle-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#2563EB" />
+                  <stop offset="55%" stopColor="#6366F1" />
+                  <stop offset="100%" stopColor="#8B5CF6" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M12 2.5C12.55 7.45 14.55 10.45 19.5 11.5C14.55 12.55 12.55 15.55 12 20.5C11.45 15.55 9.45 12.55 4.5 11.5C9.45 10.45 11.45 7.45 12 2.5Z"
+                fill="url(#aplus-ai-sparkle-grad)"
+              />
+              <path
+                d="M18.8 3.2C19.05 4.8 19.7 5.45 21.3 5.7C19.7 5.95 19.05 6.6 18.8 8.2C18.55 6.6 17.9 5.95 16.3 5.7C17.9 5.45 18.55 4.8 18.8 3.2Z"
+                fill="url(#aplus-ai-sparkle-grad)"
+              />
+            </svg>
+          </Link>
           <NotificationBell role={role} />
           <span className="hidden rounded-full bg-muted px-2.5 py-1 text-xs font-medium leading-none text-muted-foreground md:inline-flex">
             {roleLabel(role)}

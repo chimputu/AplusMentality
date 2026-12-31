@@ -5,7 +5,6 @@
 // AssistantProvider + floating widget (new dual-mode design).
 import { Component, type ReactNode } from 'react';
 import { AssistantProvider } from '@/components/assistant/assistant-context';
-import { AssistantWidget } from '@/components/assistant/assistant-widget';
 
 class AIErrorBoundary extends Component<
   { children: ReactNode },
@@ -47,9 +46,7 @@ interface AIAssistantWrapperProps {
 export function AIAssistantWrapper(props: AIAssistantWrapperProps) {
   return (
     <AIErrorBoundary>
-      <AssistantProvider {...props}>
-        <AssistantWidget userRole={props.userRole} />
-      </AssistantProvider>
+      <AssistantProvider {...props}>{null}</AssistantProvider>
     </AIErrorBoundary>
   );
 }
