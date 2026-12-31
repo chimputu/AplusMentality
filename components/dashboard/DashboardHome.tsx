@@ -38,6 +38,10 @@ const primaryBtn =
   'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 const outlineBtn =
   'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground transition hover:border-control-border hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+const heroPrimaryBtn =
+  'inline-flex min-h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-primary px-2 py-1.5 text-[10.5px] font-semibold tracking-tight text-primary-foreground transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-sm sm:tracking-normal';
+const heroOutlineBtn =
+  'inline-flex min-h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-border bg-card px-2 py-1.5 text-[10.5px] font-semibold tracking-tight text-foreground transition hover:border-control-border hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-sm sm:tracking-normal';
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -272,38 +276,38 @@ export default function DashboardHome({ data }: { data: DashboardData }) {
         actions={
           isAdmin ? (
             <>
-              <button type="button" onClick={() => setModal('course')} className={primaryBtn}>
-                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> Create Course
+              <button type="button" onClick={() => setModal('course')} className={heroPrimaryBtn}>
+                <Plus className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Create Course
               </button>
-              <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
-                <Video className="h-4 w-4 shrink-0" aria-hidden="true" /> Add Video
+              <button type="button" onClick={() => setModal('video')} className={heroOutlineBtn}>
+                <Video className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Add Video
               </button>
-              <button type="button" onClick={() => setModal('announcement')} className={outlineBtn}>
-                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" /> New Announcement
+              <button type="button" onClick={() => setModal('announcement')} className={heroOutlineBtn}>
+                <Plus className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> New Announcement
               </button>
             </>
           ) : user.role === 'LECTURER' || user.role === 'TUTOR' ? (
             <>
-              <Link href="/materials/contribute" className={primaryBtn}>
-                <Upload className="h-4 w-4 shrink-0" aria-hidden="true" /> Upload Material
+              <Link href="/materials/contribute" className={heroPrimaryBtn}>
+                <Upload className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Upload Material
               </Link>
-              <button type="button" onClick={() => setModal('video')} className={outlineBtn}>
-                <Video className="h-4 w-4 shrink-0" aria-hidden="true" /> Add Video
+              <button type="button" onClick={() => setModal('video')} className={heroOutlineBtn}>
+                <Video className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Add Video
               </button>
-              <Link href={user.role === 'LECTURER' ? '/lecturer/quizzes/new' : '/tutor/quizzes'} className={outlineBtn}>
-                <FileQuestion className="h-4 w-4 shrink-0" aria-hidden="true" /> Create Assessment
+              <Link href={user.role === 'LECTURER' ? '/lecturer/quizzes/new' : '/tutor/quizzes'} className={heroOutlineBtn}>
+                <FileQuestion className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Create Assessment
               </Link>
             </>
           ) : (
             <>
-              <Link href="/student/ai" className={primaryBtn}>
-                <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" /> Ask AI Assistant
+              <Link href="/student/ai" className={heroPrimaryBtn}>
+                <MessageSquare className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Ask AI Assistant
               </Link>
-              <Link href="/student/flashcards" className={outlineBtn}>
-                <Layers className="h-4 w-4 shrink-0" aria-hidden="true" /> Flashcards
+              <Link href="/student/flashcards" className={heroOutlineBtn}>
+                <Layers className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Flashcards
               </Link>
-              <Link href="/student/past-papers" className={outlineBtn}>
-                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" /> Past Papers
+              <Link href="/student/past-papers" className={heroOutlineBtn}>
+                <FileText className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" /> Past Papers
               </Link>
             </>
           )

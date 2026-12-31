@@ -182,7 +182,7 @@ export function GreetingHeroBanner({
 
   return (
     <section
-      className={`relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br ${bgGradient} p-4 shadow-xs sm:p-5`}
+      className={`relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br ${bgGradient} p-3 shadow-xs sm:p-5`}
     >
       {greeting ? (
         <DecorativeBackdrop
@@ -195,7 +195,7 @@ export function GreetingHeroBanner({
         />
       ) : null}
 
-      <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="relative z-10 flex flex-col gap-3.5 sm:gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
@@ -279,7 +279,7 @@ export function GreetingHeroBanner({
           <p className="mt-2 max-w-xl text-[13px] text-muted-foreground">{subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap lg:justify-end">
+        <div className="hide-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:gap-2 lg:shrink-0 lg:flex-nowrap lg:justify-end">
           {actions}
         </div>
       </div>
