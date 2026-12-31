@@ -98,22 +98,22 @@ export default async function AdminCoursesPage() {
       />
 
       {courses.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
           {kpis.map(({ icon: Icon, value, title, subtitle, pill }) => (
-            <div key={title} className="rounded-card border border-border bg-card p-5 shadow-card">
-              <div className="flex items-start justify-between gap-2">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-light text-primary">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+            <div key={title} className="min-w-0 rounded-card border border-border bg-card p-3 shadow-card sm:p-5">
+              <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary sm:h-11 sm:w-11 sm:rounded-xl">
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                 </span>
                 {pill && (
-                  <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
+                  <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 sm:px-2.5 sm:py-1 sm:text-xs dark:bg-amber-500/15 dark:text-amber-400">
                     {pill}
                   </span>
                 )}
               </div>
-              <p className="mt-4 text-3xl font-bold tracking-tight text-foreground tabular-nums">{value}</p>
-              <p className="mt-1 text-sm font-medium text-muted-foreground">{title}</p>
-              <p className="mt-0.5 text-sm text-slate-500 dark:text-muted-foreground">{subtitle}</p>
+              <p className="mt-2 text-xl font-bold tracking-tight text-foreground tabular-nums sm:mt-4 sm:text-3xl">{value}</p>
+              <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground sm:mt-1 sm:text-sm">{title}</p>
+              <p className="mt-0.5 truncate text-[11px] text-slate-500 sm:text-sm dark:text-muted-foreground">{subtitle}</p>
             </div>
           ))}
         </div>
