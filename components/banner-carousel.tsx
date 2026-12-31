@@ -37,10 +37,10 @@ interface Banner {
 
 const variantStyles: Record<string, { bg: string; border: string; text: string; cta: string }> = {
   INFO: {
-    bg: 'bg-primary-light dark:bg-info-bg',
-    border: 'border-l-blue-500',
-    text: 'text-primary dark:text-blue-200',
-    cta: 'bg-primary hover:bg-primary-hover text-white',
+    bg: 'bg-blue-500',
+    border: 'border-l-blue-700',
+    text: 'text-white',
+    cta: 'bg-white hover:bg-blue-50 text-blue-600',
   },
   SUCCESS: {
     bg: 'bg-green-50 dark:bg-success-bg',
@@ -120,10 +120,14 @@ function BannerCard({
         <button
           type="button"
           onClick={() => onDismiss(banner.id)}
-          className="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition flex-shrink-0"
+          className={`p-1.5 rounded-full transition flex-shrink-0 ${
+            banner.variant === 'INFO'
+              ? 'hover:bg-white/20 text-white'
+              : 'hover:bg-black/10 dark:hover:bg-white/10 text-muted-foreground'
+          }`}
           aria-label="Dismiss banner"
         >
-          <X className="w-4 h-4 text-muted-foreground" />
+          <X className="w-4 h-4" />
         </button>
       </div>
     </div>
