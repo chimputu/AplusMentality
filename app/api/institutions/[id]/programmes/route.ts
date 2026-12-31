@@ -15,8 +15,10 @@ export async function GET(
       select: {
         id: true,
         name: true,
+        shortName: true,
         code: true,
         institutionId: true,
+        institution: { select: { id: true, name: true, shortName: true } },
         facultyId: true,
         faculty: { select: { id: true, name: true, code: true } },
         _count: {
