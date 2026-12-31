@@ -33,6 +33,7 @@ const isPublicRouteMatcher = createRouteMatcher([
   // full-screen TWA launch (same reason as manifest.json above).
   '/.well-known/assetlinks.json',
   '/api/chat(.*)',
+  '/api/search',
   '/api/subscribe(.*)',
   '/api/webhooks(.*)',
   // Scheduled cron endpoint — authenticated via CRON_SECRET Bearer token in handler
