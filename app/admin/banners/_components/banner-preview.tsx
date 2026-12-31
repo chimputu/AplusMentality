@@ -15,10 +15,10 @@ interface BannerPreviewProps {
 
 const variantStyles: Record<string, { bg: string; border: string; text: string; cta: string }> = {
   INFO: {
-    bg: 'bg-primary-light dark:bg-info-bg',
-    border: 'border-l-blue-500',
-    text: 'text-primary dark:text-blue-200',
-    cta: 'bg-primary text-white',
+    bg: 'bg-blue-500',
+    border: 'border-l-blue-700',
+    text: 'text-white',
+    cta: 'bg-white text-blue-600',
   },
   SUCCESS: {
     bg: 'bg-green-50 dark:bg-success-bg',
